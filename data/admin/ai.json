@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-11-28T20:14:31.753Z",
+ "disimpan": "2026-11-28T20:16:13.468Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -20,10 +20,48 @@
  },
  "percakapan": [
   {
+   "id": "pmx0unm0cprt",
+   "judul": "",
+   "dibuat": 1795896917292,
+   "diubah": 1795896926843,
+   "sasaran": {
+    "mode": "ikut"
+   },
+   "riwayat": [
+    {
+     "peran": "user",
+     "teks": "Kegiatan apa saja yang ada di bulan Desember?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Kegiatan dan agenda yang ada di bulan Desember 2026 berdasarkan kalender:\\n- 30 Nov – 4 Des 2026 (k-asas / a20): ASAS Kelas X dan ASAJ Kelas XII (serta PSAS untuk X, XI tanggal 1–4 Des)\\n- 8 – 11 Des 2026 (a22): Remedial untuk X, XI\\n- 14 – 17 Des 2026 (a23): Kegiatan sekolah\\n- 14 – 18 Des 2026 (k-pkl-xii-gasal): PKL kelas XII (gelombang berikutnya)\\n- 18 Des 2026 (a24): Laporan hasil belajar semester gasal (pembagian rapor)\\n- 21 – 31 Des 2026 (a25): Libur semester gasal (LS1) untuk X, XI\\n- 24 Des 2026 (a26): Cuti bersama Natal\\n- 25 Des 2026 (a27): Natal\",\n  \"instruksi\": [],\n  \"tidakBisa\": []\n}"
+    }
+   ],
+   "tampil": [
+    {
+     "peran": "admin",
+     "teks": "Kegiatan apa saja yang ada di bulan Desember?",
+     "galat": [],
+     "id": 53,
+     "waktu": 1795896925063
+    },
+    {
+     "peran": "ai",
+     "teks": "Kegiatan dan agenda yang ada di bulan Desember 2026 berdasarkan kalender:\n- 30 Nov – 4 Des 2026 (k-asas / a20): ASAS Kelas X dan ASAJ Kelas XII (serta PSAS untuk X, XI tanggal 1–4 Des)\n- 8 – 11 Des 2026 (a22): Remedial untuk X, XI\n- 14 – 17 Des 2026 (a23): Kegiatan sekolah\n- 14 – 18 Des 2026 (k-pkl-xii-gasal): PKL kelas XII (gelombang berikutnya)\n- 18 Des 2026 (a24): Laporan hasil belajar semester gasal (pembagian rapor)\n- 21 – 31 Des 2026 (a25): Libur semester gasal (LS1) untuk X, XI\n- 24 Des 2026 (a26): Cuti bersama Natal\n- 25 Des 2026 (a27): Natal",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 54,
+     "waktu": 1795896926843
+    }
+   ],
+   "urut": 54,
+   "catatan": []
+  },
+  {
    "id": "pmx0uew41a1p",
    "judul": "",
    "dibuat": 1795896510481,
-   "diubah": 1795896847976,
+   "diubah": 1795896917292,
    "sasaran": {
     "mode": "tetap",
     "semesterId": "genap"
@@ -527,7 +565,8 @@
         }
        ]
       },
-      "status": "menunggu"
+      "status": "ditolak",
+      "diputuskan": 1795896896007
      },
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 52,
@@ -535,7 +574,9 @@
     }
    ],
    "urut": 52,
-   "catatan": []
+   "catatan": [
+    "[Catatan sistem] Admin MENOLAK usulan Anda sebelumnya; tidak ada yang diubah."
+   ]
   },
   {
    "id": "pmx0efxszo5l",
