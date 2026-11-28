@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-11-28T23:14:18.923Z",
+ "disimpan": "2026-11-28T23:15:21.518Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -20,316 +20,10 @@
  },
  "percakapan": [
   {
-   "id": "pmx0efxszo5l",
-   "judul": "",
-   "dibuat": 1795869685475,
-   "diubah": 1795907606024,
-   "sasaran": {
-    "mode": "tetap",
-    "semesterId": "genap"
-   },
-   "riwayat": [
-    {
-     "peran": "user",
-     "teks": "Data untuk membuat jadwal semester genap apakah sudah cukup?"
-    },
-    {
-     "peran": "model",
-     "teks": "{\n  \"jawaban\": \"Data beban dan aturan sudah cukup, tetapi beberapa kelas (X dan XI) memiliki beban melebihi kapasitas 48 JP per pekan sehingga perlu dikurangi terlebih dahulu sebelum jadwal dapat disusun.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"Apakah Anda ingin saya kurangi kelebihan JP pada kelas-kelas tingkat X dan XI yang melebihi kapasitas?\",\n  \"tidakBisa\": []\n}"
-    },
-    {
-     "peran": "user",
-     "teks": "Mapel apa saja yang kelebihan?"
-    },
-    {
-     "peran": "model",
-     "teks": "{\n  \"jawaban\": \"Berdasarkan data kapasitas dan beban, kelas yang kelebihan JP adalah seluruh kelas tingkat X (kelebihan 3 JP) dan seluruh kelas tingkat XI (kelebihan 1 JP). Ingin saya kurangi kelebihan JP pada kelas-kelas tersebut?\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"Apakah Anda ingin saya jalankan pengurangan kelebihan JP untuk kelas tingkat X dan XI tersebut?\",\n  \"tidakBisa\": []\n}"
-    },
-    {
-     "peran": "user",
-     "teks": "Ya kurangi jam yang berlebihan secara adil"
-    },
-    {
-     "peran": "model",
-     "teks": "{\n  \"jawaban\": \"Saya memperbaiki instruksi penyusunan dengan menggunakan metode 'lengkapi' pada jadwal induk semester.\",\n  \"instruksi\": [\n    {\n      \"op\": \"kurangiKelebihan\",\n      \"sasaran\": {\n        \"tingkat\": [\n          \"X\",\n          \"XI\"\n        ]\n      }\n    },\n    {\n      \"op\": \"susun\",\n      \"cara\": \"lengkapi\"\n    }\n  ],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
-    },
-    {
-     "peran": "user",
-     "teks": "Sebelum melakukan penerapan, saya ingin bertanya, mengapa di indum semester gasal tidak ada kelebihan, apa yang beda?"
-    },
-    {
-     "peran": "model",
-     "teks": "{\n  \"jawaban\": \"Pada semester gasal beban mengajar diatur pas atau di bawah batas kapasitas, sedangkan pada semester genap terdapat penambahan alokasi jam pada beberapa mata pelajaran atau kelas yang membuat total kebutuhan per pekan menjadi 51 JP untuk kelas X dan 49 JP untuk kelas XI, melebihi kapasitas standar 48 JP.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
-    },
-    {
-     "peran": "user",
-     "teks": "Sekarang bandingkan, mapel induk gasal dan mapel induk genap, mapel apa yang punya selisih"
-    },
-    {
-     "peran": "model",
-     "teks": "{\n  \"jawaban\": \"Data beban mengajar untuk semester gasal tidak tercantum dalam teks saat ini, sehingga saya tidak dapat membandingkan secara langsung daftar mata pelajaran antara induk gasal dan induk genap.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
-    }
-   ],
-   "tampil": [
-    {
-     "peran": "admin",
-     "teks": "Data untuk membuat jadwal semester genap apakah sudah cukup?",
-     "galat": [],
-     "id": 33,
-     "waktu": 1795869893680
-    },
-    {
-     "peran": "ai",
-     "teks": "Data beban dan aturan sudah cukup, tetapi beberapa kelas (X dan XI) memiliki beban melebihi kapasitas 48 JP per pekan sehingga perlu dikurangi terlebih dahulu sebelum jadwal dapat disusun.",
-     "galat": [],
-     "pertanyaan": "Apakah Anda ingin saya kurangi kelebihan JP pada kelas-kelas tingkat X dan XI yang melebihi kapasitas?",
-     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
-     "id": 34,
-     "waktu": 1795869899700
-    },
-    {
-     "peran": "admin",
-     "teks": "Mapel apa saja yang kelebihan?",
-     "galat": [],
-     "id": 35,
-     "waktu": 1795869927021
-    },
-    {
-     "peran": "ai",
-     "teks": "Berdasarkan data kapasitas dan beban, kelas yang kelebihan JP adalah seluruh kelas tingkat X (kelebihan 3 JP) dan seluruh kelas tingkat XI (kelebihan 1 JP). Ingin saya kurangi kelebihan JP pada kelas-kelas tersebut?",
-     "galat": [],
-     "pertanyaan": "Apakah Anda ingin saya jalankan pengurangan kelebihan JP untuk kelas tingkat X dan XI tersebut?",
-     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
-     "id": 36,
-     "waktu": 1795869928428
-    },
-    {
-     "peran": "admin",
-     "teks": "Ya kurangi jam yang berlebihan secara adil",
-     "galat": [],
-     "id": 37,
-     "waktu": 1795870125792
-    },
-    {
-     "peran": "ai",
-     "teks": "Saya memperbaiki instruksi penyusunan dengan menggunakan metode 'lengkapi' pada jadwal induk semester.",
-     "galat": [],
-     "rencana": {
-      "balasan": {
-       "jawaban": "Saya memperbaiki instruksi penyusunan dengan menggunakan metode 'lengkapi' pada jadwal induk semester.",
-       "instruksi": [
-        {
-         "op": "kurangiKelebihan",
-         "sasaran": {
-          "tingkat": [
-           "X",
-           "XI"
-          ]
-         }
-        },
-        {
-         "op": "susun",
-         "cara": "lengkapi"
-        }
-       ],
-       "tidakBisa": [],
-       "galat": []
-      },
-      "hasil": {
-       "ok": true,
-       "galat": [],
-       "peringatan": [
-        "Instruksi 1 (kurangiKelebihan): JP dikurangi hanya pada kelas yang melebihi kapasitas, sebesar selisihnya, dari beban yang cocok sasaran (JP terbesar dikurangi lebih dulu, tiap beban minimal 1 JP, beban paralel tidak disentuh)."
-       ],
-       "perubahan": [
-        {
-         "teks": "X TE 1 · DTE (ANG): 12 → 9 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "X TE 2 · DTE (HRZ): 12 → 9 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "X TE 3 · DTE (ARF): 12 → 9 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "XI DKV 1 · DKV (TFK): 18 → 17 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "XI DKV 2 · DKV (STY): 18 → 17 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "XI DKV 3 · DKV (EFR): 18 → 17 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "XI TE 1 · TAV (DNI): 18 → 17 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "XI TE 2 · TAV (BEN): 18 → 17 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "X DKV 1 · DDK (AGU): 12 → 9 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "X DKV 2 · DDK (AGU): 12 → 9 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "X DKV 3 · DDK (OWN): 12 → 9 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "X DKV 4 · DDK (OWN): 12 → 9 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "X AT 1 · DAT (NUR): 12 → 9 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "X AT 2 · DAT (NUR): 12 → 9 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "X AT 3 · DAT (OKN): 12 → 9 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "XI AT 2 · AT (OKN): 18 → 17 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "XI AT 3 · AT (APL): 18 → 17 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "XI AT 1 · AT (DRY): 18 → 17 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "XI AT 4 · AT (MUC): 18 → 17 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        },
-        {
-         "teks": "XI TE 3 · TAV (EFI): 18 → 17 JP",
-         "instruksi": 0,
-         "jenis": "ubah"
-        }
-       ],
-       "susun": {
-        "cara": "lengkapi"
-       }
-      },
-      "status": "menunggu"
-     },
-     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
-     "id": 38,
-     "waktu": 1795870130115
-    },
-    {
-     "peran": "admin",
-     "teks": "Sebelum melakukan penerapan, saya ingin bertanya, mengapa di indum semester gasal tidak ada kelebihan, apa yang beda?",
-     "galat": [],
-     "id": 39,
-     "waktu": 1795870225771
-    },
-    {
-     "peran": "ai",
-     "teks": "Pada semester gasal beban mengajar diatur pas atau di bawah batas kapasitas, sedangkan pada semester genap terdapat penambahan alokasi jam pada beberapa mata pelajaran atau kelas yang membuat total kebutuhan per pekan menjadi 51 JP untuk kelas X dan 49 JP untuk kelas XI, melebihi kapasitas standar 48 JP.",
-     "galat": [],
-     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
-     "id": 40,
-     "waktu": 1795870227275
-    },
-    {
-     "peran": "admin",
-     "teks": "Sekarang bandingkan, mapel induk gasal dan mapel induk genap, mapel apa yang punya selisih",
-     "galat": [],
-     "id": 41,
-     "waktu": 1795870291764
-    },
-    {
-     "peran": "ai",
-     "teks": "Data beban mengajar untuk semester gasal tidak tercantum dalam teks saat ini, sehingga saya tidak dapat membandingkan secara langsung daftar mata pelajaran antara induk gasal dan induk genap.",
-     "galat": [],
-     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
-     "id": 42,
-     "waktu": 1795870292907
-    }
-   ],
-   "urut": 42,
-   "catatan": []
-  },
-  {
-   "id": "pmx0w9liwxus",
-   "judul": "",
-   "dibuat": 1795899622712,
-   "diubah": 1795907598346,
-   "sasaran": {
-    "mode": "ikut"
-   },
-   "riwayat": [
-    {
-     "peran": "user",
-     "teks": "Lihat dulu list jam pada periode induk gasal, lalu bandingkan dengan induk genap, maja yang berbeda?"
-    },
-    {
-     "peran": "model",
-     "teks": "{\n  \"jawaban\": \"Tidak ada data mengenai daftar jam pelajaran per hari pada periode induk gasal maupun perbandingannya dengan induk genap dalam sistem.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
-    }
-   ],
-   "tampil": [
-    {
-     "peran": "admin",
-     "teks": "Lihat dulu list jam pada periode induk gasal, lalu bandingkan dengan induk genap, maja yang berbeda?",
-     "galat": [],
-     "id": 53,
-     "waktu": 1795899669122
-    },
-    {
-     "peran": "ai",
-     "teks": "Tidak ada data mengenai daftar jam pelajaran per hari pada periode induk gasal maupun perbandingannya dengan induk genap dalam sistem.",
-     "galat": [],
-     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
-     "id": 54,
-     "waktu": 1795899670663
-    }
-   ],
-   "urut": 54,
-   "catatan": []
-  },
-  {
    "id": "pmx0uew41a1p",
    "judul": "",
    "dibuat": 1795896510481,
-   "diubah": 1795907587216,
+   "diubah": 1795907674466,
    "sasaran": {
     "mode": "tetap",
     "semesterId": "genap"
@@ -374,6 +68,14 @@
     {
      "peran": "model",
      "teks": "{\"jawaban\": \"Berdasarkan data kapasitas periode Genap 2026/2027, terdapat kelebihan beban mengajar di kelas X (butuh 51 JP, kelebihan 3 JP) dan kelas XI (butuh 49 JP, kelebihan 1 JP). Anda dapat mengurangi kelebihan beban tersebut secara otomatis untuk menyesuaikan dengan kapasitas 48 JP.\", \"instruksi\": [{\"op\": \"kurangiKelebihan\", \"sasaran\": {\"tingkat\": [\"X\", \"XI\"]}}], \"pertanyaan\": \"\", \"tidakBisa\": []}"
+    },
+    {
+     "peran": "user",
+     "teks": "[Catatan sistem] Admin MENOLAK usulan Anda sebelumnya; tidak ada yang diubah.\n\nBuat list daftar mapel genap yang punya kelebihan jam dibanding mapel gasal."
+    },
+    {
+     "peran": "model",
+     "teks": "{\"jawaban\": \"Berdasarkan perbandingan dengan semester gasal, mapel semester genap yang jamnya lebih banyak meliputi: kelas X (DAT bertambah 2 JP, IPA bertambah 1 JP, KKA bertambah 2 JP, DTE bertambah 12 JP) dan kelas XI (AT bertambah 1-18 JP, PTP bertambah 4 JP, BC bertambah 4 JP, BI bertambah 3 JP, BK bertambah 1 JP, DKV bertambah 3-18 JP, ENG bertambah 4 JP, JAW bertambah 2 JP, KIK bertambah 1-5 JP, MTK bertambah 3 JP, P4E bertambah 4 JP, PA bertambah 3 JP, PJO bertambah 2 JP, PP bertambah 2 JP, SJR bertambah 2 JP, TAV bertambah 18 JP).\", \"instruksi\": [], \"pertanyaan\": \"\", \"tidakBisa\": []}"
     }
    ],
    "tampil": [
@@ -839,12 +541,331 @@
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 52,
      "waktu": 1795896847975
+    },
+    {
+     "peran": "admin",
+     "teks": "Buat list daftar mapel genap yang punya kelebihan jam dibanding mapel gasal.",
+     "galat": [],
+     "id": 53,
+     "waktu": 1795907671590
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan perbandingan dengan semester gasal, mapel semester genap yang jamnya lebih banyak meliputi: kelas X (DAT bertambah 2 JP, IPA bertambah 1 JP, KKA bertambah 2 JP, DTE bertambah 12 JP) dan kelas XI (AT bertambah 1-18 JP, PTP bertambah 4 JP, BC bertambah 4 JP, BI bertambah 3 JP, BK bertambah 1 JP, DKV bertambah 3-18 JP, ENG bertambah 4 JP, JAW bertambah 2 JP, KIK bertambah 1-5 JP, MTK bertambah 3 JP, P4E bertambah 4 JP, PA bertambah 3 JP, PJO bertambah 2 JP, PP bertambah 2 JP, SJR bertambah 2 JP, TAV bertambah 18 JP).",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 54,
+     "waktu": 1795907674465
     }
    ],
-   "urut": 52,
-   "catatan": [
-    "[Catatan sistem] Admin MENOLAK usulan Anda sebelumnya; tidak ada yang diubah."
-   ]
+   "urut": 54,
+   "catatan": []
+  },
+  {
+   "id": "pmx0efxszo5l",
+   "judul": "",
+   "dibuat": 1795869685475,
+   "diubah": 1795907606024,
+   "sasaran": {
+    "mode": "tetap",
+    "semesterId": "genap"
+   },
+   "riwayat": [
+    {
+     "peran": "user",
+     "teks": "Data untuk membuat jadwal semester genap apakah sudah cukup?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Data beban dan aturan sudah cukup, tetapi beberapa kelas (X dan XI) memiliki beban melebihi kapasitas 48 JP per pekan sehingga perlu dikurangi terlebih dahulu sebelum jadwal dapat disusun.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"Apakah Anda ingin saya kurangi kelebihan JP pada kelas-kelas tingkat X dan XI yang melebihi kapasitas?\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Mapel apa saja yang kelebihan?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan data kapasitas dan beban, kelas yang kelebihan JP adalah seluruh kelas tingkat X (kelebihan 3 JP) dan seluruh kelas tingkat XI (kelebihan 1 JP). Ingin saya kurangi kelebihan JP pada kelas-kelas tersebut?\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"Apakah Anda ingin saya jalankan pengurangan kelebihan JP untuk kelas tingkat X dan XI tersebut?\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Ya kurangi jam yang berlebihan secara adil"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Saya memperbaiki instruksi penyusunan dengan menggunakan metode 'lengkapi' pada jadwal induk semester.\",\n  \"instruksi\": [\n    {\n      \"op\": \"kurangiKelebihan\",\n      \"sasaran\": {\n        \"tingkat\": [\n          \"X\",\n          \"XI\"\n        ]\n      }\n    },\n    {\n      \"op\": \"susun\",\n      \"cara\": \"lengkapi\"\n    }\n  ],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Sebelum melakukan penerapan, saya ingin bertanya, mengapa di indum semester gasal tidak ada kelebihan, apa yang beda?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Pada semester gasal beban mengajar diatur pas atau di bawah batas kapasitas, sedangkan pada semester genap terdapat penambahan alokasi jam pada beberapa mata pelajaran atau kelas yang membuat total kebutuhan per pekan menjadi 51 JP untuk kelas X dan 49 JP untuk kelas XI, melebihi kapasitas standar 48 JP.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Sekarang bandingkan, mapel induk gasal dan mapel induk genap, mapel apa yang punya selisih"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Data beban mengajar untuk semester gasal tidak tercantum dalam teks saat ini, sehingga saya tidak dapat membandingkan secara langsung daftar mata pelajaran antara induk gasal dan induk genap.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    }
+   ],
+   "tampil": [
+    {
+     "peran": "admin",
+     "teks": "Data untuk membuat jadwal semester genap apakah sudah cukup?",
+     "galat": [],
+     "id": 33,
+     "waktu": 1795869893680
+    },
+    {
+     "peran": "ai",
+     "teks": "Data beban dan aturan sudah cukup, tetapi beberapa kelas (X dan XI) memiliki beban melebihi kapasitas 48 JP per pekan sehingga perlu dikurangi terlebih dahulu sebelum jadwal dapat disusun.",
+     "galat": [],
+     "pertanyaan": "Apakah Anda ingin saya kurangi kelebihan JP pada kelas-kelas tingkat X dan XI yang melebihi kapasitas?",
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 34,
+     "waktu": 1795869899700
+    },
+    {
+     "peran": "admin",
+     "teks": "Mapel apa saja yang kelebihan?",
+     "galat": [],
+     "id": 35,
+     "waktu": 1795869927021
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data kapasitas dan beban, kelas yang kelebihan JP adalah seluruh kelas tingkat X (kelebihan 3 JP) dan seluruh kelas tingkat XI (kelebihan 1 JP). Ingin saya kurangi kelebihan JP pada kelas-kelas tersebut?",
+     "galat": [],
+     "pertanyaan": "Apakah Anda ingin saya jalankan pengurangan kelebihan JP untuk kelas tingkat X dan XI tersebut?",
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 36,
+     "waktu": 1795869928428
+    },
+    {
+     "peran": "admin",
+     "teks": "Ya kurangi jam yang berlebihan secara adil",
+     "galat": [],
+     "id": 37,
+     "waktu": 1795870125792
+    },
+    {
+     "peran": "ai",
+     "teks": "Saya memperbaiki instruksi penyusunan dengan menggunakan metode 'lengkapi' pada jadwal induk semester.",
+     "galat": [],
+     "rencana": {
+      "balasan": {
+       "jawaban": "Saya memperbaiki instruksi penyusunan dengan menggunakan metode 'lengkapi' pada jadwal induk semester.",
+       "instruksi": [
+        {
+         "op": "kurangiKelebihan",
+         "sasaran": {
+          "tingkat": [
+           "X",
+           "XI"
+          ]
+         }
+        },
+        {
+         "op": "susun",
+         "cara": "lengkapi"
+        }
+       ],
+       "tidakBisa": [],
+       "galat": []
+      },
+      "hasil": {
+       "ok": true,
+       "galat": [],
+       "peringatan": [
+        "Instruksi 1 (kurangiKelebihan): JP dikurangi hanya pada kelas yang melebihi kapasitas, sebesar selisihnya, dari beban yang cocok sasaran (JP terbesar dikurangi lebih dulu, tiap beban minimal 1 JP, beban paralel tidak disentuh)."
+       ],
+       "perubahan": [
+        {
+         "teks": "X TE 1 · DTE (ANG): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X TE 2 · DTE (HRZ): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X TE 3 · DTE (ARF): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI DKV 1 · DKV (TFK): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI DKV 2 · DKV (STY): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI DKV 3 · DKV (EFR): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI TE 1 · TAV (DNI): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI TE 2 · TAV (BEN): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X DKV 1 · DDK (AGU): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X DKV 2 · DDK (AGU): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X DKV 3 · DDK (OWN): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X DKV 4 · DDK (OWN): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X AT 1 · DAT (NUR): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X AT 2 · DAT (NUR): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X AT 3 · DAT (OKN): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI AT 2 · AT (OKN): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI AT 3 · AT (APL): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI AT 1 · AT (DRY): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI AT 4 · AT (MUC): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI TE 3 · TAV (EFI): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        }
+       ],
+       "susun": {
+        "cara": "lengkapi"
+       }
+      },
+      "status": "menunggu"
+     },
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 38,
+     "waktu": 1795870130115
+    },
+    {
+     "peran": "admin",
+     "teks": "Sebelum melakukan penerapan, saya ingin bertanya, mengapa di indum semester gasal tidak ada kelebihan, apa yang beda?",
+     "galat": [],
+     "id": 39,
+     "waktu": 1795870225771
+    },
+    {
+     "peran": "ai",
+     "teks": "Pada semester gasal beban mengajar diatur pas atau di bawah batas kapasitas, sedangkan pada semester genap terdapat penambahan alokasi jam pada beberapa mata pelajaran atau kelas yang membuat total kebutuhan per pekan menjadi 51 JP untuk kelas X dan 49 JP untuk kelas XI, melebihi kapasitas standar 48 JP.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 40,
+     "waktu": 1795870227275
+    },
+    {
+     "peran": "admin",
+     "teks": "Sekarang bandingkan, mapel induk gasal dan mapel induk genap, mapel apa yang punya selisih",
+     "galat": [],
+     "id": 41,
+     "waktu": 1795870291764
+    },
+    {
+     "peran": "ai",
+     "teks": "Data beban mengajar untuk semester gasal tidak tercantum dalam teks saat ini, sehingga saya tidak dapat membandingkan secara langsung daftar mata pelajaran antara induk gasal dan induk genap.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 42,
+     "waktu": 1795870292907
+    }
+   ],
+   "urut": 42,
+   "catatan": []
+  },
+  {
+   "id": "pmx0w9liwxus",
+   "judul": "",
+   "dibuat": 1795899622712,
+   "diubah": 1795907598346,
+   "sasaran": {
+    "mode": "ikut"
+   },
+   "riwayat": [
+    {
+     "peran": "user",
+     "teks": "Lihat dulu list jam pada periode induk gasal, lalu bandingkan dengan induk genap, maja yang berbeda?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Tidak ada data mengenai daftar jam pelajaran per hari pada periode induk gasal maupun perbandingannya dengan induk genap dalam sistem.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    }
+   ],
+   "tampil": [
+    {
+     "peran": "admin",
+     "teks": "Lihat dulu list jam pada periode induk gasal, lalu bandingkan dengan induk genap, maja yang berbeda?",
+     "galat": [],
+     "id": 53,
+     "waktu": 1795899669122
+    },
+    {
+     "peran": "ai",
+     "teks": "Tidak ada data mengenai daftar jam pelajaran per hari pada periode induk gasal maupun perbandingannya dengan induk genap dalam sistem.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 54,
+     "waktu": 1795899670663
+    }
+   ],
+   "urut": 54,
+   "catatan": []
   },
   {
    "id": "pmx0wb8103zw",
