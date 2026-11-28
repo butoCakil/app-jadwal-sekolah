@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-11-28T20:13:39.193Z",
+ "disimpan": "2026-11-28T20:14:31.753Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmx0uew41a1p",
    "judul": "",
    "dibuat": 1795896510481,
-   "diubah": 1795896772291,
+   "diubah": 1795896847976,
    "sasaran": {
     "mode": "tetap",
     "semesterId": "genap"
@@ -60,6 +60,14 @@
     {
      "peran": "model",
      "teks": "{\"jawaban\": \"Berdasarkan perbandingan data, pada semester gasal semua kelas muat dengan batas 48 JP, sedangkan pada semester genap terdapat kelebihan beban mengajar di kelas X (butuh 51 JP, kelebihan 3 JP) dan kelas XI (butuh 49 JP, kelebihan 1 JP).\", \"instruksi\": [], \"pertanyaan\": \"\", \"tidakBisa\": []}"
+    },
+    {
+     "peran": "user",
+     "teks": "Iya mapel apa saja yang jamny lebih? Atau semuanya?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\"jawaban\": \"Berdasarkan data kapasitas periode Genap 2026/2027, terdapat kelebihan beban mengajar di kelas X (butuh 51 JP, kelebihan 3 JP) dan kelas XI (butuh 49 JP, kelebihan 1 JP). Anda dapat mengurangi kelebihan beban tersebut secara otomatis untuk menyesuaikan dengan kapasitas 48 JP.\", \"instruksi\": [{\"op\": \"kurangiKelebihan\", \"sasaran\": {\"tingkat\": [\"X\", \"XI\"]}}], \"pertanyaan\": \"\", \"tidakBisa\": []}"
     }
    ],
    "tampil": [
@@ -381,9 +389,152 @@
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 50,
      "waktu": 1795896772290
+    },
+    {
+     "peran": "admin",
+     "teks": "Iya mapel apa saja yang jamny lebih? Atau semuanya?",
+     "galat": [],
+     "id": 51,
+     "waktu": 1795896846184
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data kapasitas periode Genap 2026/2027, terdapat kelebihan beban mengajar di kelas X (butuh 51 JP, kelebihan 3 JP) dan kelas XI (butuh 49 JP, kelebihan 1 JP). Anda dapat mengurangi kelebihan beban tersebut secara otomatis untuk menyesuaikan dengan kapasitas 48 JP.",
+     "galat": [],
+     "rencana": {
+      "balasan": {
+       "jawaban": "Berdasarkan data kapasitas periode Genap 2026/2027, terdapat kelebihan beban mengajar di kelas X (butuh 51 JP, kelebihan 3 JP) dan kelas XI (butuh 49 JP, kelebihan 1 JP). Anda dapat mengurangi kelebihan beban tersebut secara otomatis untuk menyesuaikan dengan kapasitas 48 JP.",
+       "instruksi": [
+        {
+         "op": "kurangiKelebihan",
+         "sasaran": {
+          "tingkat": [
+           "X",
+           "XI"
+          ]
+         }
+        }
+       ],
+       "tidakBisa": [],
+       "galat": []
+      },
+      "hasil": {
+       "ok": true,
+       "galat": [],
+       "peringatan": [
+        "Instruksi 1 (kurangiKelebihan): JP dikurangi hanya pada kelas yang melebihi kapasitas, sebesar selisihnya, dari beban yang cocok sasaran (JP terbesar dikurangi lebih dulu, tiap beban minimal 1 JP, beban paralel tidak disentuh)."
+       ],
+       "perubahan": [
+        {
+         "teks": "X TE 1 · DTE (ANG): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X TE 2 · DTE (HRZ): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X TE 3 · DTE (ARF): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI DKV 1 · DKV (TFK): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI DKV 2 · DKV (STY): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI DKV 3 · DKV (EFR): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI TE 1 · TAV (DNI): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI TE 2 · TAV (BEN): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X DKV 1 · DDK (AGU): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X DKV 2 · DDK (AGU): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X DKV 3 · DDK (OWN): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X DKV 4 · DDK (OWN): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X AT 1 · DAT (NUR): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X AT 2 · DAT (NUR): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "X AT 3 · DAT (OKN): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI AT 2 · AT (OKN): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI AT 3 · AT (APL): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI AT 1 · AT (DRY): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI AT 4 · AT (MUC): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XI TE 3 · TAV (EFI): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        }
+       ]
+      },
+      "status": "menunggu"
+     },
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 52,
+     "waktu": 1795896847975
     }
    ],
-   "urut": 50,
+   "urut": 52,
    "catatan": []
   },
   {
