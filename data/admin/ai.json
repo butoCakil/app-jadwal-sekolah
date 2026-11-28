@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-11-28T12:51:13.736Z",
+ "disimpan": "2026-11-28T12:52:19.569Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmx0efxszo5l",
    "judul": "",
    "dibuat": 1795869685475,
-   "diubah": 1795870227276,
+   "diubah": 1795870292908,
    "sasaran": {
     "mode": "tetap",
     "semesterId": "genap"
@@ -60,6 +60,14 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Pada semester gasal beban mengajar diatur pas atau di bawah batas kapasitas, sedangkan pada semester genap terdapat penambahan alokasi jam pada beberapa mata pelajaran atau kelas yang membuat total kebutuhan per pekan menjadi 51 JP untuk kelas X dan 49 JP untuk kelas XI, melebihi kapasitas standar 48 JP.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Sekarang bandingkan, mapel induk gasal dan mapel induk genap, mapel apa yang punya selisih"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Data beban mengajar untuk semester gasal tidak tercantum dalam teks saat ini, sehingga saya tidak dapat membandingkan secara langsung daftar mata pelajaran antara induk gasal dan induk genap.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
     }
    ],
    "tampil": [
@@ -259,9 +267,24 @@
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 40,
      "waktu": 1795870227275
+    },
+    {
+     "peran": "admin",
+     "teks": "Sekarang bandingkan, mapel induk gasal dan mapel induk genap, mapel apa yang punya selisih",
+     "galat": [],
+     "id": 41,
+     "waktu": 1795870291764
+    },
+    {
+     "peran": "ai",
+     "teks": "Data beban mengajar untuk semester gasal tidak tercantum dalam teks saat ini, sehingga saya tidak dapat membandingkan secara langsung daftar mata pelajaran antara induk gasal dan induk genap.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 42,
+     "waktu": 1795870292907
     }
    ],
-   "urut": 40,
+   "urut": 42,
    "catatan": []
   },
   {
