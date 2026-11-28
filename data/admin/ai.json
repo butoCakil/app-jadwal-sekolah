@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-11-28T14:11:57.465Z",
+ "disimpan": "2026-11-28T20:10:01.752Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -20,13 +20,13 @@
  },
  "percakapan": [
   {
-   "id": "pmx0evcsjwnr",
+   "id": "pmx0uew41a1p",
    "judul": "",
-   "dibuat": 1795870404739,
-   "diubah": 1795870768725,
+   "dibuat": 1795896510481,
+   "diubah": 1795896554900,
    "sasaran": {
     "mode": "tetap",
-    "semesterId": "gasal"
+    "semesterId": "genap"
    },
    "riwayat": [
     {
@@ -35,7 +35,7 @@
     },
     {
      "peran": "model",
-     "teks": "{\n  \"jawaban\": \"Berdasarkan data kapasitas, kapasitas reguler per kelas adalah 48 JP per pekan dan saat ini tidak ada kelas yang kebutuhan JP-nya melebihi kapasitas (semua kelas muat). Jika terjadi kelebihan JP menjadi 51, solver akan menyisakan 3 JP yang tidak tertempatkan karena melampaui batas kapasitas per pekan. Untuk mengatasinya, JP beban perlu dikurangi agar pas 48 JP.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+     "teks": "{\"jawaban\": \"Kelebihan JP pada jadwal induk diselesaikan dengan mengurangi beban mengajar di kelas yang melebihi kapasitas (misalnya dari 51 menjadi 48 JP) menggunakan operasi pengurangan kelebihan.\", \"instruksi\": [{\"op\": \"kurangiKelebihan\", \"periode\": \"semua\", \"sasaran\": {\"tingkat\": [\"X\", \"XI\"]}}], \"pertanyaan\": \"\", \"tidakBisa\": []}"
     }
    ],
    "tampil": [
@@ -44,15 +44,144 @@
      "teks": "Bagaimana jadwal induk gasal ini menyelesaikan kelebihan jam misal 51.menjadi 48?",
      "galat": [],
      "id": 43,
-     "waktu": 1795870452616
+     "waktu": 1795896553401
     },
     {
      "peran": "ai",
-     "teks": "Berdasarkan data kapasitas, kapasitas reguler per kelas adalah 48 JP per pekan dan saat ini tidak ada kelas yang kebutuhan JP-nya melebihi kapasitas (semua kelas muat). Jika terjadi kelebihan JP menjadi 51, solver akan menyisakan 3 JP yang tidak tertempatkan karena melampaui batas kapasitas per pekan. Untuk mengatasinya, JP beban perlu dikurangi agar pas 48 JP.",
+     "teks": "Kelebihan JP pada jadwal induk diselesaikan dengan mengurangi beban mengajar di kelas yang melebihi kapasitas (misalnya dari 51 menjadi 48 JP) menggunakan operasi pengurangan kelebihan.",
      "galat": [],
+     "rencana": {
+      "balasan": {
+       "jawaban": "Kelebihan JP pada jadwal induk diselesaikan dengan mengurangi beban mengajar di kelas yang melebihi kapasitas (misalnya dari 51 menjadi 48 JP) menggunakan operasi pengurangan kelebihan.",
+       "instruksi": [
+        {
+         "op": "kurangiKelebihan",
+         "sasaran": {
+          "tingkat": [
+           "X",
+           "XI"
+          ]
+         },
+         "periode": "semua"
+        }
+       ],
+       "tidakBisa": [],
+       "galat": []
+      },
+      "hasil": {
+       "ok": true,
+       "galat": [],
+       "peringatan": [
+        "Instruksi 1 (kurangiKelebihan): JP dikurangi hanya pada kelas yang melebihi kapasitas, sebesar selisihnya, dari beban yang cocok sasaran (JP terbesar dikurangi lebih dulu, tiap beban minimal 1 JP, beban paralel tidak disentuh)."
+       ],
+       "perubahan": [
+        {
+         "teks": "[Genap 2026/2027] X TE 1 · DTE (ANG): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] X TE 2 · DTE (HRZ): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] X TE 3 · DTE (ARF): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] XI DKV 1 · DKV (TFK): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] XI DKV 2 · DKV (STY): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] XI DKV 3 · DKV (EFR): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] XI TE 1 · TAV (DNI): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] XI TE 2 · TAV (BEN): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] X DKV 1 · DDK (AGU): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] X DKV 2 · DDK (AGU): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] X DKV 3 · DDK (OWN): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] X DKV 4 · DDK (OWN): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] X AT 1 · DAT (NUR): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] X AT 2 · DAT (NUR): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] X AT 3 · DAT (OKN): 12 → 9 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] XI AT 2 · AT (OKN): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] XI AT 3 · AT (APL): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] XI AT 1 · AT (DRY): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] XI AT 4 · AT (MUC): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "[Genap 2026/2027] XI TE 3 · TAV (EFI): 18 → 17 JP",
+         "instruksi": 0,
+         "jenis": "ubah"
+        }
+       ]
+      },
+      "status": "menunggu"
+     },
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 44,
-     "waktu": 1795870454827
+     "waktu": 1795896554900
     }
    ],
    "urut": 44,
@@ -62,7 +191,7 @@
    "id": "pmx0efxszo5l",
    "judul": "",
    "dibuat": 1795869685475,
-   "diubah": 1795870404739,
+   "diubah": 1795896541050,
    "sasaran": {
     "mode": "tetap",
     "semesterId": "genap"
@@ -325,6 +454,19 @@
    ],
    "urut": 42,
    "catatan": []
+  },
+  {
+   "id": "pmx0evcsjwnr",
+   "judul": "",
+   "dibuat": 1795870404739,
+   "diubah": 1795896539199,
+   "dihapus": 1795896539199,
+   "sasaran": {
+    "mode": "ikut"
+   },
+   "riwayat": [],
+   "tampil": [],
+   "urut": 0
   },
   {
    "id": "pmx0aq4832ym",
