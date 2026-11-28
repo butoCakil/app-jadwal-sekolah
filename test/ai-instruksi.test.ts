@@ -216,3 +216,19 @@ describe('AI: kebutuhan vs kapasitas dan kurangiKelebihan', () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe('AI: ringkasan lintas periode', () => {
+  it('sasaran Gasal tetap memperlihatkan kelebihan JP di Genap dan menandai sasaran saat ini', async () => {
+    const p = proyekSekolah('tahun');
+    const { ringkasData } = await import('../src/ai/prompt');
+    const teks = ringkasData(p, { semesterId: 'gasal' });
+    expect(teks).toContain('RINGKASAN LINTAS PERIODE');
+    const baris = teks.split('\n').filter((x) => x.startsWith('semester '));
+    const gasal = baris.find((x) => x.startsWith('semester gasal'));
+    const genap = baris.find((x) => x.startsWith('semester genap'));
+    expect(gasal).toContain('[SASARAN CHAT SAAT INI]');
+    expect(genap).toBeDefined();
+    expect(genap).not.toContain('[SASARAN CHAT SAAT INI]');
+    expect(genap).toMatch(/kelebihan: .*butuh 51 \(lebih 3\)/);
+  });
+});

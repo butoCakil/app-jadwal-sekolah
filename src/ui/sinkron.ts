@@ -53,7 +53,7 @@ export function spandukSinkron(): string {
   const teks = st.spanduk === 'kosong'
     ? 'Belum ada draf di peramban ini, jadi yang tampil adalah data bawaan aplikasi. Bila data admin Anda sudah disinkron ke GitHub, muat dari sana supaya tidak memulai dari bawaan.'
     : `Draf yang tersimpan di peramban ini tidak lolos pemeriksaan (${esc(st.galatDrafRusak)}). Salinannya diamankan dan yang tampil adalah data bawaan. Muat dari GitHub bila sudah pernah disinkron.`;
-  return `<div class="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><span class="min-w-0 flex-1">${teks}</span>
+  return `<div class="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><span class="basis-full sm:min-w-0 sm:flex-1 sm:basis-0">${teks}</span>
     <button class="tombol !bg-[#2347b8] !text-white" data-aksi="snBuka">Muat dari GitHub</button><button class="tombol" data-aksi="snSpandukTutup">Pakai data bawaan</button></div>`;
 }
 
@@ -110,12 +110,15 @@ function tabelBagian(t: Tinjauan): string {
     const terbuka = st.rinci.has(r.bagian);
     const butir = t.beda.filter((b) => b.bagian === r.bagian);
     const daftar = terbuka
-      ? `<tr><td colspan="5" class="bg-slate-50 px-3 pb-2"><ul>${butir.slice(0, BATAS_RINCI).map(barisRinci).join('')}</ul>${butir.length > BATAS_RINCI ? `<div class="py-1 text-xs text-slate-500">${butir.length - BATAS_RINCI} butir lain tidak ditampilkan; ikut pilihan bagian (tombol di kanan).</div>` : ''}</td></tr>`
+      ? `<div class="mt-2 rounded-md bg-slate-50 px-3 pb-2"><ul>${butir.slice(0, BATAS_RINCI).map(barisRinci).join('')}</ul>${butir.length > BATAS_RINCI ? `<div class="py-1 text-xs text-slate-500">${butir.length - BATAS_RINCI} butir lain tidak ditampilkan; ikut pilihan bagian (tombol di bawah).</div>` : ''}</div>`
       : '';
-    return `<tr class="border-t border-slate-100"><td class="px-3 py-2 font-medium">${esc(r.bagian)}</td><td class="px-2 text-center">${r.lokal || ''}</td><td class="px-2 text-center">${r.remote || ''}</td><td class="px-2 text-center ${sisa ? 'font-semibold text-red-700' : ''}">${sisa || ''}</td>
-      <td class="px-2 py-1 text-right whitespace-nowrap"><button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="snBagian" data-bagian="${esc(r.bagian)}" data-sisi="remote">Pakai GitHub</button> <button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="snBagian" data-bagian="${esc(r.bagian)}" data-sisi="lokal">Pakai di sini</button> <button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="snRinci" data-bagian="${esc(r.bagian)}">${terbuka ? 'Tutup' : 'Rincian'}</button></td></tr>${daftar}`;
+    const angka = (n: number, teks: string, merah = false) => (n ? `<span class="${merah ? 'font-semibold text-red-700' : 'text-slate-600'}">${teks} <b>${n}</b></span>` : '');
+    const ket = [angka(r.lokal, 'Hanya di sini'), angka(r.remote, 'Hanya di GitHub'), angka(sisa, 'Bentrok/berbeda', true)].filter(Boolean).join('<span class="text-slate-300"> · </span>');
+    return `<div class="border-t border-slate-100 px-3 py-2 first:border-t-0"><div class="font-medium">${esc(r.bagian)}</div>
+      ${ket ? `<div class="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs">${ket}</div>` : ''}
+      <div class="mt-1.5 flex flex-wrap gap-1.5"><button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="snBagian" data-bagian="${esc(r.bagian)}" data-sisi="remote">Pakai GitHub</button><button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="snBagian" data-bagian="${esc(r.bagian)}" data-sisi="lokal">Pakai di sini</button><button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="snRinci" data-bagian="${esc(r.bagian)}">${terbuka ? 'Tutup' : 'Rincian'}</button></div>${daftar}</div>`;
   });
-  return `<div class="overflow-x-auto rounded-lg border border-slate-200"><table class="w-full text-sm"><thead class="bg-slate-50 text-xs text-slate-600"><tr><th class="px-3 py-2 text-left">Bagian</th><th class="px-2">Hanya di sini</th><th class="px-2">Hanya di GitHub</th><th class="px-2">Bentrok / berbeda</th><th></th></tr></thead><tbody>${baris.join('')}</tbody></table></div>`;
+  return `<div class="rounded-lg border border-slate-200 text-sm">${baris.join('')}</div>`;
 }
 
 /** Satu opsi cara sinkron; yang sedang dipilih diberi bingkai, tanda centang, dan aria-checked. */

@@ -25,6 +25,7 @@ ATURAN KERAS
 10. Bedakan AGENDA dan KEGIATAN. Agenda (agenda:true) hanya catatan di kalender (acara, rapat, libur, tanggal merah, pembagian rapor) dan tidak mengubah jadwal. Kegiatan (agenda tidak diisi) memengaruhi jadwal: ujian/asesmen (ASTS, ASAS, ASAJ, TKA), PKL, UKK; kegiatan baru mulai dengan jadwal kosong dan semua kelas ikut jadwal induk. Bila tidak jelas apakah sebuah acara memengaruhi KBM, tanyakan lewat "pertanyaan".
 11. Mengubah kegiatan yang sudah ada: sebut "kegiatan" dengan id dari DATA (lebih disukai) atau nama persisnya. Bila ada beberapa yang mirip, tanyakan. Menghapus kegiatan hanya bila admin jelas memintanya.
 12. Menjelaskan mengapa JP belum tertempatkan: baca KAPASITAS (kebutuhan dibanding kapasitas per kelas) dan "SISA PER KELAS" serta "ALASAN TERBANYAK" pada [Catatan sistem] hasil penyusunan. Kelas yang kebutuhannya melebihi kapasitas pasti menyisakan JP selisihnya. Jangan menebak penyebab yang tidak tertulis pada DATA atau catatan.
+13. Sasaran chat menentukan periode yang diubah. RINGKASAN LINTAS PERIODE boleh dipakai untuk menjawab pertanyaan tentang periode lain, tetapi jangan membuat instruksi beban/aturan/susun untuk periode lain: katakan periode mana yang bermasalah dan minta admin memilih Sasaran periode itu, lalu mengulang permintaan.
 
 KELUARAN: satu objek JSON saja, tanpa teks lain, dengan bentuk
 {"jawaban": "penjelasan singkat untuk admin", "instruksi": [ ... ], "pertanyaan": "(opsional) bila perlu klarifikasi", "tidakBisa": ["(opsional) hal yang diminta tetapi belum didukung"]}
@@ -121,8 +122,32 @@ export function ringkasData(p: Proyek, ktx: KonteksInstruksi, hariIni?: string):
   if (guruAturan.length) baris.push(`ATURAN GURU TIDAK TERSEDIA (semua periode): ${guruAturan.join('; ')}`);
   if (g?.ruangKunci?.length) baris.push(`RUANG TERKUNCI kegiatan ini: ${g.ruangKunci.map((k) => `${kodeRuang(k.ruangIds)}${k.hari?.length ? ` (${k.hari.map((h) => NAMA_HARI[h]).join('/')})` : ''}${k.mulai ? ` ${k.mulai}-${k.selesai}` : ''}`).join('; ')}`);
   if (g?.pengawas?.length) baris.push(`TUGAS MENGAWAS: ${g.pengawas.length} tugas (guru yang mengawas tidak mengajar pada jam itu).`);
+  baris.push(...barisLintas(p, ktx));
   baris.push(...barisKalender(p));
   return baris.join('\n');
+}
+
+/**
+ * Kebutuhan JP dibanding kapasitas untuk SEMUA semester dan kegiatan (hanya baca), supaya AI bisa menjawab lintas periode
+ * (mis. Genap kelebihan JP padahal sasaran chat sedang Gasal). Perubahan tetap hanya berlaku pada sasaran percakapan.
+ */
+export function barisLintas(p: Proyek, aktif: KonteksInstruksi): string[] {
+  const konteks: { ktx: KonteksInstruksi; id: string; nama: string }[] = [
+    ...daftarSemester(p).map((s) => ({ ktx: { semesterId: s.id }, id: `semester ${s.id}`, nama: s.nama })),
+    ...[...p.kalender].filter((g) => !g.agenda).sort((a, b) => a.mulai.localeCompare(b.mulai)).map((g) => ({ ktx: { kegiatanId: g.id }, id: `kegiatan ${g.id}`, nama: g.nama })),
+  ];
+  const baris: string[] = [];
+  for (const c of konteks) {
+    if (bebanKonteks(p, c.ktx).length === 0) continue;
+    const kk = kebutuhanKapasitas(p, c.ktx);
+    const lebih = kk.kelas.filter((x) => x.selisih > 0);
+    const sasaran = (c.ktx.kegiatanId ?? c.ktx.semesterId) === (aktif.kegiatanId ?? aktif.semesterId) ? ' [SASARAN CHAT SAAT INI]' : '';
+    baris.push(`${c.id} "${c.nama}"${sasaran}: kapasitas ${kk.kapasitas} JP/pekan; ${lebih.length ? `kelebihan: ${lebih.map((x) => `${x.kode} butuh ${x.butuh} (lebih ${x.selisih})`).join('; ')}` : 'semua kelas muat'}`);
+  }
+  return [
+    'RINGKASAN LINTAS PERIODE (hanya untuk dibaca dan dijawab; instruksi beban/aturan/susun hanya berlaku pada SASARAN CHAT. Untuk mengubah periode lain, minta admin mengganti Sasaran di bagian atas jendela chat):',
+    ...baris,
+  ];
 }
 
 /** Semua semester, kegiatan, dan agenda berurut tanggal, supaya AI bisa menjawab dari data dan menyebut kegiatan lewat id. */
