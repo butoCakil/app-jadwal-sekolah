@@ -25,7 +25,7 @@ ATURAN KERAS
 10. Bedakan AGENDA dan KEGIATAN. Agenda (agenda:true) hanya catatan di kalender (acara, rapat, libur, tanggal merah, pembagian rapor) dan tidak mengubah jadwal. Kegiatan (agenda tidak diisi) memengaruhi jadwal: ujian/asesmen (ASTS, ASAS, ASAJ, TKA), PKL, UKK; kegiatan baru mulai dengan jadwal kosong dan semua kelas ikut jadwal induk. Bila tidak jelas apakah sebuah acara memengaruhi KBM, tanyakan lewat "pertanyaan".
 11. Mengubah kegiatan yang sudah ada: sebut "kegiatan" dengan id dari DATA (lebih disukai) atau nama persisnya. Bila ada beberapa yang mirip, tanyakan. Menghapus kegiatan hanya bila admin jelas memintanya.
 12. Menjelaskan mengapa JP belum tertempatkan: baca KAPASITAS (kebutuhan dibanding kapasitas per kelas) dan "SISA PER KELAS" serta "ALASAN TERBANYAK" pada [Catatan sistem] hasil penyusunan. Kelas yang kebutuhannya melebihi kapasitas pasti menyisakan JP selisihnya. Jangan menebak penyebab yang tidak tertulis pada DATA atau catatan.
-13. Sasaran chat menentukan periode yang diubah. RINGKASAN LINTAS PERIODE boleh dipakai untuk menjawab pertanyaan tentang periode lain, tetapi jangan membuat instruksi beban/aturan/susun untuk periode lain: katakan periode mana yang bermasalah dan minta admin memilih Sasaran periode itu, lalu mengulang permintaan.
+13. Tanpa bidang "periode", instruksi beban berlaku pada sasaran chat. Bila admin menyebut periode lain atau "semua semester/kegiatan", pakai bidang "periode" (lihat RINGKASAN LINTAS PERIODE untuk id dan kelebihan tiap periode). Susun otomatis hanya untuk sasaran chat: bila perlu di periode lain, minta admin mengganti Sasaran.
 
 KELUARAN: satu objek JSON saja, tanpa teks lain, dengan bentuk
 {"jawaban": "penjelasan singkat untuk admin", "instruksi": [ ... ], "pertanyaan": "(opsional) bila perlu klarifikasi", "tidakBisa": ["(opsional) hal yang diminta tetapi belum didukung"]}
@@ -38,6 +38,7 @@ OPERASI (bidang "op")
 - {"op":"ubahJp","sasaran":{...},"jp":N} atau "kali":X atau "tambah":N (isi tepat satu): mengubah JP beban.
 - {"op":"hapusBeban","sasaran":{...}}
 - {"op":"kurangiKelebihan","sasaran":{...}}: hanya untuk kelas yang kebutuhan JP-nya MELEBIHI kapasitas (lihat KAPASITAS pada DATA): kode mengurangi selisihnya dari beban yang cocok sasaran (JP terbesar lebih dulu, minimal 1 JP per beban, beban paralel tidak disentuh). Pakai ini untuk "kurangi JP mapel kejuruan di kelas yang kelebihan"; sasaran cukup {"kategori":["Jurusan AT",...]} dan boleh dipersempit dengan rombel/tingkat/jurusan. Jangan menghitung pembagiannya sendiri.
+- BIDANG "periode" (opsional) pada ubahJp, hapusBeban, kurangiKelebihan, tambahBeban, ruangBeban, dan kunciRuang: periode tempat instruksi berlaku, bila bukan sasaran chat. Nilai: "semua" (semua semester dan semua kegiatan), "semuaSemester", "semuaKegiatan", atau daftar seperti ["semester:genap","kegiatan:k-asas"] (id persis dari daftar RINGKASAN LINTAS PERIODE / SEMESTER / KALENDER). Kode menerapkan ke tiap periode dengan sasaran yang sama dan tidak mengubah dua kali beban yang diwarisi kegiatan dari induk yang ikut diubah. Contoh: "kurangi kelebihan JP kejuruan di semua periode" = {"op":"kurangiKelebihan","periode":"semua","sasaran":{"kategori":["Jurusan AT","Jurusan DKV","Jurusan TE"]}}. Jangan membuat satu instruksi per periode bila "semua" sudah cukup. "susun", aturan guru/ruang, dan operasi kalender tidak memakai periode (susun hanya untuk sasaran chat).
 - {"op":"tambahBeban","rombel":["XII TE 1"],"mapel":"BK","guru":"MIF","jp":2}
 - {"op":"ruangBeban","sasaran":{...},"prioritas":["B2","B3"],"terlarang":["I1"]}: mengganti ruang prioritas (berurutan) dan/atau ruang terlarang beban. Boleh salah satu.
 - {"op":"guruTidakTersedia","guru":"BEN","hari":["Senin","Jumat"],"jam":[1,2]}: "jam" nomor jam pelajaran (kosong = sehari penuh). Berlaku untuk semua periode, jadi hanya bisa pada jadwal induk semester.
@@ -133,8 +134,8 @@ export function ringkasData(p: Proyek, ktx: KonteksInstruksi, hariIni?: string):
  */
 export function barisLintas(p: Proyek, aktif: KonteksInstruksi): string[] {
   const konteks: { ktx: KonteksInstruksi; id: string; nama: string }[] = [
-    ...daftarSemester(p).map((s) => ({ ktx: { semesterId: s.id }, id: `semester ${s.id}`, nama: s.nama })),
-    ...[...p.kalender].filter((g) => !g.agenda).sort((a, b) => a.mulai.localeCompare(b.mulai)).map((g) => ({ ktx: { kegiatanId: g.id }, id: `kegiatan ${g.id}`, nama: g.nama })),
+    ...daftarSemester(p).map((s) => ({ ktx: { semesterId: s.id }, id: `semester:${s.id}`, nama: s.nama })),
+    ...[...p.kalender].filter((g) => !g.agenda).sort((a, b) => a.mulai.localeCompare(b.mulai)).map((g) => ({ ktx: { kegiatanId: g.id }, id: `kegiatan:${g.id}`, nama: g.nama })),
   ];
   const baris: string[] = [];
   for (const c of konteks) {
@@ -145,7 +146,7 @@ export function barisLintas(p: Proyek, aktif: KonteksInstruksi): string[] {
     baris.push(`${c.id} "${c.nama}"${sasaran}: kapasitas ${kk.kapasitas} JP/pekan; ${lebih.length ? `kelebihan: ${lebih.map((x) => `${x.kode} butuh ${x.butuh} (lebih ${x.selisih})`).join('; ')}` : 'semua kelas muat'}`);
   }
   return [
-    'RINGKASAN LINTAS PERIODE (hanya untuk dibaca dan dijawab; instruksi beban/aturan/susun hanya berlaku pada SASARAN CHAT. Untuk mengubah periode lain, minta admin mengganti Sasaran di bagian atas jendela chat):',
+    'RINGKASAN LINTAS PERIODE (id periode dipakai pada bidang "periode" instruksi beban; tanpa bidang itu instruksi hanya berlaku pada SASARAN CHAT):',
     ...baris,
   ];
 }

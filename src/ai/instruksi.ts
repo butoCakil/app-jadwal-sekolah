@@ -24,15 +24,25 @@ export interface Sasaran {
   guru?: string[];
 }
 
+/**
+ * Periode sasaran instruksi beban: "semua" (semua semester dan semua kegiatan), "semuaSemester", "semuaKegiatan", atau daftar
+ * "semester:<id>" / "kegiatan:<id>". Tanpa periode = sasaran percakapan. Beban yang hanya diwarisi kegiatan dari induk yang ikut
+ * diubah tidak diubah dua kali.
+ */
+export type PeriodeInstruksi = 'semua' | 'semuaSemester' | 'semuaKegiatan' | string[];
+interface DenganPeriode {
+  periode?: PeriodeInstruksi;
+}
+
 export type Instruksi =
-  | { op: 'ubahJp'; sasaran: Sasaran; jp?: number; kali?: number; tambah?: number }
-  | { op: 'hapusBeban'; sasaran: Sasaran }
-  | { op: 'kurangiKelebihan'; sasaran: Sasaran }
-  | { op: 'tambahBeban'; rombel: string[]; mapel: string; guru: string; jp: number }
-  | { op: 'ruangBeban'; sasaran: Sasaran; prioritas?: string[]; terlarang?: string[] }
+  | ({ op: 'ubahJp'; sasaran: Sasaran; jp?: number; kali?: number; tambah?: number } & DenganPeriode)
+  | ({ op: 'hapusBeban'; sasaran: Sasaran } & DenganPeriode)
+  | ({ op: 'kurangiKelebihan'; sasaran: Sasaran } & DenganPeriode)
+  | ({ op: 'tambahBeban'; rombel: string[]; mapel: string; guru: string; jp: number } & DenganPeriode)
+  | ({ op: 'ruangBeban'; sasaran: Sasaran; prioritas?: string[]; terlarang?: string[] } & DenganPeriode)
   | { op: 'guruTidakTersedia'; guru: string; hari: string[]; jam?: number[] }
   | { op: 'ruangTerlarang'; rombel?: string; jurusan?: string; ruang: string[] }
-  | { op: 'kunciRuang'; ruang: string[]; hari?: string[]; mulai?: string; selesai?: string }
+  | ({ op: 'kunciRuang'; ruang: string[]; hari?: string[]; mulai?: string; selesai?: string } & DenganPeriode)
   | { op: 'susun'; cara?: 'nol' | 'lengkapi' | 'induk'; detik?: number; lunak?: boolean }
   | OpKalender;
 
@@ -76,6 +86,45 @@ function uraiSasaran(x: unknown, tempat: string, galat: string[]): Sasaran | nul
 }
 
 /** Mengurai instruksi mentah (hasil JSON AI) menjadi instruksi bertipe; bentuk yang salah dilaporkan, tidak ditebak. */
+function uraiPeriode(v: unknown, t: string, galat: string[]): PeriodeInstruksi | undefined {
+  if (v === 'semua' || v === 'semuaSemester' || v === 'semuaKegiatan') return v;
+  const l = daftarTeks(v);
+  if (!l?.length) {
+    galat.push(`${t}: periode harus "semua", "semuaSemester", "semuaKegiatan", atau daftar "semester:<id>" / "kegiatan:<id>".`);
+    return undefined;
+  }
+  const salah = l.filter((x) => !/^(semester|kegiatan):\S+$/.test(x));
+  if (salah.length) {
+    galat.push(`${t}: periode tidak sah (${salah.join(', ')}); tulis "semester:<id>" atau "kegiatan:<id>".`);
+    return undefined;
+  }
+  return l;
+}
+
+/** Konteks yang dimaksud periode, urut: semester dulu, lalu kegiatan menurut tanggal. */
+export function perluasPeriode(p: Proyek, periode: PeriodeInstruksi): { konteks: KonteksInstruksi[]; galat: string[]; eksplisit: boolean } {
+  const semua = daftarSemester(p).map((s) => ({ semesterId: s.id }));
+  const kegiatan = [...p.kalender].filter((g) => !g.agenda).sort((a, b) => a.mulai.localeCompare(b.mulai) || a.id.localeCompare(b.id)).map((g) => ({ kegiatanId: g.id }));
+  if (periode === 'semua') return { konteks: [...semua, ...kegiatan], galat: [], eksplisit: false };
+  if (periode === 'semuaSemester') return { konteks: semua, galat: [], eksplisit: false };
+  if (periode === 'semuaKegiatan') return { konteks: kegiatan, galat: [], eksplisit: false };
+  const galat: string[] = [];
+  const konteks: KonteksInstruksi[] = [];
+  for (const x of periode) {
+    const [jenis, ...sisa] = x.split(':');
+    const id = sisa.join(':');
+    const ada = jenis === 'semester' ? semua.find((k) => k.semesterId === id) : kegiatan.find((k) => k.kegiatanId === id);
+    if (!ada) galat.push(`Periode tidak dikenal: "${x}" (lihat daftar SEMESTER dan KALENDER pada DATA; agenda bukan periode).`);
+    else if (!konteks.some((k) => k.semesterId === (ada as KonteksInstruksi).semesterId && k.kegiatanId === (ada as KonteksInstruksi).kegiatanId)) konteks.push(ada);
+  }
+  return { konteks, galat, eksplisit: true };
+}
+
+export function labelKonteks(p: Proyek, k: KonteksInstruksi): string {
+  if (k.kegiatanId) return p.kalender.find((g) => g.id === k.kegiatanId)?.nama ?? k.kegiatanId;
+  return daftarSemester(p).find((s) => s.id === k.semesterId)?.nama ?? (k.semesterId ?? '?');
+}
+
 export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat: string[] } {
   const galat: string[] = [];
   const hasil: Instruksi[] = [];
@@ -86,9 +135,12 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
       galat.push(`${t}: bentuk tidak sah (wajib objek dengan "op").`);
       return;
     }
+    const kanPeriode = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'tambahBeban', 'ruangBeban', 'kunciRuang'].includes(x.op);
     const tolakBidang = (boleh: string[]) => {
-      for (const k of Object.keys(x)) if (k !== 'op' && k !== 'alasan' && !boleh.includes(k)) galat.push(`${t} (${x.op}): bidang tidak dikenal "${k}".`);
+      for (const k of Object.keys(x)) if (k !== 'op' && k !== 'alasan' && !(kanPeriode && k === 'periode') && !boleh.includes(k)) galat.push(`${t} (${x.op}): bidang tidak dikenal "${k}".`);
     };
+    const sebelum = hasil.length;
+    const periode = kanPeriode && x.periode !== undefined ? uraiPeriode(x.periode, `${t} (${x.op})`, galat) : undefined;
     switch (x.op) {
       case 'ubahJp': {
         tolakBidang(['sasaran', 'jp', 'kali', 'tambah']);
@@ -184,6 +236,7 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
       default:
         galat.push(`${t}: op tidak dikenal "${x.op}" (yang ada: ${DAFTAR_OP.join(', ')}).`);
     }
+    if (periode && hasil.length > sebelum) (hasil[hasil.length - 1] as { periode?: PeriodeInstruksi }).periode = periode;
   });
   return { instruksi: hasil, galat };
 }
@@ -371,9 +424,30 @@ const idAturan = () => `ar${Date.now().toString(36)}${Math.floor(Math.random() *
 export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Instruksi[]): HasilTerapkan {
   const cadangan = structuredClone(p);
   const hasil: HasilTerapkan = { ok: true, galat: [], peringatan: [], perubahan: [] };
-  const { g, sem, galat: galatKtx } = bacaKonteks(p, ktx);
-  if (galatKtx) return { ...hasil, ok: false, galat: [galatKtx] };
-  const warisan = !!g && modelWarisan(g);
+  const awal = bacaKonteks(p, ktx);
+  if (awal.galat) return { ...hasil, ok: false, galat: [awal.galat] };
+  // konteks yang sedang dikerjakan; berganti-ganti bila instruksi memakai `periode` (lintas semester dan kegiatan)
+  let g = awal.g;
+  let sem = awal.sem;
+  let warisan = !!g && modelWarisan(g);
+  let ktxKini = ktx;
+  let saring: ((b: Beban) => boolean) | undefined;
+  let lintas = false;
+  const pakaiKonteks = (k: KonteksInstruksi): boolean => {
+    const r = bacaKonteks(p, k);
+    if (r.galat) return false;
+    g = r.g;
+    sem = r.sem;
+    warisan = !!g && modelWarisan(g);
+    ktxKini = k;
+    return true;
+  };
+  const cocok = (sasaran: Sasaran) => {
+    const c = cocokkanBeban(p, ktxKini, sasaran);
+    // lintas periode: tidak ada yang cocok di satu periode bukan kesalahan (kode yang tidak dikenal tetap kesalahan)
+    if (lintas && c.galat.length && c.galat.every((x) => x.startsWith('Tidak ada beban yang cocok'))) return { ...c, galat: [], beban: [] };
+    return saring ? { ...c, beban: c.beban.filter(saring) } : c;
+  };
   const hariKerja = p.polaReguler.length;
   const peta = petaKode(p);
   const slotLama = new Set<string>();
@@ -419,7 +493,7 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
     const t = `Instruksi ${idx + 1} (${ins.op})`;
     switch (ins.op) {
       case 'ubahJp': {
-        const c = cocokkanBeban(p, ktx, ins.sasaran);
+        const c = cocok(ins.sasaran);
         if (c.galat.length) return void hasil.galat.push(...c.galat.map((x) => `${t}: ${x}`));
         for (const b of c.beban) {
           const baru = ins.jp !== undefined ? ins.jp : ins.kali !== undefined ? Math.round(b.jp * ins.kali) : b.jp + (ins.tambah ?? 0);
@@ -428,14 +502,14 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         break;
       }
       case 'kurangiKelebihan': {
-        const c = cocokkanBeban(p, ktx, ins.sasaran);
+        const c = cocok(ins.sasaran);
         if (c.galat.length) return void hasil.galat.push(...c.galat.map((x) => `${t}: ${x}`));
-        const kk = kebutuhanKapasitas(p, ktx);
+        const kk = kebutuhanKapasitas(p, ktxKini);
         const lebih = new Map(kk.kelas.filter((x) => x.selisih > 0).map((x) => [x.id, x]));
         const perKelas = new Map<string, Beban[]>();
         for (const b of c.beban) if (lebih.has(b.rombelId) && !b.nonTatapMuka && !b.paralel) perKelas.set(b.rombelId, [...(perKelas.get(b.rombelId) ?? []), b]);
         if (!perKelas.size) {
-          hasil.peringatan.push(`${t}: tidak ada kelas yang kebutuhan JP-nya melebihi kapasitas (${kk.kapasitas} JP) dengan beban yang cocok sasaran, jadi tidak ada yang dikurangi.`);
+          if (!lintas) hasil.peringatan.push(`${t}: tidak ada kelas yang kebutuhan JP-nya melebihi kapasitas (${kk.kapasitas} JP) dengan beban yang cocok sasaran, jadi tidak ada yang dikurangi.`);
           break;
         }
         for (const [rombelId, pool] of perKelas) {
@@ -456,7 +530,7 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         break;
       }
       case 'hapusBeban': {
-        const c = cocokkanBeban(p, ktx, ins.sasaran);
+        const c = cocok(ins.sasaran);
         if (c.galat.length) return void hasil.galat.push(...c.galat.map((x) => `${t}: ${x}`));
         for (const b of c.beban) {
           hasil.perubahan.push({ teks: `${kodeBeban(p, b)}: dihapus (${b.jp} JP)` });
@@ -480,7 +554,9 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
           if (!rombelId) continue;
           const kodeR = p.master.rombel.find((r) => r.id === rombelId)?.kode ?? '?';
           if (tdk.has(rombelId)) {
-            hasil.galat.push(`${t}: kelas ${kodeR} tidak aktif pada periode ini.`);
+            // pada instruksi lintas periode, kelas yang tidak aktif di satu periode dilewati; pada satu periode itu kesalahan
+            if (lintas) hasil.peringatan.push(`${t}: kelas ${kodeR} tidak aktif pada periode ini, dilewati.`);
+            else hasil.galat.push(`${t}: kelas ${kodeR} tidak aktif pada periode ini.`);
             continue;
           }
           const versiId = g?.versiId && (warisan || p.beban.some((b) => b.versiId)) ? g.versiId : g ? undefined : tandaBebanInduk(p, sem);
@@ -492,7 +568,7 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         break;
       }
       case 'ruangBeban': {
-        const c = cocokkanBeban(p, ktx, ins.sasaran);
+        const c = cocok(ins.sasaran);
         const gl: string[] = [...c.galat];
         const prioritas = ins.prioritas?.map((k) => idDari(peta.ruang, k, 'ruang', gl));
         const terlarang = ins.terlarang?.map((k) => idDari(peta.ruang, k, 'ruang', gl));
@@ -570,10 +646,59 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         break;
     }
   };
+  /** Menjalankan satu instruksi pada setiap konteks periodenya; baris hasil diberi nama periode. */
+  const jalankanLintas = (ins: Instruksi, idx: number, periode: PeriodeInstruksi): void => {
+    const t = `Instruksi ${idx + 1} (${ins.op})`;
+    const { konteks, galat: gl, eksplisit } = perluasPeriode(p, periode);
+    if (gl.length) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
+    const adaSemester = new Set(konteks.filter((k) => !k.kegiatanId).map((k) => k.semesterId));
+    lintas = true;
+    const sudah = new Set<string>();
+    const lihatUmum = new Set<string>();
+    const awalUbah = hasil.perubahan.length;
+    for (const k of konteks) {
+      if (!pakaiKonteks(k)) continue;
+      const indukIkut = !!g && !!adaSemester.has(semesterKegiatan(p, g)?.id);
+      if (ins.op === 'kunciRuang' && !g && !eksplisit) continue; // "semua": kunci ruang hanya untuk kegiatan
+      if (ins.op === 'tambahBeban' && g && indukIkut) continue; // beban baru di induk otomatis diwarisi kegiatan
+      const idKegiatan = g?.versiId;
+      saring = ins.op === 'kurangiKelebihan'
+        ? (b) => !(g && warisan && indukIkut && b.versiId !== idKegiatan)
+        : (b) => {
+            if (sudah.has(b.id)) return false;
+            if (g && warisan && indukIkut && b.versiId !== idKegiatan) return false; // diwarisi dari induk yang ikut diubah
+            sudah.add(b.id);
+            return true;
+          };
+      const label = labelKonteks(p, k);
+      const awalBaris = hasil.perubahan.length;
+      const awalPer = hasil.peringatan.length;
+      proses(ins, idx);
+      for (let i = awalBaris; i < hasil.perubahan.length; i++) {
+        const b = hasil.perubahan[i] as BarisPerubahan;
+        b.teks = `[${label}] ${b.teks}`;
+      }
+      const baru = hasil.peringatan.splice(awalPer);
+      for (const x of baru) {
+        if (x.startsWith(t)) {
+          if (!lihatUmum.has(x)) {
+            lihatUmum.add(x);
+            hasil.peringatan.push(x);
+          }
+        } else hasil.peringatan.push(`[${label}] ${x}`);
+      }
+    }
+    saring = undefined;
+    lintas = false;
+    if (hasil.perubahan.length === awalUbah && !hasil.galat.length) hasil.peringatan.push(`${t}: tidak ada beban atau kegiatan yang cocok pada periode yang dipilih, jadi tidak ada yang berubah.`);
+  };
+
   daftar.forEach((ins, idx) => {
-    const awal = hasil.perubahan.length;
-    proses(ins, idx);
-    for (let i = awal; i < hasil.perubahan.length; i++) {
+    const awalBaris = hasil.perubahan.length;
+    const per = 'periode' in ins ? ins.periode : undefined;
+    if (per) jalankanLintas(ins, idx, per);
+    else proses(ins, idx);
+    for (let i = awalBaris; i < hasil.perubahan.length; i++) {
       const b = hasil.perubahan[i] as BarisPerubahan;
       b.instruksi = idx;
       b.jenis ??= JENIS_OP[ins.op];

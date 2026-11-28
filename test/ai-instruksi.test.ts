@@ -223,12 +223,79 @@ describe('AI: ringkasan lintas periode', () => {
     const { ringkasData } = await import('../src/ai/prompt');
     const teks = ringkasData(p, { semesterId: 'gasal' });
     expect(teks).toContain('RINGKASAN LINTAS PERIODE');
-    const baris = teks.split('\n').filter((x) => x.startsWith('semester '));
-    const gasal = baris.find((x) => x.startsWith('semester gasal'));
-    const genap = baris.find((x) => x.startsWith('semester genap'));
+    const baris = teks.split('\n').filter((x) => x.startsWith('semester:'));
+    const gasal = baris.find((x) => x.startsWith('semester:gasal'));
+    const genap = baris.find((x) => x.startsWith('semester:genap'));
     expect(gasal).toContain('[SASARAN CHAT SAAT INI]');
     expect(genap).toBeDefined();
     expect(genap).not.toContain('[SASARAN CHAT SAAT INI]');
     expect(genap).toMatch(/kelebihan: .*butuh 51 \(lebih 3\)/);
+  });
+});
+
+describe('AI: instruksi lintas periode', () => {
+  const KAT = ['Jurusan AT', 'Jurusan DKV', 'Jurusan TE'];
+
+  it('periode "semua" dari sasaran Gasal mengurangi kelebihan di Genap tanpa menyentuh data asli', async () => {
+    const p = proyekSekolah('tahun');
+    const { kebutuhanKapasitas } = await import('../src/ai/instruksi');
+    const awal = JSON.stringify(p);
+    const r = rencanakan(p, { semesterId: 'gasal' }, [{ op: 'kurangiKelebihan', periode: 'semua', sasaran: { kategori: KAT } }]);
+    expect(JSON.stringify(p)).toBe(awal);
+    expect(r.ok).toBe(true);
+    expect(r.perubahan.length).toBeGreaterThan(0);
+    expect(r.perubahan.every((b) => b.teks.startsWith('[Genap 2026/2027] '))).toBe(true);
+    expect(r.perubahan.every((b) => b.instruksi === 0)).toBe(true);
+    expect(kebutuhanKapasitas(p, { semesterId: 'genap' }).kelas.some((x) => x.selisih > 0)).toBe(true);
+    expect(kebutuhanKapasitas(r.proyek!, { semesterId: 'genap' }).kelas.some((x) => x.selisih > 0)).toBe(false);
+    // peringatan umum tidak diulang per periode, dan tidak ada peringatan "tidak ada kelas" yang menyesatkan
+    expect(r.peringatan.filter((x) => /JP dikurangi hanya pada kelas/.test(x))).toHaveLength(1);
+    expect(r.peringatan.join(' ')).not.toMatch(/tidak ada kelas yang kebutuhan/);
+  });
+
+  it('ubahJp tambah 1 pada periode "semua": induk bertambah tepat 1 dan kegiatan yang mewarisinya tidak bertambah dua kali', async () => {
+    const p = proyekSekolah('tahun');
+    const { bebanInduk, bebanKegiatan, daftarSemester } = await import('../src/model/simpul');
+    const sem = daftarSemester(p).find((s) => s.id === 'gasal')!;
+    const contoh = bebanInduk(p, sem).find((b) => !b.nonTatapMuka && !b.paralel && b.jp < 10)!;
+    const kodeR = p.master.rombel.find((x) => x.id === contoh.rombelId)!.kode;
+    const kodeM = p.master.mapel.find((x) => x.id === contoh.mapelId)!.kode;
+    const r = rencanakan(p, { semesterId: 'genap' }, [{ op: 'ubahJp', periode: 'semua', sasaran: { rombel: [kodeR], mapel: [kodeM] }, tambah: 1 }]);
+    expect(r.ok).toBe(true);
+    const q = r.proyek!;
+    const bq = (id: string) => q.beban.find((x) => x.id === id)!;
+    expect(bq(contoh.id).jp).toBe(contoh.jp + 1);
+    // kegiatan yang mewarisi beban itu dari induk Gasal melihat tepat jp + 1 (bukan + 2)
+    const g = q.kalender.find((x) => x.id === 'k-pkl-xii-gasal')!;
+    expect(bebanKegiatan(q, g).find((b) => b.id === contoh.id)?.jp).toBe(contoh.jp + 1);
+    // tidak ada beban yang naik lebih dari 1 JP, dan tidak ada salinan baru (kegiatan tidak dijadikan terdampak lagi)
+    expect(q.beban.length).toBe(p.beban.length);
+    for (const b of q.beban) {
+      const asal = p.beban.find((x) => x.id === b.id);
+      if (asal && !asal.nonTatapMuka) expect(b.jp - asal.jp).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('daftar periode eksplisit, id asing ditolak, dan susun/kalender tidak boleh membawa periode', () => {
+    const p = proyekSekolah('tahun');
+    const ok = uraiInstruksi([{ op: 'ubahJp', periode: ['semester:genap', 'kegiatan:k-asas'], sasaran: { mapel: ['BI'] }, tambah: 1 }]);
+    expect(ok.galat).toEqual([]);
+    expect(ok.instruksi[0]).toMatchObject({ periode: ['semester:genap', 'kegiatan:k-asas'] });
+    const asing = rencanakan(p, { semesterId: 'gasal' }, [{ op: 'ubahJp', periode: ['semester:xx'], sasaran: { mapel: ['BI'] }, tambah: 1 }]);
+    expect(asing.ok).toBe(false);
+    expect(asing.galat.join(' ')).toMatch(/Periode tidak dikenal/);
+    expect(uraiInstruksi([{ op: 'susun', periode: 'semua' }]).galat.join(' ')).toMatch(/bidang tidak dikenal "periode"/);
+    expect(uraiInstruksi([{ op: 'ubahJp', periode: 'sebagian', sasaran: { mapel: ['BI'] }, tambah: 1 }]).galat.join(' ')).toMatch(/periode/);
+    expect(uraiInstruksi([{ op: 'ubahJp', periode: 'semua', sasaran: { mapel: ['BI'] }, tambah: 1 }]).instruksi[0]).toMatchObject({ periode: 'semua' });
+  });
+
+  it('kunciRuang dengan periode "semua" hanya mengunci pada kegiatan', () => {
+    const p = proyekSekolah('tahun');
+    const kode = p.master.ruang[0]!.kode;
+    const r = rencanakan(p, { semesterId: 'gasal' }, [{ op: 'kunciRuang', periode: 'semua', ruang: [kode] }]);
+    expect(r.ok).toBe(true);
+    const jumlah = p.kalender.filter((g) => !g.agenda).length;
+    expect(r.perubahan).toHaveLength(jumlah);
+    expect(r.proyek!.kalender.filter((g) => !g.agenda).every((g) => g.ruangKunci?.some((k) => k.ruangIds.length === 1))).toBe(true);
   });
 });

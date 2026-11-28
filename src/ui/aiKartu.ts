@@ -30,6 +30,16 @@ export function formatTeks(teks: string): string {
   return keluar.join('');
 }
 
+/** Keterangan periode pada judul instruksi, mis. " · semua periode". */
+export function ketPeriode(ins: Instruksi): string {
+  const per = 'periode' in ins ? ins.periode : undefined;
+  if (!per) return '';
+  if (per === 'semua') return ' · semua periode';
+  if (per === 'semuaSemester') return ' · semua semester';
+  if (per === 'semuaKegiatan') return ' · semua kegiatan';
+  return ` · ${per.length} periode`;
+}
+
 export function namaOp(ins: Instruksi): string {
   switch (ins.op) {
     case 'ubahJp': return 'Ubah JP beban';
@@ -111,7 +121,7 @@ export function kartuUsulan(g: Giliran, o: OpsiKartu): string {
         : x.op === 'susun'
           ? `<div class="py-0.5 text-slate-700">${esc(uraianSusun(x))}</div>`
           : '<div class="py-0.5 text-slate-500">Tidak ada perubahan data.</div>';
-      return `<div class="flex gap-2 border-t border-slate-200 py-2 first:border-t-0 ${tidak ? 'opacity-50' : ''}">${kotak}<div class="min-w-0 flex-1"><div class="text-xs font-semibold uppercase tracking-wide text-slate-500">${esc(namaOp(x))}${tidak && !menunggu ? ' · tidak diterapkan' : ''}</div><div class="text-sm ${tidak ? 'line-through' : ''}">${isi}</div></div></div>`;
+      return `<div class="flex gap-2 border-t border-slate-200 py-2 first:border-t-0 ${tidak ? 'opacity-50' : ''}">${kotak}<div class="min-w-0 flex-1"><div class="text-xs font-semibold uppercase tracking-wide text-slate-500">${esc(namaOp(x) + ketPeriode(x))}${tidak && !menunggu ? ' · tidak diterapkan' : ''}</div><div class="text-sm ${tidak ? 'line-through' : ''}">${isi}</div></div></div>`;
     })
     .join('');
   const peringatan = h.peringatan.length

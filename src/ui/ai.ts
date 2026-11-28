@@ -414,7 +414,7 @@ function renderChat(k: Konteks): string {
     : '';
   return `<div class="shrink-0 border-b border-slate-200 bg-slate-50 px-3 py-2"><label class="flex items-center gap-2 text-xs text-slate-600"><span class="shrink-0 font-semibold">Sasaran</span>
       <select id="aiSasaran" class="isian min-w-0 flex-1 !py-1 text-xs" aria-label="Sasaran perubahan beban dan aturan">${opsiSasaran(k)}</select></label>
-      <div class="mt-1 text-[11px] leading-snug text-slate-500">Beban dan aturan diterapkan pada <b>${esc(labelKtx(k, ktx))}</b>; kalender berlaku untuk seluruh tahun.${c.sasaran.mode === 'tetap' ? '' : ' Sasaran mengikuti tampilan di belakang.'}</div></div>
+      <div class="mt-1 text-[11px] leading-snug text-slate-500">Beban dan aturan diterapkan pada <b>${esc(labelKtx(k, ktx))}</b>; kalender berlaku untuk seluruh tahun. Perintah boleh menyebut periode lain atau semua semester dan kegiatan (mis. "di semua periode").${c.sasaran.mode === 'tetap' ? '' : ' Sasaran mengikuti tampilan di belakang.'}</div></div>
     <div id="aiRiwayat" class="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-100/70 p-3" aria-live="polite">${riwayat}${berpikir}</div>
     ${st.galat ? `<div class="shrink-0 bg-red-50 px-3 py-1.5 text-xs text-red-800">${esc(st.galat)}</div>` : ''}
     <div class="shrink-0 border-t border-slate-200 bg-white p-2"><div class="flex items-end gap-2"><textarea id="aiTeks" rows="2" class="isian max-h-40 min-h-[44px] w-full resize-none" placeholder="Tulis permintaan atau pertanyaan…" ${st.kirim ? 'disabled' : ''}>${esc(st.teks)}</textarea>
