@@ -4,6 +4,7 @@ import { kategoriMapel } from '../model/kategoriMapel';
 import { bacaKonteks, bebanKonteks, kebutuhanKapasitas, type KonteksInstruksi } from './instruksi';
 import { labelRentang, labelTanggal } from './kalenderAi';
 import { daftarSemester } from '../model/simpul';
+import { jpRombel } from '../model/jp';
 
 /**
  * Prompt untuk asisten AI. Yang dikirim hanya KODE (guru, mapel, kelas, ruang), tanpa nama lengkap, NIP, atau tanggal lahir
@@ -26,6 +27,7 @@ ATURAN KERAS
 11. Mengubah kegiatan yang sudah ada: sebut "kegiatan" dengan id dari DATA (lebih disukai) atau nama persisnya. Bila ada beberapa yang mirip, tanyakan. Menghapus kegiatan hanya bila admin jelas memintanya.
 12. Menjelaskan mengapa JP belum tertempatkan: baca KAPASITAS (kebutuhan dibanding kapasitas per kelas) dan "SISA PER KELAS" serta "ALASAN TERBANYAK" pada [Catatan sistem] hasil penyusunan. Kelas yang kebutuhannya melebihi kapasitas pasti menyisakan JP selisihnya. Jangan menebak penyebab yang tidak tertulis pada DATA atau catatan.
 13. Tanpa bidang "periode", instruksi beban berlaku pada sasaran chat. Bila admin menyebut periode lain atau "semua semester/kegiatan", pakai bidang "periode" (lihat RINGKASAN LINTAS PERIODE untuk id dan kelebihan tiap periode). Susun otomatis hanya untuk sasaran chat: bila perlu di periode lain, minta admin mengganti Sasaran.
+14. Pertanyaan atau permintaan daftar/penjelasan ("sebutkan mapel...", "apa saja...", "bandingkan...") dijawab lengkap di "jawaban" dari DATA, termasuk PERBANDINGAN BEBAN ANTAR SEMESTER dan BEBAN, dengan "instruksi": []. Jangan menyodorkan instruksi perubahan yang tidak diminta, dan jangan mengulang jawaban hanya berupa tawaran "Anda dapat mengurangi...". Bila data yang diminta tidak ada pada DATA, katakan data apa yang tidak ada.
 
 KELUARAN: satu objek JSON saja, tanpa teks lain, dengan bentuk
 {"jawaban": "penjelasan singkat untuk admin", "instruksi": [ ... ], "pertanyaan": "(opsional) bila perlu klarifikasi", "tidakBisa": ["(opsional) hal yang diminta tetapi belum didukung"]}
@@ -124,6 +126,7 @@ export function ringkasData(p: Proyek, ktx: KonteksInstruksi, hariIni?: string):
   if (g?.ruangKunci?.length) baris.push(`RUANG TERKUNCI kegiatan ini: ${g.ruangKunci.map((k) => `${kodeRuang(k.ruangIds)}${k.hari?.length ? ` (${k.hari.map((h) => NAMA_HARI[h]).join('/')})` : ''}${k.mulai ? ` ${k.mulai}-${k.selesai}` : ''}`).join('; ')}`);
   if (g?.pengawas?.length) baris.push(`TUGAS MENGAWAS: ${g.pengawas.length} tugas (guru yang mengawas tidak mengajar pada jam itu).`);
   baris.push(...barisLintas(p, ktx));
+  baris.push(...barisPerbandingan(p));
   baris.push(...barisKalender(p));
   return baris.join('\n');
 }
@@ -149,6 +152,61 @@ export function barisLintas(p: Proyek, aktif: KonteksInstruksi): string[] {
     'RINGKASAN LINTAS PERIODE (id periode dipakai pada bidang "periode" instruksi beban; tanpa bidang itu instruksi hanya berlaku pada SASARAN CHAT):',
     ...baris,
   ];
+}
+
+/**
+ * Selisih JP per mapel per kelas antar semester, dihitung kode (bukan ditebak AI): semester pertama menjadi pembanding, kelas
+ * dengan selisih yang sama dikelompokkan. Menjawab "mapel apa yang jamnya lebih banyak di Genap daripada Gasal".
+ */
+export function barisPerbandingan(p: Proyek): string[] {
+  const sems = daftarSemester(p);
+  const dasar = sems[0];
+  if (!dasar || sems.length < 2) return [];
+  const kodeMapel = new Map(p.master.mapel.map((m) => [m.id, m.kode]));
+  const kodeRombel = new Map(p.master.rombel.map((r) => [r.id, r.kode]));
+  const jpMapel = (semesterId: string): Map<string, Map<string, number>> => {
+    const per = new Map<string, Map<string, Beban[]>>();
+    for (const b of bebanKonteks(p, { semesterId })) {
+      if (b.nonTatapMuka) continue;
+      const m = per.get(b.rombelId) ?? new Map<string, Beban[]>();
+      m.set(b.mapelId, [...(m.get(b.mapelId) ?? []), b]);
+      per.set(b.rombelId, m);
+    }
+    return new Map([...per].map(([r, m]) => [r, new Map([...m].map(([mp, l]) => [mp, jpRombel(l)]))]));
+  };
+  const awal = jpMapel(dasar.id);
+  const hasil: string[] = [];
+  for (const sem of sems.slice(1)) {
+    const lain = jpMapel(sem.id);
+    const kelompok = new Map<string, { kelas: string[]; teks: string }>();
+    const sama: string[] = [];
+    const semuaRombel = [...new Set([...awal.keys(), ...lain.keys()])].sort((a, b) => (kodeRombel.get(a) ?? a).localeCompare(kodeRombel.get(b) ?? b, 'id', { numeric: true }));
+    for (const r of semuaRombel) {
+      const a = awal.get(r) ?? new Map<string, number>();
+      const b = lain.get(r) ?? new Map<string, number>();
+      const totA = [...a.values()].reduce((x, y) => x + y, 0);
+      const totB = [...b.values()].reduce((x, y) => x + y, 0);
+      const beda = [...new Set([...a.keys(), ...b.keys()])]
+        .map((m) => ({ m: kodeMapel.get(m) ?? m, x: a.get(m) ?? 0, y: b.get(m) ?? 0 }))
+        .filter((d) => d.x !== d.y)
+        .sort((u, v) => u.m.localeCompare(v.m));
+      const kode = kodeRombel.get(r) ?? r;
+      if (!beda.length) {
+        sama.push(kode);
+        continue;
+      }
+      const lebih = beda.filter((d) => d.y > d.x).map((d) => `${d.m} ${d.x}→${d.y}`);
+      const kurang = beda.filter((d) => d.y < d.x).map((d) => `${d.m} ${d.x}→${d.y}`);
+      const teks = `total ${totA}→${totB} JP; lebih banyak di ${sem.nama}: ${lebih.join(', ') || '-'}; lebih sedikit: ${kurang.join(', ') || '-'}`;
+      const g = kelompok.get(teks) ?? { kelas: [], teks };
+      g.kelas.push(kode);
+      kelompok.set(teks, g);
+    }
+    hasil.push(`PERBANDINGAN BEBAN ${sem.nama} (semester:${sem.id}) dengan ${dasar.nama} (semester:${dasar.id}); JP tatap muka per mapel per kelas, format "mapel JP-${dasar.id}→JP-${sem.id}", 0 = tidak ada beban atau kelas tidak aktif pada semester itu, dihitung kode:`);
+    for (const g of kelompok.values()) hasil.push(`- ${g.kelas.join(', ')}: ${g.teks}`);
+    hasil.push(sama.length ? `- Sama persis di kedua semester: ${sama.join(', ')}` : '- Tidak ada kelas yang sama persis.');
+  }
+  return hasil;
 }
 
 /** Semua semester, kegiatan, dan agenda berurut tanggal, supaya AI bisa menjawab dari data dan menyebut kegiatan lewat id. */

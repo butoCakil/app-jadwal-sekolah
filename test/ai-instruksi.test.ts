@@ -299,3 +299,22 @@ describe('AI: instruksi lintas periode', () => {
     expect(r.proyek!.kalender.filter((g) => !g.agenda).every((g) => g.ruangKunci?.some((k) => k.ruangIds.length === 1))).toBe(true);
   });
 });
+
+describe('AI: perbandingan beban antar semester', () => {
+  it('memuat mapel yang lebih banyak di Genap daripada Gasal per kelompok kelas, dihitung kode', async () => {
+    const p = proyekSekolah('tahun');
+    const { ringkasData, barisPerbandingan } = await import('../src/ai/prompt');
+    const teks = ringkasData(p, { semesterId: 'genap' });
+    expect(teks).toContain('PERBANDINGAN BEBAN');
+    const baris = barisPerbandingan(p);
+    const at = baris.find((x) => x.startsWith('- X AT 1, X AT 2, X AT 3'));
+    expect(at).toContain('total 48→51 JP');
+    expect(at).toContain('IPA 5→6');
+    expect(at).toContain('KKA 0→2');
+    expect(at).toContain('lebih sedikit: TAT 2→0');
+    // satu semester saja: tidak ada perbandingan
+    const satu = structuredClone(p);
+    satu.semesters = satu.semesters?.slice(0, 1);
+    expect(barisPerbandingan(satu)).toEqual([]);
+  });
+});
