@@ -4,8 +4,9 @@ import { aturIngat, brankasSesi, bukaDenganPin, buatBrankas, gantiPin, hapusBran
 import { klienGemini } from '../ai/klien';
 import { MODEL_REKOMENDASI, PENGATURAN_BAWAAN, PengaturRotasi, statusKosong, type PengaturanAi, type StatusRotasi } from '../ai/rotasi';
 import { SesiAi, type Giliran } from '../ai/sesi';
+import { ringkasSisaSusun } from '../ai/prompt';
 import { rencanakan, terapkanInstruksi, type KonteksInstruksi } from '../ai/instruksi';
-import { batuNisan, daftarAktif, gabungPercakapan, jumlahMenunggu, judulTampil, percakapanBaru, type Percakapan, type SasaranAi } from '../ai/percakapan';
+import { batuNisan, buangSalinanProyek, daftarAktif, gabungPercakapan, jumlahMenunggu, judulTampil, percakapanBaru, type Percakapan, type SasaranAi } from '../ai/percakapan';
 import { sinkronkanAi } from '../ai/sinkronAi';
 import { daftarSemester, fokusInduk, fokusSemester, semesterKegiatan } from '../model/simpul';
 import { bukaSimpul, tanggalUntukFokus } from './hub';
@@ -162,7 +163,7 @@ interface PenyimpanPercakapan {
 }
 
 const adaIsi = (c: Percakapan) => c.dihapus !== undefined || c.tampil.length > 0;
-const untukDisimpan = () => st.daftar.filter(adaIsi);
+const untukDisimpan = () => st.daftar.filter(adaIsi).map(buangSalinanProyek);
 
 let pewaktuSimpan: ReturnType<typeof setTimeout> | undefined;
 let pewaktuSinkron: ReturnType<typeof setTimeout> | undefined;
@@ -288,7 +289,7 @@ async function muat(k: Konteks): Promise<void> {
     const simpan = await bacaAi<PenyimpanPercakapan>('percakapan');
     if (simpan && Array.isArray(simpan.daftar)) {
       const kosong = st.daftar.filter((c) => !adaIsi(c));
-      st.daftar = [...simpan.daftar, ...kosong];
+      st.daftar = [...simpan.daftar.map(buangSalinanProyek), ...kosong];
       const pilih = st.daftar.find((c) => c.id === simpan.aktifId && c.dihapus === undefined) ?? daftarAktif(st.daftar).find(adaIsi);
       if (pilih) {
         st.aktifId = pilih.id;
@@ -706,6 +707,11 @@ function ringkasSusun(h: Pick<HasilSusun, 'terjadwal' | 'total' | 'sisa'>, dihen
   return `${h.terjadwal} dari ${h.total} JP tertempatkan, ${h.sisa.length} beban belum penuh${dihentikan ? ' (dihentikan lebih awal)' : ''}`;
 }
 
+/** Versi untuk AI: sisa per kelas dan alasan terbanyak (yang tampil ke admin tetap ringkas). */
+function ringkasUntukAi(h: Pick<HasilSusun, 'terjadwal' | 'total' | 'sisa'>, dihentikan: boolean, beban: Beban[]): string {
+  return kRef ? ringkasSisaSusun(kRef.p, beban, h.sisa, h.terjadwal, h.total, dihentikan) : ringkasSusun(h, dihentikan);
+}
+
 function mulaiSusunChat(k: Konteks, g: Giliran, ktx: KonteksInstruksi, op: Extract<Instruksi, { op: 'susun' }>): void {
   if (kerjaJalan()) {
     st.galat = 'Penyusunan lain masih berjalan. Tunggu selesai atau hentikan dulu.';
@@ -738,7 +744,7 @@ function mulaiSusunChat(k: Konteks, g: Giliran, ktx: KonteksInstruksi, op: Extra
       kj.hasil = h;
       kj.pekerja = null;
       const ringkas = ringkasSusun(h);
-      if (kj.pid === st.aktifId) st.sesi.catatHasilSusun(ringkas);
+      if (kj.pid === st.aktifId) st.sesi.catatHasilSusun(ringkasUntukAi(h, false, kj.beban));
       catatRencana(kj, (r) => {
         r.susunRingkas = ringkas;
       });
@@ -779,7 +785,7 @@ function hentikanSusun(kj: KerjaSusun): void {
   kj.dihentikan = true;
   kj.fase = 'selesai';
   const ringkas = ringkasSusun(kj.hasil, true);
-  if (kj.pid === st.aktifId) st.sesi.catatHasilSusun(ringkas);
+  if (kj.pid === st.aktifId) st.sesi.catatHasilSusun(ringkasUntukAi(kj.hasil, true, kj.beban));
   catatRencana(kj, (r) => {
     r.susunRingkas = ringkas;
   });

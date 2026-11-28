@@ -185,7 +185,9 @@ export class SesiAi {
     this.potret = kini;
     const b = balasan as BalasanAi;
     const galat = [...b.galat, ...(hasil && !hasil.ok ? hasil.galat : [])];
-    const rencana: Rencana | undefined = hasil?.ok ? { balasan: b, hasil, status: 'menunggu' } : undefined;
+    // salinan proyek hasil pratinjau tidak ikut disimpan (0,7 MB per usulan); penerapan memeriksa ulang pada data terbaru
+    const { proyek: _salinan, ...hasilRingan } = hasil ?? ({} as HasilTerapkan & { proyek?: Proyek });
+    const rencana: Rencana | undefined = hasil?.ok ? { balasan: b, hasil: hasilRingan as HasilTerapkan, status: 'menunggu' } : undefined;
     return this.tambah({
       peran: 'ai',
       teks: b.jawaban || (rencana ? 'Usulan perubahan siap ditinjau.' : mentah),

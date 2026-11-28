@@ -1,6 +1,8 @@
 import type { Aturan, Beban, Kegiatan, Proyek, Semester } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { kategoriMapel } from '../model/kategoriMapel';
+import { kapasitasPola, polaDariId } from '../model/kalender';
+import { jpRombel } from '../model/jp';
 import { DAFTAR_OP_KALENDER, terapkanKalender, uraiKalender, type OpKalender } from './kalenderAi';
 import { bebanInduk, bebanKegiatan, bebanUntukDiubah, hapusBebanKegiatan, jadikanTerdampak, modelWarisan, semesterKegiatan, tandaBebanInduk, daftarSemester } from '../model/simpul';
 
@@ -25,6 +27,7 @@ export interface Sasaran {
 export type Instruksi =
   | { op: 'ubahJp'; sasaran: Sasaran; jp?: number; kali?: number; tambah?: number }
   | { op: 'hapusBeban'; sasaran: Sasaran }
+  | { op: 'kurangiKelebihan'; sasaran: Sasaran }
   | { op: 'tambahBeban'; rombel: string[]; mapel: string; guru: string; jp: number }
   | { op: 'ruangBeban'; sasaran: Sasaran; prioritas?: string[]; terlarang?: string[] }
   | { op: 'guruTidakTersedia'; guru: string; hari: string[]; jam?: number[] }
@@ -33,7 +36,7 @@ export type Instruksi =
   | { op: 'susun'; cara?: 'nol' | 'lengkapi' | 'induk'; detik?: number; lunak?: boolean }
   | OpKalender;
 
-export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'ruangTerlarang', 'kunciRuang', 'susun', ...DAFTAR_OP_KALENDER] as const;
+export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'ruangTerlarang', 'kunciRuang', 'susun', ...DAFTAR_OP_KALENDER] as const;
 
 /** Di mana instruksi diterapkan: kegiatan (bila diisi) atau induk semester. */
 export interface KonteksInstruksi {
@@ -101,6 +104,12 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         tolakBidang(['sasaran']);
         const s = uraiSasaran(x.sasaran, `${t} (hapusBeban)`, galat);
         if (s) hasil.push({ op: 'hapusBeban', sasaran: s });
+        break;
+      }
+      case 'kurangiKelebihan': {
+        tolakBidang(['sasaran']);
+        const s = uraiSasaran(x.sasaran, `${t} (kurangiKelebihan)`, galat);
+        if (s) hasil.push({ op: 'kurangiKelebihan', sasaran: s });
         break;
       }
       case 'tambahBeban': {
@@ -252,6 +261,18 @@ export function bebanKonteks(p: Proyek, ktx: KonteksInstruksi): Beban[] {
   return (g ? bebanKegiatan(p, g) : bebanInduk(p, sem)).filter((b) => !tidakAktif.has(b.rombelId));
 }
 
+/** Kebutuhan JP tatap muka tiap kelas aktif dibanding kapasitas jam pelajaran per pekan menurut pola jam konteks. */
+export function kebutuhanKapasitas(p: Proyek, ktx: KonteksInstruksi): { kapasitas: number; kelas: { id: string; kode: string; butuh: number; selisih: number }[] } {
+  const { g } = bacaKonteks(p, ktx);
+  const kapasitas = kapasitasPola(polaDariId(p, g?.polaId) ?? p.polaReguler, p.skema).total;
+  const beban = bebanKonteks(p, ktx);
+  const kelas = p.master.rombel
+    .map((r) => ({ id: r.id, kode: r.kode, butuh: jpRombel(beban.filter((b) => b.rombelId === r.id && !b.nonTatapMuka)) }))
+    .filter((r) => r.butuh > 0)
+    .map((r) => ({ ...r, selisih: r.butuh - kapasitas }));
+  return { kapasitas, kelas };
+}
+
 /** Beban yang cocok dengan sasaran. Kode yang tidak dikenal atau sasaran yang tidak cocok dengan beban mana pun dilaporkan sebagai galat. */
 export function cocokkanBeban(p: Proyek, ktx: KonteksInstruksi, s: Sasaran): { beban: Beban[]; galat: string[] } {
   const galat: string[] = [];
@@ -308,6 +329,7 @@ export interface BarisPerubahan {
 const JENIS_OP: Partial<Record<Instruksi['op'], JenisPerubahan>> = {
   ubahJp: 'ubah',
   hapusBeban: 'hapus',
+  kurangiKelebihan: 'ubah',
   tambahBeban: 'tambah',
   ruangBeban: 'ubah',
   guruTidakTersedia: 'tambah',
@@ -372,6 +394,27 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
     return !g;
   };
 
+  const setJp = (b: Beban, baru: number, t: string): void => {
+    if (!Number.isInteger(baru) || baru < 0 || baru > MAKS_JP_BEBAN) {
+      hasil.galat.push(`${t}: ${kodeBeban(p, b)} akan menjadi ${baru} JP (harus bilangan bulat 0 sampai ${MAKS_JP_BEBAN}).`);
+      return;
+    }
+    if (baru === b.jp) return;
+    const label = kodeBeban(p, b);
+    const lama = b.jp;
+    const tandaRombel = g && warisan && !g.rombelTerdampak?.includes(b.rombelId);
+    const nid = ubahSatu(b.id, (x) => {
+      x.jp = baru;
+      if (x.pola && x.pola.reduce((a, n) => a + n, 0) !== baru) {
+        delete x.pola;
+        hasil.peringatan.push(`${label}: pola pertemuan dihapus karena tidak cocok dengan ${baru} JP.`);
+      }
+    });
+    hasil.perubahan.push({ teks: `${label}: ${lama} → ${baru} JP${tandaRombel ? ` (kelas ${p.master.rombel.find((r) => r.id === b.rombelId)?.kode ?? '?'} menjadi kelas terdampak kegiatan)` : ''}` });
+    adaUbahJp = true;
+    for (const v of p.versi) for (const sl of v.slots) if (sl.bebanId === b.id || sl.bebanId === nid) slotLama.add(sl.id);
+  };
+
   const proses = (ins: Instruksi, idx: number): void => {
     const t = `Instruksi ${idx + 1} (${ins.op})`;
     switch (ins.op) {
@@ -380,25 +423,36 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         if (c.galat.length) return void hasil.galat.push(...c.galat.map((x) => `${t}: ${x}`));
         for (const b of c.beban) {
           const baru = ins.jp !== undefined ? ins.jp : ins.kali !== undefined ? Math.round(b.jp * ins.kali) : b.jp + (ins.tambah ?? 0);
-          if (!Number.isInteger(baru) || baru < 0 || baru > MAKS_JP_BEBAN) {
-            hasil.galat.push(`${t}: ${kodeBeban(p, b)} akan menjadi ${baru} JP (harus bilangan bulat 0 sampai ${MAKS_JP_BEBAN}).`);
-            continue;
-          }
-          if (baru === b.jp) continue;
-          const label = kodeBeban(p, b);
-          const lama = b.jp;
-          const tandaRombel = g && warisan && !g.rombelTerdampak?.includes(b.rombelId);
-          const nid = ubahSatu(b.id, (x) => {
-            x.jp = baru;
-            if (x.pola && x.pola.reduce((a, n) => a + n, 0) !== baru) {
-              delete x.pola;
-              hasil.peringatan.push(`${label}: pola pertemuan dihapus karena tidak cocok dengan ${baru} JP.`);
-            }
-          });
-          hasil.perubahan.push({ teks: `${label}: ${lama} → ${baru} JP${tandaRombel ? ` (kelas ${p.master.rombel.find((r) => r.id === b.rombelId)?.kode ?? '?'} menjadi kelas terdampak kegiatan)` : ''}` });
-          adaUbahJp = true;
-          for (const v of p.versi) for (const s of v.slots) if (s.bebanId === b.id || s.bebanId === nid) slotLama.add(s.id);
+          setJp(b, baru, t);
         }
+        break;
+      }
+      case 'kurangiKelebihan': {
+        const c = cocokkanBeban(p, ktx, ins.sasaran);
+        if (c.galat.length) return void hasil.galat.push(...c.galat.map((x) => `${t}: ${x}`));
+        const kk = kebutuhanKapasitas(p, ktx);
+        const lebih = new Map(kk.kelas.filter((x) => x.selisih > 0).map((x) => [x.id, x]));
+        const perKelas = new Map<string, Beban[]>();
+        for (const b of c.beban) if (lebih.has(b.rombelId) && !b.nonTatapMuka && !b.paralel) perKelas.set(b.rombelId, [...(perKelas.get(b.rombelId) ?? []), b]);
+        if (!perKelas.size) {
+          hasil.peringatan.push(`${t}: tidak ada kelas yang kebutuhan JP-nya melebihi kapasitas (${kk.kapasitas} JP) dengan beban yang cocok sasaran, jadi tidak ada yang dikurangi.`);
+          break;
+        }
+        for (const [rombelId, pool] of perKelas) {
+          const info = lebih.get(rombelId) as { kode: string; butuh: number; selisih: number };
+          // kurangi satu JP demi satu JP dari beban yang JP-nya terbesar; tiap beban tetap sisa minimal 1 JP
+          const jp = new Map(pool.map((b) => [b.id, b.jp]));
+          let sisa = info.selisih;
+          while (sisa > 0) {
+            const calon = [...pool].filter((b) => (jp.get(b.id) as number) > 1).sort((a, b) => (jp.get(b.id) as number) - (jp.get(a.id) as number) || a.id.localeCompare(b.id))[0];
+            if (!calon) break;
+            jp.set(calon.id, (jp.get(calon.id) as number) - 1);
+            sisa -= 1;
+          }
+          if (sisa > 0) hasil.peringatan.push(`${info.kode}: kebutuhan ${info.butuh} JP, kapasitas ${kk.kapasitas} JP; dari beban yang cocok hanya bisa dikurangi ${info.selisih - sisa} JP, ${sisa} JP masih melebihi kapasitas.`);
+          for (const b of pool) setJp(b, jp.get(b.id) as number, t);
+        }
+        hasil.peringatan.push(`${t}: JP dikurangi hanya pada kelas yang melebihi kapasitas, sebesar selisihnya, dari beban yang cocok sasaran (JP terbesar dikurangi lebih dulu, tiap beban minimal 1 JP, beban paralel tidak disentuh).`);
         break;
       }
       case 'hapusBeban': {

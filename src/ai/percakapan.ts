@@ -109,8 +109,21 @@ export function sahPengaturan(x: unknown): x is PengaturanAi {
   return adaObjek(x) && typeof x.model === 'string' && Array.isArray(x.cadangan) && x.cadangan.every((m) => typeof m === 'string') && typeof x.rpm === 'number' && typeof x.rpd === 'number';
 }
 
+/**
+ * Pratinjau usulan (`rencanakan`) membawa salinan seluruh proyek (sekitar 0,7 MB); itu hanya perlu saat pratinjau dibuat. Bila ikut
+ * tersimpan, riwayat membengkak (6 MB setelah beberapa usulan) dan tersinkron ke GitHub. Fungsi ini membuangnya dari percakapan
+ * (juga yang sudah terlanjur tersimpan); butir lain tidak berubah.
+ */
+export function buangSalinanProyek<T extends { tampil: Giliran[] }>(c: T): T {
+  for (const g of c.tampil) {
+    const h = g.rencana?.hasil as { proyek?: unknown } | undefined;
+    if (h && 'proyek' in h) delete h.proyek;
+  }
+  return c;
+}
+
 export function buatBerkasAi(percakapan: Percakapan[], pengaturan: PengaturanBertanda | undefined, sekarang = new Date()): string {
-  const berkas: BerkasAi = { format: FORMAT_AI, versi: 1, disimpan: sekarang.toISOString(), ...(pengaturan ? { pengaturan } : {}), percakapan: percakapan.map((c) => (c.tampil.length > MAKS_GILIRAN ? { ...c, tampil: c.tampil.slice(-MAKS_GILIRAN) } : c)) };
+  const berkas: BerkasAi = { format: FORMAT_AI, versi: 1, disimpan: sekarang.toISOString(), ...(pengaturan ? { pengaturan } : {}), percakapan: percakapan.map((c) => buangSalinanProyek(c.tampil.length > MAKS_GILIRAN ? { ...c, tampil: c.tampil.slice(-MAKS_GILIRAN) } : c)) };
   return `${JSON.stringify(berkas, null, 1)}\n`;
 }
 

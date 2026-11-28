@@ -1,7 +1,7 @@
 import type { Beban, Proyek } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { kategoriMapel } from '../model/kategoriMapel';
-import { bacaKonteks, bebanKonteks, type KonteksInstruksi } from './instruksi';
+import { bacaKonteks, bebanKonteks, kebutuhanKapasitas, type KonteksInstruksi } from './instruksi';
 import { labelRentang, labelTanggal } from './kalenderAi';
 import { daftarSemester } from '../model/simpul';
 
@@ -24,6 +24,7 @@ ATURAN KERAS
 9. Tanggal dalam instruksi selalu YYYY-MM-DD. Bila admin tidak menyebut tahun, pakai tahun yang berlaku pada DATA. Untuk memundurkan atau memajukan kegiatan pakai geserKegiatan (hari: 7 = diundur satu pekan, -7 = dimajukan satu pekan; atau mulai: tanggal mulai baru). Jangan menghitung tanggal akhir sendiri; kode yang menghitungnya serta ikut menggeser tugas mengawas dan jadwal khusus kegiatan.
 10. Bedakan AGENDA dan KEGIATAN. Agenda (agenda:true) hanya catatan di kalender (acara, rapat, libur, tanggal merah, pembagian rapor) dan tidak mengubah jadwal. Kegiatan (agenda tidak diisi) memengaruhi jadwal: ujian/asesmen (ASTS, ASAS, ASAJ, TKA), PKL, UKK; kegiatan baru mulai dengan jadwal kosong dan semua kelas ikut jadwal induk. Bila tidak jelas apakah sebuah acara memengaruhi KBM, tanyakan lewat "pertanyaan".
 11. Mengubah kegiatan yang sudah ada: sebut "kegiatan" dengan id dari DATA (lebih disukai) atau nama persisnya. Bila ada beberapa yang mirip, tanyakan. Menghapus kegiatan hanya bila admin jelas memintanya.
+12. Menjelaskan mengapa JP belum tertempatkan: baca KAPASITAS (kebutuhan dibanding kapasitas per kelas) dan "SISA PER KELAS" serta "ALASAN TERBANYAK" pada [Catatan sistem] hasil penyusunan. Kelas yang kebutuhannya melebihi kapasitas pasti menyisakan JP selisihnya. Jangan menebak penyebab yang tidak tertulis pada DATA atau catatan.
 
 KELUARAN: satu objek JSON saja, tanpa teks lain, dengan bentuk
 {"jawaban": "penjelasan singkat untuk admin", "instruksi": [ ... ], "pertanyaan": "(opsional) bila perlu klarifikasi", "tidakBisa": ["(opsional) hal yang diminta tetapi belum didukung"]}
@@ -35,6 +36,7 @@ Beberapa nilai dalam satu bidang = salah satu dari; antarbidang = semuanya harus
 OPERASI (bidang "op")
 - {"op":"ubahJp","sasaran":{...},"jp":N} atau "kali":X atau "tambah":N (isi tepat satu): mengubah JP beban.
 - {"op":"hapusBeban","sasaran":{...}}
+- {"op":"kurangiKelebihan","sasaran":{...}}: hanya untuk kelas yang kebutuhan JP-nya MELEBIHI kapasitas (lihat KAPASITAS pada DATA): kode mengurangi selisihnya dari beban yang cocok sasaran (JP terbesar lebih dulu, minimal 1 JP per beban, beban paralel tidak disentuh). Pakai ini untuk "kurangi JP mapel kejuruan di kelas yang kelebihan"; sasaran cukup {"kategori":["Jurusan AT",...]} dan boleh dipersempit dengan rombel/tingkat/jurusan. Jangan menghitung pembagiannya sendiri.
 - {"op":"tambahBeban","rombel":["XII TE 1"],"mapel":"BK","guru":"MIF","jp":2}
 - {"op":"ruangBeban","sasaran":{...},"prioritas":["B2","B3"],"terlarang":["I1"]}: mengganti ruang prioritas (berurutan) dan/atau ruang terlarang beban. Boleh salah satu.
 - {"op":"guruTidakTersedia","guru":"BEN","hari":["Senin","Jumat"],"jam":[1,2]}: "jam" nomor jam pelajaran (kosong = sehari penuh). Berlaku untuk semua periode, jadi hanya bisa pada jadwal induk semester.
@@ -70,6 +72,29 @@ function barisBeban(p: Proyek, daftar: Beban[]): string[] {
   return [...per].map(([k, l]) => `${k}: ${l.join(', ')}`);
 }
 
+/** Ringkasan hasil penyusunan untuk AI: sisa per kelas dan mapel beserta alasan yang paling sering, supaya AI menjelaskan dari data, bukan menebak. */
+export function ringkasSisaSusun(p: Proyek, beban: Beban[], sisa: { bebanId: string; jpSisa: number; alasan: string }[], terjadwal: number, total: number, dihentikan = false): string {
+  const bebanPer = new Map(beban.map((b) => [b.id, b]));
+  const rombel = new Map(p.master.rombel.map((r) => [r.id, r.kode]));
+  const mapel = new Map(p.master.mapel.map((m) => [m.id, m.kode]));
+  const guru = new Map(p.master.guru.map((x) => [x.id, x.kode]));
+  const kepala = `${terjadwal} dari ${total} JP tertempatkan, ${sisa.length} beban belum penuh${dihentikan ? ' (dihentikan lebih awal)' : ''}`;
+  if (!sisa.length) return kepala;
+  const per = new Map<string, string[]>();
+  for (const x of sisa) {
+    const b = bebanPer.get(x.bebanId);
+    const kelas = b ? (rombel.get(b.rombelId) ?? '?') : '?';
+    const l = per.get(kelas) ?? [];
+    l.push(`${b ? (mapel.get(b.mapelId) ?? '?') : '?'}(${b ? (guru.get(b.guruId) ?? '?') : '?'}) kurang ${x.jpSisa}`);
+    per.set(kelas, l);
+  }
+  const baris = [...per].slice(0, 40).map(([k, l]) => `${k}: ${l.join(', ')}`);
+  const alasan = new Map<string, number>();
+  for (const x of sisa) alasan.set(x.alasan.slice(0, 160), (alasan.get(x.alasan.slice(0, 160)) ?? 0) + 1);
+  const teratas = [...alasan].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a, n]) => `${a} (${n} beban)`);
+  return `${kepala}. SISA PER KELAS: ${baris.join(' | ')}${per.size > 40 ? ` | ...dan ${per.size - 40} kelas lain` : ''}. ALASAN TERBANYAK: ${teratas.join(' ; ')}`;
+}
+
 /** Ringkasan data pada konteks, hanya kode. Disisipkan di pesan pengguna terakhir. */
 export function ringkasData(p: Proyek, ktx: KonteksInstruksi, hariIni?: string): string {
   const { g, sem } = bacaKonteks(p, ktx);
@@ -87,6 +112,9 @@ export function ringkasData(p: Proyek, ktx: KonteksInstruksi, hariIni?: string):
   baris.push(`GURU (kode): ${p.master.guru.map((x) => x.kode).join(' ')}`);
   baris.push(`MAPEL (kode:kategori): ${p.master.mapel.map((m) => `${m.kode}:${kategoriMapel(m, p.master.mapel)}`).join('; ')}`);
   baris.push(`RUANG (kode:jenis): ${p.master.ruang.map((r) => `${r.kode}:${r.jenis}`).join('; ')}`);
+  const kk = kebutuhanKapasitas(p, ktx);
+  const lebih = kk.kelas.filter((x) => x.selisih > 0);
+  baris.push(`KAPASITAS: ${kk.kapasitas} JP pelajaran per pekan per kelas (menurut pola jam konteks ini). Kelas yang kebutuhan JP-nya MELEBIHI kapasitas (JP selisih itu pasti tidak muat, berapa pun lama penyusunan): ${lebih.length ? lebih.map((x) => `${x.kode} butuh ${x.butuh} (lebih ${x.selisih})`).join('; ') : 'tidak ada'}. Kelas lain muat (${kk.kelas.length - lebih.length} kelas).`);
   baris.push('BEBAN (kelas: mapel(guru)JP [prio=ruang prioritas berurutan, larang=ruang terlarang]):');
   baris.push(...barisBeban(p, bebanKonteks(p, ktx)));
   const guruAturan = p.aturan.filter((a) => a.jenis === 'guruTidakTersedia').map((a) => (a.jenis === 'guruTidakTersedia' ? `${kodeGuru(a.guruId)} ${NAMA_HARI[a.hari] ?? a.hari}${a.jam.length ? ` jam ${a.jam.join(',')}` : ''}` : ''));

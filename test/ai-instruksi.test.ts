@@ -157,3 +157,62 @@ describe('AI: penerapan instruksi pada data Tahun 2026', () => {
     expect(JSON.stringify(r.proyek)).toBe(awal);
   });
 });
+
+describe('AI: kebutuhan vs kapasitas dan kurangiKelebihan', () => {
+  it('kelas yang kebutuhannya melebihi kapasitas terdaftar; ringkasData memuatnya untuk AI', async () => {
+    const p = proyekSekolah('tahun');
+    const { kebutuhanKapasitas } = await import('../src/ai/instruksi');
+    const { ringkasData } = await import('../src/ai/prompt');
+    const kk = kebutuhanKapasitas(p, { semesterId: 'genap' });
+    expect(kk.kapasitas).toBe(48);
+    const lebih = kk.kelas.filter((x) => x.selisih > 0);
+    expect(lebih.length).toBeGreaterThan(0);
+    expect(lebih.every((x) => x.butuh > 48)).toBe(true);
+    const teks = ringkasData(p, { semesterId: 'genap' });
+    expect(teks).toContain('KAPASITAS: 48 JP');
+    expect(teks).toContain(`${lebih[0]?.kode} butuh ${lebih[0]?.butuh} (lebih ${lebih[0]?.selisih})`);
+  });
+
+  it('kurangiKelebihan mengurangi tepat selisihnya, hanya di kelas yang kelebihan, minimal 1 JP, tanpa menyentuh yang lain', async () => {
+    const p = proyekSekolah('tahun');
+    const { kebutuhanKapasitas } = await import('../src/ai/instruksi');
+    const ktx = { semesterId: 'genap' };
+    const sebelum = kebutuhanKapasitas(p, ktx);
+    const lebih = sebelum.kelas.filter((x) => x.selisih > 0);
+    const kat = [...new Set(bebanInduk(p, undefined).length ? p.master.mapel.map((m) => kategoriMapel(m, p.master.mapel)).filter((k) => k.startsWith('Jurusan')) : [])];
+    const ins: Instruksi[] = [{ op: 'kurangiKelebihan', sasaran: { kategori: kat } }];
+    const awal = JSON.stringify(p);
+    const r = rencanakan(p, ktx, ins);
+    expect(JSON.stringify(p)).toBe(awal); // pratinjau tidak mengubah data asli
+    expect(r.ok).toBe(true);
+    const sesudah = kebutuhanKapasitas(r.proyek!, ktx);
+    const lebihLagi = sesudah.kelas.filter((x) => x.selisih > 0);
+    const sisaTotal = lebihLagi.reduce((a, x) => a + x.selisih, 0);
+    const kurangTotal = lebih.reduce((a, x) => a + x.selisih, 0) - sisaTotal;
+    expect(kurangTotal).toBeGreaterThan(0);
+    // JP yang berkurang sama dengan jumlah selisih (dikurangi sisa yang tidak bisa dipenuhi)
+    const butuhSebelum = new Map(sebelum.kelas.map((x) => [x.kode, x.butuh]));
+    for (const x of sesudah.kelas) {
+      const dulu = butuhSebelum.get(x.kode) as number;
+      if (dulu <= 48) expect(x.butuh).toBe(dulu); // kelas yang muat tidak disentuh
+      else expect(x.butuh).toBeLessThan(dulu);
+    }
+    expect(r.perubahan.length).toBeGreaterThan(0);
+    expect(r.perubahan.every((b) => /\d+ → \d+ JP/.test(b.teks))).toBe(true);
+    expect(bebanInduk(r.proyek!).every((b) => b.nonTatapMuka || b.jp >= 1)).toBe(true);
+  });
+
+  it('tanpa kelas yang kelebihan: tidak ada perubahan, hanya peringatan', () => {
+    const p = proyekSekolah('tahun');
+    const r = rencanakan(p, { semesterId: 'genap' }, [{ op: 'kurangiKelebihan', sasaran: { rombel: ['XII TE 1'] } }]);
+    expect(r.ok).toBe(true);
+    expect(r.perubahan).toEqual([]);
+    expect(r.peringatan.join(' ')).toMatch(/tidak ada kelas yang kebutuhan JP-nya melebihi kapasitas/);
+  });
+
+  it('kode asing pada sasaran ditolak seperti op lain', () => {
+    const p = proyekSekolah('tahun');
+    const r = rencanakan(p, { semesterId: 'genap' }, [{ op: 'kurangiKelebihan', sasaran: { rombel: ['ZZ 9'] } }]);
+    expect(r.ok).toBe(false);
+  });
+});

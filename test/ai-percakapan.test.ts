@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { batuNisan, buatBerkasAi, daftarAktif, gabungPengaturan, gabungPercakapan, judulDari, judulTampil, percakapanBaru, uraiBerkasAi, UMUR_BATU_NISAN, type Percakapan } from '../src/ai/percakapan';
+import { batuNisan, buangSalinanProyek, buatBerkasAi, daftarAktif, gabungPengaturan, gabungPercakapan, judulDari, judulTampil, percakapanBaru, uraiBerkasAi, UMUR_BATU_NISAN, type Percakapan } from '../src/ai/percakapan';
 import { sinkronkanAi, type DataAi } from '../src/ai/sinkronAi';
 import { SesiAi, type PemanggilAi } from '../src/ai/sesi';
 import { proyekSekolah } from '../src/model/sekolahData';
@@ -157,5 +157,28 @@ describe('sesi: simpan dan pulihkan', () => {
     expect(dikirim[1]?.length).toBe(3); // pesan1, jawaban1, pesan2
     expect(dikirim[1]?.[0]).toBe('halo satu');
     expect(b.tampil.at(-1)?.id).toBe(4); // nomor giliran melanjutkan
+  });
+});
+
+describe('riwayat percakapan: salinan proyek tidak ikut tersimpan', () => {
+  const besar = { besar: 'x'.repeat(50_000) };
+  const dgnProyek = (): Percakapan => ({
+    ...percakapanBaru(1),
+    id: 'c1',
+    tampil: [{ id: 'g1', peran: 'ai', teks: 'usulan', waktu: 1, rencana: { balasan: { jawaban: 'j', instruksi: [], galat: [] }, hasil: { ok: true, galat: [], peringatan: [], perubahan: [{ teks: 'a' }], proyek: besar } as never, status: 'menunggu' } } as never],
+  });
+
+  it('buangSalinanProyek membuang proyek tetapi menyisakan perubahan dan status', () => {
+    const c = buangSalinanProyek(dgnProyek());
+    const r = c.tampil[0]?.rencana;
+    expect(r && 'proyek' in r.hasil).toBe(false);
+    expect(r?.hasil.perubahan).toEqual([{ teks: 'a' }]);
+    expect(r?.status).toBe('menunggu');
+  });
+
+  it('berkas yang disimpan kecil walau percakapan di memori masih membawa proyek; berkas lama yang bengkak diperkecil saat dibaca ulang', () => {
+    const teks = buatBerkasAi([dgnProyek()], undefined);
+    expect(teks.length).toBeLessThan(5_000);
+    expect(teks).not.toContain('xxxxxxxxxx');
   });
 });
