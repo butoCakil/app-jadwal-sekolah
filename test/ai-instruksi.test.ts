@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { proyekSekolah } from '../src/model/sekolahData';
-import { cocokkanBeban, rencanakan, terapkanInstruksi, uraiBalasan, uraiInstruksi, type Instruksi } from '../src/ai/instruksi';
+import { bebanKonteks, cocokkanBeban, rencanakan, terapkanInstruksi, uraiBalasan, uraiInstruksi, type Instruksi } from '../src/ai/instruksi';
 import { bebanInduk, bebanKegiatan, semesterKegiatan } from '../src/model/simpul';
 import { kategoriMapel } from '../src/model/kategoriMapel';
 
@@ -303,7 +303,7 @@ describe('AI: instruksi lintas periode', () => {
 describe('AI: perbandingan beban antar semester', () => {
   it('memuat mapel yang lebih banyak di Genap daripada Gasal per kelompok kelas, dihitung kode', async () => {
     const p = proyekSekolah('tahun');
-    const { ringkasData, barisPerbandingan } = await import('../src/ai/prompt');
+    const { ringkasData, barisPerbandingan, barisBebanRingkas } = await import('../src/ai/prompt');
     const teks = ringkasData(p, { semesterId: 'genap' });
     expect(teks).toContain('PERBANDINGAN BEBAN');
     const baris = barisPerbandingan(p);
@@ -311,10 +311,81 @@ describe('AI: perbandingan beban antar semester', () => {
     expect(at).toContain('total 48→51 JP');
     expect(at).toContain('IPA 5→6');
     expect(at).toContain('KKA 0→2');
-    expect(at).toContain('lebih sedikit: TAT 2→0');
+    // elemen dijumlahkan ke induknya: DAT 10 + TAT 2 di Gasal = DAT 12 di Genap, bukan "DAT bertambah" dan bukan "TAT hilang"
+    expect(at).not.toMatch(/DAT \d+→/);
+    expect(at).not.toContain('TAT 2→0');
+    expect(at).toContain('struktur elemen berbeda: DAT');
+    // TAV 18 di XI TE 2/3 sama di kedua semester (elemen PRE, PMM, ... berganti struktur), tidak boleh tampil sebagai "TAV 0→18"
+    const te = baris.find((x) => x.startsWith('- XI TE 2, XI TE 3'));
+    expect(te).toContain('KIK 4→5');
+    expect(te).not.toContain('TAV 0→18');
+    // kelas yang baru aktif di Genap tetap tertulis per mapel dengan angka persisnya
+    expect(baris.find((x) => x.startsWith('- XI TE 1:'))).toContain('TAV 0→18');
+    const ringkas = barisBebanRingkas(p).join('\n');
+    expect(ringkas).toContain('BEBAN RINGKAS Gasal');
+    expect(ringkas).toContain('DAT 12 (DAT 10 + TAT 2)');
+    expect(teks).toContain('BEBAN RINGKAS Genap');
     // satu semester saja: tidak ada perbandingan
     const satu = structuredClone(p);
     satu.semesters = satu.semesters?.slice(0, 1);
     expect(barisPerbandingan(satu)).toEqual([]);
+  });
+});
+
+describe('AI: samakanBeban (samakan beban satu periode dengan periode lain)', () => {
+  const jpDi = (p: ReturnType<typeof proyekSekolah>, semesterId: string, rombel: string, mapel: string) =>
+    bebanKonteks(p, { semesterId })
+      .filter((b) => kodeRombel(p, b.rombelId) === rombel && kodeMapel(p, b.mapelId) === mapel)
+      .reduce((a, b) => a + b.jp, 0);
+
+  it('Genap disamakan dengan Gasal: JP mapel yang ada di keduanya mengikuti Gasal, struktur yang hanya di satu sisi tidak diubah tetapi dilaporkan', () => {
+    const p = proyekSekolah('tahun');
+    const awal = JSON.stringify(p);
+    const r = rencanakan(p, { semesterId: 'genap' }, [{ op: 'samakanBeban', dari: 'semester:gasal' }]);
+    expect(JSON.stringify(p)).toBe(awal); // pratinjau tidak menyentuh data asli
+    expect(r.ok).toBe(true);
+    const q = r.proyek as ReturnType<typeof proyekSekolah>;
+    expect(jpDi(p, 'genap', 'X DKV 1', 'IPA')).toBe(6);
+    expect(jpDi(q, 'genap', 'X DKV 1', 'IPA')).toBe(5);
+    // dipecah per guru di Gasal (5+5+5), satu beban 18 di Genap: mengikuti total Gasal
+    expect(jpDi(q, 'genap', 'XI DKV 3', 'DKV')).toBe(15);
+    // tidak ditambah/dihapus: KKA hanya ada di Genap, tetap 2; Gasal tidak berubah sama sekali
+    expect(jpDi(q, 'genap', 'X DKV 1', 'KKA')).toBe(2);
+    expect(jpDi(q, 'genap', 'X DKV 1', 'TAT')).toBe(0);
+    expect(JSON.stringify(bebanKonteks(q, { semesterId: 'gasal' }))).toBe(JSON.stringify(bebanKonteks(p, { semesterId: 'gasal' })));
+    const w = r.peringatan.join('\n');
+    expect(w).toMatch(/beban disamakan JP-nya dengan Gasal/);
+    expect(w).toMatch(/TIDAK diubah[^]*KKA 2/);
+    expect(w).toMatch(/TIDAK ditambahkan[^]*TAT 2/);
+    // X DKV masih 50 JP karena KKA 2 JP tidak ada di Gasal; dilaporkan, bukan disembunyikan
+    expect(w).toMatch(/masih melebihi kapasitas \(48 JP\)[^]*X DKV 1[^]*= 50 JP/);
+    // tiap baris perubahan memuat nilai lama dan baru
+    expect(r.perubahan.some((b) => /X DKV 1 · IPA \(\w+\): 6 → 5 JP/.test(b.teks))).toBe(true);
+    expect(r.perubahan.every((b) => b.instruksi === 0 && b.jenis === 'ubah')).toBe(true);
+  });
+
+  it('sasaran mempersempit; periode asal yang sama, tidak dikenal, atau bentuk salah ditolak', () => {
+    const p = proyekSekolah('tahun');
+    const r = rencanakan(p, { semesterId: 'genap' }, [{ op: 'samakanBeban', dari: 'semester:gasal', sasaran: { rombel: ['X DKV 1'] } }]);
+    expect(r.ok).toBe(true);
+    const q = r.proyek as ReturnType<typeof proyekSekolah>;
+    expect(jpDi(q, 'genap', 'X DKV 1', 'IPA')).toBe(5);
+    expect(jpDi(q, 'genap', 'X DKV 2', 'IPA')).toBe(6); // di luar sasaran
+    expect(rencanakan(p, { semesterId: 'genap' }, [{ op: 'samakanBeban', dari: 'semester:genap' }]).galat.join()).toMatch(/sama dengan periode yang diubah/);
+    expect(rencanakan(p, { semesterId: 'genap' }, [{ op: 'samakanBeban', dari: 'semester:x9' }]).galat.join()).toMatch(/tidak dikenal/);
+    expect(rencanakan(p, { semesterId: 'genap' }, [{ op: 'samakanBeban', dari: 'kegiatan:tidak-ada' }]).galat.join()).toMatch(/tidak ditemukan/);
+    expect(uraiInstruksi([{ op: 'samakanBeban', dari: 'gasal' }]).galat.join()).toMatch(/"dari" wajib/);
+    expect(uraiInstruksi([{ op: 'samakanBeban', dari: 'semester:gasal', paksa: 1 }]).galat.join()).toMatch(/bidang tidak dikenal "paksa"/);
+    expect(uraiInstruksi([{ op: 'samakanBeban', dari: 'semester:gasal', periode: ['semester:genap'] }])).toEqual({ instruksi: [{ op: 'samakanBeban', dari: 'semester:gasal', periode: ['semester:genap'] }], galat: [] });
+  });
+
+  it('periode berisi periode asal sendiri: periode asal dilewati, yang lain diubah', () => {
+    const p = proyekSekolah('tahun');
+    const r = rencanakan(p, { semesterId: 'gasal' }, [{ op: 'samakanBeban', dari: 'semester:gasal', periode: ['semester:gasal', 'semester:genap'] }]);
+    expect(r.ok).toBe(true);
+    const q = r.proyek as ReturnType<typeof proyekSekolah>;
+    expect(jpDi(q, 'genap', 'X DKV 1', 'IPA')).toBe(5);
+    expect(jpDi(q, 'gasal', 'X DKV 1', 'IPA')).toBe(5);
+    expect(r.perubahan.every((b) => b.teks.startsWith('[Genap'))).toBe(true);
   });
 });

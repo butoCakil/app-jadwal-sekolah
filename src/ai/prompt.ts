@@ -28,6 +28,8 @@ ATURAN KERAS
 12. Menjelaskan mengapa JP belum tertempatkan: baca KAPASITAS (kebutuhan dibanding kapasitas per kelas) dan "SISA PER KELAS" serta "ALASAN TERBANYAK" pada [Catatan sistem] hasil penyusunan. Kelas yang kebutuhannya melebihi kapasitas pasti menyisakan JP selisihnya. Jangan menebak penyebab yang tidak tertulis pada DATA atau catatan.
 13. Tanpa bidang "periode", instruksi beban berlaku pada sasaran chat. Bila admin menyebut periode lain atau "semua semester/kegiatan", pakai bidang "periode" (lihat RINGKASAN LINTAS PERIODE untuk id dan kelebihan tiap periode). Susun otomatis hanya untuk sasaran chat: bila perlu di periode lain, minta admin mengganti Sasaran.
 14. Pertanyaan atau permintaan daftar/penjelasan ("sebutkan mapel...", "apa saja...", "bandingkan...") dijawab lengkap di "jawaban" dari DATA, termasuk PERBANDINGAN BEBAN ANTAR SEMESTER dan BEBAN, dengan "instruksi": []. Jangan menyodorkan instruksi perubahan yang tidak diminta, dan jangan mengulang jawaban hanya berupa tawaran "Anda dapat mengurangi...". Bila data yang diminta tidak ada pada DATA, katakan data apa yang tidak ada.
+15. Kata "jam" dari admin pada soal beban berarti JP (jam pelajaran per pekan) pada beban, bukan jam di skema harian. "List jam periode X" = daftar JP per mapel per kelas periode itu (BEBAN RINGKAS). Jangan menjawab "tidak ada data" bila BEBAN RINGKAS atau PERBANDINGAN BEBAN memuatnya.
+16. Saat merinci perbedaan atau daftar, salin angka dan kelompok kelas persis seperti di DATA. Jangan merentang atau menggabungkan angka antar kelompok (mis. "bertambah 1-18 JP"), jangan menyamakan kelas yang angkanya berbeda, dan sebut bila elemen mapel berganti struktur (tertulis pada PERBANDINGAN).
 
 KELUARAN: satu objek JSON saja, tanpa teks lain, dengan bentuk
 {"jawaban": "penjelasan singkat untuk admin", "instruksi": [ ... ], "pertanyaan": "(opsional) bila perlu klarifikasi", "tidakBisa": ["(opsional) hal yang diminta tetapi belum didukung"]}
@@ -40,7 +42,8 @@ OPERASI (bidang "op")
 - {"op":"ubahJp","sasaran":{...},"jp":N} atau "kali":X atau "tambah":N (isi tepat satu): mengubah JP beban.
 - {"op":"hapusBeban","sasaran":{...}}
 - {"op":"kurangiKelebihan","sasaran":{...}}: hanya untuk kelas yang kebutuhan JP-nya MELEBIHI kapasitas (lihat KAPASITAS pada DATA): kode mengurangi selisihnya dari beban yang cocok sasaran (JP terbesar lebih dulu, minimal 1 JP per beban, beban paralel tidak disentuh). Pakai ini untuk "kurangi JP mapel kejuruan di kelas yang kelebihan"; sasaran cukup {"kategori":["Jurusan AT",...]} dan boleh dipersempit dengan rombel/tingkat/jurusan. Jangan menghitung pembagiannya sendiri.
-- BIDANG "periode" (opsional) pada ubahJp, hapusBeban, kurangiKelebihan, tambahBeban, ruangBeban, dan kunciRuang: periode tempat instruksi berlaku, bila bukan sasaran chat. Nilai: "semua" (semua semester dan semua kegiatan), "semuaSemester", "semuaKegiatan", atau daftar seperti ["semester:genap","kegiatan:k-asas"] (id persis dari daftar RINGKASAN LINTAS PERIODE / SEMESTER / KALENDER). Kode menerapkan ke tiap periode dengan sasaran yang sama dan tidak mengubah dua kali beban yang diwarisi kegiatan dari induk yang ikut diubah. Contoh: "kurangi kelebihan JP kejuruan di semua periode" = {"op":"kurangiKelebihan","periode":"semua","sasaran":{"kategori":["Jurusan AT","Jurusan DKV","Jurusan TE"]}}. Jangan membuat satu instruksi per periode bila "semua" sudah cukup. "susun", aturan guru/ruang, dan operasi kalender tidak memakai periode (susun hanya untuk sasaran chat).
+- {"op":"samakanBeban","dari":"semester:<id>" atau "kegiatan:<id>","sasaran":{...} (opsional, bila kosong semua beban)}: menyamakan JP beban periode yang diubah (sasaran chat, atau "periode") dengan periode acuan "dari": tiap pasangan kelas+mapel yang ada di KEDUA periode diberi JP periode acuan. Mapel yang hanya ada di salah satu periode TIDAK ditambah atau dihapus (kode melaporkannya sebagai peringatan, termasuk kelas yang masih melebihi kapasitas); bila admin ingin itu juga, usulkan instruksi hapusBeban/tambahBeban terpisah hanya bila diminta. Pakai ini untuk "samakan/sesuaikan beban Genap seperti Gasal"; jangan menghitung selisihnya sendiri. Contoh target Genap dari Gasal: {"op":"samakanBeban","dari":"semester:gasal"}.
+- BIDANG "periode" (opsional) pada ubahJp, hapusBeban, kurangiKelebihan, samakanBeban, tambahBeban, ruangBeban, dan kunciRuang: periode tempat instruksi berlaku, bila bukan sasaran chat. Nilai: "semua" (semua semester dan semua kegiatan), "semuaSemester", "semuaKegiatan", atau daftar seperti ["semester:genap","kegiatan:k-asas"] (id persis dari daftar RINGKASAN LINTAS PERIODE / SEMESTER / KALENDER). Kode menerapkan ke tiap periode dengan sasaran yang sama dan tidak mengubah dua kali beban yang diwarisi kegiatan dari induk yang ikut diubah. Contoh: "kurangi kelebihan JP kejuruan di semua periode" = {"op":"kurangiKelebihan","periode":"semua","sasaran":{"kategori":["Jurusan AT","Jurusan DKV","Jurusan TE"]}}. Jangan membuat satu instruksi per periode bila "semua" sudah cukup. "susun", aturan guru/ruang, dan operasi kalender tidak memakai periode (susun hanya untuk sasaran chat).
 - {"op":"tambahBeban","rombel":["XII TE 1"],"mapel":"BK","guru":"MIF","jp":2}
 - {"op":"ruangBeban","sasaran":{...},"prioritas":["B2","B3"],"terlarang":["I1"]}: mengganti ruang prioritas (berurutan) dan/atau ruang terlarang beban. Boleh salah satu.
 - {"op":"guruTidakTersedia","guru":"BEN","hari":["Senin","Jumat"],"jam":[1,2]}: "jam" nomor jam pelajaran (kosong = sehari penuh). Berlaku untuk semua periode, jadi hanya bisa pada jadwal induk semester.
@@ -127,6 +130,7 @@ export function ringkasData(p: Proyek, ktx: KonteksInstruksi, hariIni?: string):
   if (g?.pengawas?.length) baris.push(`TUGAS MENGAWAS: ${g.pengawas.length} tugas (guru yang mengawas tidak mengajar pada jam itu).`);
   baris.push(...barisLintas(p, ktx));
   baris.push(...barisPerbandingan(p));
+  baris.push(...barisBebanRingkas(p));
   baris.push(...barisKalender(p));
   return baris.join('\n');
 }
@@ -154,57 +158,111 @@ export function barisLintas(p: Proyek, aktif: KonteksInstruksi): string[] {
   ];
 }
 
+interface JpInduk {
+  jp: number;
+  /** rincian per kode mapel (elemen atau mapel itu sendiri) */
+  rinci: Map<string, number>;
+}
+
+/**
+ * JP tatap muka tiap kelas per mapel pada satu semester. Elemen dijumlahkan ke mapel induknya (mis. DLE+DRE+TKB = DTE) supaya
+ * pergantian struktur elemen antar semester tidak tampak sebagai selisih JP.
+ */
+function jpPerInduk(p: Proyek, semesterId: string): Map<string, Map<string, JpInduk>> {
+  const mapelById = new Map(p.master.mapel.map((m) => [m.id, m]));
+  const per = new Map<string, Map<string, Beban[]>>();
+  for (const b of bebanKonteks(p, { semesterId })) {
+    if (b.nonTatapMuka) continue;
+    const m = mapelById.get(b.mapelId);
+    const akar = (m?.induk && mapelById.get(m.induk)?.kode) || m?.kode || b.mapelId;
+    const kelas = per.get(b.rombelId) ?? new Map<string, Beban[]>();
+    const kunci = `${akar}\u0000${m?.kode ?? b.mapelId}`;
+    kelas.set(kunci, [...(kelas.get(kunci) ?? []), b]);
+    per.set(b.rombelId, kelas);
+  }
+  const hasil = new Map<string, Map<string, JpInduk>>();
+  for (const [rombel, kelas] of per) {
+    const m = new Map<string, JpInduk>();
+    for (const [kunci, list] of kelas) {
+      const [akar, kode] = kunci.split('\u0000') as [string, string];
+      const e = m.get(akar) ?? { jp: 0, rinci: new Map<string, number>() };
+      const jp = jpRombel(list);
+      e.jp += jp;
+      e.rinci.set(kode, (e.rinci.get(kode) ?? 0) + jp);
+      m.set(akar, e);
+    }
+    hasil.set(rombel, m);
+  }
+  return hasil;
+}
+
+function urutKelas(p: Proyek, ids: string[]): string[] {
+  const kode = new Map(p.master.rombel.map((r) => [r.id, r.kode]));
+  return [...ids].sort((a, b) => (kode.get(a) ?? a).localeCompare(kode.get(b) ?? b, 'id', { numeric: true }));
+}
+
+const teksRinci = (e: JpInduk, akar: string): string => (e.rinci.size > 1 || !e.rinci.has(akar) ? ` (${[...e.rinci].map(([k, v]) => `${k} ${v}`).join(' + ')})` : '');
+
 /**
  * Selisih JP per mapel per kelas antar semester, dihitung kode (bukan ditebak AI): semester pertama menjadi pembanding, kelas
- * dengan selisih yang sama dikelompokkan. Menjawab "mapel apa yang jamnya lebih banyak di Genap daripada Gasal".
+ * dengan selisih yang sama dikelompokkan. Elemen dijumlahkan ke induknya. Menjawab "mapel apa yang jamnya lebih banyak di Genap".
  */
 export function barisPerbandingan(p: Proyek): string[] {
   const sems = daftarSemester(p);
   const dasar = sems[0];
   if (!dasar || sems.length < 2) return [];
-  const kodeMapel = new Map(p.master.mapel.map((m) => [m.id, m.kode]));
   const kodeRombel = new Map(p.master.rombel.map((r) => [r.id, r.kode]));
-  const jpMapel = (semesterId: string): Map<string, Map<string, number>> => {
-    const per = new Map<string, Map<string, Beban[]>>();
-    for (const b of bebanKonteks(p, { semesterId })) {
-      if (b.nonTatapMuka) continue;
-      const m = per.get(b.rombelId) ?? new Map<string, Beban[]>();
-      m.set(b.mapelId, [...(m.get(b.mapelId) ?? []), b]);
-      per.set(b.rombelId, m);
-    }
-    return new Map([...per].map(([r, m]) => [r, new Map([...m].map(([mp, l]) => [mp, jpRombel(l)]))]));
-  };
-  const awal = jpMapel(dasar.id);
+  const awal = jpPerInduk(p, dasar.id);
   const hasil: string[] = [];
   for (const sem of sems.slice(1)) {
-    const lain = jpMapel(sem.id);
+    const lain = jpPerInduk(p, sem.id);
     const kelompok = new Map<string, { kelas: string[]; teks: string }>();
     const sama: string[] = [];
-    const semuaRombel = [...new Set([...awal.keys(), ...lain.keys()])].sort((a, b) => (kodeRombel.get(a) ?? a).localeCompare(kodeRombel.get(b) ?? b, 'id', { numeric: true }));
-    for (const r of semuaRombel) {
-      const a = awal.get(r) ?? new Map<string, number>();
-      const b = lain.get(r) ?? new Map<string, number>();
-      const totA = [...a.values()].reduce((x, y) => x + y, 0);
-      const totB = [...b.values()].reduce((x, y) => x + y, 0);
-      const beda = [...new Set([...a.keys(), ...b.keys()])]
-        .map((m) => ({ m: kodeMapel.get(m) ?? m, x: a.get(m) ?? 0, y: b.get(m) ?? 0 }))
-        .filter((d) => d.x !== d.y)
-        .sort((u, v) => u.m.localeCompare(v.m));
+    for (const r of urutKelas(p, [...new Set([...awal.keys(), ...lain.keys()])])) {
+      const a = awal.get(r) ?? new Map<string, JpInduk>();
+      const b = lain.get(r) ?? new Map<string, JpInduk>();
+      const totA = [...a.values()].reduce((x, y) => x + y.jp, 0);
+      const totB = [...b.values()].reduce((x, y) => x + y.jp, 0);
+      const akar = [...new Set([...a.keys(), ...b.keys()])].sort();
+      const beda = akar.map((m) => ({ m, x: a.get(m)?.jp ?? 0, y: b.get(m)?.jp ?? 0 })).filter((d) => d.x !== d.y);
+      const struktur = akar.filter((m) => (a.get(m)?.jp ?? 0) === (b.get(m)?.jp ?? 0) && [...(a.get(m)?.rinci.keys() ?? [])].sort().join() !== [...(b.get(m)?.rinci.keys() ?? [])].sort().join());
       const kode = kodeRombel.get(r) ?? r;
-      if (!beda.length) {
+      if (!beda.length && !struktur.length) {
         sama.push(kode);
         continue;
       }
       const lebih = beda.filter((d) => d.y > d.x).map((d) => `${d.m} ${d.x}→${d.y}`);
       const kurang = beda.filter((d) => d.y < d.x).map((d) => `${d.m} ${d.x}→${d.y}`);
-      const teks = `total ${totA}→${totB} JP; lebih banyak di ${sem.nama}: ${lebih.join(', ') || '-'}; lebih sedikit: ${kurang.join(', ') || '-'}`;
+      const teks = `total ${totA}→${totB} JP; lebih banyak di ${sem.nama}: ${lebih.join(', ') || '-'}; lebih sedikit: ${kurang.join(', ') || '-'}${struktur.length ? `; JP sama tetapi struktur elemen berbeda: ${struktur.join(', ')}` : ''}`;
       const g = kelompok.get(teks) ?? { kelas: [], teks };
       g.kelas.push(kode);
       kelompok.set(teks, g);
     }
-    hasil.push(`PERBANDINGAN BEBAN ${sem.nama} (semester:${sem.id}) dengan ${dasar.nama} (semester:${dasar.id}); JP tatap muka per mapel per kelas, format "mapel JP-${dasar.id}→JP-${sem.id}", 0 = tidak ada beban atau kelas tidak aktif pada semester itu, dihitung kode:`);
+    hasil.push(`PERBANDINGAN BEBAN ${sem.nama} (semester:${sem.id}) dengan ${dasar.nama} (semester:${dasar.id}); JP tatap muka per mapel per kelas, elemen dijumlahkan ke mapel induknya, format "mapel JP-${dasar.id}→JP-${sem.id}", 0 = tidak ada beban atau kelas tidak aktif pada semester itu, dihitung kode. Sebut angka per kelompok kelas persis seperti tertulis:`);
     for (const g of kelompok.values()) hasil.push(`- ${g.kelas.join(', ')}: ${g.teks}`);
     hasil.push(sama.length ? `- Sama persis di kedua semester: ${sama.join(', ')}` : '- Tidak ada kelas yang sama persis.');
+  }
+  return hasil;
+}
+
+/** Daftar JP per mapel per kelas untuk tiap semester (kelas bermapel sama dikelompokkan), supaya AI bisa mendaftar beban periode mana pun. */
+export function barisBebanRingkas(p: Proyek): string[] {
+  const hasil: string[] = [];
+  for (const sem of daftarSemester(p)) {
+    const per = jpPerInduk(p, sem.id);
+    const kelompok = new Map<string, { kelas: string[]; teks: string; total: number }>();
+    for (const r of urutKelas(p, [...per.keys()])) {
+      const m = per.get(r) as Map<string, JpInduk>;
+      const total = [...m.values()].reduce((x, y) => x + y.jp, 0);
+      const teks = [...m].sort(([x], [y]) => x.localeCompare(y)).map(([akar, e]) => `${akar} ${e.jp}${teksRinci(e, akar)}`).join(', ');
+      const kode = p.master.rombel.find((x) => x.id === r)?.kode ?? r;
+      const g = kelompok.get(teks) ?? { kelas: [], teks, total };
+      g.kelas.push(kode);
+      kelompok.set(teks, g);
+    }
+    if (!kelompok.size) continue;
+    hasil.push(`BEBAN RINGKAS ${sem.nama} (semester:${sem.id}); JP tatap muka per mapel, elemen dijumlahkan ke induk (rincian dalam kurung); kelas yang tidak tertulis tidak aktif atau tanpa beban pada semester ini:`);
+    for (const g of kelompok.values()) hasil.push(`- ${g.kelas.join(', ')} (${g.total} JP): ${g.teks}`);
   }
   return hasil;
 }

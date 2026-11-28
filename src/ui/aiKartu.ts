@@ -45,6 +45,7 @@ export function namaOp(ins: Instruksi): string {
     case 'ubahJp': return 'Ubah JP beban';
     case 'hapusBeban': return 'Hapus beban';
     case 'kurangiKelebihan': return 'Kurangi JP kelas yang kelebihan';
+    case 'samakanBeban': return 'Samakan beban dengan periode lain';
     case 'tambahBeban': return 'Tambah beban';
     case 'ruangBeban': return 'Atur ruang beban';
     case 'guruTidakTersedia': return 'Guru tidak tersedia';

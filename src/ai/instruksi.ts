@@ -38,6 +38,8 @@ export type Instruksi =
   | ({ op: 'ubahJp'; sasaran: Sasaran; jp?: number; kali?: number; tambah?: number } & DenganPeriode)
   | ({ op: 'hapusBeban'; sasaran: Sasaran } & DenganPeriode)
   | ({ op: 'kurangiKelebihan'; sasaran: Sasaran } & DenganPeriode)
+  /** Menyamakan JP beban (kelas + mapel yang ada di kedua periode) dengan periode asal `dari` ("semester:<id>" / "kegiatan:<id>"). */
+  | ({ op: 'samakanBeban'; dari: string; sasaran?: Sasaran } & DenganPeriode)
   | ({ op: 'tambahBeban'; rombel: string[]; mapel: string; guru: string; jp: number } & DenganPeriode)
   | ({ op: 'ruangBeban'; sasaran: Sasaran; prioritas?: string[]; terlarang?: string[] } & DenganPeriode)
   | { op: 'guruTidakTersedia'; guru: string; hari: string[]; jam?: number[] }
@@ -46,7 +48,7 @@ export type Instruksi =
   | { op: 'susun'; cara?: 'nol' | 'lengkapi' | 'induk'; detik?: number; lunak?: boolean }
   | OpKalender;
 
-export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'ruangTerlarang', 'kunciRuang', 'susun', ...DAFTAR_OP_KALENDER] as const;
+export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'ruangTerlarang', 'kunciRuang', 'susun', ...DAFTAR_OP_KALENDER] as const;
 
 /** Di mana instruksi diterapkan: kegiatan (bila diisi) atau induk semester. */
 export interface KonteksInstruksi {
@@ -135,7 +137,7 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
       galat.push(`${t}: bentuk tidak sah (wajib objek dengan "op").`);
       return;
     }
-    const kanPeriode = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'tambahBeban', 'ruangBeban', 'kunciRuang'].includes(x.op);
+    const kanPeriode = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'kunciRuang'].includes(x.op);
     const tolakBidang = (boleh: string[]) => {
       for (const k of Object.keys(x)) if (k !== 'op' && k !== 'alasan' && !(kanPeriode && k === 'periode') && !boleh.includes(k)) galat.push(`${t} (${x.op}): bidang tidak dikenal "${k}".`);
     };
@@ -162,6 +164,13 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         tolakBidang(['sasaran']);
         const s = uraiSasaran(x.sasaran, `${t} (kurangiKelebihan)`, galat);
         if (s) hasil.push({ op: 'kurangiKelebihan', sasaran: s });
+        break;
+      }
+      case 'samakanBeban': {
+        tolakBidang(['dari', 'sasaran']);
+        if (typeof x.dari !== 'string' || !/^(semester|kegiatan):\S+$/.test(x.dari.trim())) galat.push(`${t} (samakanBeban): "dari" wajib "semester:<id>" atau "kegiatan:<id>" (periode asal yang dijadikan acuan).`);
+        const s = x.sasaran === undefined ? undefined : uraiSasaran(x.sasaran, `${t} (samakanBeban)`, galat);
+        if (typeof x.dari === 'string' && /^(semester|kegiatan):\S+$/.test(x.dari.trim()) && s !== null) hasil.push({ op: 'samakanBeban', dari: x.dari.trim(), ...(s ? { sasaran: s } : {}) });
         break;
       }
       case 'tambahBeban': {
@@ -383,6 +392,7 @@ const JENIS_OP: Partial<Record<Instruksi['op'], JenisPerubahan>> = {
   ubahJp: 'ubah',
   hapusBeban: 'hapus',
   kurangiKelebihan: 'ubah',
+  samakanBeban: 'ubah',
   tambahBeban: 'tambah',
   ruangBeban: 'ubah',
   guruTidakTersedia: 'tambah',
@@ -527,6 +537,97 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
           for (const b of pool) setJp(b, jp.get(b.id) as number, t);
         }
         hasil.peringatan.push(`${t}: JP dikurangi hanya pada kelas yang melebihi kapasitas, sebesar selisihnya, dari beban yang cocok sasaran (JP terbesar dikurangi lebih dulu, tiap beban minimal 1 JP, beban paralel tidak disentuh).`);
+        break;
+      }
+      case 'samakanBeban': {
+        const [jenisDari, ...sisaDari] = ins.dari.split(':');
+        const idDari2 = sisaDari.join(':');
+        const ktxDari: KonteksInstruksi = jenisDari === 'kegiatan' ? { kegiatanId: idDari2 } : { semesterId: idDari2 };
+        if (jenisDari === 'semester' && !daftarSemester(p).some((x) => x.id === idDari2)) return void hasil.galat.push(`${t}: semester asal "${idDari2}" tidak dikenal (lihat daftar SEMESTER pada DATA).`);
+        const bacaDari = bacaKonteks(p, ktxDari);
+        if (bacaDari.galat) return void hasil.galat.push(`${t}: ${bacaDari.galat}`);
+        const sama = jenisDari === 'kegiatan' ? g?.id === idDari2 : !g && sem?.id === idDari2;
+        if (sama) {
+          if (!lintas) hasil.galat.push(`${t}: periode asal sama dengan periode yang diubah. Pilih periode asal yang berbeda.`);
+          break;
+        }
+        const labelDari = labelKonteks(p, ktxDari);
+        const sasar = ins.sasaran ?? {};
+        const tujuan = cocok(sasar);
+        if (tujuan.galat.length) return void hasil.galat.push(...tujuan.galat.map((x) => `${t}: ${x}`));
+        const asal = cocokkanBeban(p, ktxDari, sasar).beban.filter((b) => !b.nonTatapMuka);
+        const target = tujuan.beban.filter((b) => !b.nonTatapMuka);
+        const kelompok = (l: Beban[]) => {
+          const m = new Map<string, Beban[]>();
+          for (const b of l) m.set(`${b.rombelId}|${b.mapelId}`, [...(m.get(`${b.rombelId}|${b.mapelId}`) ?? []), b]);
+          return m;
+        };
+        const mAsal = kelompok(asal);
+        const mTarget = kelompok(target);
+        const kodeR = (id: string) => p.master.rombel.find((r) => r.id === id)?.kode ?? '?';
+        const kodeM = (id: string) => p.master.mapel.find((m) => m.id === id)?.kode ?? '?';
+        // per kelas: daftar "MAPEL JP" yang hanya ada di satu sisi, lalu kelas dengan daftar sama dikelompokkan
+        const hanyaTujuan = new Map<string, string[]>();
+        const hanyaAsal = new Map<string, string[]>();
+        const tidakPasti: string[] = [];
+        const kelasTarget = new Set(target.map((b) => b.rombelId));
+        let disamakan = 0;
+        let sudahSama = 0;
+        for (const [kunci, lt] of [...mTarget].sort(([a], [b]) => a.localeCompare(b))) {
+          const [rombelId, mapelId] = kunci.split('|') as [string, string];
+          const la = mAsal.get(kunci);
+          if (!la) {
+            hanyaTujuan.set(rombelId, [...(hanyaTujuan.get(rombelId) ?? []), `${kodeM(mapelId)} ${jpRombel(lt)}`]);
+            continue;
+          }
+          const totalAsal = jpRombel(la);
+          if (jpRombel(lt) === totalAsal) {
+            sudahSama++;
+            continue;
+          }
+          // satu beban di periode ini: ikut total JP mapel itu di periode asal (mis. dipecah per guru di sana)
+          if (lt.length === 1) {
+            setJp(lt[0] as Beban, totalAsal, t);
+            disamakan++;
+            continue;
+          }
+          const sisaA = [...la];
+          const pasangan: [Beban, Beban][] = [];
+          for (const b of lt) {
+            const i = sisaA.findIndex((x) => x.guruId === b.guruId);
+            if (i >= 0) pasangan.push([b, sisaA.splice(i, 1)[0] as Beban]);
+          }
+          if (pasangan.length !== lt.length || sisaA.length) {
+            tidakPasti.push(`${kodeR(rombelId)} · ${kodeM(mapelId)}`);
+            continue;
+          }
+          for (const [b, a] of pasangan)
+            if (b.jp !== a.jp) {
+              setJp(b, a.jp, t);
+              disamakan++;
+            } else sudahSama++;
+        }
+        for (const [kunci, la] of [...mAsal].sort(([a], [b]) => a.localeCompare(b))) {
+          const [rombelId, mapelId] = kunci.split('|') as [string, string];
+          if (mTarget.has(kunci) || !kelasTarget.has(rombelId)) continue;
+          hanyaAsal.set(rombelId, [...(hanyaAsal.get(rombelId) ?? []), `${kodeM(mapelId)} ${jpRombel(la)}`]);
+        }
+        const daftarKelas = (m: Map<string, string[]>) => {
+          const grup = new Map<string, string[]>();
+          for (const [rombelId, l] of m) {
+            const k = [...l].sort().join(', ');
+            grup.set(k, [...(grup.get(k) ?? []), kodeR(rombelId)]);
+          }
+          return [...grup].map(([k, kelas]) => `${kelas.sort((x, y) => x.localeCompare(y, 'id', { numeric: true })).join(', ')}: ${k}`).join('; ');
+        };
+        hasil.peringatan.push(`${disamakan} beban disamakan JP-nya dengan ${labelDari}${sudahSama ? `, ${sudahSama} mapel kelas sudah sama` : ''}.`);
+        if (hanyaTujuan.size) hasil.peringatan.push(`Hanya ada di periode ini, tidak ada di ${labelDari}, jadi TIDAK diubah (hapus atau ubah dengan instruksi tersendiri bila perlu); format "mapel JP": ${daftarKelas(hanyaTujuan)}.`);
+        if (hanyaAsal.size) hasil.peringatan.push(`Hanya ada di ${labelDari}, tidak ada di periode ini, jadi TIDAK ditambahkan (tambahkan dengan instruksi tersendiri bila perlu); format "mapel JP": ${daftarKelas(hanyaAsal)}.`);
+        if (tidakPasti.length) hasil.peringatan.push(`Tidak bisa dipasangkan dengan pasti (jumlah atau guru beban berbeda), tidak diubah: ${[...new Set(tidakPasti)].join(', ')}.`);
+        const kk = kebutuhanKapasitas(p, ktxKini);
+        const masih = new Map<number, string[]>();
+        for (const x of kk.kelas) if (x.selisih > 0 && kelasTarget.has(x.id)) masih.set(x.butuh, [...(masih.get(x.butuh) ?? []), x.kode]);
+        if (masih.size) hasil.peringatan.push(`Setelah disamakan, kebutuhan JP masih melebihi kapasitas (${kk.kapasitas} JP): ${[...masih].map(([b, l]) => `${l.join(', ')} = ${b} JP`).join('; ')}.`);
         break;
       }
       case 'hapusBeban': {
