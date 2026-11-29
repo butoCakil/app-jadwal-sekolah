@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-11-29T06:30:53.744Z",
+ "disimpan": "2026-11-29T13:51:26.824Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -20,10 +20,48 @@
  },
  "percakapan": [
   {
+   "id": "pmx1gp96gkw9",
+   "judul": "",
+   "dibuat": 1795933945528,
+   "diubah": 1795934008251,
+   "sasaran": {
+    "mode": "ikut"
+   },
+   "riwayat": [
+    {
+     "peran": "user",
+     "teks": "Apa kegiatan setelah ASAS dan ASAJ Minggu depan?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Kegiatan setelah ASAS dan ASAJ minggu depan (berdasarkan tanggal 2026-12-08 s/d 2026-12-11) adalah Remedial (untuk X, XI) serta kegiatan sekolah dan PKL kelas XII pada pekan berikutnya.\",\n  \"instruksi\": [],\n  \"tidakBisa\": []\n}"
+    }
+   ],
+   "tampil": [
+    {
+     "peran": "admin",
+     "teks": "Apa kegiatan setelah ASAS dan ASAJ Minggu depan?",
+     "galat": [],
+     "id": 59,
+     "waktu": 1795933980539
+    },
+    {
+     "peran": "ai",
+     "teks": "Kegiatan setelah ASAS dan ASAJ minggu depan (berdasarkan tanggal 2026-12-08 s/d 2026-12-11) adalah Remedial (untuk X, XI) serta kegiatan sekolah dan PKL kelas XII pada pekan berikutnya.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · 00benny.surahman@gmail.com",
+     "id": 60,
+     "waktu": 1795933987389
+    }
+   ],
+   "urut": 60,
+   "catatan": []
+  },
+  {
    "id": "pmx1g71ew596",
    "judul": "",
    "dibuat": 1795933095656,
-   "diubah": 1795933806789,
+   "diubah": 1795933945528,
    "sasaran": {
     "mode": "ikut"
    },
@@ -59,6 +97,22 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Berdasarkan data beban mengajar untuk Konsentrasi Keahlian Teknik Elektronika (TE) pada semester Gasal 2026/2027:\\n\\n1. Pengampu Kelompok Keahlian / Kejuruan (KK TE): Mengacu pada mapel-mapel kejuruan TE (TAV, DTE, DLE, DRE, TKB, PSRT, PRE, PMM, PISS, PISAV, P4E) di kelas X, XI, dan XII, guru pengampunya meliputi: ARF, HRZ, APL, BWJ, STY, EDW, AZZ, BEN, DRJ, ADN, EFI, DNI, ANG, dan MUC.\\n\\n2. Pengampu Mata Pelajaran Produktif (MPP TE): Guru pengampu mata pelajaran produktif di jurusan Teknik Elektronika mencakup seluruh guru yang mengajar elemen-elemen kejuruan TE tersebut di atas.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Apel apa saja yang diatas 4 JP?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan data beban mengajar semester Gasal 2026/2027, mata pelajaran yang memiliki beban lebih dari 4 JP per pekan adalah:\\n\\n1. DAT (Dasar-Dasar Agribisnis Tanaman): 10 JP (di kelas X AT 1, X AT 2, X AT 3)\\n2. DDK (Dasar-Dasar Desain Komunikasi Visual): 7 JP dan 5 JP (di kelas X DKV 1, X DKV 2, X DKV 3, X DKV 4)\\n3. AT (Agribisnis Tanaman): 17 JP (di kelas XI AT 1, XI AT 2) dan 21 JP (di kelas XII AT 1, XII AT 2, XII AT 3)\\n4. KIK (Kejuruan/Konsentrasi Keahlian): 5 JP (di kelas XI AT, XII AT, XII DKV, XII TE)\\n5. DKV (Konsentrasi Desain Komunikasi Visual): 5 JP (di kelas XI DKV 3 dan XII DKV 1, 2, 3)\\n6. MPD (Manajemen Produksi / Desain): 6 JP (di kelas XI DKV 3) dan 10 JP (di kelas XII DKV 1, 2, 3)\\n7. P4E / TAV / Produktif Elektronika: Beragam elemen kejuruan seperti PSRT, PRE, PMM, PISS, PISAV yang masing-masing berdurasi 4 JP, serta total TAV/P4E mencapai 18 hingga 20 JP di kelas XI dan XII TE.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Mapel apa saja yang ber JP ganjil"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan data beban mengajar semester Gasal 2026/2027, mata pelajaran yang memiliki jumlah Jam Pelajaran (JP) ganjil adalah:\\n\\n1. BK (Bimbingan Konseling): 1 JP (di seluruh kelas X, XI, dan XII)\\n2. PJO (Pendidikan Jasmani & Olahraga): 3 JP (di kelas X AT 1, 2, 3; X DKV 1, 2, 3, 4; X TE 1, 2, 3)\\n3. PA (Pendidikan Agama): 3 JP (di kelas X, XI, dan XII)\\n4. BI (Bahasa Indonesia): 3 JP (di kelas XI dan XII)\\n5. MTK (Matematika): 3 JP (di kelas XI dan XII)\\n6. SJR (Sejarah): 2 JP (ini genap, namun perlu dicatat)\\n7. PISS, PISAV: 3 JP (di kelas XI dan XII TE)\\n8. P4E (elemen tertentu di XII TE): 3 JP\\n9. MPD (Manajemen Produksi): 3 JP (di kelas XI DKV 3)\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
     }
    ],
    "tampil": [
@@ -121,9 +175,39 @@
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 54,
      "waktu": 1795933806789
+    },
+    {
+     "peran": "admin",
+     "teks": "Apel apa saja yang diatas 4 JP?",
+     "galat": [],
+     "id": 55,
+     "waktu": 1795933865104
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data beban mengajar semester Gasal 2026/2027, mata pelajaran yang memiliki beban lebih dari 4 JP per pekan adalah:\n\n1. DAT (Dasar-Dasar Agribisnis Tanaman): 10 JP (di kelas X AT 1, X AT 2, X AT 3)\n2. DDK (Dasar-Dasar Desain Komunikasi Visual): 7 JP dan 5 JP (di kelas X DKV 1, X DKV 2, X DKV 3, X DKV 4)\n3. AT (Agribisnis Tanaman): 17 JP (di kelas XI AT 1, XI AT 2) dan 21 JP (di kelas XII AT 1, XII AT 2, XII AT 3)\n4. KIK (Kejuruan/Konsentrasi Keahlian): 5 JP (di kelas XI AT, XII AT, XII DKV, XII TE)\n5. DKV (Konsentrasi Desain Komunikasi Visual): 5 JP (di kelas XI DKV 3 dan XII DKV 1, 2, 3)\n6. MPD (Manajemen Produksi / Desain): 6 JP (di kelas XI DKV 3) dan 10 JP (di kelas XII DKV 1, 2, 3)\n7. P4E / TAV / Produktif Elektronika: Beragam elemen kejuruan seperti PSRT, PRE, PMM, PISS, PISAV yang masing-masing berdurasi 4 JP, serta total TAV/P4E mencapai 18 hingga 20 JP di kelas XI dan XII TE.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 56,
+     "waktu": 1795933867632
+    },
+    {
+     "peran": "admin",
+     "teks": "Mapel apa saja yang ber JP ganjil",
+     "galat": [],
+     "id": 57,
+     "waktu": 1795933901849
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data beban mengajar semester Gasal 2026/2027, mata pelajaran yang memiliki jumlah Jam Pelajaran (JP) ganjil adalah:\n\n1. BK (Bimbingan Konseling): 1 JP (di seluruh kelas X, XI, dan XII)\n2. PJO (Pendidikan Jasmani & Olahraga): 3 JP (di kelas X AT 1, 2, 3; X DKV 1, 2, 3, 4; X TE 1, 2, 3)\n3. PA (Pendidikan Agama): 3 JP (di kelas X, XI, dan XII)\n4. BI (Bahasa Indonesia): 3 JP (di kelas XI dan XII)\n5. MTK (Matematika): 3 JP (di kelas XI dan XII)\n6. SJR (Sejarah): 2 JP (ini genap, namun perlu dicatat)\n7. PISS, PISAV: 3 JP (di kelas XI dan XII TE)\n8. P4E (elemen tertentu di XII TE): 3 JP\n9. MPD (Manajemen Produksi): 3 JP (di kelas XI DKV 3)",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 58,
+     "waktu": 1795933910344
     }
    ],
-   "urut": 54,
+   "urut": 58,
    "catatan": []
   },
   {
