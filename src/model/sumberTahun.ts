@@ -114,12 +114,12 @@ export const PASANG_POLA_2026: { kegiatanId: string; polaId: string }[] = [{ keg
 
 /**
  * Ruang kunci kegiatan ujian (keputusan Benny, 29 Nov 2026, diturunkan dari PDF aSc lalu dikoreksi lapangan): ruang-ruang ini dipakai
- * ujian sehingga tidak boleh dipakai pelajaran lain. TKA Gelombang 1 Senin-Jumat penuh (Jumat dipakai ujian susulan); TKA Gelombang 2
- * Senin-Kamis untuk semua ruang (tidak ada susulan); UKK Senin-Jumat penuh. ASAS sudah terkunci dari jadwal pengawas.
+ * ujian sehingga tidak boleh dipakai pelajaran lain. TKA Gelombang 1 Senin-Kamis (Jumat kembali ke jadwal; kelas X PJJ, susulan dianggap tidak ada); TKA Gelombang 2
+ * Senin-Kamis tanpa G3 (dipakai pelajaran XI DKV 3); UKK Senin-Jumat penuh. ASAS sudah terkunci dari jadwal pengawas.
  * `hari`: 0 = Senin.
  */
 export const RUANG_KUNCI_2026: { kegiatanId: string; ruang: string[]; hari: number[]; catatan: string }[] = [
-  { kegiatanId: 'k-tka1', ruang: ['I1', 'G1', 'G2', 'G3', 'I3', 'Q'], hari: [0, 1, 2, 3, 4], catatan: 'Lab ujian TKA Gelombang 1; Jumat dipakai ujian susulan (keputusan Benny, 29 Nov 2026).' },
-  { kegiatanId: 'k-tka2', ruang: ['G1', 'G2', 'G3', 'I1', 'I3', 'Q'], hari: [0, 1, 2, 3], catatan: 'Lab ujian TKA Gelombang 2; Senin-Kamis, tidak ada susulan (keputusan Benny, 29 Nov 2026).' },
+  { kegiatanId: 'k-tka1', ruang: ['I1', 'G1', 'G2', 'G3', 'I3', 'Q'], hari: [0, 1, 2, 3], catatan: 'Lab ujian TKA Gelombang 1; Senin-Kamis, Jumat kembali ke jadwal (susulan dianggap tidak ada; keputusan Benny, 29 Nov 2026).' },
+  { kegiatanId: 'k-tka2', ruang: ['G1', 'G2', 'I1', 'I3', 'Q'], hari: [0, 1, 2, 3], catatan: 'Lab ujian TKA Gelombang 2; Senin-Kamis, tidak ada susulan. G3 tidak dikunci karena XI DKV 3 memakainya pada jadwal (29 Nov 2026).' },
   { kegiatanId: 'k-ukk', ruang: ['B3', 'C1', 'D1', 'G3', 'I3', 'Q'], hari: [0, 1, 2, 3, 4], catatan: 'Ruang UKK Senin-Jumat penuh (keputusan Benny, 29 Nov 2026).' },
 ];

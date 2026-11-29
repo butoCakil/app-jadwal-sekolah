@@ -33,7 +33,7 @@ describe('bangun data sekolah', () => {
     }, SEMESTER_2026);
     expect(terapkanPenyesuaian(proyek, PENYESUAIAN_2026)).toEqual([4]);
     expect(terapkanPolaAdmin(proyek, POLA_ADMIN_2026, PASANG_POLA_2026)).toEqual({ pola: 2, pasang: 1 });
-    expect(terapkanRuangKunci(proyek, RUANG_KUNCI_2026)).toEqual([6, 6, 6]);
+    expect(terapkanRuangKunci(proyek, RUANG_KUNCI_2026)).toEqual([6, 5, 6]);
     expect(terimaKeputusan(proyek, DITERIMA_2026).every((n) => n > 0)).toBe(true);
     if (process.env.TULIS_DATA) writeFileSync(jalur('../data/sekolah/tahun-2026.json'), JSON.stringify(proyek));
     expect(baca('../data/sekolah/tahun-2026.json')).toEqual(JSON.parse(JSON.stringify(proyek)));
