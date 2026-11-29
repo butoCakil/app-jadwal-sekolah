@@ -84,7 +84,7 @@ function barisButir(g: Kegiatan, aksiJadwal: boolean, rincian: Kegiatan[] = []):
   return `<div class="flex items-start gap-2 py-2">
       <i class="mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full" style="background:${w.titik}"></i>
       <div class="min-w-0 flex-1"><div class="text-sm font-semibold leading-snug">${esc(g.nama)}</div>
-        <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500"><span>${esc(rentang(g))}</span><span class="rounded px-1.5 py-px text-[10px] font-semibold ${w.chip}">${esc(g.jenis)}</span><span>${esc(sasaran(g))}</span></div>${tambahan}</div>
+        <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500"><span>${esc(rentang(g))}</span><span class="rounded px-1.5 py-px text-[10px] font-semibold ${w.chip}">${esc(g.jenis)}</span><span>${esc(sasaran(g))}</span></div>${g.keteranganPublik ? `<div class="mt-1 whitespace-pre-line text-xs text-slate-600">${esc(g.keteranganPublik)}</div>` : ''}${tambahan}</div>
       ${aksiJadwal && !g.agenda ? `<button data-aksi="kalKeJadwal" data-tgl="${g.mulai}" class="shrink-0 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium">Lihat jadwal ›</button>` : ''}</div>`;
 }
 

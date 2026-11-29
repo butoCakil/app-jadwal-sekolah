@@ -144,7 +144,7 @@ function elemenHtml(mode: ModeP, e: ElemenHari, sekarang: number | null, atr: st
 function banner(h: HariP): string {
   const bagian: string[] = [];
   if (h.status !== 'normal') bagian.push(`<div class="rounded-xl border px-3 py-2 text-sm font-medium ${WARNA_STATUS[h.status] ?? ''}">${esc(h.keterangan)}</div>`);
-  if (h.kegiatan) bagian.push(`<div class="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900"><b>${esc(h.kegiatan.nama)}</b></div>`);
+  if (h.kegiatan) bagian.push(`<div class="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900"><b>${esc(h.kegiatan.nama)}</b>${h.kegiatan.keteranganPublik ? `<div class="mt-0.5 whitespace-pre-line text-xs text-blue-800">${esc(h.kegiatan.keteranganPublik)}</div>` : ''}</div>`);
   if (h.agenda.length) {
     bagian.push(`<div class="flex flex-wrap gap-1.5">${h.agenda.map((a) => `<span class="rounded-full bg-violet-100 px-2.5 py-1 text-xs text-violet-900" title="${esc(a.jenis)}">${esc(a.nama)}${a.untuk && a.untuk !== 'semua' ? ` · ${esc(a.untuk)}` : ''}</span>`).join('')}</div>`);
   }

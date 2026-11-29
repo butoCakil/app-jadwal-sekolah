@@ -8,6 +8,7 @@ import { bukaSimpul } from './hub';
 import { semesterPada } from '../model/simpul';
 import { esc, isoLokal } from './util';
 import { WARNA_JENIS } from '../model/warnaJenis';
+import { dariIsian, editorKeterangan, isiKet, keIsian } from './keterangan';
 
 export { WARNA_JENIS };
 
@@ -60,7 +61,7 @@ function kotakBulan(k: Konteks, bulan: string): string {
     const kerja = wk < hariKerja;
     // hari non-kerja: rentang panjang (mis. pemadatan, PKL) tidak ditampilkan; acara satu hari tetap tampil
     const keg = kegiatanPada(p, tgl).filter((g) => kerja || g.mulai === g.selesai);
-    const libur = keg.some((g) => g.jenis === 'libur');
+    const libur = keg.some((g) => g.jenis === 'libur' && !g.tetapMasuk);
     const pilih = tgl === k.ui.kalTanggal;
     const acuan = tgl === k.ui.tanggal;
     const bg = libur ? 'bg-red-50' : !kerja ? 'bg-slate-100' : 'bg-white';
@@ -99,7 +100,7 @@ function infoTanggal(k: Konteks, tgl: string): string {
     <div class="mt-1 space-y-2">${keg.length
       ? keg.map((g) => `<div class="rounded-lg border border-slate-200 p-2"><div class="flex flex-wrap items-center gap-2"><span class="lencana ${WARNA[g.jenis].chip}">${g.jenis}</span><b class="text-sm">${esc(g.nama)}</b></div>
           <div class="mt-0.5 text-xs text-slate-500">${esc(tglRentang(g.mulai, g.selesai))}${g.catatan ? ` · ${esc(g.catatan)}` : ''}</div>
-          <div class="mt-1.5 flex flex-wrap gap-1.5"><button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="kegBuka" data-id="${esc(g.id)}">${g.jenis === 'libur' || g.agenda ? 'Ubah' : 'Buka jadwal kegiatan'}</button></div></div>`).join('')
+          <div class="mt-1.5 flex flex-wrap gap-1.5"><button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="kegBuka" data-id="${esc(g.id)}">${g.jenis === 'libur' || g.agenda ? 'Ubah' : 'Buka jadwal kegiatan'}</button>${tombolMasuk(g)}</div></div>`).join('')
       : '<div class="text-sm text-slate-500">Tidak ada kegiatan.</div>'}</div>
     <div class="mt-3 flex flex-wrap gap-2"><button class="tombol-utama" data-aksi="kegBaru" data-tgl="${tgl}">+ Kegiatan pada tanggal ini</button>
       <button class="tombol" data-aksi="acuanGrid" data-tgl="${tgl}">Lihat di Grid Jadwal</button></div>`;
@@ -109,6 +110,13 @@ const tglSingkat = (iso: string): string => {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
   return `${d} ${(NAMA_BULAN_PANJANG[m - 1] as string).slice(0, 3)} ${y}`;
 };
+
+/** Agenda libur: tombol cepat antara "libur (tanpa KBM)" dan "KBM tetap berjalan" (jenis aslinya tidak diubah). */
+function tombolMasuk(g: Kegiatan): string {
+  if (!g.agenda || g.jenis !== 'libur') return '';
+  const masuk = !!g.tetapMasuk;
+  return ` <button class="lencana ${masuk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'} !py-0" data-aksi="liburToggle" data-id="${esc(g.id)}" role="switch" aria-checked="${masuk}" title="${masuk ? 'Siswa tetap berangkat, jadwal tampil. Klik untuk menjadikan libur.' : 'Libur: jadwal tidak tampil. Klik bila siswa tetap berangkat.'}">${masuk ? 'KBM tetap berjalan' : 'Libur, tanpa KBM'}</button>`;
+}
 
 /** Daftar semua kegiatan, ringkas; mengubah lewat modal. */
 function daftarKegiatan(k: Konteks): string {
@@ -123,7 +131,7 @@ function daftarKegiatan(k: Konteks): string {
       return `<tr class="border-t border-slate-100 align-top ${aktif ? 'bg-sky-50/70' : ''}">
         <td class="whitespace-nowrap px-3 py-2 text-xs text-slate-600">${esc(rentang)}</td>
         <td class="px-2 py-2"><div class="font-medium">${esc(g.nama)}${g.agenda ? ' <span class="lencana bg-slate-100 !py-0 text-slate-500" title="Agenda kalender akademik: referensi, tidak mengubah jadwal">agenda</span>' : ''}${g.untuk ? ` <span class="text-xs text-slate-500">· ${esc(g.untuk)}</span>` : ''}</div>${g.catatan ? `<div class="text-xs text-slate-500">${esc(g.catatan)}</div>` : ''}</td>
-        <td class="px-2 py-2"><span class="lencana ${WARNA[g.jenis].chip}">${g.jenis}</span></td>
+        <td class="px-2 py-2"><span class="lencana ${WARNA[g.jenis].chip}">${g.jenis}</span>${tombolMasuk(g)}</td>
         <td class="px-2 py-2 text-xs">${tdk.length ? `<span class="text-amber-800" title="${esc(tdk.join(', '))}">${esc(ringkasKode(tdk, 'rombel', 4))}</span>` : '<span class="text-slate-400">—</span>'}</td>
         <td class="px-2 py-2 text-xs">${pola ? `<span class="lencana bg-sky-100 text-sky-800">${esc(pola)}</span> ` : ''}${g.versiId ? `<span class="lencana bg-emerald-100 text-emerald-800">${g.rombelTerdampak ? `${g.rombelTerdampak.length} kelas khusus` : 'jadwal khusus'}</span>` : ''}${!pola && !g.versiId ? '<span class="text-slate-400">—</span>' : ''}</td>
         <td class="whitespace-nowrap px-2 py-2 text-right"><button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="kegBuka" data-id="${esc(g.id)}">${g.jenis === 'libur' || g.agenda ? 'Ubah' : 'Buka jadwal'}</button> <button class="px-1 text-red-600" data-aksi="hapusKegiatan" data-id="${esc(g.id)}" title="Hapus">✕</button></td></tr>`;
@@ -175,7 +183,9 @@ export function renderDlgKegiatan(k: Konteks): string {
         <label class="block text-xs font-semibold text-slate-600">Selesai<input type="date" class="isian mt-1 w-full font-normal" value="${esc(d.selesai)}" data-aksi="dkf" data-f="selesai"></label>
         <div class="self-end pb-1 text-xs text-slate-500">${libur ? 'Libur: tidak ada KBM pada rentang ini.' : 'Akhir pekan dan hari non-kerja tidak ikut dihitung.'}</div></div>
       ${agendaHtml}${hari}${pola}${ketBaru}
-      <label class="mt-3 block text-xs font-semibold text-slate-600">Catatan<textarea rows="2" class="isian mt-1 w-full font-normal" data-aksi="dkf" data-f="catatan">${esc(d.catatan)}</textarea></label>
+      ${libur || d.agenda ? '' : editorKeterangan(d.ket, 'dkKet', '', { kode: d.jenis, nama: d.nama.trim() || 'nama kegiatan' }, 'Alasan kelas tidak belajar di sekolah selama kegiatan ini', 'Dipakai halaman publik untuk kelas yang tidak aktif (mis. kelas XII = UKK, XI = PKL). Kolom kosong memakai alasan semester, atau jenis dan nama kegiatan.')}
+      <label class="mt-3 block text-xs font-semibold text-slate-600">Keterangan untuk publik<textarea rows="2" class="isian mt-1 w-full font-normal" data-aksi="dkf" data-f="publik" placeholder="mis. Siswa kelas X mengikuti ASAS di sekolah; kelas XII PKL.">${esc(d.publik)}</textarea><span class="mt-0.5 block text-[11px] font-normal text-slate-500">Tampil di halaman publik (dapat dibaca siapa pun).</span></label>
+      <label class="mt-3 block text-xs font-semibold text-slate-600">Catatan khusus admin<textarea rows="2" class="isian mt-1 w-full font-normal" data-aksi="dkf" data-f="catatan">${esc(d.catatan)}</textarea><span class="mt-0.5 block text-[11px] font-normal text-slate-500">Tidak ikut diterbitkan ke halaman publik.</span></label>
       ${d.galat ? `<div class="mt-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(d.galat)}</div>` : ''}
       <div class="mt-4 flex flex-wrap items-center gap-2">${d.baru ? '' : '<button class="tombol !text-red-600" data-aksi="dkHapus">Hapus kegiatan</button>'}<span class="flex-1"></span><button class="tombol" data-aksi="dkTutup">Batal</button><button class="tombol-utama" data-aksi="dkSimpan">Simpan</button></div></div></div>`;
 }
@@ -211,13 +221,13 @@ export function tanggalUntukPeriode(g: Kegiatan, hariIni: string, hariKerja = 5)
 
 const idKeg = () => `k${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
 
-const SIMPAN_DEFAULT = (tgl: string, aktifkan = false): DlgKegiatan => ({ id: '', baru: true, nama: '', jenis: 'lain', mulai: tgl, selesai: tgl, tdk: new Set(), polaId: '', hari: new Set(), agenda: false, untuk: '', catatan: '', aktifkan, galat: '' });
+const SIMPAN_DEFAULT = (tgl: string, aktifkan = false): DlgKegiatan => ({ id: '', baru: true, nama: '', jenis: 'lain', mulai: tgl, selesai: tgl, tdk: new Set(), polaId: '', hari: new Set(), agenda: false, untuk: '', catatan: '', publik: '', ket: {}, aktifkan, galat: '' });
 
 /** Membuka modal untuk kegiatan yang ada (id) atau baru (tgl). Dipakai juga oleh tab Master Data > Data. */
 export function bukaDlgKegiatan(k: Konteks, opsi: { id?: string; tgl?: string; jenis?: JenisKegiatan }): void {
   const g = opsi.id ? k.p.kalender.find((x) => x.id === opsi.id) : undefined;
   if (g) {
-    k.ui.dlg = { id: g.id, baru: false, nama: g.nama, jenis: g.jenis, mulai: g.mulai, selesai: g.selesai, tdk: new Set(g.rombelTidakAktif), polaId: g.polaId ?? '', hari: new Set(g.hariBerlaku ?? []), agenda: !!g.agenda, untuk: g.untuk ?? '', catatan: g.catatan ?? '', aktifkan: k.p.periodeAktifId === g.id, galat: '' };
+    k.ui.dlg = { id: g.id, baru: false, nama: g.nama, jenis: g.jenis, mulai: g.mulai, selesai: g.selesai, tdk: new Set(g.rombelTidakAktif), polaId: g.polaId ?? '', hari: new Set(g.hariBerlaku ?? []), agenda: !!g.agenda, untuk: g.untuk ?? '', catatan: g.catatan ?? '', publik: g.keteranganPublik ?? '', ket: keIsian(g.keteranganTingkat), aktifkan: k.p.periodeAktifId === g.id, galat: '' };
   } else {
     const d = SIMPAN_DEFAULT(opsi.tgl ?? isoLokal(new Date()));
     if (opsi.jenis) d.jenis = opsi.jenis;
@@ -290,6 +300,9 @@ function simpanDlg(k: Konteks): void {
     if (v && v.jenis !== 'reguler') v.nama = nama;
     if (d.catatan.trim()) g.catatan = d.catatan.trim();
     else delete g.catatan;
+    if (d.publik.trim()) g.keteranganPublik = d.publik.trim();
+    else delete g.keteranganPublik;
+    if (!libur) g.keteranganTingkat = dariIsian(d.ket, { kode: d.jenis, nama: nama });
   });
   if (!libur) {
     k.ui.fokus = id;
@@ -320,6 +333,19 @@ export function klikKalender(k: Konteks, el: HTMLElement): boolean {
     case 'kegBaru':
       bukaDlgKegiatan(k, { tgl: d.tgl });
       return true;
+    case 'liburToggle': {
+      const g = k.p.kalender.find((x) => x.id === d.id);
+      if (!g || !g.agenda || g.jenis !== 'libur') return true;
+      const masuk = !g.tetapMasuk;
+      k.ubah((x) => {
+        const y = x.kalender.find((z) => z.id === d.id);
+        if (!y) return;
+        if (masuk) y.tetapMasuk = true;
+        else delete y.tetapMasuk;
+      });
+      k.lapor(masuk ? `“${g.nama}”: KBM tetap berjalan, jadwal tampil pada tanggal itu.` : `“${g.nama}”: kembali libur, jadwal tidak tampil.`);
+      return true;
+    }
     case 'kegBuka': {
       const g = k.p.kalender.find((x) => x.id === d.id);
       if (g && g.jenis !== 'libur' && !g.agenda && !d.modal) {
@@ -408,6 +434,10 @@ export function ubahKalender(k: Konteks, el: HTMLInputElement & HTMLSelectElemen
     if (dlg.hari.size === n) dlg.hari.clear();
     return true;
   }
+  if (d.aksi === 'dkKet' && dlg) {
+    dlg.ket = isiKet(dlg.ket, d.tkt ?? '', d.f ?? '', el.value);
+    return true;
+  }
   if (d.aksi === 'dkTdk' && dlg) {
     if (el.checked) dlg.tdk.add(d.id ?? '');
     else dlg.tdk.delete(d.id ?? '');
@@ -421,6 +451,7 @@ export function ubahKalender(k: Konteks, el: HTMLInputElement & HTMLSelectElemen
       case 'selesai': dlg.selesai = el.value; break;
       case 'polaId': dlg.polaId = el.value; break;
       case 'catatan': dlg.catatan = el.value; break;
+      case 'publik': dlg.publik = el.value; break;
       case 'agenda': dlg.agenda = el.checked; k.gambar(); break;
       case 'untuk': dlg.untuk = el.value; break;
       case 'aktifkan': dlg.aktifkan = el.checked; break;

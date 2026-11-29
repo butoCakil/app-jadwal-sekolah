@@ -55,6 +55,8 @@ export interface Kegiatan {
   rombelTidakAktif: string[];
   /** Alasan rombel tidak aktif per tingkat selama kegiatan ini (mis. kelas XII = UKK); dipakai halaman publik. Tingkat tanpa alasan memakai alasan semester. */
   keteranganTingkat?: KeteranganTingkat;
+  /** Keterangan untuk pengunjung halaman publik (ikut terbit, tidak seperti `catatan` yang khusus admin). */
+  keteranganPublik?: string;
   /** Versi jadwal yang dipakai pada periode ini (kosong = reguler) */
   versiId?: string;
   /**
@@ -71,6 +73,8 @@ export interface Kegiatan {
   agenda?: boolean;
   /** Sasaran agenda menurut kalender akademik, mis. "X, XII" atau "semua". */
   untuk?: string;
+  /** Hanya agenda berjenis libur: tanggal merah yang siswanya tetap berangkat, jadi jadwal tetap berjalan (jenis aslinya tidak diubah). */
+  tetapMasuk?: boolean;
   /** Hari dalam pekan (0 = Senin) tempat kegiatan berlaku di dalam rentang tanggal. Kosong = setiap hari kerja. */
   hariBerlaku?: number[];
   /** Ruang yang dipesan kegiatan (mis. lab komputer untuk TKA, ruang teori untuk ujian, bengkel untuk UKK): tidak boleh dipakai pelajaran lain selama kegiatan. */

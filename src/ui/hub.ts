@@ -12,6 +12,7 @@ import { renderBeban } from './beban';
 import { bukaDlgKegiatan, tanggalUntukPeriode, WARNA_JENIS } from './kalenderTab';
 import { tombolPemilih, ringkasKode } from './pemilih';
 import { esc, isoLokal, tambahHari } from './util';
+import { dariIsian, editorKeterangan, isiKet, keIsian } from './keterangan';
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const tgl = (iso: string): string => {
@@ -169,6 +170,7 @@ function infoInduk(k: Konteks, s: Semester | undefined): string {
         <label class="block text-xs font-semibold text-slate-600">Selesai<input type="date" class="isian mt-1 w-full font-normal" value="${esc(s?.selesai ?? '')}" data-aksi="semF" data-f="selesai" data-sem="${id}"></label>
         <div class="self-end pb-1 text-xs text-slate-500">Skema mingguan: <b>${esc(pola?.nama ?? '—')}</b> <button class="underline" data-aksi="hubPola">ubah</button></div></div>
       ${salin}
+      ${s ? editorKeterangan(keIsian(s.keteranganTingkat), 'semKet', `data-sem="${id}"`, { kode: 'Lain', nama: 'Tidak belajar di sekolah' }, 'Alasan kelas tidak belajar di sekolah di luar kegiatan', 'Dipakai halaman publik untuk kelas yang tidak aktif sepanjang semester (mis. kelas XI = PKL). Kegiatan bisa punya alasan sendiri yang menggantikan ini.') : ''}
       <div class="mt-4 grid gap-2 text-sm sm:grid-cols-3">
         <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="beban"><div class="text-xs text-slate-500">Beban</div><b>${jpRombel(beban)} JP</b></button>
         <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="grid"><div class="text-xs text-slate-500">Terjadwal</div><b>${reg?.slots.length ?? 0} slot</b></button>
@@ -674,6 +676,16 @@ export function ubahHub(k: Konteks, el: HTMLInputElement): boolean {
       if (!kr) return;
       if (el.value.trim()) kr.catatan = el.value.trim();
       else delete kr.catatan;
+    });
+    return true;
+  }
+  if (el.dataset.aksi === 'semKet') {
+    const s0 = daftarSemester(k.p).find((x) => x.id === el.dataset.sem);
+    if (!s0) return true;
+    const baru = dariIsian(isiKet(keIsian(s0.keteranganTingkat), el.dataset.tkt ?? '', el.dataset.f ?? '', el.value), { kode: 'Lain', nama: 'Tidak belajar di sekolah' });
+    k.ubah((x) => {
+      const sem = pastikanSemester(x, el.dataset.sem);
+      sem.keteranganTingkat = baru;
     });
     return true;
   }

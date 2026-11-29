@@ -276,3 +276,41 @@ describe('AI kalender: data untuk AI dan alur sesi', () => {
     expect(b.instruksi[0]).toMatchObject({ op: 'tambahKegiatan', nama: 'ASTS', selesai: '2026-12-11' });
   });
 });
+
+describe('agenda libur: tetapMasuk (KBM tetap berjalan pada tanggal merah)', () => {
+  it('tanggal merah meniadakan jadwal; bertanda tetapMasuk jadwal tampil lagi tanpa mengubah jenis agenda', async () => {
+    const { skemaUntukTanggal, liburUmum } = await import('../src/model/kalender');
+    const p = proyekSekolah('tahun');
+    const natal = p.kalender.find((g) => g.agenda && g.jenis === 'libur' && g.nama === 'Natal');
+    expect(natal).toBeTruthy();
+    const g = natal as NonNullable<typeof natal>;
+    const tgl = g.mulai;
+    expect(skemaUntukTanggal(tgl, p).alasan).toBe('libur');
+    const r = rencanakan(p, { semesterId: 'gasal' }, [{ op: 'ubahKegiatan', kegiatan: g.id, tetapMasuk: true }]);
+    expect(r.ok).toBe(true);
+    const q = r.proyek as ReturnType<typeof proyekSekolah>;
+    const g2 = q.kalender.find((x) => x.id === g.id) as typeof g;
+    expect(g2.jenis).toBe('libur');
+    expect(g2.agenda).toBe(true);
+    expect(g2.tetapMasuk).toBe(true);
+    expect(liburUmum(g2)).toBe(false);
+    expect(skemaUntukTanggal(tgl, q).alasan).toBe('normal');
+    expect(r.perubahan[0]?.teks).toContain('KBM tetap berjalan');
+    // dikembalikan: libur lagi dan penanda dihapus
+    const r2 = rencanakan(q, { semesterId: 'gasal' }, [{ op: 'ubahKegiatan', kegiatan: g.id, tetapMasuk: false }]);
+    expect(r2.ok).toBe(true);
+    expect((r2.proyek as typeof q).kalender.find((x) => x.id === g.id)?.tetapMasuk).toBeUndefined();
+    expect(skemaUntukTanggal(tgl, r2.proyek as typeof q).alasan).toBe('libur');
+  });
+
+  it('tetapMasuk hanya untuk agenda berjenis libur; nilai bukan boolean ditolak; AI mengetahuinya', () => {
+    const p = proyekSekolah('tahun');
+    const kegiatan = p.kalender.find((g) => !g.agenda && g.jenis !== 'libur');
+    expect(kegiatan).toBeTruthy();
+    const r = rencanakan(p, { semesterId: 'gasal' }, [{ op: 'ubahKegiatan', kegiatan: (kegiatan as NonNullable<typeof kegiatan>).id, tetapMasuk: true }]);
+    expect(r.ok).toBe(false);
+    expect(r.galat.join()).toMatch(/hanya untuk agenda berjenis libur/);
+    expect(uraiInstruksi([{ op: 'ubahKegiatan', kegiatan: 'x', tetapMasuk: 'ya' }]).galat.join()).toMatch(/tetapMasuk harus true atau false/);
+    expect(INSTRUKSI_SISTEM).toContain('tetapMasuk');
+  });
+});

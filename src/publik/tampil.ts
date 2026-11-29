@@ -51,7 +51,7 @@ export interface HariP {
   /** alasan kelas tidak belajar di sekolah (hanya status tidakAktif): singkatan dan nama lengkap */
   alasan?: { kode: string; nama: string };
   /** kegiatan yang mengatur hari itu (TKA, ASAS, ...), bila ada */
-  kegiatan?: { nama: string; jenis: string };
+  kegiatan?: { nama: string; jenis: string; keteranganPublik?: string };
   agenda: { nama: string; jenis: string; untuk?: string }[];
   semester?: string;
   skema?: string;
@@ -168,7 +168,7 @@ function hitungInfo(p: Proyek, tanggal: string, c: Cache): InfoHari {
     ...kosongHari(tanggal, 'normal', ''),
     agenda,
     ...(sem ? { semester: sem.nama } : {}),
-    ...(g ? { kegiatan: { nama: g.nama, jenis: g.jenis } } : {}),
+    ...(g ? { kegiatan: { nama: g.nama, jenis: g.jenis, ...(g.keteranganPublik ? { keteranganPublik: g.keteranganPublik } : {}) } } : {}),
   };
   if (!g && !sem) return { dasar: { ...dasar, status: 'diluarSemester', keterangan: 'Di luar semester berjalan' }, tdk: new Set(), ket: {} };
   const skema = p.skema.find((s) => s.id === info.skemaId);

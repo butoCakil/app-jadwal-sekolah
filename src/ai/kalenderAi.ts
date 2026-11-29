@@ -21,7 +21,7 @@ export interface KelasTidakAktif {
 
 export type OpKalender =
   | { op: 'tambahKegiatan'; nama: string; jenis: JenisKegiatan; mulai: string; selesai?: string; agenda?: boolean; untuk?: string; hari?: string[]; catatan?: string; tidakAktif?: KelasTidakAktif }
-  | { op: 'ubahKegiatan'; kegiatan: string; nama?: string; jenis?: JenisKegiatan; mulai?: string; selesai?: string; untuk?: string; hari?: string[]; catatan?: string; tidakAktif?: KelasTidakAktif }
+  | { op: 'ubahKegiatan'; kegiatan: string; nama?: string; jenis?: JenisKegiatan; mulai?: string; selesai?: string; untuk?: string; hari?: string[]; catatan?: string; tidakAktif?: KelasTidakAktif; tetapMasuk?: boolean }
   | { op: 'geserKegiatan'; kegiatan: string; hari?: number; mulai?: string; selesai?: string }
   | { op: 'hapusKegiatan'; kegiatan: string };
 
@@ -155,20 +155,22 @@ export function uraiKalender(x: Record<string, unknown>, t: string, galat: strin
       break;
     }
     case 'ubahKegiatan': {
-      tolak(['kegiatan', 'nama', 'jenis', 'mulai', 'selesai', 'untuk', 'hari', 'catatan', 'tidakAktif']);
+      tolak(['kegiatan', 'nama', 'jenis', 'mulai', 'selesai', 'untuk', 'hari', 'catatan', 'tidakAktif', 'tetapMasuk']);
       const kegiatan = teks('kegiatan', true);
       const nama = teks('nama', false);
       const j = jenis(false);
+      if (x.tetapMasuk !== undefined && typeof x.tetapMasuk !== 'boolean') galat.push(`${t} (${op}): tetapMasuk harus true atau false.`);
+      const masuk = typeof x.tetapMasuk === 'boolean' ? x.tetapMasuk : undefined;
       const mulai = tgl('mulai', false);
       const selesai = tgl('selesai', false);
       const untuk = teks('untuk', false);
       const catatan = teks('catatan', false);
       const h = hari();
       const kelas = tdk();
-      const ada = [nama, j, mulai, selesai, untuk, catatan, h, kelas].some((v) => v !== undefined);
-      if (!ada && galat.length === awal) galat.push(`${t} (${op}): tidak ada yang diubah (isi minimal satu dari nama, jenis, mulai, selesai, untuk, hari, catatan, tidakAktif).`);
+      const ada = [nama, j, mulai, selesai, untuk, catatan, h, kelas, masuk].some((v) => v !== undefined);
+      if (!ada && galat.length === awal) galat.push(`${t} (${op}): tidak ada yang diubah (isi minimal satu dari nama, jenis, mulai, selesai, untuk, hari, catatan, tidakAktif, tetapMasuk).`);
       if (kegiatan && ada && galat.length === awal)
-        hasil = { op, kegiatan, ...(nama ? { nama } : {}), ...(j ? { jenis: j } : {}), ...(mulai ? { mulai } : {}), ...(selesai ? { selesai } : {}), ...(untuk ? { untuk } : {}), ...(h ? { hari: h } : {}), ...(catatan ? { catatan } : {}), ...(kelas ? { tidakAktif: kelas } : {}) };
+        hasil = { op, kegiatan, ...(nama ? { nama } : {}), ...(j ? { jenis: j } : {}), ...(mulai ? { mulai } : {}), ...(selesai ? { selesai } : {}), ...(untuk ? { untuk } : {}), ...(h ? { hari: h } : {}), ...(catatan ? { catatan } : {}), ...(kelas ? { tidakAktif: kelas } : {}), ...(masuk !== undefined ? { tetapMasuk: masuk } : {}) };
       break;
     }
     case 'geserKegiatan': {
@@ -306,6 +308,7 @@ export function terapkanKalender(p: Proyek, ins: OpKalender, t: string, hasil: H
       if (ins.mulai || ins.selesai) cekRentang(mulai, selesai);
       const jenis = ins.jenis ?? g.jenis;
       if (ins.jenis && !g.agenda && (ins.jenis === 'libur') !== (g.jenis === 'libur')) hasil.galat.push(`${t}: jenis libur mengubah kelas aktif dan jadwal kegiatan; ubah dari tab Kalender, atau hapus lalu buat ulang.`);
+      if (ins.tetapMasuk !== undefined && !(g.agenda && jenis === 'libur')) hasil.galat.push(`${t}: tetapMasuk hanya untuk agenda berjenis libur (tanggal merah yang siswanya tetap berangkat).`);
       const libur = jenis === 'libur' || !!g.agenda;
       if (libur && (ins.hari || ins.tidakAktif)) hasil.galat.push(`${t}: "hari" dan "tidakAktif" tidak berlaku untuk agenda atau libur.`);
       const hari = ins.hari?.map((h) => {
@@ -340,6 +343,11 @@ export function terapkanKalender(p: Proyek, ins: OpKalender, t: string, hasil: H
       if (ins.catatan !== undefined && ins.catatan !== (g.catatan ?? '')) {
         bagian.push('catatan diubah');
         g.catatan = ins.catatan;
+      }
+      if (ins.tetapMasuk !== undefined && ins.tetapMasuk !== !!g.tetapMasuk) {
+        bagian.push(ins.tetapMasuk ? 'KBM tetap berjalan (jadwal tampil pada tanggal ini)' : 'libur (tanpa KBM)');
+        if (ins.tetapMasuk) g.tetapMasuk = true;
+        else delete g.tetapMasuk;
       }
       if (hari) {
         const unik = [...new Set(hari)].sort((a, b) => a - b);

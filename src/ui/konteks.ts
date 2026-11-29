@@ -1,3 +1,4 @@
+import type { IsianKet } from './keterangan';
 import type { Beban, JenisKegiatan, Kegiatan, Proyek, Semester, Slot, VersiJadwal } from '../model/tipe';
 import type { Kategori, Masalah } from '../mesin/validator';
 import type { SkemaHari } from '../model/kalender';
@@ -39,6 +40,10 @@ export interface DlgKegiatan {
   agenda: boolean;
   untuk: string;
   catatan: string;
+  /** keterangan untuk halaman publik */
+  publik: string;
+  /** alasan kelas tidak belajar di sekolah per tingkat */
+  ket: IsianKet;
   aktifkan: boolean;
   galat: string;
 }
