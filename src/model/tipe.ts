@@ -255,6 +255,8 @@ export interface Proyek {
   periodeAktifId?: string;
   /** Pelanggaran yang sudah diputuskan diterima (mis. guru memberi tugas di kelas saat mengawas). */
   diterima?: PenerimaanMasalah[];
+  /** Bobot preferensi lunak penyusunan otomatis yang diubah admin (sisanya bawaan); lihat `mesin/preferensi.ts`. */
+  preferensiSusun?: Partial<import('../mesin/preferensi').PreferensiSusun>;
 }
 
 export const VERSI_DATA_SAAT_INI = 2;

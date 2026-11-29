@@ -1,5 +1,6 @@
 import type { Beban, Proyek, Slot } from '../model/tipe';
-import { kapasitasKbm } from '../model/skema';
+import { hitungSkema, kapasitasKbm, keMenit } from '../model/skema';
+import { preferensiEfektif, type PreferensiSusun } from './preferensi';
 import { jpRombel } from '../model/jp';
 import { JENIS_RUANG_BAWAAN } from './penempatan';
 import { ruangDilarang } from './validator';
@@ -59,6 +60,8 @@ export interface OpsiSusun {
   /** Sertakan salinan jadwal terbaik sementara pada laporan kemajuan (paling sering tiap 1,5 detik), agar penyusunan bisa dihentikan dan hasil terbaiknya dipakai. */
   sertakanSlot?: boolean;
   benih?: number;
+  /** Mengganti preferensi lunak (bawaan: `Proyek.preferensiSusun` digabung dengan bawaan aplikasi). */
+  preferensi?: Partial<PreferensiSusun>;
   kemajuan?: (m: Kemajuan) => void;
 }
 
@@ -129,6 +132,10 @@ interface Unit {
   /** JP unit (satu kelompok paralel dihitung sekali) */
   jp: number;
   bebanIds: string[];
+  /** rombel + mapel induk: pertemuan berkunci sama dihitung sebagai mapel yang sama di hari yang sama */
+  kunciMapel: string;
+  /** mapel yang diusahakan pagi (preferensi `mapelPagi`) */
+  pagi: boolean;
 }
 interface Chunk {
   id: number;
@@ -176,6 +183,10 @@ class Mesin {
   total = 0;
   readonly kedalaman: number;
   readonly biayaCadangan: number;
+  readonly pref: PreferensiSusun;
+  /** menit selesai tiap jam KBM (indeks 1..) per hari */
+  readonly selesaiJam: number[][];
+  readonly batasPagiMenit: number;
 
   /** jumlah hari kerja per pekan (dari panjang skemaPerHari) */
   readonly hari: number;
@@ -184,11 +195,19 @@ class Mesin {
     this.hari = opsi.skemaPerHari.length || 5;
     this.kedalaman = Math.max(1, Math.floor(opsi.kedalaman ?? 1));
     this.biayaCadangan = opsi.biayaRuangCadangan ?? 8;
+    this.pref = preferensiEfektif(opsi.preferensi ?? p.preferensiSusun);
+    this.batasPagiMenit = keMenit(this.pref.batasPagi);
     const HARI = this.hari;
     const skemaById = new Map(p.skema.map((s) => [s.id, s]));
     this.cap = opsi.skemaPerHari.map((id) => {
       const s = id ? skemaById.get(id) : undefined;
       return s ? Math.min(kapasitasKbm(s), LEBAR - 2) : 0;
+    });
+    this.selesaiJam = opsi.skemaPerHari.map((id) => {
+      const s = id ? skemaById.get(id) : undefined;
+      const hasil: number[] = [0];
+      for (const b of s ? hitungSkema(s) : []) if (b.nomorKbm !== null && b.nomorKbm > 0) hasil[b.nomorKbm] = keMenit(b.selesai);
+      return hasil;
     });
     this.istirahat = opsi.skemaPerHari.map((id) => {
       const s = id ? skemaById.get(id) : undefined;
@@ -322,7 +341,14 @@ class Mesin {
       });
       const guru = [...new Set(anggotaB.flatMap((b) => [b.guruId, ...b.timGuruIds]).map((x) => guruIdx.get(x)).filter((x): x is number => x !== undefined))];
       const sisaJp = Math.max(0, Math.max(...anggotaB.map((b) => b.jp - (sudah.get(b.id) ?? 0))));
-      const unit: Unit = { id: this.units.length, anggota, rombel: rb, guru, jp: sisaJp, bebanIds: anggotaB.map((b) => b.id) };
+      const mapelDari = (b: Beban) => p.master.mapel.find((m) => m.id === b.mapelId);
+      const indukDari = (b: Beban) => {
+        const m = mapelDari(b);
+        return (m?.induk ? p.master.mapel.find((x) => x.id === m.induk) : undefined) ?? m;
+      };
+      const kodePagi = new Set(this.pref.kodeMapelPagi);
+      const pagi = this.pref.mapelPagi > 0 && anggotaB.some((b) => kodePagi.has(mapelDari(b)?.kode ?? '') || kodePagi.has(indukDari(b)?.kode ?? ''));
+      const unit: Unit = { id: this.units.length, anggota, rombel: rb, guru, jp: sisaJp, bebanIds: anggotaB.map((b) => b.id), kunciMapel: `${rb}|${indukDari(anggotaB[0] as Beban)?.id ?? (anggotaB[0] as Beban).mapelId}`, pagi };
       this.units.push(unit);
       this.total += anggotaB.reduce((a, b) => a + b.jp, 0);
       if (sisaJp > 0) {
@@ -476,12 +502,13 @@ class Mesin {
   }
   biayaHari(unit: Unit, hari: number): number {
     const ro = this.rombelOcc[unit.rombel] as Int32Array;
-    let b = this.lubang(ro, hari) * 10 + this.awal(ro, hari) * 1.5;
-    for (const g of unit.guru) {
-      const go = this.guruOcc[g] as Int32Array;
-      b += this.lubang(go, hari) * 3 + Math.max(0, this.muatanGuru(go, hari) - 8) * 6;
-    }
-    return b;
+    return this.biayaRombelHari(ro, hari) + unit.guru.reduce((a, g) => a + this.biayaGuruHari(this.guruOcc[g] as Int32Array, hari), 0);
+  }
+  private biayaRombelHari(ro: Int32Array, hari: number): number {
+    return this.lubang(ro, hari) * this.pref.lubangRombel + this.awal(ro, hari) * 1.5;
+  }
+  private biayaGuruHari(go: Int32Array, hari: number): number {
+    return this.lubang(go, hari) * this.pref.lubangGuru + Math.max(0, this.muatanGuru(go, hari) - 8) * 6;
   }
   /** Biaya yang melekat pada chunk bila ditaruh di (hari, mulai): terpotong istirahat, sehari dengan pertemuan beban yang sama, jam akhir. */
   biayaChunk(c: Chunk, hari: number, mulai: number): number {
@@ -489,7 +516,11 @@ class Mesin {
     if (c.awal && (c.awal.h !== hari || c.awal.m !== mulai)) b += BIAYA_GESER_AWAL;
     const ist = this.istirahat[hari] as Set<number>;
     for (let j = mulai; j < mulai + c.size - 1; j++) if (ist.has(j)) b += 4;
-    for (const o of this.chunks) if (o !== c && o.unit === c.unit && o.hari === hari) b += 20;
+    for (const o of this.chunks) if (o !== c && o.hari === hari && o.unit.kunciMapel === c.unit.kunciMapel) b += this.pref.mapelSamaSehari;
+    if (c.unit.pagi) {
+      const selesai = this.selesaiJam[hari] as number[];
+      for (let j = mulai; j < mulai + c.size; j++) if ((selesai[j] ?? 0) > this.batasPagiMenit) b += this.pref.mapelPagi;
+    }
     return b;
   }
   /** Selisih biaya bila chunk (yang belum terpasang) dipasang di (hari, mulai). */
@@ -657,15 +688,11 @@ class Mesin {
   }
   biayaTotal(): number {
     let b = 0;
-    const done = new Set<string>();
-    for (const c of this.chunks) {
-      if (c.hari < 0) continue;
-      b += this.biayaChunk(c, c.hari, c.mulai);
-      const k = `${c.unit.rombel}|${c.hari}`;
-      if (!done.has(k)) {
-        done.add(k);
-        b += this.biayaHari(c.unit, c.hari);
-      }
+    for (const c of this.chunks) if (c.hari >= 0) b += this.biayaChunk(c, c.hari, c.mulai);
+    // jam kosong rombel dan guru dihitung per hari untuk semua rombel dan guru (bukan hanya guru pertemuan pertama tiap kelas)
+    for (let h = 0; h < this.hari; h++) {
+      for (const ro of this.rombelOcc) b += this.biayaRombelHari(ro, h);
+      for (const go of this.guruOcc) b += this.biayaGuruHari(go, h);
     }
     return b;
   }

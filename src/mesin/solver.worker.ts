@@ -1,6 +1,7 @@
 import { susun } from './solver';
 import type { Proyek, Slot } from '../model/tipe';
 import type { AturanPekan } from '../model/aturanKegiatan';
+import type { PreferensiSusun } from './preferensi';
 
 /** Pekerja latar untuk solver: tidak membekukan tampilan selama menyusun. */
 interface Masuk {
@@ -16,6 +17,7 @@ interface Masuk {
   sabarMs?: number;
   sertakanSlot?: boolean;
   benih?: number;
+  preferensi?: Partial<PreferensiSusun>;
 }
 const w = globalThis as unknown as { onmessage: ((e: MessageEvent<Masuk>) => void) | null; postMessage(m: unknown): void };
 
