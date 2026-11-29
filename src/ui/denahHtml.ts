@@ -10,10 +10,10 @@ export function denahHtml(ruang: Ruang[], sorot?: string, penampil = false): str
   const blokSorot = sorot ? blokRuang(sorot) : '';
   const gedung = ruangPerBlok(ruang)
     .map(
-      (b) => `<div class="rounded-lg border ${b.blok === blokSorot ? 'border-[#2347b8] bg-blue-50' : 'border-slate-200 bg-white'} px-2 py-1.5">
+      (b) => `<div class="rounded-lg border ${b.blok === blokSorot ? 'border-navy-600 bg-blue-50' : 'border-slate-200 bg-white'} px-2 py-1.5">
         <div class="text-[11px] font-bold text-slate-700">${b.blok === '?' ? 'Lainnya' : `Gedung ${esc(b.blok)}`}</div>
         <ul class="mt-0.5 space-y-0.5">${b.ruang
-          .map((r) => `<li class="flex gap-1.5 text-[11px] leading-snug ${r.kode === sorot ? 'font-bold text-[#2347b8]' : 'text-slate-600'}"><span class="w-12 shrink-0 font-mono font-semibold">${esc(r.kode)}</span><span class="min-w-0">${esc(r.nama)}</span></li>`)
+          .map((r) => `<li class="flex gap-1.5 text-[11px] leading-snug ${r.kode === sorot ? 'font-bold text-navy-600' : 'text-slate-600'}"><span class="w-12 shrink-0 font-mono font-semibold">${esc(r.kode)}</span><span class="min-w-0">${esc(r.nama)}</span></li>`)
           .join('')}</ul></div>`,
     )
     .join('');

@@ -54,7 +54,7 @@ export function spandukSinkron(): string {
     ? 'Belum ada draf di peramban ini, jadi yang tampil adalah data bawaan aplikasi. Bila data admin Anda sudah disinkron ke GitHub, muat dari sana supaya tidak memulai dari bawaan.'
     : `Draf yang tersimpan di peramban ini tidak lolos pemeriksaan (${esc(st.galatDrafRusak)}). Salinannya diamankan dan yang tampil adalah data bawaan. Muat dari GitHub bila sudah pernah disinkron.`;
   return `<div class="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><span class="basis-full sm:min-w-0 sm:flex-1 sm:basis-0">${teks}</span>
-    <button class="tombol !bg-[#2347b8] !text-white" data-aksi="snBuka">Muat dari GitHub</button><button class="tombol" data-aksi="snSpandukTutup">Pakai data bawaan</button></div>`;
+    <button class="tombol !bg-navy-600 !text-white" data-aksi="snBuka">Muat dari GitHub</button><button class="tombol" data-aksi="snSpandukTutup">Pakai data bawaan</button></div>`;
 }
 
 async function muatTinjauan(k: Konteks): Promise<void> {
@@ -85,7 +85,7 @@ function kartuAkses(): string {
   if (vs.terbuka && vs.token) return '';
   if (vs.dimuat && vs.brankas && !vs.terbuka) {
     return `<div class="mt-3 rounded-lg bg-slate-50 p-3 text-sm">Mengirim ke GitHub memerlukan token. Buka brankas dengan PIN:
-      <div class="mt-2 flex gap-2"><input id="snPin" type="password" class="isian w-full max-w-xs" autocomplete="current-password"><button class="tombol !bg-[#2347b8] !text-white" data-aksi="snBukaBrankas">Buka</button></div></div>`;
+      <div class="mt-2 flex gap-2"><input id="snPin" type="password" class="isian w-full max-w-xs" autocomplete="current-password"><button class="tombol !bg-navy-600 !text-white" data-aksi="snBukaBrankas">Buka</button></div></div>`;
   }
   return `<div class="mt-3 rounded-lg bg-slate-50 p-3 text-sm">Mengirim ke GitHub memerlukan token. Siapkan token di tab Terapkan (bagian Akses ke repo), lalu kembali ke sini. <button class="underline" data-aksi="snKeTerapkan">Buka tab Terapkan</button></div>`;
 }

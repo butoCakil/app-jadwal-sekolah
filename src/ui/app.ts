@@ -217,10 +217,10 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       : renderSkemaTab(ctx);
     const gulirModal = document.getElementById('dlgSkemaIsi')?.scrollTop ?? 0;
     const gulirSinkron = document.getElementById('snIsi')?.scrollTop ?? 0;
-    akar.innerHTML = `<header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+    akar.innerHTML = `<header class="kepala-gelap sticky top-0 z-40 border-b-[3px] border-navy-600 bg-navy-900 text-white">
         <div class="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 sm:py-2.5">
-          <div class="flex min-w-0 items-center gap-3"><div class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#0d1e33] sm:h-10 sm:w-10"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="2" y="12" width="4" height="8" rx="1.5" fill="#f5b21a"/><rect x="9" y="7" width="4" height="13" rx="1.5" fill="#157f6e"/><rect x="16" y="2" width="4" height="18" rx="1.5" fill="#2347b8"/></svg></div>
-            <div class="min-w-0"><div class="hidden text-[11px] font-semibold tracking-widest text-amber-600 sm:block">SMK NEGERI BANSARI</div><div class="truncate text-base font-bold leading-tight">Jadwal Pelajaran <span class="text-xs font-normal text-slate-500">· ${esc(p.nama)}</span></div></div></div>
+          <div class="flex min-w-0 items-center gap-3"><div class="flex h-9 w-9 shrink-0 items-end justify-center gap-[3px] rounded-lg bg-white pb-2 sm:h-10 sm:w-10 sm:pb-[9px]" aria-hidden="true"><i class="block h-[9px] w-[5px] rounded-sm bg-[#f5b21a]"></i><i class="block h-[14px] w-[5px] rounded-sm bg-sian"></i><i class="block h-[19px] w-[5px] rounded-sm bg-navy-800"></i></div>
+            <div class="min-w-0"><div class="hidden text-[10px] font-bold tracking-[0.14em] text-kuning sm:block">SMK NEGERI BANSARI</div><div class="truncate text-base font-bold leading-tight">Jadwal Pelajaran <span class="text-xs font-normal text-sky-200/80">· ${esc(p.nama)}</span></div></div></div>
           <div class="sm:ml-2">${status}</div>
           <div class="flex w-full items-center gap-1.5 overflow-x-auto sm:ml-auto sm:w-auto sm:flex-wrap sm:gap-2 sm:overflow-visible [&>*]:shrink-0 [&>*]:whitespace-nowrap">
             <a class="tombol" href="#/" title="Lihat halaman publik">Halaman publik</a>
@@ -230,7 +230,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
             <button class="tombol" data-aksi="cdExcel" title="Unduh jadwal pekan acuan sebagai Excel (Kelas, Guru, Ruang, daftar, beban guru)">Ekspor Excel</button>
             <button class="tombol" data-aksi="cdBuka" title="Unduh cadangan lengkap (draf, dataset, pengaturan AI)">Ekspor JSON</button>
             <label class="tombol cursor-pointer">Impor JSON<input type="file" accept="application/json,.json" id="impor" class="hidden"></label></div></div>
-        <nav class="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-4">${TAB.map((t) => `<button data-tab="${t.id === 'grid' ? tabHub : t.id}" class="whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${t.id === ui.tab || (t.id === 'grid' && diHub) ? 'border-[#2347b8] text-[#2347b8]' : 'border-transparent text-slate-500 hover:text-slate-800'}">${t.label}${t.id === 'inspektur' ? badge : ''}</button>`).join('')}</nav></header>
+        <nav class="bg-navy-800"><div class="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-3">${TAB.map((t) => `<button data-tab="${t.id === 'grid' ? tabHub : t.id}" class="whitespace-nowrap border-b-[3px] px-3 py-2.5 text-sm font-semibold ${t.id === ui.tab || (t.id === 'grid' && diHub) ? 'border-kuning text-white' : 'border-transparent text-[#c8d6ea] hover:text-white'}">${t.label}${t.id === 'inspektur' ? badge : ''}</button>`).join('')}</div></nav></header>
       <main class="mx-auto max-w-[1600px] px-4 py-4">${spandukSinkron()}${galat ? `<div class="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(galat)}</div>` : ''}${isi}</main>${renderPemilih(ctx)}${renderDlgKegiatan(ctx)}${renderDlgSkema(ctx)}${renderSinkron(ctx)}${renderCadangan()}${renderBawaan()}`;
     segarkanPemilih(ctx);
     segarkanAi();

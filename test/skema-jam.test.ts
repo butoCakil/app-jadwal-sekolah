@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { proyekSekolah } from '../src/model/sekolahData';
+import { jumlahJamTampil } from '../src/model/skema';
+import { kartuSkema, namaHariBerlaku, polaPekan, skemaJamHtml } from '../src/publik/skemaJam';
+
+describe('skema jam publik', () => {
+  const p = proyekSekolah('gasal');
+
+  it('namaHariBerlaku: satu, dua, tiga hari berurutan dan tidak berurutan', () => {
+    expect(namaHariBerlaku([])).toBe('');
+    expect(namaHariBerlaku([4])).toBe("Jum'at");
+    expect(namaHariBerlaku([0, 3])).toBe('Senin & Kamis');
+    expect(namaHariBerlaku([1, 2])).toBe('Selasa & Rabu');
+    expect(namaHariBerlaku([0, 1, 2])).toBe('Senin–Rabu');
+    expect(namaHariBerlaku([0, 2, 4])).toBe("Senin, Rabu & Jum'at");
+    expect(namaHariBerlaku([3, 0, 3])).toBe('Senin & Kamis');
+  });
+
+  it('kartuSkema pada pola reguler: skema 11, 10, 9 berurutan dari terpanjang', () => {
+    const kartu = kartuSkema(p, p.polaReguler);
+    expect(kartu.map((k) => jumlahJamTampil(k.skema))).toEqual([11, 10, 9]);
+    expect(kartu.map((k) => k.hari)).toEqual([[0, 3], [1, 2], [4]]);
+  });
+
+  it('polaPekan sama dengan reguler pada pekan biasa', () => {
+    expect(polaPekan(p, '2026-11-09').join('|')).toBe(p.polaReguler.join('|'));
+  });
+
+  it('HTML: mode reguler tanpa tombol pekan bila pola sama; ada nomor jam dan warna skema', () => {
+    const h = skemaJamHtml(p, '2026-11-09', 'pekan');
+    expect(h).toContain('Skema 11');
+    expect(h).toContain('Skema 10');
+    expect(h).toContain('Skema 9');
+    expect(h).toContain('Berlaku pada hari: Senin &amp; Kamis');
+    expect(h).toContain('07.00–07.40');
+    expect(h).not.toContain('data-mode="pekan"');
+    for (const k of kartuSkema(p, p.polaReguler)) expect(h).toContain(`background:${k.skema.warna}`);
+  });
+
+  it('HTML: pekan ber-pola berbeda menampilkan tombol "Pekan yang dilihat" dan mode pekan dipakai', () => {
+    const pekan = polaPekan(p, '2026-11-30');
+    const beda = pekan.join('|') !== p.polaReguler.join('|');
+    const h = skemaJamHtml(p, '2026-11-30', 'pekan');
+    expect(h.includes('data-mode="pekan"')).toBe(beda);
+    if (beda) expect(h).toContain('pekan yang sedang dilihat');
+    expect(skemaJamHtml(p, '2026-11-30', 'reguler')).toContain('Pembagian jam pelajaran sehari-hari.');
+  });
+});

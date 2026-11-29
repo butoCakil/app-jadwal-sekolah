@@ -28,7 +28,7 @@ export function namaBerkas(lingkup: Lingkup, mode: 'rombel' | 'guru' | 'ruang', 
 
 export function htmlDialogCetak(c: KeadaanCetak, o: { semua: boolean; jenis: string }): string {
   const pil = (kunci: string, nilai: string, label: string, aktif: boolean, mati = false) =>
-    `<button data-aksi="cetakPilih" data-kunci="${kunci}" data-nilai="${nilai}" ${mati ? 'disabled' : ''} aria-pressed="${aktif}" class="flex-1 rounded-xl border px-3 py-2.5 text-left text-sm font-semibold ${aktif ? 'border-[#0d1e33] bg-[#0d1e33] text-white' : 'border-slate-300 bg-white text-slate-700'} ${mati ? 'opacity-40' : ''}">${label}</button>`;
+    `<button data-aksi="cetakPilih" data-kunci="${kunci}" data-nilai="${nilai}" ${mati ? 'disabled' : ''} aria-pressed="${aktif}" class="flex-1 rounded-xl border px-3 py-2.5 text-left text-sm font-semibold ${aktif ? 'border-navy-800 bg-navy-800 text-white' : 'border-slate-300 bg-white text-slate-700'} ${mati ? 'opacity-40' : ''}">${label}</button>`;
   const isi = o.semua
     ? `${pil('lingkup', 'rekap', 'Rekap pekan ini<span class="block text-[11px] font-normal opacity-80">semua ' + esc(o.jenis) + ' dalam satu halaman</span>', c.lingkup === 'rekap')}${pil('lingkup', 'semua', 'Satu halaman per ' + esc(o.jenis) + '<span class="block text-[11px] font-normal opacity-80">jadwal pekan ini</span>', c.lingkup === 'semua')}`
     : `${pil('lingkup', 'satu', 'Yang sedang dibuka<span class="block text-[11px] font-normal opacity-80">jadwal pekan ini</span>', c.lingkup === 'satu')}${pil('lingkup', 'semua', 'Semua ' + esc(o.jenis) + '<span class="block text-[11px] font-normal opacity-80">satu halaman per ' + esc(o.jenis) + '</span>', c.lingkup === 'semua')}`;
@@ -42,7 +42,7 @@ export function htmlDialogCetak(c: KeadaanCetak, o: { semua: boolean; jenis: str
         ? `<div class="rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800">PDF gagal dibuat: ${esc(c.galat ?? 'kesalahan tidak dikenal')}</div>`
         : c.status === 'selesai' && c.url
           ? `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><div class="mb-2 text-sm text-emerald-900">PDF siap · ${c.halaman ?? 1} halaman · landscape ${esc(c.kertas)}</div>
-              <div class="flex gap-2"><a href="${esc(c.url)}" target="_blank" rel="noopener" class="flex-1 rounded-xl bg-[#0d1e33] px-3 py-2.5 text-center text-sm font-semibold text-white">Buka</a><a href="${esc(c.url)}" download="${esc(c.berkas ?? 'jadwal.pdf')}" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-semibold text-slate-700">Unduh</a></div></div>`
+              <div class="flex gap-2"><a href="${esc(c.url)}" target="_blank" rel="noopener" class="flex-1 rounded-xl bg-navy-800 px-3 py-2.5 text-center text-sm font-semibold text-white">Buka</a><a href="${esc(c.url)}" download="${esc(c.berkas ?? 'jadwal.pdf')}" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-semibold text-slate-700">Unduh</a></div></div>`
           : '';
   const judulBagian = (t: string) => `<div class="mb-1.5 mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">${t}</div>`;
   return `<div class="fixed inset-0 z-40 bg-black/30" data-aksi="cetakTutup"></div>

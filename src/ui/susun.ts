@@ -104,7 +104,7 @@ export function renderSusun(k: Konteks): string {
     bagian = `<div class="mt-4 rounded-lg bg-slate-50 p-3" id="kemajuanSusun">${bar(st.kemajuan)}</div>
       <div class="mt-3"><button class="tombol" data-aksi="susunBatal">Batalkan</button></div>`;
   } else {
-    bagian = `<div class="mt-4"><button class="tombol !bg-[#2347b8] !text-white" data-aksi="susunMulai" ${k.turunan.beban.length === 0 ? 'disabled' : ''}>Mulai menyusun</button></div>`;
+    bagian = `<div class="mt-4"><button class="tombol !bg-navy-600 !text-white" data-aksi="susunMulai" ${k.turunan.beban.length === 0 ? 'disabled' : ''}>Mulai menyusun</button></div>`;
   }
   if (st.galat) bagian += `<div class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">${esc(st.galat)}</div>`;
   const h = st.hasil;

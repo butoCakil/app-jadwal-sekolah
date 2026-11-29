@@ -1,14 +1,81 @@
 @import 'tailwindcss';
 
-body {
-  font-family: ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+/* Huruf Inter (variabel) dibundel bersama aplikasi: tetap tampil sama tanpa internet. Hanya subset Latin (cukup untuk bahasa Indonesia). */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Palet: biru tua MGMP TE (mgmpte.org) dengan aksen kuning dan sian; warna jadwal (mapel dan skema) tetap milik data. */
+@theme {
+  --font-sans: 'Inter', 'Aptos', 'Segoe UI', system-ui, sans-serif;
+  --color-navy-950: #061a36;
+  --color-navy-900: #09264c;
+  --color-navy-800: #0a376d;
+  --color-navy-700: #0d427f;
+  --color-navy-600: #104a8e;
+  --color-navy-500: #155bb0;
+  --color-kuning: #ffbf00;
+  --color-sian: #1fa7c9;
+  --color-kertas: #f3f7fc;
+  --color-garis: #dfe7f1;
+  --color-tinta: #10233e;
+  --color-abu: #5d6b80;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss03';
+  -webkit-font-smoothing: antialiased;
+  color: var(--color-tinta);
+}
+:focus-visible {
+  outline: 2px solid var(--color-navy-500);
+  outline-offset: 2px;
+}
+
+/* Komponen halaman publik */
+.pk-seg { display: inline-flex; overflow: hidden; border-radius: 0.5rem; border: 1px solid var(--color-garis); background: #fff; }
+.pk-seg > button { padding: 0.45rem 0.8rem; font-size: 0.8125rem; font-weight: 600; line-height: 1.25rem; color: var(--color-abu); white-space: nowrap; }
+.pk-seg > button + button { border-left: 1px solid var(--color-garis); }
+.pk-seg > button:hover { background: var(--color-kertas); }
+.pk-seg > button[aria-pressed='true'] { background: var(--color-navy-800); color: #fff; }
+.pk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--color-garis); background: #fff; padding: 0.45rem 0.8rem; font-size: 0.8125rem; font-weight: 600; line-height: 1.25rem; color: var(--color-tinta); }
+.pk-btn:hover { background: var(--color-kertas); }
+.pk-nav { display: grid; height: 2.5rem; width: 2.5rem; flex: none; place-items: center; border-radius: 0.5rem; border: 1px solid var(--color-garis); background: #fff; font-size: 1.125rem; color: var(--color-tinta); }
+.pk-nav:hover { background: var(--color-kertas); }
+.pk-isian { border-radius: 0.5rem; border: 1px solid var(--color-garis); background: #fff; padding: 0.5rem 0.75rem; font-size: 0.875rem; font-weight: 600; color: var(--color-tinta); }
+.pk-chip { flex: 1 1 0; min-width: 0; border-radius: 0.5rem; border: 1px solid var(--color-garis); background: #fff; padding: 0.3rem 0.25rem; text-align: center; color: var(--color-abu); }
+.pk-chip:hover { background: var(--color-kertas); }
+.pk-chip[aria-pressed='true'] { border-color: var(--color-navy-800); background: var(--color-navy-800); color: #fff; }
+.pk-chip.hariini:not([aria-pressed='true']) { box-shadow: inset 0 -3px 0 var(--color-kuning); }
+.pk-kartu { border-radius: 0.625rem; border: 1px solid var(--color-garis); background: #fff; }
+.pk-tab { border-bottom: 3px solid transparent; padding: 0.75rem 0.9rem 0.6rem; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; color: #c8d6ea; }
+.pk-tab:hover { color: #fff; }
+.pk-tab[aria-selected='true'] { border-bottom-color: var(--color-kuning); color: #fff; }
+@media (min-width: 640px) { .pk-tab { padding-left: 1.1rem; padding-right: 1.1rem; font-size: 0.875rem; } }
 .tombol {
-  @apply rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50;
+  @apply rounded-lg border border-garis bg-white px-3 py-1.5 text-sm font-semibold hover:bg-kertas;
 }
 .tombol-utama {
-  @apply rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-700;
+  @apply rounded-lg bg-navy-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-navy-700;
 }
+/* tombol di kepala admin yang gelap */
+.kepala-gelap .tombol { background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.3); color: #fff; }
+.kepala-gelap .tombol:hover { background: rgb(255 255 255 / 0.18); }
+.kepala-gelap .tombol:disabled { opacity: 0.4; }
 .isian {
   @apply rounded-md border border-slate-300 bg-white px-2 py-1 text-sm;
 }
@@ -43,6 +110,6 @@ body {
 .tambah-paralel { @apply hidden rounded bg-white/90 px-1 text-xs text-slate-500 shadow; }
 .group:hover .tambah-paralel { @apply block; }
 .lencana { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium; }
-.kartu { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
+.kartu { @apply rounded-xl border border-garis bg-white shadow-sm; }
 .modal-latar { @apply fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4; }
 .modal-isi { @apply max-h-[85vh] w-full max-w-lg overflow-auto rounded-2xl bg-white p-5 shadow-xl; }

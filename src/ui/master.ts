@@ -174,7 +174,7 @@ export function renderMaster(k: Konteks): string {
   return `<div class="mb-3 text-lg font-semibold">Master Data</div>
     <div class="mb-3 flex flex-wrap gap-1 border-b border-slate-200">${SUB.map((s) => {
       const n = s.id === 'aturan' ? k.p.aturan.length : s.id === 'data' ? '' : daftar(k.p, s.id).length;
-      return `<button data-aksi="subMaster" data-sub="${s.id}" class="-mb-px border-b-2 px-3 py-1.5 text-sm font-medium ${s.id === t ? 'border-[#2347b8] text-[#2347b8]' : 'border-transparent text-slate-500 hover:text-slate-800'}">${s.label}${n === '' ? '' : ` <span class="text-xs text-slate-400">${n}</span>`}</button>`;
+      return `<button data-aksi="subMaster" data-sub="${s.id}" class="-mb-px border-b-2 px-3 py-1.5 text-sm font-medium ${s.id === t ? 'border-navy-600 text-navy-600' : 'border-transparent text-slate-500 hover:text-slate-800'}">${s.label}${n === '' ? '' : ` <span class="text-xs text-slate-400">${n}</span>`}</button>`;
     }).join('')}</div>${isi}`;
 }
 

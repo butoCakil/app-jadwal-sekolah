@@ -107,7 +107,7 @@ function pohon(k: Konteks): string {
   const hariIni = isoLokal(new Date());
   const f = k.ui.fokus;
   const item = (aktif: boolean, isi: string, fokus: string, judul = '') =>
-    `<button class="block w-full min-w-0 rounded-lg border px-2 py-1.5 text-left ${aktif ? 'border-[#2347b8] bg-[#2347b8]/5 ring-1 ring-[#2347b8]/40' : 'border-transparent hover:bg-slate-100'}" data-aksi="simpul" data-fokus="${esc(fokus)}" title="${esc(judul)}">${isi}</button>`;
+    `<button class="block w-full min-w-0 rounded-lg border px-2 py-1.5 text-left ${aktif ? 'border-navy-600 bg-navy-600/5 ring-1 ring-navy-600/40' : 'border-transparent hover:bg-slate-100'}" data-aksi="simpul" data-fokus="${esc(fokus)}" title="${esc(judul)}">${isi}</button>`;
   const kartuKeg = (g: Kegiatan) => {
     const st = statusWaktu(g.mulai, g.selesai, hariIni);
     const khusus = modelWarisan(g) ? `${g.rombelTerdampak?.length ?? 0} kelas khusus` : 'data lama';
@@ -368,7 +368,7 @@ export function renderHub(k: Konteks): string {
     ${k.ui.pohonTutup ? '' : `<aside class="kartu w-full shrink-0 p-2 lg:sticky lg:top-[108px] lg:max-h-[calc(100vh-124px)] lg:w-64 lg:overflow-y-auto">${pohon(k)}</aside>`}
     <section class="w-full min-w-0 flex-1">
       <div class="mb-2 flex flex-wrap items-center gap-2">${buka}${judul}${tdk ? `<span class="lencana bg-amber-100 text-amber-900">${tdk} kelas tidak aktif</span>` : ''}</div>
-      <div class="mb-3 flex gap-1 border-b border-slate-200">${SUB.map((x) => `<button data-tab="${x.id}" class="-mb-px border-b-2 px-3 py-1.5 text-sm font-medium ${x.id === tab ? 'border-[#2347b8] text-[#2347b8]' : 'border-transparent text-slate-500 hover:text-slate-800'}">${x.label}</button>`).join('')}</div>
+      <div class="mb-3 flex gap-1 border-b border-slate-200">${SUB.map((x) => `<button data-tab="${x.id}" class="-mb-px border-b-2 px-3 py-1.5 text-sm font-medium ${x.id === tab ? 'border-navy-600 text-navy-600' : 'border-transparent text-slate-500 hover:text-slate-800'}">${x.label}</button>`).join('')}</div>
       ${isi}</section></div>`;
 }
 

@@ -68,16 +68,16 @@ function kartuBrankas(): string {
       <div class="mt-3 grid gap-2 sm:grid-cols-3"><label class="text-sm">PIN (minimal ${PIN_MINIMAL} karakter)<input id="tpPin" type="password" class="isian mt-1 w-full" autocomplete="new-password"></label>
         <label class="text-sm">Ulangi PIN<input id="tpPin2" type="password" class="isian mt-1 w-full" autocomplete="new-password"></label>
         <label class="text-sm">Token GitHub<input id="tpToken" type="password" class="isian mt-1 w-full" autocomplete="off"></label></div>
-      <div class="mt-3"><button class="tombol !bg-[#2347b8] !text-white" data-aksi="tpBuat">Simpan dan buka</button></div>
+      <div class="mt-3"><button class="tombol !bg-navy-600 !text-white" data-aksi="tpBuat">Simpan dan buka</button></div>
       <p class="mt-2 text-xs text-slate-500">PIN tidak bisa dipulihkan. Bila lupa, brankas dihapus dan token (dan kunci Gemini) dimasukkan lagi.</p></div>`;
   }
   if (!vs.terbuka) {
     return `<div class="${KOTAK}"><h3 class="mb-1 font-bold">Buka brankas</h3><p class="text-sm text-slate-600">Masukkan PIN untuk memakai token GitHub pada sesi ini.</p>
-      <div class="mt-3 flex gap-2"><input id="tpPin" type="password" class="isian w-full max-w-xs" autocomplete="current-password"><button class="tombol !bg-[#2347b8] !text-white" data-aksi="tpBuka">Buka</button></div></div>`;
+      <div class="mt-3 flex gap-2"><input id="tpPin" type="password" class="isian w-full max-w-xs" autocomplete="current-password"><button class="tombol !bg-navy-600 !text-white" data-aksi="tpBuka">Buka</button></div></div>`;
   }
   if (!vs.token) {
     return `<div class="${KOTAK}"><h3 class="mb-1 font-bold">Token GitHub belum diisi</h3>${petunjukToken}
-      <div class="mt-3 flex gap-2"><input id="tpToken" type="password" class="isian w-full max-w-md" autocomplete="off" placeholder="Tempel token di sini"><button class="tombol !bg-[#2347b8] !text-white" data-aksi="tpSimpanToken">Simpan token</button></div></div>`;
+      <div class="mt-3 flex gap-2"><input id="tpToken" type="password" class="isian w-full max-w-md" autocomplete="off" placeholder="Tempel token di sini"><button class="tombol !bg-navy-600 !text-white" data-aksi="tpSimpanToken">Simpan token</button></div></div>`;
   }
   return `<div class="${KOTAK}"><div class="flex flex-wrap items-center gap-2 text-sm"><span class="lencana bg-emerald-100 text-emerald-800">Brankas terbuka</span><span>Token: <span class="font-mono text-xs text-slate-500">${esc(samarkan(vs.token))}</span></span>
       <span class="ml-auto"></span><button class="tombol !text-xs" data-aksi="tpGantiToken">Ganti token</button><button class="tombol !text-xs" data-aksi="tpHapusToken">Hapus token</button><button class="tombol !text-xs" data-aksi="tpKunci">Kunci brankas</button></div></div>`;

@@ -148,7 +148,7 @@ export function renderDlgSkema(k: Konteks): string {
 export function renderSkemaTab(k: Konteks): string {
   const sub = k.ui.skemaSub;
   const isi = sub === 'kalender' ? renderKalender(k) : sub === 'pola' ? bagianPola(k.p) : bagianSkema(k.p);
-  return `<div class="mb-3 flex flex-wrap gap-1 border-b border-slate-200">${SUB.map((s) => `<button data-aksi="skemaSub" data-sub="${s.id}" class="-mb-px border-b-2 px-3 py-1.5 text-sm font-medium ${s.id === sub ? 'border-[#2347b8] text-[#2347b8]' : 'border-transparent text-slate-500 hover:text-slate-800'}">${s.label}</button>`).join('')}</div>${isi}`;
+  return `<div class="mb-3 flex flex-wrap gap-1 border-b border-slate-200">${SUB.map((s) => `<button data-aksi="skemaSub" data-sub="${s.id}" class="-mb-px border-b-2 px-3 py-1.5 text-sm font-medium ${s.id === sub ? 'border-navy-600 text-navy-600' : 'border-transparent text-slate-500 hover:text-slate-800'}">${s.label}</button>`).join('')}</div>${isi}`;
 }
 
 const polaDari = (p: Proyek, kunci: string): PolaMinggu | undefined => (kunci === 'manual' ? p.penggantiManual?.pola : kunci.startsWith('p:') ? polaDariId(p, kunci.slice(2)) : undefined);

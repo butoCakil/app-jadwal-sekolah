@@ -83,7 +83,7 @@ function tabRombel(k: Konteks, aktif: string): string {
     const pilih = r.id === aktif;
     const g = fokusInduk(k.ui.fokus) ? undefined : k.turunan.periode;
     const khusus = !!g && modelWarisan(g) && terdampak(g, r.id) && !tdkAktif;
-    return `<button data-aksi="bebanTab" data-id="${esc(r.id)}" class="shrink-0 rounded-md border px-2 py-0.5 text-xs font-medium ${khusus ? 'underline decoration-amber-500 decoration-2 underline-offset-2' : ''} ${pilih ? 'border-[#2347b8] bg-[#2347b8] text-white' : `border-slate-200 bg-slate-50 hover:bg-slate-100 ${tdkAktif ? 'text-slate-400' : 'text-slate-700'}`}" title="${esc(r.kode)} · ${total} JP${tdkAktif ? ' · tidak aktif' : ''}${khusus ? ' · beban/jadwal khusus kegiatan ini' : ''}">${esc(String(r.nomor))}</button>`;
+    return `<button data-aksi="bebanTab" data-id="${esc(r.id)}" class="shrink-0 rounded-md border px-2 py-0.5 text-xs font-medium ${khusus ? 'underline decoration-amber-500 decoration-2 underline-offset-2' : ''} ${pilih ? 'border-navy-600 bg-navy-600 text-white' : `border-slate-200 bg-slate-50 hover:bg-slate-100 ${tdkAktif ? 'text-slate-400' : 'text-slate-700'}`}" title="${esc(r.kode)} · ${total} JP${tdkAktif ? ' · tidak aktif' : ''}${khusus ? ' · beban/jadwal khusus kegiatan ini' : ''}">${esc(String(r.nomor))}</button>`;
   };
   const baris = (['X', 'XI', 'XII'] as const)
     .map((tingkat) => {

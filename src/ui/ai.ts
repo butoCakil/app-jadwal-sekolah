@@ -419,7 +419,7 @@ function kepala(): string {
     ? `<button class="${KELAS_TOMBOL_IKON}" data-aksi="aiLayar" data-layar="chat" title="Kembali ke percakapan" aria-label="Kembali ke percakapan">${IKON.kembali}</button>`
     : logoAi(34, 'shrink-0');
   const judul = st.layar === 'riwayat' ? 'Riwayat percakapan' : st.layar === 'pengaturan' ? 'Pengaturan asisten' : 'Asisten Jadwal';
-  return `<div class="flex shrink-0 items-center gap-2 bg-[#0d1e33] px-3 py-2.5 text-white">
+  return `<div class="flex shrink-0 items-center gap-2 bg-navy-800 px-3 py-2.5 text-white">
     ${kiri}
     <div class="min-w-0 flex-1"><div class="truncate text-[15px] font-bold leading-tight">${judul}</div><div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-300"><span class="min-w-0 truncate">${statusKepala()}</span>${chipSinkron()}</div></div>
     ${vs.terbuka && st.layar !== 'riwayat' ? tombolIkon('aiLayar', IKON.riwayat, 'Riwayat percakapan', 'data-layar="riwayat"') : ''}
@@ -442,14 +442,14 @@ function formBuat(): string {
       <label class="text-sm">Label kunci pertama<input id="aiLabel" class="isian mt-1 w-full" placeholder="mis. Akun Benny"></label>
       <label class="text-sm">Kunci API Gemini<input id="aiKunciBaru" type="password" class="isian mt-1 w-full" autocomplete="off"></label>
       <label class="text-sm">PIN diingat perangkat ini<select id="aiIngat" class="isian mt-1 w-full">${opsi}</select></label></div>
-    <div class="mt-3"><button class="tombol !bg-[#2347b8] !text-white" data-aksi="aiBuat">Simpan dan buka</button></div>
+    <div class="mt-3"><button class="tombol !bg-navy-600 !text-white" data-aksi="aiBuat">Simpan dan buka</button></div>
     <p class="mt-2 text-xs text-slate-500">PIN tidak bisa dipulihkan. Bila lupa, brankas dihapus dan kunci dimasukkan lagi.</p></div>`;
 }
 
 function formBuka(): string {
   const opsi = PILIHAN_INGAT_HARI.map((h) => `<option value="${h}" ${h === vs.ingatHari ? 'selected' : ''}>${h === 0 ? 'Jangan ingat' : `Ingat ${h} hari`}</option>`).join('');
   return `<div class="${KELAS_KOTAK}"><div class="mb-3 flex items-center gap-3">${logoAi(44)}<div><h2 class="text-lg font-bold leading-tight">Buka brankas kunci</h2><p class="text-xs text-slate-500">Masukkan PIN sekali; perangkat ini mengingatnya sesuai pilihan.</p></div></div>
-    <div class="grid gap-2"><input id="aiPin" type="password" class="isian w-full" placeholder="PIN" autocomplete="current-password"><select id="aiIngat" class="isian w-full" aria-label="Lama PIN diingat">${opsi}</select><button class="tombol !bg-[#2347b8] !text-white" data-aksi="aiBuka">Buka</button></div>
+    <div class="grid gap-2"><input id="aiPin" type="password" class="isian w-full" placeholder="PIN" autocomplete="current-password"><select id="aiIngat" class="isian w-full" aria-label="Lama PIN diingat">${opsi}</select><button class="tombol !bg-navy-600 !text-white" data-aksi="aiBuka">Buka</button></div>
     <div class="mt-3"><button class="text-xs text-red-700 underline" data-aksi="aiHapusBrankas">Lupa PIN: hapus brankas</button></div></div>`;
 }
 
@@ -462,12 +462,12 @@ const CONTOH = [
 function keadaanKosong(): string {
   return `<div class="px-3 py-4 text-center">${logoAi(56, 'mx-auto')}<h3 class="mt-2 text-base font-bold">Apa yang ingin Anda ketahui atau ubah?</h3>
     <p class="mx-auto mt-1 max-w-xs text-xs text-slate-500">Tulis dengan bahasa sehari-hari. Asisten menjawab dari data tersimpan dan mengusulkan perubahan. <b>Tidak ada yang berubah sebelum Anda menekan Terapkan.</b></p>
-    <div class="mt-3 space-y-3 text-left">${CONTOH.map((c) => `<div><div class="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">${c.judul}</div><div class="flex flex-wrap gap-1.5">${c.daftar.map((t) => `<button class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-left text-xs text-slate-700 shadow-sm hover:border-[#2347b8] hover:text-[#2347b8]" data-aksi="aiContoh" data-teks="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`).join('')}</div></div>`;
+    <div class="mt-3 space-y-3 text-left">${CONTOH.map((c) => `<div><div class="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">${c.judul}</div><div class="flex flex-wrap gap-1.5">${c.daftar.map((t) => `<button class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-left text-xs text-slate-700 shadow-sm hover:border-navy-600 hover:text-navy-600" data-aksi="aiContoh" data-teks="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`).join('')}</div></div>`;
 }
 
 function giliranHtml(g: Giliran, terakhir: boolean): string {
   const waktu = g.waktu ? `<div class="mt-0.5 text-[10px] text-slate-400">${jam(g.waktu)}</div>` : '';
-  if (g.peran === 'admin') return `<div class="flex flex-col items-end"><div class="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-[#2347b8] px-3 py-2 text-sm text-white">${esc(g.teks)}</div>${waktu}</div>`;
+  if (g.peran === 'admin') return `<div class="flex flex-col items-end"><div class="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-navy-600 px-3 py-2 text-sm text-white">${esc(g.teks)}</div>${waktu}</div>`;
   if (g.peran === 'sistem')
     return `<div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"><div class="font-semibold">Pesan belum terkirim</div><div class="mt-0.5">${formatTeks(g.teks)}</div>${terakhir ? '<div class="mt-2"><button class="rounded-lg border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-800 hover:bg-red-100" data-aksi="aiUlang">Coba lagi</button></div>' : ''}</div>`;
   const galat = g.galat.length ? `<div class="mt-2 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-800"><div class="font-semibold">Usulan belum bisa dipakai</div>${g.galat.map((x) => `<div>${esc(x)}</div>`).join('')}</div>` : '';
@@ -495,7 +495,7 @@ function renderChat(k: Konteks): string {
     <div id="aiRiwayat" class="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-100/70 p-3" aria-live="polite">${riwayat}${berpikir}</div>
     ${st.galat ? `<div class="shrink-0 bg-red-50 px-3 py-1.5 text-xs text-red-800">${esc(st.galat)}</div>` : ''}
     <div class="shrink-0 border-t border-slate-200 bg-white p-2"><div class="flex items-end gap-2"><textarea id="aiTeks" rows="2" class="isian max-h-40 min-h-[44px] w-full resize-none" placeholder="Tulis permintaan atau pertanyaan…" ${st.kirim ? 'disabled' : ''}>${esc(st.teks)}</textarea>
-      <button class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#2347b8] text-white shadow-sm hover:bg-[#1c3a98] disabled:opacity-40" data-aksi="aiKirim" ${st.kirim ? 'disabled' : ''} title="Kirim (Ctrl+Enter)" aria-label="Kirim">${IKON.kirim}</button></div>
+      <button class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-navy-600 text-white shadow-sm hover:bg-[#1c3a98] disabled:opacity-40" data-aksi="aiKirim" ${st.kirim ? 'disabled' : ''} title="Kirim (Ctrl+Enter)" aria-label="Kirim">${IKON.kirim}</button></div>
       <div class="mt-1 text-[10px] leading-snug text-slate-400">Yang dikirim ke Google hanya kode guru, mapel, kelas, ruang, beban, aturan, dan kalender; nama lengkap, NIP, dan tanggal lahir tidak ikut.</div></div>`;
 }
 
@@ -507,12 +507,12 @@ function renderRiwayat(): string {
       const menunggu = jumlahMenunggu(c);
       const pesan = c.tampil.filter((g) => g.peran === 'admin').length;
       const sama = c.id === st.aktifId;
-      return `<div class="group flex items-stretch gap-1 rounded-xl border ${sama ? 'border-[#2347b8] bg-sky-50' : 'border-slate-200 bg-white'} shadow-sm">
-        <button class="min-w-0 flex-1 px-3 py-2 text-left" data-aksi="aiBukaPercakapan" data-id="${esc(c.id)}"><div class="truncate text-sm font-semibold">${esc(judulTampil(c))}</div><div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500"><span>${esc(tanggalPendek(c.diubah))}</span><span>${pesan} pesan</span>${menunggu ? `<span class="rounded-full bg-amber-100 px-1.5 text-amber-800">${menunggu} usulan menunggu</span>` : ''}${sama ? '<span class="rounded-full bg-[#2347b8] px-1.5 text-white">aktif</span>' : ''}</div></button>
+      return `<div class="group flex items-stretch gap-1 rounded-xl border ${sama ? 'border-navy-600 bg-sky-50' : 'border-slate-200 bg-white'} shadow-sm">
+        <button class="min-w-0 flex-1 px-3 py-2 text-left" data-aksi="aiBukaPercakapan" data-id="${esc(c.id)}"><div class="truncate text-sm font-semibold">${esc(judulTampil(c))}</div><div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500"><span>${esc(tanggalPendek(c.diubah))}</span><span>${pesan} pesan</span>${menunggu ? `<span class="rounded-full bg-amber-100 px-1.5 text-amber-800">${menunggu} usulan menunggu</span>` : ''}${sama ? '<span class="rounded-full bg-navy-600 px-1.5 text-white">aktif</span>' : ''}</div></button>
         <div class="flex shrink-0 flex-col justify-center border-l border-slate-100 px-1"><button class="rounded p-1 text-xs text-slate-500 hover:bg-slate-100" data-aksi="aiGantiNama" data-id="${esc(c.id)}" title="Ganti nama" aria-label="Ganti nama">✎</button><button class="rounded p-1 text-xs text-red-600 hover:bg-red-50" data-aksi="aiHapusPercakapan" data-id="${esc(c.id)}" title="Hapus percakapan" aria-label="Hapus percakapan">✕</button></div></div>`;
     })
     .join('');
-  return `<div class="shrink-0 border-b border-slate-200 p-3"><div class="flex gap-2"><input id="aiCari" class="isian min-w-0 flex-1" placeholder="Cari percakapan…" value="${esc(st.cari)}"><button class="tombol !bg-[#2347b8] !text-white" data-aksi="aiBaru">+ Baru</button></div>
+  return `<div class="shrink-0 border-b border-slate-200 p-3"><div class="flex gap-2"><input id="aiCari" class="isian min-w-0 flex-1" placeholder="Cari percakapan…" value="${esc(st.cari)}"><button class="tombol !bg-navy-600 !text-white" data-aksi="aiBaru">+ Baru</button></div>
       <div class="mt-1 text-[11px] text-slate-500">${semua.length} percakapan${st.sinkron.fase === 'ok' ? ` · tersinkron ${jam(st.sinkron.waktu ?? Date.now())}` : vs.token ? ' · belum disinkron' : ''}</div></div>
     <div class="min-h-0 flex-1 space-y-2 overflow-y-auto bg-slate-100/70 p-3">${baris || '<p class="py-6 text-center text-sm text-slate-500">Belum ada percakapan tersimpan.</p>'}</div>`;
 }
@@ -543,7 +543,7 @@ function renderPengaturan(): string {
     <div class="${kartu}"><h3 class="mb-1 font-bold">Sinkron ke GitHub</h3>
       <p class="text-xs text-slate-600">Riwayat percakapan dan pengaturan model disalin ke <span class="font-mono">data/admin/ai.json</span> di repo (digabung per percakapan; yang terakhir diubah menang). Kunci API dan token tidak ikut. <b>Repo ini publik: isi percakapan dapat dibaca siapa pun yang tahu alamatnya, jadi jangan menulis data pribadi di chat.</b></p>
       <label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" id="aiOtomatis" ${sk.otomatis ? 'checked' : ''}> Sinkron otomatis setelah percakapan berubah</label>
-      <div class="mt-2 flex flex-wrap items-center gap-2"><button class="tombol !bg-[#2347b8] !text-white" data-aksi="aiSinkron" ${sk.fase === 'jalan' ? 'disabled' : ''}>${sk.fase === 'jalan' ? 'Menyinkronkan…' : 'Sinkron sekarang'}</button><span class="text-xs ${sk.fase === 'galat' ? 'text-red-700' : 'text-slate-500'}">${esc(sk.fase === 'galat' ? (sk.pesan ?? '') : sk.fase === 'ok' ? `Terakhir ${jam(sk.waktu ?? Date.now())}${sk.pesan ? ` · ${sk.pesan}` : ''}` : '')}</span></div>
+      <div class="mt-2 flex flex-wrap items-center gap-2"><button class="tombol !bg-navy-600 !text-white" data-aksi="aiSinkron" ${sk.fase === 'jalan' ? 'disabled' : ''}>${sk.fase === 'jalan' ? 'Menyinkronkan…' : 'Sinkron sekarang'}</button><span class="text-xs ${sk.fase === 'galat' ? 'text-red-700' : 'text-slate-500'}">${esc(sk.fase === 'galat' ? (sk.pesan ?? '') : sk.fase === 'ok' ? `Terakhir ${jam(sk.waktu ?? Date.now())}${sk.pesan ? ` · ${sk.pesan}` : ''}` : '')}</span></div>
       <div class="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-600">${vs.token ? `Token GitHub tersimpan di brankas (<span class="font-mono">${esc(samarkan(vs.token))}</span>), dipakai juga oleh tab Terapkan dan tombol Sinkron.` : 'Belum ada token GitHub di brankas.'}
         <div class="mt-1 flex flex-wrap gap-2"><input id="aiToken" type="password" class="isian min-w-0 flex-1" placeholder="${vs.token ? 'Ganti token (github_pat_…)' : 'Token GitHub (github_pat_…)'}" autocomplete="off"><button class="tombol" data-aksi="aiSimpanToken">Simpan token</button></div></div></div>
     <div class="${kartu}"><h3 class="mb-2 font-bold">Kunci API</h3>
@@ -583,7 +583,7 @@ export function renderAi(k: Konteks): string {
 
 function balon(): string {
   const menunggu = jumlahMenunggu(aktif()) + kerjaMenunggu();
-  return `<button style="touch-action:none;${stilBalon()}" class="pointer-events-auto fixed bottom-4 right-4 z-[70] grid h-14 w-14 touch-none select-none place-items-center rounded-full bg-[#0d1e33] shadow-xl ring-2 ring-white hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#2347b8] ${st.kirim || kerjaJalan() ? 'animate-pulse' : ''}" data-aksi="aiBalon" title="Asisten Jadwal (tahan lalu seret untuk memindahkan; klik dua kali untuk mengembalikan)" aria-label="Buka Asisten Jadwal">${logoAi(46)}${menunggu ? `<span class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[11px] font-bold text-slate-900 ring-2 ring-white">${menunggu}</span>` : ''}</button>`;
+  return `<button style="touch-action:none;${stilBalon()}" class="pointer-events-auto fixed bottom-4 right-4 z-[70] grid h-14 w-14 touch-none select-none place-items-center rounded-full bg-navy-800 shadow-xl ring-2 ring-white hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-navy-600 ${st.kirim || kerjaJalan() ? 'animate-pulse' : ''}" data-aksi="aiBalon" title="Asisten Jadwal (tahan lalu seret untuk memindahkan; klik dua kali untuk mengembalikan)" aria-label="Buka Asisten Jadwal">${logoAi(46)}${menunggu ? `<span class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[11px] font-bold text-slate-900 ring-2 ring-white">${menunggu}</span>` : ''}</button>`;
 }
 
 function jendela(k: Konteks): string {
@@ -931,7 +931,7 @@ function panelSusun(k: Konteks, g: Giliran): string {
   const bungkus = (isi: string, warna = 'border-violet-200 bg-violet-50/60') => `<div data-panel-susun class="mt-2 rounded-xl border ${warna} p-3">${kepala}${isi}</div>`;
   if (kj.fase === 'jalan')
     return bungkus(`<div id="aiKemajuan" class="mt-2">${batangSusun(kj)}</div>
-      <div class="mt-2 flex flex-wrap gap-2"><button class="rounded-lg bg-[#2347b8] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1c3a98]" data-aksi="aiSusunHenti" data-id="${id}">Hentikan dan pakai hasil terbaik</button><button class="${tombolSekunder}" data-aksi="aiSusunBatal" data-id="${id}">Batalkan</button></div>
+      <div class="mt-2 flex flex-wrap gap-2"><button class="rounded-lg bg-navy-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1c3a98]" data-aksi="aiSusunHenti" data-id="${id}">Hentikan dan pakai hasil terbaik</button><button class="${tombolSekunder}" data-aksi="aiSusunBatal" data-id="${id}">Batalkan</button></div>
       <div class="mt-1.5 text-[11px] text-slate-500">Berhenti sendiri bila sudah tidak membaik. Jendela boleh ditutup; penyusunan tetap berjalan di latar.</div>`);
   if (kj.fase === 'galat') return bungkus(`<div class="mt-1 rounded-lg bg-red-50 p-2 text-xs text-red-800">${esc(kj.galat)}</div>`, 'border-red-200 bg-red-50/40');
   if (kj.fase === 'dibuang') return bungkus('<div class="mt-1 text-xs text-slate-600">Hasil dibuang; jadwal tidak berubah.</div>', 'border-slate-200 bg-slate-50');

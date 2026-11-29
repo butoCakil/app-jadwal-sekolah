@@ -28,7 +28,7 @@ function spanduk(id: string): void {
   if (document.getElementById('spanduk-versi')) return;
   const el = document.createElement('div');
   el.id = 'spanduk-versi';
-  el.className = 'fixed inset-x-0 bottom-0 z-[60] mx-auto flex max-w-3xl items-center gap-3 rounded-t-2xl bg-[#0d1e33] px-4 py-3 text-sm text-white shadow-2xl';
+  el.className = 'fixed inset-x-0 bottom-0 z-[60] mx-auto flex max-w-3xl items-center gap-3 rounded-t-2xl bg-navy-800 px-4 py-3 text-sm text-white shadow-2xl';
   el.innerHTML = '<span class="flex-1">Ada versi aplikasi yang lebih baru.</span><button class="rounded-xl bg-amber-400 px-3 py-1.5 font-semibold text-slate-900">Muat ulang</button>';
   el.querySelector('button')?.addEventListener('click', () => location.replace(alamatSegar(id)));
   document.body.appendChild(el);

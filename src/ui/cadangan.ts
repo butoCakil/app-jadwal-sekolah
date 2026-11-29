@@ -29,7 +29,7 @@ export function renderCadangan(): string {
       <p class="text-sm text-slate-600"><b>Paket lengkap</b> berisi semua yang tersimpan di peramban ini: draf yang sedang dikerjakan, semua dataset tersimpan, pengaturan dan pemakaian asisten AI, serta penanda sinkron GitHub. Impor di perangkat lain memulihkan semuanya.</p>
       <label class="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" class="mt-1" data-aksi="cdBrankas" ${st.brankas ? 'checked' : ''}><span>Sertakan brankas (kunci Gemini dan token GitHub). Tetap <b>terenkripsi</b>; hanya bisa dibuka dengan PIN yang sama. Tidak dicentang: kunci dan token tidak ikut.</span></label>
       ${st.galat ? `<div class="mt-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(st.galat)}</div>` : ''}
-      <div class="mt-4 flex flex-wrap gap-2"><button class="tombol !bg-[#2347b8] !text-white disabled:opacity-40" data-aksi="cdUnduhLengkap" ${st.sibuk ? 'disabled' : ''}>Unduh paket lengkap</button>
+      <div class="mt-4 flex flex-wrap gap-2"><button class="tombol !bg-navy-600 !text-white disabled:opacity-40" data-aksi="cdUnduhLengkap" ${st.sibuk ? 'disabled' : ''}>Unduh paket lengkap</button>
         <button class="tombol" data-aksi="cdUnduhDraf" title="Format lama: hanya data proyek yang sedang dikerjakan">Hanya draf (format lama)</button></div></div></div>`;
 }
 

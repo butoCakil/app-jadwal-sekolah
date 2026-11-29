@@ -121,8 +121,8 @@ export function gambarKalender(p: Proyek, bulan: string, tgl: string, hariIni: s
     const jenis = [...new Set(keg.map((g) => g.jenis))].slice(0, 4);
     const pilih = t === tgl;
     const bg = libur ? 'bg-red-50' : !kerja ? 'bg-slate-100' : 'bg-white';
-    const angka = t === hariIni ? 'rounded-full bg-[#2347b8] px-1.5 text-white' : !kerja || libur ? 'text-red-600' : 'text-slate-700';
-    sel.push(`<button data-aksi="kalPilih" data-tgl="${t}" aria-label="${esc(tglLengkap(t))}" class="flex min-h-[52px] flex-col items-center gap-1 rounded-lg border p-1 ${bg} ${pilih ? 'border-[#0d1e33] ring-2 ring-[#0d1e33]/30' : 'border-slate-200'}">
+    const angka = t === hariIni ? 'rounded-full bg-navy-600 px-1.5 text-white' : !kerja || libur ? 'text-red-600' : 'text-slate-700';
+    sel.push(`<button data-aksi="kalPilih" data-tgl="${t}" aria-label="${esc(tglLengkap(t))}" class="flex min-h-[52px] flex-col items-center gap-1 rounded-lg border p-1 ${bg} ${pilih ? 'border-navy-800 ring-2 ring-navy-800/30' : 'border-slate-200'}">
       <span class="text-xs font-semibold tabular-nums ${angka}">${d}</span>
       <span class="flex flex-wrap justify-center gap-0.5">${jenis.map((j) => `<i class="inline-block h-2 w-2 rounded-full" style="background:${WARNA_JENIS[j].titik}"></i>`).join('')}</span></button>`);
   }

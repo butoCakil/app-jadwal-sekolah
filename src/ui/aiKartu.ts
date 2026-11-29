@@ -112,7 +112,7 @@ export function kartuUsulan(g: Giliran, o: OpsiKartu): string {
       const baris = h.perubahan.filter((b) => b.instruksi === i);
       const tidak = dikecualikan.has(i);
       const kotak = menunggu
-        ? `<input type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#2347b8]" data-aksi="aiPilih" data-id="${g.id}" data-i="${i}" ${tidak ? '' : 'checked'} aria-label="Terapkan: ${esc(namaOp(x))}">`
+        ? `<input type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-navy-600" data-aksi="aiPilih" data-id="${g.id}" data-i="${i}" ${tidak ? '' : 'checked'} aria-label="Terapkan: ${esc(namaOp(x))}">`
         : `<span class="mt-0.5 w-4 shrink-0 text-center text-xs ${tidak ? 'text-slate-400' : 'text-emerald-600'}">${tidak ? '–' : diterapkan ? '✓' : ''}</span>`;
       const isi = baris.length
         ? baris.map((b) => {

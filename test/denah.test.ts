@@ -71,7 +71,7 @@ describe('denah sekolah', () => {
     const h = denahHtml(p.master.ruang, kode);
     expect(h).toContain(`src="${BERKAS_DENAH}"`);
     for (const b of ruangPerBlok(p.master.ruang)) expect(h).toContain(b.blok === '?' ? 'Lainnya' : `Gedung ${b.blok}`);
-    expect(h).toContain('text-[#2347b8]');
+    expect(h).toContain('font-bold text-navy-600');
     expect(denahHtml([])).not.toContain('Gedung');
   });
 });
