@@ -13,6 +13,7 @@ import { barisKotak, warnaAlasan } from './kotak';
 import { daftarEntitasP, jadwalHariP, jadwalPekanP, matriksP, type ElemenHari, type HariP, type ItemP, type ModeP } from './tampil';
 import { esc, isoLokal, seninPekan, tambahHari, warnaMapel } from '../ui/util';
 import { denahHtml } from '../ui/denahHtml';
+import { bukaPenampil } from './penampilGambar';
 import { BERKAS_DENAH } from '../model/denah';
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -397,6 +398,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
   return `${info}<div id="matriks" class="overflow-auto rounded-xl border border-slate-200 bg-white" style="max-height:72vh"><div class="relative" style="width:${total.toFixed(0)}px"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${total.toFixed(0)}px"><colgroup>${cols}</colgroup>
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 border-b border-r border-slate-200 bg-slate-100 text-[9px] font-semibold text-slate-500" style="height:35px">${NAMA_MODE[mode]}</th>${kepala1}</tr><tr>${kepala2}</tr></thead><tbody>${isi}</tbody></table>${hurufBatas}</div></div>
     <p class="mt-2 text-[11px] leading-relaxed text-slate-500">${ket} Jam berurutan dengan guru dan mapel yang sama digabung; kolom kuning = istirahat. Sentuh kotak untuk detail, geser untuk melihat hari lain, atau pilih satu hari / tombol Peta untuk ringkasan.${kode ? ` ${kode}.` : ''}</p>${legenda}
+    <section class="mt-3 rounded-xl border border-slate-200 bg-white px-3 pb-3 pt-2"><div class="mb-1.5 text-[11px] font-semibold text-slate-600">Denah sekolah dan ruang per gedung</div>${denahHtml(p.master.ruang, undefined, true)}</section>
     ${m.baris.length === 0 ? '<p class="mt-2 text-sm text-slate-500">Tidak ada data pada pekan ini.</p>' : ''}`;
 }
 
@@ -476,7 +478,7 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
   const lebarMaks = semua ? 'max-w-5xl' : 'max-w-3xl';
   const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
   const blokDenah = !kalender && !semua && mode === 'ruang'
-    ? `<section class="mt-5"><button data-aksi="denahTukar" class="flex w-full items-center justify-between rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung<span aria-hidden="true">${k.denah ? '▴' : '▾'}</span></button>${k.denah ? `<div class="mt-2">${denahHtml(p.master.ruang, kodeRuangDipilih)}</div>` : ''}</section>`
+    ? `<section class="mt-5"><button data-aksi="denahTukar" class="flex w-full items-center justify-between rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung<span aria-hidden="true">${k.denah ? '▴' : '▾'}</span></button>${k.denah ? `<div class="mt-2">${denahHtml(p.master.ruang, kodeRuangDipilih, true)}</div>` : ''}</section>`
     : '';
   return `<header class="border-b border-slate-200 bg-white">
       <div class="mx-auto flex ${lebarMaks} items-center gap-3 px-4 py-3">
@@ -660,6 +662,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         return;
       }
       case 'denahTukar': k.denah = !k.denah; break;
+      case 'denahBuka': bukaPenampil(BERKAS_DENAH, 'Denah sekolah (site plan 2026)'); return;
       case 'baris': k.baris = d.mode as ModeP; break;
       case 'zoom': k.zoom = d.zoom as Zoom; break;
       case 'tata': k.tata = d.tata as 'hari' | 'pekan'; break;
