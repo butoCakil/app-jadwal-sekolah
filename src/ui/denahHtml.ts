@@ -1,0 +1,24 @@
+import { BERKAS_DENAH, blokRuang, ruangPerBlok } from '../model/denah';
+import type { Ruang } from '../model/tipe';
+import { esc } from './util';
+
+/**
+ * Denah sekolah: gambar site plan (dibuka penuh di tab baru agar bisa diperbesar) dan tabel ruang per gedung.
+ * `sorot` = kode ruang yang digarisbawahi beserta gedungnya (mis. ruang yang sedang dilihat).
+ */
+export function denahHtml(ruang: Ruang[], sorot?: string): string {
+  const blokSorot = sorot ? blokRuang(sorot) : '';
+  const gedung = ruangPerBlok(ruang)
+    .map(
+      (b) => `<div class="rounded-lg border ${b.blok === blokSorot ? 'border-[#2347b8] bg-blue-50' : 'border-slate-200 bg-white'} px-2 py-1.5">
+        <div class="text-[11px] font-bold text-slate-700">${b.blok === '?' ? 'Lainnya' : `Gedung ${esc(b.blok)}`}</div>
+        <ul class="mt-0.5 space-y-0.5">${b.ruang
+          .map((r) => `<li class="flex gap-1.5 text-[11px] leading-snug ${r.kode === sorot ? 'font-bold text-[#2347b8]' : 'text-slate-600'}"><span class="w-12 shrink-0 font-mono font-semibold">${esc(r.kode)}</span><span class="min-w-0">${esc(r.nama)}</span></li>`)
+          .join('')}</ul></div>`,
+    )
+    .join('');
+  return `<a href="${BERKAS_DENAH}" target="_blank" rel="noopener" class="block overflow-hidden rounded-xl border border-slate-200 bg-white" title="Buka gambar penuh untuk memperbesar">
+      <img src="${BERKAS_DENAH}" alt="Denah dan blok gedung SMK Negeri 1 Bansari (site plan 2026)" loading="lazy" class="block h-auto w-full"></a>
+    <div class="mt-1 text-[11px] text-slate-500">Sentuh gambar untuk membukanya penuh, lalu perbesar.</div>
+    <div class="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">${gedung}</div>`;
+}

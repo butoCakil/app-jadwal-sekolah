@@ -4,13 +4,14 @@ import type { Proyek } from '../../model/tipe';
 import { warnaMapel } from '../../ui/util';
 import { barisKotak, warnaAlasan } from '../kotak';
 import { matriksP, type HariP, type ItemP, type ModeP } from '../tampil';
+import { RASIO_DENAH } from '../../model/denah';
 import { PenulisPdf } from './penulis';
 import { JUDUL_MODE, KERTAS, bungkus, kodeRekap, kopBawaan, rentangPekan, tulisDi, type UkuranKertas } from './umum';
 
 /** Tinggi baris dan huruf kotak (poin): tiga baris kode per kotak, jadi huruf kecil seperti rekap cetak sebelumnya. */
 const UKURAN: Record<UkuranKertas, { tinggi: number; huruf: number }> = { A4: { tinggi: 15.75, huruf: 4.5 }, F4: { tinggi: 16.5, huruf: 4.9 } };
 
-export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: string, ukuran: UkuranKertas, diperbarui?: string): void {
+export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: string, ukuran: UkuranKertas, diperbarui?: string, denah?: Uint8Array): void {
   const kertas = KERTAS[ukuran];
   const { tinggi: tBaris, huruf } = UKURAN[ukuran];
   const m = 22;
@@ -124,11 +125,11 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
 
   // penjelasan kode
   pen.halamanBaru();
-  halamanKodePdf(pen, p, mode, tanggal, diperbarui);
+  halamanKodePdf(pen, p, mode, tanggal, diperbarui, denah);
 }
 
 /** Halaman penjelasan kode: cara membaca kotak, alasan kelas tidak belajar, mapel, guru, ruang (empat lajur, bisa sambung ke halaman berikut). */
-export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: string, diperbarui?: string): void {
+export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: string, diperbarui?: string, denah?: Uint8Array): void {
   const m = 22;
   const lebarIsi = pen.lebar - 2 * m;
   const kode = kodeRekap(p, tanggal);
@@ -159,8 +160,24 @@ export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal:
     aliran.push({ jenis: 'judul', teks: judul.toUpperCase() });
     for (const [k, n] of daftar) aliran.push({ jenis: 'item', kode: k, teks: n });
   }
+  // denah sekolah: lampiran di kanan atas halaman pertama, di atas dua lajur terakhir; lajur lain mulai dari atas seperti biasa
+  let halamanKe = 0;
+  let yDenah = 0;
+  if (denah) {
+    const wDenah = 2 * wLajur + celah;
+    const hDenah = wDenah / RASIO_DENAH;
+    const x0 = m + 2 * (wLajur + celah);
+    pen.daftarkanJpeg('Denah', denah);
+    pen.teks('DENAH SEKOLAH (SITE PLAN)', x0, yMulai + ukuran, { ukuran: ukuran * 0.95, tebal: true, warna: '#475569' });
+    pen.garis(x0, yMulai + ukuran + 2, x0 + wDenah, yMulai + ukuran + 2, { warna: '#cbd5e1', tebal: 0.4 });
+    const yg = yMulai + ukuran + 6;
+    pen.persegi(x0, yg, wDenah, hDenah, { garis: '#94a3b8', tebal: 0.5 });
+    pen.gambar('Denah', x0, yg, wDenah, hDenah);
+    yDenah = yg + hDenah + 8;
+  }
+  const yAwalLajur = (l: number): number => (halamanKe === 0 && denah && l >= 2 ? yDenah : yMulai);
   let lajur = 0;
-  let y = yMulai;
+  let y = yAwalLajur(0);
   const mulaiLajur = (): number => m + lajur * (wLajur + celah);
   aliran.forEach((e, i) => {
     const tinggiEntri = e.jenis === 'judul' ? lh + 3 : bungkus(e.teks, wLajur - wKode, ukuran).length * lh || lh;
@@ -168,12 +185,13 @@ export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal:
     const butuh = e.jenis === 'judul' ? tinggiEntri + lh : tinggiEntri;
     if (y + butuh > yAkhir) {
       lajur++;
-      y = yMulai;
       if (lajur >= nLajur) {
         pen.halamanBaru();
+        halamanKe++;
         kopBawaan(pen, m, m, lebarIsi, 'Penjelasan kode (lanjutan)', rentangPekan(p, tanggal), [], 0.85);
         lajur = 0;
       }
+      y = yAwalLajur(lajur);
     }
     const x = mulaiLajur();
     if (e.jenis === 'judul') {

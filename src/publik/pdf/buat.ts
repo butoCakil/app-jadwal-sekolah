@@ -23,6 +23,8 @@ export interface OpsiPdf {
   kertas: UkuranKertas;
   /** teks "diperbarui ..." untuk kaki halaman */
   diperbarui?: string;
+  /** gambar site plan (JPEG) yang dilampirkan pada halaman penjelasan kode rekap; kosong = tanpa denah */
+  denah?: Uint8Array;
 }
 
 export function buatPdf(p: Proyek, o: OpsiPdf): Uint8Array<ArrayBuffer> {
@@ -30,7 +32,7 @@ export function buatPdf(p: Proyek, o: OpsiPdf): Uint8Array<ArrayBuffer> {
   const pen = new PenulisPdf(k.lebar, k.tinggi, `Jadwal ${JUDUL_MODE[o.mode]} SMK Negeri Bansari`);
   if (o.lingkup === 'rekap') {
     // rekap hanya bergaya bawaan (matriks padat)
-    rekapPdf(pen, p, o.mode, o.tanggal, o.kertas, o.diperbarui);
+    rekapPdf(pen, p, o.mode, o.tanggal, o.kertas, o.diperbarui, o.denah);
     return pen.hasil();
   }
   const ids = o.lingkup === 'satu' ? [o.id] : daftarEntitasP(p, o.mode).map((e) => e.id);

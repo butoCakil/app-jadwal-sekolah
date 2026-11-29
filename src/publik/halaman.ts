@@ -12,6 +12,8 @@ import { gambarKalender } from './kalender';
 import { barisKotak, warnaAlasan } from './kotak';
 import { daftarEntitasP, jadwalHariP, jadwalPekanP, matriksP, type ElemenHari, type HariP, type ItemP, type ModeP } from './tampil';
 import { esc, isoLokal, seninPekan, tambahHari, warnaMapel } from '../ui/util';
+import { denahHtml } from '../ui/denahHtml';
+import { BERKAS_DENAH } from '../model/denah';
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const tglPanjang = (iso: string): string => {
@@ -42,6 +44,8 @@ export interface Keadaan {
   hariSemua: number;
   /** bulan yang ditampilkan di tab Kalender (YYYY-MM); kosong = bulan tanggal terpilih */
   bulan?: string;
+  /** denah sekolah terbuka di tab Ruang */
+  denah?: boolean;
 }
 
 const WARNA_STATUS: Record<string, string> = {
@@ -470,15 +474,33 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
 
   const isi = kalender ? gambarKalender(p, k.bulan ?? k.tanggal.slice(0, 7), k.tanggal, hariIni) : semua ? tabelSemua(p, k, hariIni, lebar) : k.tata === 'hari' ? tampilanHari(p, k, hariIni) : tabelPekan(p, k, hariIni);
   const lebarMaks = semua ? 'max-w-5xl' : 'max-w-3xl';
+  const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
+  const blokDenah = !kalender && !semua && mode === 'ruang'
+    ? `<section class="mt-5"><button data-aksi="denahTukar" class="flex w-full items-center justify-between rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung<span aria-hidden="true">${k.denah ? '▴' : '▾'}</span></button>${k.denah ? `<div class="mt-2">${denahHtml(p.master.ruang, kodeRuangDipilih)}</div>` : ''}</section>`
+    : '';
   return `<header class="border-b border-slate-200 bg-white">
       <div class="mx-auto flex ${lebarMaks} items-center gap-3 px-4 py-3">
         <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0d1e33]"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="2" y="12" width="4" height="8" rx="1.5" fill="#f5b21a"/><rect x="9" y="7" width="4" height="13" rx="1.5" fill="#157f6e"/><rect x="16" y="2" width="4" height="18" rx="1.5" fill="#2347b8"/></svg></div>
         <div class="min-w-0 flex-1"><div class="text-[11px] font-semibold tracking-widest text-amber-600">SMK NEGERI BANSARI</div><div class="truncate text-base font-bold leading-tight">Jadwal Pelajaran</div></div>
         ${kalender ? '' : `<button data-aksi="cetakBuka" class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-300 bg-white text-slate-700" aria-label="Cetak jadwal" title="Cetak jadwal">${IKON_CETAK}</button>`}</div></header>
     <div class="border-b border-slate-200 bg-stone-100"><div class="mx-auto ${lebarMaks} space-y-2 px-4 py-2.5">${kontrol}</div></div>
-    <main class="mx-auto ${lebarMaks} px-4 py-4">${isi}</main>
+    <main class="mx-auto ${lebarMaks} px-4 py-4">${isi}${blokDenah}</main>
     <footer class="mx-auto ${lebarMaks} px-4 pb-8 pt-2 text-center text-[11px] text-slate-500">${diperbarui ? `Jadwal diperbarui ${esc(diperbarui)} WIB · ` : ''}<a class="underline" href="#/admin">Admin</a></footer>
     <div id="rincian"></div><div id="dialogCetak"></div>`;
+}
+
+let denahCache: Uint8Array | undefined;
+/** Gambar site plan untuk lampiran cetak; gagal dimuat = cetak tanpa denah (tidak menggagalkan PDF). */
+async function muatDenah(ambil: typeof fetch): Promise<Uint8Array | undefined> {
+  if (denahCache) return denahCache;
+  try {
+    const r = await ambil(BERKAS_DENAH);
+    if (!r.ok) return undefined;
+    denahCache = new Uint8Array(await r.arrayBuffer());
+    return denahCache;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Mengambil dan membaca data terbit. */
@@ -620,12 +642,14 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         gambarDialog();
         const pilihan = { ...cetak };
         // beri kesempatan layar menampilkan "Membuat PDF…" sebelum perhitungan
-        setTimeout(() => {
+        setTimeout(async () => {
+          if (!cetak) return;
+          const denah = pilihan.lingkup === 'rekap' ? await muatDenah(ambil) : undefined;
           if (!cetak) return;
           try {
             const mode = modeAktif();
             const diperbarui = t.diterapkan ? new Date(t.diterapkan).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }) : '';
-            const byte = buatPdf(p, { mode, lingkup: pilihan.lingkup, id: k.id, tanggal: k.tanggal, gaya: pilihan.gaya, kertas: pilihan.kertas, diperbarui });
+            const byte = buatPdf(p, { mode, lingkup: pilihan.lingkup, id: k.id, tanggal: k.tanggal, gaya: pilihan.gaya, kertas: pilihan.kertas, diperbarui, ...(denah ? { denah } : {}) });
             if (cetak.url) URL.revokeObjectURL(cetak.url);
             cetak = { ...cetak, status: 'selesai', url: URL.createObjectURL(new Blob([byte], { type: 'application/pdf' })), berkas: namaBerkas(pilihan.lingkup, mode, k.tanggal), halaman: (new TextDecoder('latin1').decode(byte).match(/\/Type \/Page /g) ?? []).length };
           } catch (err) {
@@ -635,6 +659,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         }, 30);
         return;
       }
+      case 'denahTukar': k.denah = !k.denah; break;
       case 'baris': k.baris = d.mode as ModeP; break;
       case 'zoom': k.zoom = d.zoom as Zoom; break;
       case 'tata': k.tata = d.tata as 'hari' | 'pekan'; break;

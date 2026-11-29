@@ -81,11 +81,47 @@ export interface OpsiTeks {
   putar?: 0 | 90;
 }
 
+export interface InfoJpeg {
+  lebar: number;
+  tinggi: number;
+  /** jumlah komponen warna: 1 = abu-abu, 3 = RGB, 4 = CMYK */
+  komponen: number;
+}
+
+/** Ukuran dan jumlah komponen JPEG dari penanda SOF; lempar galat bila bukan JPEG yang bisa dipakai. */
+export function bacaJpeg(b: Uint8Array): InfoJpeg {
+  if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) throw new Error('Berkas gambar bukan JPEG.');
+  let i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] !== 0xff) {
+      i++;
+      continue;
+    }
+    const m = b[i + 1] as number;
+    if (m === 0xff) {
+      i++;
+      continue;
+    }
+    if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) {
+      i += 2;
+      continue;
+    }
+    const panjang = ((b[i + 2] as number) << 8) | (b[i + 3] as number);
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+      if (m !== 0xc0 && m !== 0xc1 && m !== 0xc2) throw new Error('Jenis JPEG tidak didukung.');
+      return { tinggi: ((b[i + 5] as number) << 8) | (b[i + 6] as number), lebar: ((b[i + 7] as number) << 8) | (b[i + 8] as number), komponen: b[i + 9] as number };
+    }
+    i += 2 + panjang;
+  }
+  throw new Error('Ukuran JPEG tidak ditemukan.');
+}
+
 export class PenulisPdf {
   readonly lebar: number;
   readonly tinggi: number;
   private halaman: string[][] = [];
   private judul: string;
+  private gambarDaftar: { nama: string; byte: Uint8Array; info: InfoJpeg }[] = [];
 
   constructor(lebar: number, tinggi: number, judul = 'Jadwal Pelajaran') {
     this.lebar = lebar;
@@ -118,6 +154,19 @@ export class PenulisPdf {
   garis(x1: number, y1: number, x2: number, y2: number, o: { warna?: string; tebal?: number; putus?: boolean } = {}): void {
     this.op(`${warna(o.warna ?? '#000000')} RG ${n2(o.tebal ?? 0.5)} w${o.putus ? ' [2 2] 0 d' : ''}`);
     this.op(`${n2(x1)} ${n2(this.tinggi - y1)} m ${n2(x2)} ${n2(this.tinggi - y2)} l S${o.putus ? ' [] 0 d' : ''}`);
+  }
+
+  /** Mendaftarkan JPEG (disalin apa adanya ke PDF, tanpa dikodekan ulang) dengan nama yang dipakai `gambar`. */
+  daftarkanJpeg(nama: string, byte: Uint8Array): InfoJpeg {
+    const info = bacaJpeg(byte);
+    this.gambarDaftar = [...this.gambarDaftar.filter((g) => g.nama !== nama), { nama, byte, info }];
+    return info;
+  }
+
+  /** Menempatkan gambar terdaftar pada persegi (x, y dari kiri atas, lebar w, tinggi h). */
+  gambar(nama: string, x: number, y: number, w: number, h: number): void {
+    if (!this.gambarDaftar.some((g) => g.nama === nama)) throw new Error(`Gambar "${nama}" belum didaftarkan.`);
+    this.op(`q ${n2(w)} 0 0 ${n2(h)} ${n2(x)} ${n2(this.tinggi - (y + h))} cm /${nama} Do Q`);
   }
 
   /** Batasi gambar berikutnya ke persegi ini sampai `akhiriKlip`. */
@@ -160,11 +209,20 @@ export class PenulisPdf {
     tambah(`<< /Type /Pages /Count ${nHal} /Kids [${this.halaman.map((_, i) => `${idHalaman(i)} 0 R`).join(' ')}] >>`); // 2
     tambah('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'); // 3
     tambah('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'); // 4
+    const idGambar = (j: number): number => 5 + nHal * 2 + j;
+    const xobj = this.gambarDaftar.length ? ` /XObject << ${this.gambarDaftar.map((g, j) => `/${g.nama} ${idGambar(j)} 0 R`).join(' ')} >>` : '';
     this.halaman.forEach((ops, i) => {
       const isi = ops.join('\n');
-      tambah(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n2(this.lebar)} ${n2(this.tinggi)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${idHalaman(i) + 1} 0 R >>`);
+      tambah(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n2(this.lebar)} ${n2(this.tinggi)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xobj} >> /Contents ${idHalaman(i) + 1} 0 R >>`);
       tambah(`<< /Length ${isi.length} >>\nstream\n${isi}\nendstream`);
     });
+    for (const g of this.gambarDaftar) {
+      const ruang = g.info.komponen === 1 ? '/DeviceGray' : g.info.komponen === 4 ? '/DeviceCMYK' : '/DeviceRGB';
+      // setiap byte JPEG ditulis sebagai satu karakter 0..255 (keluaran akhir diubah ke byte per karakter)
+      let biner = '';
+      for (let o = 0; o < g.byte.length; o += 8192) biner += String.fromCharCode(...g.byte.subarray(o, o + 8192));
+      tambah(`<< /Type /XObject /Subtype /Image /Width ${g.info.lebar} /Height ${g.info.tinggi} /ColorSpace ${ruang} /BitsPerComponent 8 /Filter /DCTDecode${g.info.komponen === 4 ? ' /Decode [1 0 1 0 1 0 1 0]' : ''} /Length ${g.byte.length} >>\nstream\n${biner}\nendstream`);
+    }
     const info = tambah(`<< /Title (${lolos(bersihkanTeks(this.judul))}) /Producer (Jadwal SMK Negeri Bansari) >>`);
     let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';
     const offset: number[] = [];
