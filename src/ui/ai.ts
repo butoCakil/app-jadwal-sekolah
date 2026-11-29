@@ -278,6 +278,83 @@ function simpanPrefJendela(): void {
   }
 }
 
+const UKURAN_BALON = 56;
+const TEPI_BALON = 8;
+interface PosBalon {
+  /** jarak balon dari tepi kanan dan bawah layar (piksel) */
+  kanan: number;
+  bawah: number;
+}
+let posBalon: PosBalon | null = null;
+let geserTerakhir = 0;
+
+/** Menjaga balon tetap di dalam layar (mis. setelah layar diperkecil atau diputar). */
+export function jepitBalon(p: PosBalon, lebar: number, tinggi: number): PosBalon {
+  const maks = (total: number) => Math.max(TEPI_BALON, total - UKURAN_BALON - TEPI_BALON);
+  return { kanan: Math.min(maks(lebar), Math.max(TEPI_BALON, Math.round(p.kanan))), bawah: Math.min(maks(tinggi), Math.max(TEPI_BALON, Math.round(p.bawah))) };
+}
+function bacaPosBalon(): PosBalon | null {
+  try {
+    const j = JSON.parse(localStorage.getItem('aiBalonPos') ?? 'null') as Partial<PosBalon> | null;
+    return j && Number.isFinite(j.kanan) && Number.isFinite(j.bawah) ? { kanan: j.kanan as number, bawah: j.bawah as number } : null;
+  } catch {
+    return null;
+  }
+}
+function simpanPosBalon(): void {
+  try {
+    if (posBalon) localStorage.setItem('aiBalonPos', JSON.stringify(posBalon));
+    else localStorage.removeItem('aiBalonPos');
+  } catch {
+    /* penyimpanan ditolak: posisi tidak diingat */
+  }
+}
+const stilBalon = (): string => {
+  if (!posBalon) return '';
+  const p = jepitBalon(posBalon, innerWidth, innerHeight);
+  return `right:${p.kanan}px;bottom:${p.bawah}px;`;
+};
+
+/** Balon bisa digeser (tahan lalu seret); sentuhan singkat tetap membuka jendela. Dobel-klik mengembalikan ke pojok kanan bawah. */
+function pasangGeserBalon(el: HTMLElement): void {
+  let awal: { x: number; y: number; kanan: number; bawah: number } | null = null;
+  let bergerak = false;
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const r = el.getBoundingClientRect();
+    awal = { x: e.clientX, y: e.clientY, kanan: innerWidth - r.right, bawah: innerHeight - r.bottom };
+    bergerak = false;
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!awal) return;
+    const dx = e.clientX - awal.x;
+    const dy = e.clientY - awal.y;
+    if (!bergerak && Math.hypot(dx, dy) < 6) return;
+    bergerak = true;
+    posBalon = jepitBalon({ kanan: awal.kanan - dx, bawah: awal.bawah - dy }, innerWidth, innerHeight);
+    el.style.right = `${posBalon.kanan}px`;
+    el.style.bottom = `${posBalon.bawah}px`;
+  });
+  const selesai = (e: PointerEvent) => {
+    if (!awal) return;
+    awal = null;
+    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    if (bergerak) {
+      geserTerakhir = Date.now();
+      simpanPosBalon();
+    }
+  };
+  el.addEventListener('pointerup', selesai);
+  el.addEventListener('pointercancel', selesai);
+  el.addEventListener('dblclick', () => {
+    posBalon = null;
+    simpanPosBalon();
+    el.style.right = '';
+    el.style.bottom = '';
+  });
+}
+
 async function muat(k: Konteks): Promise<void> {
   if (st.memuat || st.dimuat) return;
   st.memuat = true;
@@ -506,7 +583,7 @@ export function renderAi(k: Konteks): string {
 
 function balon(): string {
   const menunggu = jumlahMenunggu(aktif()) + kerjaMenunggu();
-  return `<button class="pointer-events-auto fixed bottom-4 right-4 z-[70] grid h-14 w-14 place-items-center rounded-full bg-[#0d1e33] shadow-xl ring-2 ring-white hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#2347b8] ${st.kirim || kerjaJalan() ? 'animate-pulse' : ''}" data-aksi="aiBalon" title="Asisten Jadwal" aria-label="Buka Asisten Jadwal">${logoAi(46)}${menunggu ? `<span class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[11px] font-bold text-slate-900 ring-2 ring-white">${menunggu}</span>` : ''}</button>`;
+  return `<button style="touch-action:none;${stilBalon()}" class="pointer-events-auto fixed bottom-4 right-4 z-[70] grid h-14 w-14 touch-none select-none place-items-center rounded-full bg-[#0d1e33] shadow-xl ring-2 ring-white hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#2347b8] ${st.kirim || kerjaJalan() ? 'animate-pulse' : ''}" data-aksi="aiBalon" title="Asisten Jadwal (tahan lalu seret untuk memindahkan; klik dua kali untuk mengembalikan)" aria-label="Buka Asisten Jadwal">${logoAi(46)}${menunggu ? `<span class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[11px] font-bold text-slate-900 ring-2 ring-white">${menunggu}</span>` : ''}</button>`;
 }
 
 function jendela(k: Konteks): string {
@@ -545,6 +622,10 @@ function gambarAi(): void {
   const dasarLama = lama ? lama.scrollHeight - lama.clientHeight - lama.scrollTop < 40 : true;
   const gulirIsi = akar.querySelector<HTMLElement>('#aiJendela > .overflow-y-auto')?.scrollTop ?? 0;
   akar.innerHTML = st.buka ? jendela(k) : balon();
+  if (!st.buka) {
+    const b = akar.querySelector<HTMLElement>('[data-aksi=aiBalon]');
+    if (b) pasangGeserBalon(b);
+  }
   aturViewport();
   const baru = document.getElementById('aiRiwayat');
   if (baru) baru.scrollTop = st.gulirBawah || dasarLama ? baru.scrollHeight : gulirLama;
@@ -929,6 +1010,7 @@ export function klikAi(k: Konteks, el: HTMLElement): boolean {
   };
   switch (a) {
     case 'aiBalon':
+      if (Date.now() - geserTerakhir < 400) return true; // akhir dari menyeret, bukan ketukan
       bukaJendela(true);
       return true;
     case 'aiTutupJendela':
@@ -1284,6 +1366,7 @@ export function pasangAi(k: Konteks): void {
   const pref = bacaPrefJendela();
   st.buka = pref.buka;
   st.lebar = pref.lebar;
+  posBalon = bacaPosBalon();
   akar = document.createElement('div');
   akar.id = 'aiAkar';
   akar.className = 'pointer-events-none';
@@ -1295,6 +1378,16 @@ export function pasangAi(k: Konteks): void {
   akar.addEventListener('change', (e) => void ubahAi(k, e.target as HTMLInputElement & HTMLSelectElement));
   akar.addEventListener('input', (e) => void masukanAi(e.target as HTMLInputElement));
   akar.addEventListener('keydown', (e) => void tombolAi(k, e));
+  addEventListener('resize', () => {
+    if (!st.buka && posBalon) {
+      posBalon = jepitBalon(posBalon, innerWidth, innerHeight);
+      const b = akar?.querySelector<HTMLElement>('[data-aksi=aiBalon]');
+      if (b) {
+        b.style.right = `${posBalon.kanan}px`;
+        b.style.bottom = `${posBalon.bawah}px`;
+      }
+    }
+  });
   if (typeof visualViewport !== 'undefined' && visualViewport) {
     visualViewport.addEventListener('resize', aturViewport);
     visualViewport.addEventListener('scroll', aturViewport);

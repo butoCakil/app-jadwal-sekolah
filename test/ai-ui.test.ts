@@ -221,3 +221,13 @@ describe('jendela Asisten AI: penyusunan di dalam chat', () => {
     expect(renderAi(k)).toContain('Pekerja latar tidak bisa dibuat');
   }, 30000);
 });
+
+describe('posisi balon', () => {
+  it('dijepit agar tetap di dalam layar', async () => {
+    const { jepitBalon } = await import('../src/ui/ai');
+    expect(jepitBalon({ kanan: -50, bawah: -5 }, 400, 800)).toEqual({ kanan: 8, bawah: 8 });
+    expect(jepitBalon({ kanan: 5000, bawah: 5000 }, 400, 800)).toEqual({ kanan: 400 - 56 - 8, bawah: 800 - 56 - 8 });
+    expect(jepitBalon({ kanan: 100.4, bawah: 200.6 }, 400, 800)).toEqual({ kanan: 100, bawah: 201 });
+    expect(jepitBalon({ kanan: 20, bawah: 20 }, 30, 30)).toEqual({ kanan: 8, bawah: 8 });
+  });
+});
