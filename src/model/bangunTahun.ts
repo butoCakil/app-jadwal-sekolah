@@ -262,3 +262,19 @@ export function terapkanPolaAdmin(p: Proyek, pola: { id: string; nama: string; p
   }
   return { pola: nPola, pasang: nPasang };
 }
+
+/** Memasang ruang kunci kegiatan ujian. Mengembalikan jumlah ruang terkunci per kegiatan; kode ruang atau kegiatan yang tidak ada dilaporkan lewat galat. */
+export function terapkanRuangKunci(p: Proyek, kunci: { kegiatanId: string; ruang: string[]; hari: number[]; catatan: string }[]): number[] {
+  const ruangId = new Map(p.master.ruang.map((r) => [r.kode, r.id]));
+  return kunci.map((x) => {
+    const g = p.kalender.find((k) => k.id === x.kegiatanId);
+    if (!g) throw new Error(`kegiatan ${x.kegiatanId} tidak ditemukan`);
+    const ids = x.ruang.map((kode) => {
+      const id = ruangId.get(kode);
+      if (!id) throw new Error(`ruang ${kode} tidak ada di master`);
+      return id;
+    });
+    g.ruangKunci = [...(g.ruangKunci ?? []), { id: `kr-${g.id}`, ruangIds: ids, hari: [...x.hari], catatan: x.catatan }];
+    return ids.length;
+  });
+}
