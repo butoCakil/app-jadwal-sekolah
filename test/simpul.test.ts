@@ -160,7 +160,12 @@ describe('data Tahun 2026/2027: dua semester induk dan kegiatan dari PDF aSc', (
     expect(p.polaLain?.find((x) => x.id === ukk.polaId)?.pola).toEqual(['skema10', 'skema10', 'skema11', 'skema11', 'skema9']);
   });
   it('tanpa bentrok kecuali temuan data sumber Pemadatan', () => {
-    for (const t of ['2026-11-09', '2026-10-26', '2026-11-02', '2026-11-16', '2026-11-23']) expect(hitungTurunan(p, t).jumlahPelanggaran).toBe(0);
+    for (const t of ['2026-11-09', '2026-10-26', '2026-11-16', '2026-11-23']) expect(hitungTurunan(p, t).jumlahPelanggaran).toBe(0);
+    // TKA Gel. 2: G3 dikunci (keputusan Benny, 29 Nov), tetapi jadwal aSc memakainya untuk XI DKV 3 pada Senin-Selasa (20 JP);
+    // temuan ini sengaja terlihat sampai Benny memutuskan.
+    const tka2 = hitungTurunan(p, '2026-11-02').masalah.filter(adalahPelanggaran);
+    expect(tka2.length).toBe(20);
+    expect(new Set(tka2.map((x) => x.jenis))).toEqual(new Set(['ruang-dikunci']));
     // ASAS: PSRT XI TE 2 dipindah dari D1 (ruang ujian) ke B3; bentrok dengan pengawas sudah diterima (keputusan lapangan)
     const asas = hitungTurunan(p, '2026-11-30');
     expect(asas.jumlahPelanggaran).toBe(0);
