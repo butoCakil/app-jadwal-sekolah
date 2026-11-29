@@ -4,6 +4,9 @@ import { keJson } from '../io/simpan';
 import type { Proyek } from '../model/tipe';
 import type { Konteks } from './konteks';
 import { esc, isoLokal, unduh } from './util';
+import { lembarEkspor } from '../io/ekspor';
+import { tulisXlsx } from '../io/tulisXlsx';
+import { kalenderFokus } from '../model/simpul';
 
 /**
  * Ekspor dan impor cadangan. Ekspor paket lengkap berisi semua yang tersimpan di peramban ini (draf, semua dataset, pengaturan AI,
@@ -39,6 +42,17 @@ export function klikCadangan(k: Konteks, el: HTMLElement): boolean {
       st.galat = '';
       k.gambar();
       return true;
+    case 'cdExcel': {
+      try {
+        const pf = { ...k.p, kalender: kalenderFokus(k.p, k.ui.fokus) };
+        const { lembar, senin, akhir } = lembarEkspor(pf, k.ui.tanggal);
+        unduh(`jadwal-${senin}_${akhir}.xlsx`, tulisXlsx(lembar, `Jadwal ${senin} – ${akhir}`), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        k.lapor(`Excel diunduh: jadwal pekan ${senin} s.d. ${akhir} (Kelas, Guru, Ruang, Daftar, Beban guru, Kode).`);
+      } catch (e) {
+        k.lapor(`Ekspor Excel gagal: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      return true;
+    }
     case 'cdTutup':
     case 'cdTutupLatar':
       st.terbuka = false;

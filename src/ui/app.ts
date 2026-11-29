@@ -227,6 +227,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
             <button class="tombol disabled:opacity-40" data-aksi="undo" ${riwayat.bisaUndo() ? '' : 'disabled'} title="Urungkan (Ctrl+Z)">↶ Urungkan</button>
             <button class="tombol disabled:opacity-40" data-aksi="redo" ${riwayat.bisaRedo() ? '' : 'disabled'} title="Ulangi (Ctrl+Y)">↷ Ulangi</button>
             <button class="tombol" data-aksi="snBuka" title="Bandingkan dan samakan data admin dengan GitHub">⇅ Sinkron</button>
+            <button class="tombol" data-aksi="cdExcel" title="Unduh jadwal pekan acuan sebagai Excel (Kelas, Guru, Ruang, daftar, beban guru)">Ekspor Excel</button>
             <button class="tombol" data-aksi="cdBuka" title="Unduh cadangan lengkap (draf, dataset, pengaturan AI)">Ekspor JSON</button>
             <label class="tombol cursor-pointer">Impor JSON<input type="file" accept="application/json,.json" id="impor" class="hidden"></label></div></div>
         <nav class="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-4">${TAB.map((t) => `<button data-tab="${t.id === 'grid' ? tabHub : t.id}" class="whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${t.id === ui.tab || (t.id === 'grid' && diHub) ? 'border-[#2347b8] text-[#2347b8]' : 'border-transparent text-slate-500 hover:text-slate-800'}">${t.label}${t.id === 'inspektur' ? badge : ''}</button>`).join('')}</nav></header>

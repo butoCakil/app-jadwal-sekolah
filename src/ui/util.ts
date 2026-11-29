@@ -22,8 +22,8 @@ export function tambahHari(tanggal: string, n: number): string {
   return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
 }
 
-export function unduh(nama: string, isi: string, tipe = 'application/json'): void {
-  const url = URL.createObjectURL(new Blob([isi], { type: tipe }));
+export function unduh(nama: string, isi: string | Uint8Array, tipe = 'application/json'): void {
+  const url = URL.createObjectURL(new Blob([isi as BlobPart], { type: tipe }));
   const a = document.createElement('a');
   a.href = url;
   a.download = nama;
