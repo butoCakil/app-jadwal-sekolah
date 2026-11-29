@@ -6,6 +6,8 @@ import { esc } from './util';
 import { polaUntukTanggal } from '../model/kalender';
 import { kalenderFokus, modelWarisan, terdampak, versiSemester } from '../model/simpul';
 import type { Konteks, Turunan } from './konteks';
+import { laporanRuang, type LaporanJenis } from '../mesin/laporanRuang';
+import { NAMA_HARI } from '../model/tipe';
 import { NAMA_TINGKAT, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot } from '../mesin/preferensi';
 
 type Mode = 'nol' | 'lengkapi' | 'induk';
@@ -29,6 +31,42 @@ const bar = (m: Kemajuan | null) => {
   return `<div class="h-2 overflow-hidden rounded-full bg-slate-200"><div class="h-full bg-emerald-500 transition-all" style="width:${pct}%"></div></div>
     <div class="mt-1 text-xs text-slate-600">${m ? `${m.terjadwal} dari ${m.total} JP tertempatkan · biaya ${m.biaya} · ${(m.ms / 1000).toFixed(1)} dtk` : 'Memulai…'}</div>`;
 };
+
+const NAMA_JENIS: Record<LaporanJenis['jenis'], string> = { teori: 'Ruang teori', praktik: 'Ruang praktik', lab: 'Laboratorium', lapangan: 'Lapangan' };
+
+/** Laporan ruang: kebutuhan lawan ketersediaan per jenis ruang, peta pemakaian jadwal sekarang, dan titik sempit. */
+export function laporanRuangHtml(k: Konteks): string {
+  const t = k.turunan;
+  const r = laporanRuang(k.p, t.beban.filter((b) => !t.rombelTidakAktif.has(b.rombelId)), t.slots, t.skemaPerHari, t.aturan);
+  const maks = Math.max(0, ...r.jamPerHari);
+  const sempitTotal = r.jenis.reduce((a, j) => a + j.sempit.length, 0);
+  const ringkas = r.jenis.filter((j) => j.kapasitasJp > 0).sort((a, b) => b.persen - a.persen)[0];
+  const sel = (u: number, tersedia: number, ada: boolean): string => {
+    if (!ada) return '<td class="border border-white bg-slate-100"></td>';
+    const warna = tersedia === 0 ? (u > 0 ? 'bg-red-300 text-red-900' : 'bg-slate-200 text-slate-500') : u >= tersedia ? 'bg-red-200 text-red-900' : u >= tersedia * 0.7 ? 'bg-amber-100 text-amber-900' : u > 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-white text-slate-300';
+    return `<td class="border border-white px-0 text-center ${warna}" title="${u} dari ${tersedia} ruang terpakai">${u}</td>`;
+  };
+  const peta = (j: LaporanJenis) => `<table class="mt-2 text-[10px]"><thead><tr><th></th>${Array.from({ length: maks }, (_, i) => `<th class="w-6 font-medium text-slate-500">${i + 1}</th>`).join('')}</tr></thead><tbody>${r.jamPerHari
+    .map((jm, h) => `<tr><th class="pr-1.5 text-left font-medium text-slate-600">${esc(NAMA_HARI[h] ?? `H${h + 1}`)}</th>${Array.from({ length: maks }, (_, i) => sel((j.peta[h] as number[])[i] ?? 0, (j.tersedia[h] as number[])[i] ?? 0, i < jm)).join('')}</tr>`)
+    .join('')}</tbody></table>`;
+  const baris = r.jenis
+    .map((j) => {
+      const berbatas = j.kapasitasJp > 0;
+      const warna = j.persen >= 100 ? 'text-red-700' : j.persen >= 85 ? 'text-amber-700' : 'text-slate-700';
+      const lebih = j.persen > 100 ? `<div class="mt-1 text-xs text-amber-700">Kebutuhan melebihi kapasitas jenis ini: sebagian JP harus memakai jenis cadangan menurut urutan jenis ruang mapel (Master Data &gt; Mapel).</div>` : '';
+      const sempit = lebih + (j.sempit.length
+        ? `<div class="mt-1 text-xs text-red-700">${j.sempit.length} titik penuh: ${j.sempit.slice(0, 8).map((s) => `${esc((NAMA_HARI[s.hari] ?? '').slice(0, 3))} jam ${s.jam}`).join(', ')}${j.sempit.length > 8 ? ', …' : ''}</div>`
+        : berbatas ? '<div class="mt-1 text-xs text-emerald-700">Tidak ada titik penuh pada jadwal sekarang.</div>' : '');
+      return `<div class="rounded-lg border border-slate-200 p-3"><div class="flex flex-wrap items-baseline gap-x-3"><span class="font-semibold">${NAMA_JENIS[j.jenis]}</span><span class="text-xs text-slate-500">${j.jumlahRuang} ruang${j.jumlahBersama ? ` (${j.jumlahBersama} dipakai bersama, tak berbatas)` : ''}</span>
+        <span class="ml-auto text-sm ${warna}">${berbatas ? `kebutuhan ${j.kebutuhanJp} JP dari ${j.kapasitasJp} JP tersedia · <b>${j.persen}%</b>` : `kebutuhan ${j.kebutuhanJp} JP · tak berbatas`}</span></div>
+        <div class="text-xs text-slate-500">Terpakai pada jadwal sekarang: ${j.terpakaiJp} JP.${j.pemakai.length ? ` Pemakai terbesar: ${j.pemakai.map((x) => `${esc(x.mapel)} ${x.jp}`).join(', ')}.` : ''}</div>${sempit}${berbatas ? `<details class="mt-1"><summary class="cursor-pointer select-none text-xs text-slate-600">Peta pemakaian (hari x jam; angka = ruang terpakai)</summary>${peta(j)}</details>` : ''}</div>`;
+    })
+    .join('');
+  const tanpa = r.tanpaJenis.length ? `<div class="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-800">Beban tanpa ruang yang cocok: ${r.tanpaJenis.map((x) => `${esc(x.mapel)} ${x.jp} JP`).join(', ')}. Periksa jenis ruang mapel atau tambahkan ruang.</div>` : '';
+  return `<details class="mt-3 rounded-lg border border-slate-200 p-3 text-sm"><summary class="cursor-pointer select-none font-semibold">Laporan ruang${ringkas ? ` <span class="font-normal text-slate-500">· terpadat: ${NAMA_JENIS[ringkas.jenis]} ${ringkas.persen}%${sempitTotal ? `, ${sempitTotal} titik penuh` : ''}</span>` : ''}</summary>
+    <div class="mt-1 text-xs text-slate-500">Kebutuhan adalah perkiraan: tiap beban dihitung ke jenis ruang pilihan pertamanya. Kapasitas = ruang berbatas x jam pelajaran pekan acuan, dikurangi ruang yang terkunci kegiatan. Titik penuh dihitung dari jadwal sekarang (bukan hasil penyusunan yang belum diterapkan).</div>
+    <div class="mt-2 space-y-2">${baris || '<div class="text-slate-500">Belum ada ruang yang dijadwalkan.</div>'}</div>${tanpa}</details>`;
+}
 
 export function renderSusun(k: Konteks): string {
   const p = k.p;
@@ -111,7 +149,7 @@ export function renderSusun(k: Konteks): string {
   return `<h2 class="mb-3 text-lg font-bold">Susun Otomatis</h2>
     <div class="kartu p-4"><div class="text-sm text-slate-600">Menempatkan JP semua beban (${k.turunan.beban.filter((b) => !b.nonTatapMuka).length} beban tatap muka) ke versi “${esc(versi?.nama ?? '—')}” tanpa bentrok guru, rombel, atau ruang, dengan memperhatikan guru tidak tersedia, ruang terlarang, jenis ruang per mapel, pola pertemuan, dan kelompok paralel. Yang tidak muat <b>tidak dipaksakan</b>: dilaporkan beserta alasannya.</div>
       <div class="mt-2 text-xs text-slate-500">Kapasitas jam mengikuti skema mingguan pada tanggal acuan (${esc(k.ui.tanggal)}): ${esc(pola)} (Senin–Jum'at). Sasaran (induk atau kegiatan) dipilih di halaman Periode &amp; Jadwal; pada kegiatan, kelas yang ikut induk tidak disusun ulang.${tdkAktif.size ? ` ${tdkAktif.size} rombel tidak aktif (PKL) dilewati.` : ''}</div>
-      ${opsi}${preferensi}${bagian}</div>`;
+      ${opsi}${preferensi}${laporanRuangHtml(k)}${bagian}</div>`;
 }
 
 
