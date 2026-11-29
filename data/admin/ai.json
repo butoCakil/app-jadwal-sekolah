@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-11-29T06:29:50.543Z",
+ "disimpan": "2026-11-29T06:30:53.744Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmx1g71ew596",
    "judul": "",
    "dibuat": 1795933095656,
-   "diubah": 1795933743582,
+   "diubah": 1795933806789,
    "sasaran": {
     "mode": "ikut"
    },
@@ -51,6 +51,14 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Berdasarkan data mapel dan beban mengajar pada sistem SMKN Bansari, guru-guru yang mengampu mata pelajaran Produktif Teknik Elektronika (TAV, DTE, DLE, DRE, TKB, PSRT, PRE, PMM, PISS, PISAV, P4E) meliputi: ARF, HRZ, APL, BWJ, STY, EDW, AZZ, BEN, DRJ, ADN, EFI, DNI, MUC, WOR, ANG, TET, dan MIF.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Berapa jumlah pengampu KK TE? Dan MPP TE"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan data beban mengajar untuk Konsentrasi Keahlian Teknik Elektronika (TE) pada semester Gasal 2026/2027:\\n\\n1. Pengampu Kelompok Keahlian / Kejuruan (KK TE): Mengacu pada mapel-mapel kejuruan TE (TAV, DTE, DLE, DRE, TKB, PSRT, PRE, PMM, PISS, PISAV, P4E) di kelas X, XI, dan XII, guru pengampunya meliputi: ARF, HRZ, APL, BWJ, STY, EDW, AZZ, BEN, DRJ, ADN, EFI, DNI, ANG, dan MUC.\\n\\n2. Pengampu Mata Pelajaran Produktif (MPP TE): Guru pengampu mata pelajaran produktif di jurusan Teknik Elektronika mencakup seluruh guru yang mengajar elemen-elemen kejuruan TE tersebut di atas.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
     }
    ],
    "tampil": [
@@ -98,9 +106,24 @@
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 52,
      "waktu": 1795933743582
+    },
+    {
+     "peran": "admin",
+     "teks": "Berapa jumlah pengampu KK TE? Dan MPP TE",
+     "galat": [],
+     "id": 53,
+     "waktu": 1795933800062
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data beban mengajar untuk Konsentrasi Keahlian Teknik Elektronika (TE) pada semester Gasal 2026/2027:\n\n1. Pengampu Kelompok Keahlian / Kejuruan (KK TE): Mengacu pada mapel-mapel kejuruan TE (TAV, DTE, DLE, DRE, TKB, PSRT, PRE, PMM, PISS, PISAV, P4E) di kelas X, XI, dan XII, guru pengampunya meliputi: ARF, HRZ, APL, BWJ, STY, EDW, AZZ, BEN, DRJ, ADN, EFI, DNI, ANG, dan MUC.\n\n2. Pengampu Mata Pelajaran Produktif (MPP TE): Guru pengampu mata pelajaran produktif di jurusan Teknik Elektronika mencakup seluruh guru yang mengajar elemen-elemen kejuruan TE tersebut di atas.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 54,
+     "waktu": 1795933806789
     }
    ],
-   "urut": 52,
+   "urut": 54,
    "catatan": []
   },
   {
