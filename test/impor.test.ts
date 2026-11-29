@@ -2,7 +2,7 @@ import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { bacaLembar, daftarLembar, kolomKeIndeks } from '../src/io/xlsx';
 import type { Sel } from '../src/io/xlsx';
-import { tafsirTugas, terapkanImpor } from '../src/io/imporTugas';
+import { masalahKode, pasangSuntingan, rapikanKode, tafsirTugas, terapkanImpor } from '../src/io/imporTugas';
 import { proyekContoh } from '../src/model/contoh';
 import { validasiProyek } from '../src/model/validasi';
 
@@ -97,5 +97,26 @@ describe('tafsir PEMBAGIAN TUGAS', () => {
     expect(p.versi.every((v) => v.slots.length === 0)).toBe(true);
     expect(p.aturan.some((a) => a.jenis === 'guruTidakTersedia')).toBe(false);
     expect(validasiProyek(p)).toEqual([]);
+  });
+  it('peta kode bisa disunting: dipasang menurut nama, kode kembar dan kosong terdeteksi, penerapan memakai kode baru', () => {
+    const hs = tafsirTugas(bacaLembar(buatXlsx('Genap_Harizka', TABEL), 'Genap_Harizka'));
+    const m0 = hs.mapel[0]!;
+    const g0 = hs.guru[0]!;
+    pasangSuntingan(hs, { mapel: { [m0.nama]: 'ZZ1', 'nama tak dikenal': 'QQQ' }, guru: { [g0.nama]: 'ZG' } });
+    expect(hs.mapel[0]!.kode).toBe('ZZ1');
+    expect(hs.guru[0]!.kode).toBe('ZG');
+    expect(hs.mapel.some((m) => m.kode === 'QQQ')).toBe(false);
+    expect(masalahKode(hs.mapel).size).toBe(0);
+    // kembar (tanpa membedakan huruf besar-kecil) dan kosong
+    const daftar = [{ id: 'a', kode: 'XX' }, { id: 'b', kode: 'xx' }, { id: 'c', kode: ' ' }, { id: 'd', kode: 'OK' }];
+    const m = masalahKode(daftar);
+    expect([...m.keys()].sort()).toEqual(['a', 'b', 'c']);
+    expect(m.get('a')).toMatch(/dipakai 2/);
+    expect(m.get('c')).toMatch(/kosong/);
+    expect(rapikanKode('  pjo ')).toBe('PJO');
+    const p = proyekContoh();
+    terapkanImpor(p, hs);
+    expect(p.master.mapel.some((x) => x.kode === 'ZZ1')).toBe(true);
+    expect(p.master.guru.some((x) => x.kode === 'ZG')).toBe(true);
   });
 });

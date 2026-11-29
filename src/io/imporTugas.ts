@@ -216,6 +216,34 @@ export function tafsirTugas(l: Lembar, opsi: OpsiImpor = {}): HasilImpor {
   };
 }
 
+/** Perubahan kode oleh admin sebelum impor diterapkan, dikunci pada nama (id dibuat ulang tiap penafsiran). */
+export interface SuntingKode {
+  mapel: Record<string, string>;
+  guru: Record<string, string>;
+}
+
+/** Kode yang diketik dirapikan: spasi di tepi dibuang dan huruf menjadi kapital. */
+export const rapikanKode = (s: string): string => s.trim().toUpperCase();
+
+/** Memasang kode hasil suntingan admin pada hasil impor (nama yang tidak dikenal diabaikan). */
+export function pasangSuntingan(h: HasilImpor, s: SuntingKode): void {
+  for (const m of h.mapel) if (s.mapel[m.nama] !== undefined) m.kode = s.mapel[m.nama] as string;
+  for (const g of h.guru) if (s.guru[g.nama] !== undefined) g.kode = s.guru[g.nama] as string;
+}
+
+/** Masalah kode: kosong atau kembar dalam satu daftar (huruf besar-kecil dianggap sama). Kunci hasil = id baris. */
+export function masalahKode(daftar: { id: string; kode: string }[]): Map<string, string> {
+  const hasil = new Map<string, string>();
+  const peta = new Map<string, string[]>();
+  for (const x of daftar) {
+    const k = x.kode.trim().toUpperCase();
+    if (k === '') hasil.set(x.id, 'Kode tidak boleh kosong.');
+    else peta.set(k, [...(peta.get(k) ?? []), x.id]);
+  }
+  for (const [k, ids] of peta) if (ids.length > 1) for (const id of ids) hasil.set(id, `Kode ${k} dipakai ${ids.length} baris.`);
+  return hasil;
+}
+
 /** Menerapkan hasil impor: mengganti guru, mapel, rombel, dan beban; jadwal lama dikosongkan karena mengacu ke beban lama. */
 export function terapkanImpor(p: Proyek, h: HasilImpor): void {
   p.master.guru = h.guru;
