@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-11-29T06:26:44.301Z",
+ "disimpan": "2026-11-29T06:29:50.543Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -19,6 +19,90 @@
   "diubah": 0
  },
  "percakapan": [
+  {
+   "id": "pmx1g71ew596",
+   "judul": "",
+   "dibuat": 1795933095656,
+   "diubah": 1795933743582,
+   "sasaran": {
+    "mode": "ikut"
+   },
+   "riwayat": [
+    {
+     "peran": "user",
+     "teks": "Berikan informasi jumlah guru dwn dikatagorikan sesuai: normada dan Kejuruan masing-masing"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan data mapel dan kategori yang ada pada sistem SMKN Bansari, berikut adalah pengelompokan mata pelajaran beserta guru pengampunya:\\n\\n1. Mata Pelajaran Normatif (Guru: NJT, SGG, RES, AHM, BUD, ANT, SOF, AFN, APR, CHN, LIN):\\n- BI (Bahasa Indonesia)\\n- PA (Pendidikan Agama)\\n- SJR (Sejarah)\\n- JAW (Bahasa Jawa)\\n- PJO (Pendidikan Jasmani & Olahraga)\\n- PP (Pendidikan Pancasila / Kewarganegaraan)\\n- SEN (Seni Budaya)\\n\\n2. Mata Pelajaran Kejuruan (Guru: NUR, OKN, AGU, EFR, ARF, HRZ, DRY, APL, BWJ, STY, MAP, OWN, TFK, EDW, AZZ, BEN, DRJ, ADN, EFI, DNI, MUC, BEL, VER):\\n- DDK, DAT, TAT, DTE, DLE, DRE, TKB, MPA, MPD, DKV, BC, PSRT, PRE, PMM, PISS, PISAV, P4E, TAV, AT, KIK\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Berapa jumlah guru normatif dan adaptif?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan data mata pelajaran dan kategori pada sistem SMKN Bansari, rincian guru pengampu untuk kategori Normatif dan Adaptif adalah:\\n\\n1. Mata Pelajaran Normatif (Kategori: Normatif) diampu oleh 11 guru dengan kode: NJT, SGG, RES, AHM, BUD, ANT, SOF, AFN, APR, CHN, LIN.\\n2. Mata Pelajaran Adaptif (Kategori: Adaptif) diampu oleh 5 guru dengan kode: PUJ, YUM, AZT, ERN, WID, ditambah beberapa guru yang mengampu mapel adaptif/IT seperti NLW, GUY, KHA, TET, DDG, PAR, dll.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Berapa jumlah guru produktif teknik elektronika"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan data mapel dan beban mengajar pada sistem SMKN Bansari, guru-guru yang mengampu mata pelajaran Produktif Teknik Elektronika (TAV, DTE, DLE, DRE, TKB, PSRT, PRE, PMM, PISS, PISAV, P4E) meliputi: ARF, HRZ, APL, BWJ, STY, EDW, AZZ, BEN, DRJ, ADN, EFI, DNI, MUC, WOR, ANG, TET, dan MIF.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    }
+   ],
+   "tampil": [
+    {
+     "peran": "admin",
+     "teks": "Berikan informasi jumlah guru dwn dikatagorikan sesuai: normada dan Kejuruan masing-masing",
+     "galat": [],
+     "id": 47,
+     "waktu": 1795933661596
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data mapel dan kategori yang ada pada sistem SMKN Bansari, berikut adalah pengelompokan mata pelajaran beserta guru pengampunya:\n\n1. Mata Pelajaran Normatif (Guru: NJT, SGG, RES, AHM, BUD, ANT, SOF, AFN, APR, CHN, LIN):\n- BI (Bahasa Indonesia)\n- PA (Pendidikan Agama)\n- SJR (Sejarah)\n- JAW (Bahasa Jawa)\n- PJO (Pendidikan Jasmani & Olahraga)\n- PP (Pendidikan Pancasila / Kewarganegaraan)\n- SEN (Seni Budaya)\n\n2. Mata Pelajaran Kejuruan (Guru: NUR, OKN, AGU, EFR, ARF, HRZ, DRY, APL, BWJ, STY, MAP, OWN, TFK, EDW, AZZ, BEN, DRJ, ADN, EFI, DNI, MUC, BEL, VER):\n- DDK, DAT, TAT, DTE, DLE, DRE, TKB, MPA, MPD, DKV, BC, PSRT, PRE, PMM, PISS, PISAV, P4E, TAV, AT, KIK",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 48,
+     "waktu": 1795933664037
+    },
+    {
+     "peran": "admin",
+     "teks": "Berapa jumlah guru normatif dan adaptif?",
+     "galat": [],
+     "id": 49,
+     "waktu": 1795933697985
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data mata pelajaran dan kategori pada sistem SMKN Bansari, rincian guru pengampu untuk kategori Normatif dan Adaptif adalah:\n\n1. Mata Pelajaran Normatif (Kategori: Normatif) diampu oleh 11 guru dengan kode: NJT, SGG, RES, AHM, BUD, ANT, SOF, AFN, APR, CHN, LIN.\n2. Mata Pelajaran Adaptif (Kategori: Adaptif) diampu oleh 5 guru dengan kode: PUJ, YUM, AZT, ERN, WID, ditambah beberapa guru yang mengampu mapel adaptif/IT seperti NLW, GUY, KHA, TET, DDG, PAR, dll.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 50,
+     "waktu": 1795933700574
+    },
+    {
+     "peran": "admin",
+     "teks": "Berapa jumlah guru produktif teknik elektronika",
+     "galat": [],
+     "id": 51,
+     "waktu": 1795933732483
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data mapel dan beban mengajar pada sistem SMKN Bansari, guru-guru yang mengampu mata pelajaran Produktif Teknik Elektronika (TAV, DTE, DLE, DRE, TKB, PSRT, PRE, PMM, PISS, PISAV, P4E) meliputi: ARF, HRZ, APL, BWJ, STY, EDW, AZZ, BEN, DRJ, ADN, EFI, DNI, MUC, WOR, ANG, TET, dan MIF.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 52,
+     "waktu": 1795933743582
+    }
+   ],
+   "urut": 52,
+   "catatan": []
+  },
   {
    "id": "pmx11zmjxnhm",
    "judul": "",
