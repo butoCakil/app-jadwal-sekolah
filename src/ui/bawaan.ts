@@ -1,4 +1,5 @@
 import { proyekSekolah } from '../model/sekolahData';
+import { pertahankanIdentitas } from '../model/identitas';
 import type { Proyek } from '../model/tipe';
 import { validasiProyek } from '../model/validasi';
 import { bandingkan, gabung, ringkas, URUT_BAGIAN, type Bagian, type Perbedaan, type Pilihan } from '../sinkron/banding';
@@ -75,7 +76,7 @@ export function klikBawaan(k: Konteks, el: HTMLElement): boolean {
     case 'bwSemua':
       if (!confirm('Seluruh data di peramban ini diganti dengan data bawaan. Perubahan yang belum disinkron ke GitHub hilang (masih bisa diurungkan dengan Ctrl+Z). Lanjutkan?')) return true;
       st.terbuka = false;
-      k.ganti(proyekSekolah('tahun'), 'Seluruh data dikembalikan ke bawaan.');
+      k.ganti(pertahankanIdentitas(proyekSekolah('tahun'), k.p), 'Seluruh data dikembalikan ke bawaan (identitas aplikasi tetap; atur di Master Data > Identitas).');
       return true;
     case 'bwTerapkan': {
       const hasil = kembalikanBagian(k.p, st.pilih);

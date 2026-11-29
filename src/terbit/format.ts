@@ -1,5 +1,6 @@
 import type { Proyek } from '../model/tipe';
 import { migrasiPola } from '../model/kalender';
+import { bersihkanIdentitas } from '../model/identitas';
 
 /** Isi berkas `data/terbit/jadwal.json`: yang dibaca halaman publik. */
 export interface Terbit {
@@ -27,6 +28,7 @@ export function bangunTerbit(p: Proyek, waktu: Date = new Date()): Terbit {
     diterima: [],
     periodeAktifId: undefined,
     preferensiSusun: undefined,
+    identitas: bersihkanIdentitas(s.identitas),
     kalender: s.kalender.map((k) => {
       // catatan kegiatan adalah catatan admin (sumber data, keputusan lapangan): tidak ikut terbit
       const { ruangKunci: _a, pengawas: _b, rombelTanpaRuang: _c, catatan: _d, ...sisa } = k;
@@ -56,6 +58,7 @@ export function periksaPrivasi(isi: unknown): string[] {
   const jalan = (x: unknown, jejak: string) => {
     if (hasil.length >= 5) return;
     if (typeof x === 'string') {
+      if (x.startsWith('data:image/')) return; // gambar logo/favicon: teks base64 panjang, bukan data pribadi
       if (/(?<!\d)\d{16,18}(?!\d)/.test(x.replace(/[\s.\-]/g, ''))) hasil.push(`${jejak}: angka mirip NIP`);
     } else if (Array.isArray(x)) x.forEach((v, i) => jalan(v, `${jejak}[${i}]`));
     else if (x && typeof x === 'object') {

@@ -2,6 +2,7 @@
 
 import type { Proyek } from '../../model/tipe';
 import { daftarEntitasP, type ModeP } from '../tampil';
+import { identitasEfektif } from '../../model/identitas';
 import { halamanAsc } from './asc';
 import { halamanBawaan } from './bawaan';
 import { PenulisPdf } from './penulis';
@@ -23,13 +24,24 @@ export interface OpsiPdf {
   kertas: UkuranKertas;
   /** teks "diperbarui ..." untuk kaki halaman */
   diperbarui?: string;
+  /** logo (JPEG) untuk kop halaman; kosong = tanpa logo */
+  logo?: Uint8Array;
   /** gambar site plan (JPEG) yang dilampirkan pada halaman penjelasan kode rekap; kosong = tanpa denah */
   denah?: Uint8Array;
 }
 
 export function buatPdf(p: Proyek, o: OpsiPdf): Uint8Array<ArrayBuffer> {
   const k = KERTAS[o.kertas];
-  const pen = new PenulisPdf(k.lebar, k.tinggi, `Jadwal ${JUDUL_MODE[o.mode]} SMK Negeri Bansari`);
+  const ident = identitasEfektif(p);
+  const pen = new PenulisPdf(k.lebar, k.tinggi, `Jadwal ${JUDUL_MODE[o.mode]} ${ident.sekolah}`);
+  pen.identitas = { sekolah: ident.sekolah, aplikasi: ident.aplikasi };
+  if (o.logo) {
+    try {
+      pen.daftarkanJpeg('Logo', o.logo);
+    } catch {
+      // logo tidak terbaca: PDF tetap jadi tanpa logo
+    }
+  }
   if (o.lingkup === 'rekap') {
     // rekap hanya bergaya bawaan (matriks padat)
     rekapPdf(pen, p, o.mode, o.tanggal, o.kertas, o.diperbarui, o.denah);

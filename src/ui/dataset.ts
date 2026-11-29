@@ -1,4 +1,5 @@
 import { daftarDataset, hapusDataset, simpanDataset, type DatasetTersimpan } from '../io/simpan';
+import { pertahankanIdentitas } from '../model/identitas';
 import { DAFTAR_DATA } from '../model/sekolahData';
 import type { Proyek } from '../model/tipe';
 import { versiReguler } from '../model/kalender';
@@ -103,7 +104,7 @@ export function klikDataset(k: Konteks, el: HTMLElement): boolean {
     case 'dsMuat': {
       const x = cari();
       if (!x || !confirm(`Muat dataset “${x.nama}”? Draf yang sedang dikerjakan akan diganti (simpan dulu bila perlu).`)) return true;
-      k.ganti(structuredClone(x.proyek), `Dataset “${x.nama}” dimuat.`);
+      k.ganti(pertahankanIdentitas(structuredClone(x.proyek), k.p), `Dataset “${x.nama}” dimuat.`);
       return true;
     }
     case 'dsNama': {

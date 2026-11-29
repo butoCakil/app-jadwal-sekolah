@@ -257,6 +257,8 @@ export interface Proyek {
   diterima?: PenerimaanMasalah[];
   /** Bobot preferensi lunak penyusunan otomatis yang diubah admin (sisanya bawaan); lihat `mesin/preferensi.ts`. */
   preferensiSusun?: Partial<import('../mesin/preferensi').PreferensiSusun>;
+  /** Nama sekolah, nama aplikasi, logo, dan favicon yang diubah admin (kosong = bawaan); ikut terbit. Lihat `model/identitas.ts`. */
+  identitas?: import('./identitas').Identitas;
 }
 
 export const VERSI_DATA_SAAT_INI = 2;

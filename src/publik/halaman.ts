@@ -15,7 +15,10 @@ import { esc, isoLokal, seninPekan, tambahHari, warnaMapel } from '../ui/util';
 import { denahHtml } from '../ui/denahHtml';
 import { bukaPenampil } from './penampilGambar';
 import { skemaJamHtml } from './skemaJam';
+import { logoUntukPdf } from './logoPdf';
 import { BERKAS_DENAH } from '../model/denah';
+import { identitasEfektif } from '../model/identitas';
+import { logoHtml, namaSekolahKapital, terapkanKeDokumen } from '../ui/identitasHtml';
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const tglPanjang = (iso: string): string => {
@@ -490,11 +493,12 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
   const blokDenah = !kalender && !semua && mode === 'ruang'
     ? `<section class="mt-5"><button data-aksi="denahTukar" class="pk-btn w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung<span aria-hidden="true">${k.denah ? '▴' : '▾'}</span></button>${k.denah ? `<div class="mt-2">${denahHtml(p.master.ruang, kodeRuangDipilih, true)}</div>` : ''}</section>`
     : '';
+  const ident = identitasEfektif(p);
   const tombolKepala = 'inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/30 bg-white/5 px-3 text-[13px] font-semibold text-white hover:bg-white/15';
   return `<header class="border-b-[3px] border-navy-600 bg-navy-900 text-white">
       <div class="mx-auto flex ${LEBAR_ISI} items-center gap-3 px-4 py-3 sm:px-6">
-        <div class="flex h-10 w-10 shrink-0 items-end justify-center gap-[3px] rounded-lg bg-white pb-[9px]" aria-hidden="true"><i class="block h-[10px] w-[5px] rounded-sm bg-[#f5b21a]"></i><i class="block h-[15px] w-[5px] rounded-sm bg-sian"></i><i class="block h-[21px] w-[5px] rounded-sm bg-navy-800"></i></div>
-        <div class="min-w-0 flex-1"><div class="text-[10px] font-bold tracking-[0.14em] text-kuning">SMK NEGERI BANSARI</div><div class="truncate text-base font-bold leading-tight tracking-tight sm:text-lg">Jadwal Pelajaran</div></div>
+        ${logoHtml(ident, 'publik')}
+        <div class="min-w-0 flex-1"><div class="truncate text-[10px] font-bold tracking-[0.14em] text-kuning">${namaSekolahKapital(ident)}</div><div class="truncate text-base font-bold leading-tight tracking-tight sm:text-lg">${esc(ident.aplikasi)}</div></div>
         <button data-aksi="skemaBuka" class="${tombolKepala} max-sm:w-10 max-sm:justify-center max-sm:!px-0" aria-label="Skema jam pelajaran" title="Skema jam pelajaran">${IKON_JAM}<span class="hidden sm:inline">Skema jam</span></button>
         ${kalender ? '' : `<button data-aksi="cetakBuka" class="${tombolKepala} w-10 justify-center !px-0" aria-label="Cetak jadwal" title="Cetak jadwal">${IKON_CETAK}</button>`}</div></header>
     ${navTab}
@@ -534,11 +538,12 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   akar.innerHTML = '<div class="grid min-h-screen place-items-center text-sm text-slate-500">Memuat jadwal…</div>';
   const h = await muatTerbit(ambil);
   if (!h.ok) {
-    akar.innerHTML = `<div class="mx-auto max-w-md px-4 py-16 text-center"><div class="text-lg font-bold">Jadwal Pelajaran · SMK Negeri Bansari</div><p class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">${esc(h.galat)}</p><p class="mt-6 text-[11px] text-slate-500"><a class="underline" href="#/admin">Admin</a></p></div>`;
+    akar.innerHTML = `<div class="mx-auto max-w-md px-4 py-16 text-center"><div class="text-lg font-bold">${esc(document.title)}</div><p class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">${esc(h.galat)}</p><p class="mt-6 text-[11px] text-slate-500"><a class="underline" href="#/admin">Admin</a></p></div>`;
     return;
   }
   const t = h.terbit;
   const p = t.proyek;
+  terapkanKeDokumen(identitasEfektif(p));
   const n = p.polaReguler.length;
   const hariIni = isoLokal(new Date());
   const pilih = bacaPilihan();
@@ -661,11 +666,12 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         setTimeout(async () => {
           if (!cetak) return;
           const denah = pilihan.lingkup === 'rekap' ? await muatDenah(ambil) : undefined;
+          const logo = await logoUntukPdf(identitasEfektif(p).logo);
           if (!cetak) return;
           try {
             const mode = modeAktif();
             const diperbarui = t.diterapkan ? new Date(t.diterapkan).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }) : '';
-            const byte = buatPdf(p, { mode, lingkup: pilihan.lingkup, id: k.id, tanggal: k.tanggal, gaya: pilihan.gaya, kertas: pilihan.kertas, diperbarui, ...(denah ? { denah } : {}) });
+            const byte = buatPdf(p, { mode, lingkup: pilihan.lingkup, id: k.id, tanggal: k.tanggal, gaya: pilihan.gaya, kertas: pilihan.kertas, diperbarui, ...(denah ? { denah } : {}), ...(logo ? { logo } : {}) });
             if (cetak.url) URL.revokeObjectURL(cetak.url);
             cetak = { ...cetak, status: 'selesai', url: URL.createObjectURL(new Blob([byte], { type: 'application/pdf' })), berkas: namaBerkas(pilihan.lingkup, mode, k.tanggal), halaman: (new TextDecoder('latin1').decode(byte).match(/\/Type \/Page /g) ?? []).length };
           } catch (err) {

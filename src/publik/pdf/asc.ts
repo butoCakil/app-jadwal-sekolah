@@ -4,7 +4,7 @@ import type { Proyek } from '../../model/tipe';
 import { susunLembar } from '../lembar';
 import { daftarEntitasP, type ItemP, type ModeP } from '../tampil';
 import { warnaAlasan } from '../kotak';
-import { PenulisPdf } from './penulis';
+import { PenulisPdf, lebarTeks } from './penulis';
 import { JUDUL_MODE, bungkus, gambarLegenda, kodeHalaman, muat, rentangPekan, tulisDi, type Kotak } from './umum';
 
 export interface OpsiHalaman {
@@ -43,7 +43,12 @@ export function halamanAsc(pen: PenulisPdf, p: Proyek, mode: ModeP, id: string, 
   const kode = kodeHalaman(p, mode, id, tanggal);
 
   // judul
-  pen.teks('Jadwal Pelajaran SMK Negeri Bansari', pen.lebar / 2, m + 22 * s, { ukuran: 24 * s, tebal: true, rata: 'tengah' });
+  const judulBesar = `${pen.identitas.aplikasi} ${pen.identitas.sekolah}`;
+  pen.teks(judulBesar, pen.lebar / 2, m + 22 * s, { ukuran: 24 * s, tebal: true, rata: 'tengah' });
+  if (pen.punyaGambar('Logo')) {
+    const sisi = 34 * s;
+    pen.gambar('Logo', pen.lebar / 2 - lebarTeks(judulBesar, 24 * s, true) / 2 - sisi - 10 * s, m + 22 * s - 26 * s, sisi, sisi);
+  }
   pen.teks(label, pen.lebar / 2, m + 22 * s + 26 * s, { ukuran: (mode === 'guru' ? 20 : 21) * s, tebal: mode !== 'guru', rata: 'tengah' });
   pen.teks(rentangPekan(p, tanggal), pen.lebar - m, m + 12 * s, { ukuran: 8.5 * s, rata: 'kanan', warna: '#334155' });
   pen.teks(JUDUL_MODE[mode], m, m + 12 * s, { ukuran: 8.5 * s, rata: 'kiri', warna: '#334155' });
@@ -160,6 +165,6 @@ export function halamanAsc(pen: PenulisPdf, p: Proyek, mode: ModeP, id: string, 
     yb += 11 * s;
   }
   gambarLegenda(pen, kode, m, yb, lebarTabel, 6.8 * s, Math.max(0, pen.tinggi - m - 12 * s - yb));
-  pen.teks('SMK NEGERI BANSARI', m, pen.tinggi - m + 4 * s, { ukuran: 6.5 * s, warna: '#64748b' });
+  pen.teks(pen.identitas.sekolah.toLocaleUpperCase('id-ID'), m, pen.tinggi - m + 4 * s, { ukuran: 6.5 * s, warna: '#64748b' });
   if (o.diperbarui) pen.teks(`Jadwal diperbarui ${o.diperbarui} WIB`, pen.lebar - m, pen.tinggi - m + 4 * s, { ukuran: 6.5 * s, rata: 'kanan', warna: '#64748b' });
 }

@@ -166,8 +166,15 @@ export function gambarLegenda(pen: PenulisPdf, kode: { mapel: [string, string][]
 
 /** Kop halaman bergaya bawaan: garis tebal di bawah, judul di kiri, rentang pekan di kanan. */
 export function kopBawaan(pen: PenulisPdf, x: number, y: number, lebar: number, judul: string, rentang: string, kegiatan: string[], skala = 1): number {
-  pen.teks('SMK NEGERI BANSARI · JADWAL PELAJARAN', x, y + 7 * skala, { ukuran: 7 * skala, tebal: true, warna: '#475569' });
-  pen.teks(judul, x, y + 7 * skala + 17 * skala, { ukuran: 16 * skala, tebal: true });
+  // logo (bila ada) di kiri; teks bergeser ke kanannya
+  let geser = 0;
+  if (pen.punyaGambar('Logo')) {
+    const sisi = 26 * skala;
+    pen.gambar('Logo', x, y, sisi, sisi);
+    geser = sisi + 7 * skala;
+  }
+  pen.teks(`${pen.identitas.sekolah.toLocaleUpperCase('id-ID')} · ${pen.identitas.aplikasi.toLocaleUpperCase('id-ID')}`, x + geser, y + 7 * skala, { ukuran: 7 * skala, tebal: true, warna: '#475569' });
+  pen.teks(judul, x + geser, y + 7 * skala + 17 * skala, { ukuran: 16 * skala, tebal: true });
   pen.teks(rentang, x + lebar, y + 8 * skala + 8 * skala, { ukuran: 9 * skala, tebal: true, rata: 'kanan', warna: '#334155' });
   if (kegiatan.length) pen.teks(kegiatan.join(', '), x + lebar, y + 8 * skala + 19 * skala, { ukuran: 8 * skala, rata: 'kanan', warna: '#334155' });
   const dasar = y + 7 * skala + 17 * skala + 5 * skala;

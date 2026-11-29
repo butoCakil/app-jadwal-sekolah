@@ -122,6 +122,8 @@ export class PenulisPdf {
   private halaman: string[][] = [];
   private judul: string;
   private gambarDaftar: { nama: string; byte: Uint8Array; info: InfoJpeg }[] = [];
+  /** Nama sekolah dan aplikasi untuk kop dan kaki halaman (diisi `buatPdf` dari identitas). */
+  identitas = { sekolah: 'SMK Negeri Bansari', aplikasi: 'Jadwal Pelajaran' };
 
   constructor(lebar: number, tinggi: number, judul = 'Jadwal Pelajaran') {
     this.lebar = lebar;
@@ -161,6 +163,10 @@ export class PenulisPdf {
     const info = bacaJpeg(byte);
     this.gambarDaftar = [...this.gambarDaftar.filter((g) => g.nama !== nama), { nama, byte, info }];
     return info;
+  }
+
+  punyaGambar(nama: string): boolean {
+    return this.gambarDaftar.some((g) => g.nama === nama);
   }
 
   /** Menempatkan gambar terdaftar pada persegi (x, y dari kiri atas, lebar w, tinggi h). */

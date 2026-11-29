@@ -6,6 +6,8 @@ import { NAMA_HARI } from '../model/tipe';
 import { hitungSkema, jumlahJamTampil } from '../model/skema';
 import { polaUntukTanggal } from '../model/kalender';
 import { esc, seninPekan } from '../ui/util';
+import { identitasEfektif } from '../model/identitas';
+import { namaSekolahKapital } from '../ui/identitasHtml';
 
 /** Menyusun daftar hari: "Senin & Kamis", "Selasa & Rabu", "Senin–Rabu" bila berurutan tiga hari atau lebih. */
 export function namaHariBerlaku(hari: number[]): string {
@@ -81,7 +83,7 @@ export function skemaJamHtml(p: Proyek, tanggal: string, mode: 'reguler' | 'peka
   return `<div class="fixed inset-0 z-[60] bg-navy-950/60" data-aksi="skemaTutup"></div>
     <div role="dialog" aria-modal="true" aria-label="Skema jam pelajaran" class="fixed inset-0 z-[61] flex flex-col overflow-hidden bg-kertas sm:inset-x-6 sm:inset-y-6 sm:mx-auto sm:max-w-5xl sm:rounded-xl sm:shadow-2xl">
       <div class="flex items-center gap-3 border-b-[3px] border-navy-600 bg-navy-900 px-4 py-3 text-white sm:px-5">
-        <div class="min-w-0 flex-1"><div class="text-[10px] font-bold tracking-[0.14em] text-kuning">SMK NEGERI BANSARI</div><h2 class="truncate text-base font-bold leading-tight sm:text-lg">Skema Pembagian Jam Pelajaran</h2></div>
+        <div class="min-w-0 flex-1"><div class="truncate text-[10px] font-bold tracking-[0.14em] text-kuning">${namaSekolahKapital(identitasEfektif(p))}</div><h2 class="truncate text-base font-bold leading-tight sm:text-lg">Skema Pembagian Jam Pelajaran</h2></div>
         <button data-aksi="skemaTutup" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/30 text-lg hover:bg-white/15" aria-label="Tutup">✕</button></div>
       <div class="flex flex-wrap items-center gap-3 border-b border-garis bg-white px-4 py-2.5 sm:px-5">${seg}<span class="text-xs text-abu">${esc(ket)}</span></div>
       <div class="min-h-0 flex-1 overflow-auto p-4 sm:p-5"><div class="grid gap-4 md:grid-cols-3">${kartu.map(kartuHtml).join('')}</div>

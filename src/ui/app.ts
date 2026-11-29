@@ -24,9 +24,12 @@ import { klikPemilih, renderPemilih, segarkanPemilih, ubahPemilih } from './pemi
 import { klikBawaan, renderBawaan, tutupBawaan } from './bawaan';
 import { klikCadangan, imporBerkas, renderCadangan, tutupCadangan } from './cadangan';
 import { aturKeadaanDraf, klikSinkron, renderSinkron, spandukSinkron, tutupSinkron, ubahSinkron } from './sinkron';
+import { klikIdentitas, ubahIdentitas } from './identitas';
 import { klikDataset, muatDaftarDataset, ubahDataset } from './dataset';
 import { bulanDari, renderDlgKegiatan, tanggalUntukPeriode } from './kalenderTab';
 import { esc, isoLokal } from './util';
+import { identitasEfektif, pertahankanIdentitas } from '../model/identitas';
+import { logoHtml, namaSekolahKapital, terapkanKeDokumen } from './identitasHtml';
 
 const TAB: { id: Tab; label: string }[] = [
   { id: 'langsung', label: 'Jadwal Berlangsung' },
@@ -217,10 +220,12 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       : renderSkemaTab(ctx);
     const gulirModal = document.getElementById('dlgSkemaIsi')?.scrollTop ?? 0;
     const gulirSinkron = document.getElementById('snIsi')?.scrollTop ?? 0;
+    const ident = identitasEfektif(p);
+    terapkanKeDokumen(ident);
     akar.innerHTML = `<header class="kepala-gelap sticky top-0 z-40 border-b-[3px] border-navy-600 bg-navy-900 text-white">
         <div class="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 sm:py-2.5">
-          <div class="flex min-w-0 items-center gap-3"><div class="flex h-9 w-9 shrink-0 items-end justify-center gap-[3px] rounded-lg bg-white pb-2 sm:h-10 sm:w-10 sm:pb-[9px]" aria-hidden="true"><i class="block h-[9px] w-[5px] rounded-sm bg-[#f5b21a]"></i><i class="block h-[14px] w-[5px] rounded-sm bg-sian"></i><i class="block h-[19px] w-[5px] rounded-sm bg-navy-800"></i></div>
-            <div class="min-w-0"><div class="hidden text-[10px] font-bold tracking-[0.14em] text-kuning sm:block">SMK NEGERI BANSARI</div><div class="truncate text-base font-bold leading-tight">Jadwal Pelajaran <span class="text-xs font-normal text-sky-200/80">· ${esc(p.nama)}</span></div></div></div>
+          <div class="flex min-w-0 items-center gap-3">${logoHtml(ident, 'admin')}
+            <div class="min-w-0"><div class="hidden truncate text-[10px] font-bold tracking-[0.14em] text-kuning sm:block">${namaSekolahKapital(ident)}</div><div class="truncate text-base font-bold leading-tight">${esc(ident.aplikasi)} <span class="text-xs font-normal text-sky-200/80">· ${esc(p.nama)}</span></div></div></div>
           <div class="sm:ml-2">${status}</div>
           <div class="flex w-full items-center gap-1.5 overflow-x-auto sm:ml-auto sm:w-auto sm:flex-wrap sm:gap-2 sm:overflow-visible [&>*]:shrink-0 [&>*]:whitespace-nowrap">
             <a class="tombol" href="#/" title="Lihat halaman publik">Halaman publik</a>
@@ -269,10 +274,10 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       case 'muat': {
         const set = el.dataset.set as IdDataSekolah | 'contoh';
         if (!confirm('Memuat data ini mengganti draf yang ada di peramban ini. Lanjutkan?')) return;
-        return ctx.ganti(set === 'contoh' ? migrasiPola(proyekContoh()) : proyekSekolah(set));
+        return ctx.ganti(pertahankanIdentitas(set === 'contoh' ? migrasiPola(proyekContoh()) : proyekSekolah(set), p));
       }
     }
-    void (klikBawaan(ctx, el) || klikCadangan(ctx, el) || klikSinkron(ctx, el) || klikPemilih(ctx, el) || klikHub(ctx, el) || klikDataset(ctx, el) || klikGrid(ctx, el) || klikInspektur(ctx, el) || klikBeban(ctx, el) || klikMaster(ctx, el) || klikImpor(ctx, el) || klikSusun(ctx, el) || klikTerapkan(ctx, el) || klikSkema(ctx, el));
+    void (klikBawaan(ctx, el) || klikIdentitas(ctx, el) || klikCadangan(ctx, el) || klikSinkron(ctx, el) || klikPemilih(ctx, el) || klikHub(ctx, el) || klikDataset(ctx, el) || klikGrid(ctx, el) || klikInspektur(ctx, el) || klikBeban(ctx, el) || klikMaster(ctx, el) || klikImpor(ctx, el) || klikSusun(ctx, el) || klikTerapkan(ctx, el) || klikSkema(ctx, el));
   });
 
   akar.addEventListener('change', (e) => {
@@ -297,7 +302,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       });
       return;
     }
-    void (ubahSinkron(ctx, el) || ubahPemilih(ctx, el) || ubahHub(ctx, el) || ubahDataset(ctx, el) || ubahGrid(ctx, el) || ubahBeban(ctx, el) || ubahMaster(ctx, el) || ubahImpor(ctx, el) || ubahSusun(ctx, el) || ubahTerapkan(ctx, el) || ubahSkema(ctx, el));
+    void (ubahSinkron(ctx, el) || ubahPemilih(ctx, el) || ubahHub(ctx, el) || ubahDataset(ctx, el) || ubahGrid(ctx, el) || ubahBeban(ctx, el) || ubahIdentitas(ctx, el) || ubahMaster(ctx, el) || ubahImpor(ctx, el) || ubahSusun(ctx, el) || ubahTerapkan(ctx, el) || ubahSkema(ctx, el));
   });
 
   akar.addEventListener('input', (e) => {

@@ -7,6 +7,7 @@
 
 import type { Aturan, Beban, Guru, Kegiatan, Mapel, PenerimaanMasalah, PolaBernama, Proyek, Rombel, Ruang, Semester, Skema, VersiJadwal } from '../model/tipe';
 
+import { bersihkanIdentitas } from '../model/identitas';
 export type Bagian = 'Skema jam' | 'Skema mingguan' | 'Guru' | 'Mapel' | 'Kelas' | 'Ruang' | 'Beban' | 'Aturan' | 'Kalender dan kegiatan' | 'Semester' | 'Jadwal' | 'Lainnya';
 export const URUT_BAGIAN: Bagian[] = ['Skema jam', 'Skema mingguan', 'Kalender dan kegiatan', 'Semester', 'Guru', 'Mapel', 'Kelas', 'Ruang', 'Beban', 'Aturan', 'Jadwal', 'Lainnya'];
 
@@ -34,6 +35,7 @@ const unit = (kunci: string, bagian: Bagian, label: string, nilai: unknown): Uni
 export function urai(p: Proyek): Unit[] {
   const u: Unit[] = [];
   u.push(unit('meta', 'Lainnya', 'Nama proyek dan versi data', { nama: p.nama, versiSkemaData: p.versiSkemaData }));
+  u.push(unit('identitas', 'Lainnya', 'Identitas (nama sekolah, nama aplikasi, logo, favicon)', p.identitas ?? null));
   for (const s of p.skema) u.push(unit(`skema:${s.id}`, 'Skema jam', s.nama, s));
   u.push(unit('mingguan:default', 'Skema mingguan', `${p.polaRegulerNama ?? 'Skema reguler'} (default)`, { polaReguler: p.polaReguler, polaRegulerId: p.polaRegulerId ?? null, polaRegulerNama: p.polaRegulerNama ?? null }));
   u.push(unit('mingguan:manual', 'Skema mingguan', 'Penggantian manual', p.penggantiManual));
@@ -125,6 +127,11 @@ export function gabung(lokal: Proyek, remote: Proyek, pilih: Map<string, Pilihan
   if (meta) {
     p.nama = meta.nama;
     p.versiSkemaData = meta.versiSkemaData;
+  }
+  if (hasil.has('identitas')) {
+    const ident = bersihkanIdentitas(hasil.get('identitas'));
+    if (ident) p.identitas = ident;
+    else delete p.identitas;
   }
   p.skema = ambil<Skema>('skema:');
   const def = hasil.get('mingguan:default') as { polaReguler: Proyek['polaReguler']; polaRegulerId: string | null; polaRegulerNama: string | null } | undefined;
