@@ -64,3 +64,6 @@ export function simpanCek(baris: Record<string, unknown>, f: string, nilai: bool
   if (nilai === bawaan) delete baris[f];
   else baris[f] = nilai;
 }
+
+/** Id unik pendek dengan awalan, mis. idBaru('a') untuk aturan. */
+export const idBaru = (awal: string): string => `${awal}${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;

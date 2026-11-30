@@ -158,3 +158,28 @@ describe('instruksi pengaturan AI', () => {
     expect(terapkanInstruksi(p, ktx, uraiInstruksi([{ op: 'jenisRuangMapel', mapel: ['NOPE'], jenis: ['lab'] }]).instruksi).ok).toBe(false);
   });
 });
+
+describe('aturan khusus kegiatan', () => {
+  it('AI pada kegiatan menulis aturan ke kegiatan, bukan ke global; aturanEfektif dan penyusun memakainya', async () => {
+    const { aturanEfektif, denganAturan } = await import('../src/model/aturanKegiatan');
+    const p = structuredClone(proyekSekolah('tahun'));
+    const globalSebelum = p.aturan.length;
+    const guru = p.master.guru[0]!;
+    const h = terapkanInstruksi(p, ktx, uraiInstruksi([{ op: 'guruTidakTersedia', guru: guru.kode, hari: ['Senin'] }]).instruksi);
+    expect(h.galat).toEqual([]);
+    expect(p.aturan.length).toBe(globalSebelum);
+    const g = p.kalender.find((k) => k.id === 'k-asas')!;
+    expect(g.aturan?.length).toBe(1);
+    expect(h.perubahan[0]!.teks).toContain('hanya kegiatan');
+    expect(aturanEfektif(p, g).length).toBe(globalSebelum + 1);
+    // mematikan aturan global di kegiatan itu
+    const target = p.aturan[0]!;
+    g.aturanDiabaikan = [target.id];
+    expect(aturanEfektif(p, g).some((a) => a.id === target.id)).toBe(false);
+    expect(aturanEfektif(p, undefined)).toBe(p.aturan);
+    expect(denganAturan(p, undefined)).toBe(p);
+    // kegiatan lain tidak terpengaruh
+    const lain = p.kalender.find((k) => k.id !== 'k-asas' && !k.agenda)!;
+    expect(aturanEfektif(p, lain).length).toBe(globalSebelum);
+  });
+});

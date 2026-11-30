@@ -77,6 +77,13 @@ export interface Kegiatan {
   tetapMasuk?: boolean;
   /** Hari dalam pekan (0 = Senin) tempat kegiatan berlaku di dalam rentang tanggal. Kosong = setiap hari kerja. */
   hariBerlaku?: number[];
+  /**
+   * Aturan guru/ruang yang berlaku HANYA selama kegiatan ini, ditambahkan ke aturan global (Master Data > Aturan & kondisi).
+   * Bentuknya sama dengan aturan global; id unik di seluruh proyek.
+   */
+  aturan?: Aturan[];
+  /** Id aturan global yang tidak berlaku selama kegiatan ini (mis. guru yang biasanya tidak tersedia hari Jumat, tetapi untuk ujian tersedia). */
+  aturanDiabaikan?: string[];
   /** Ruang yang dipesan kegiatan (mis. lab komputer untuk TKA, ruang teori untuk ujian, bengkel untuk UKK): tidak boleh dipakai pelajaran lain selama kegiatan. */
   ruangKunci?: KunciRuang[];
   /** Tugas mengawas: guru yang bertugas pada tanggal dan jam tertentu tidak boleh mengajar pada jam itu. */

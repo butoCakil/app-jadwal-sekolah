@@ -492,10 +492,6 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
     if (!g) hasil.galat.push(`${t}: hanya berlaku pada kegiatan (kunci ruang kegiatan). Pilih kegiatan dulu.`);
     return !!g;
   };
-  const indukSaja = (t: string) => {
-    if (g) hasil.galat.push(`${t}: aturan ini berlaku untuk semua periode (belum ada aturan khusus per kegiatan), jadi hanya bisa diterapkan pada jadwal induk semester.`);
-    return !g;
-  };
 
   const setJp = (b: Beban, baru: number, t: string): void => {
     if (!Number.isInteger(baru) || baru < 0 || baru > MAKS_JP_BEBAN) {
@@ -710,7 +706,6 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         break;
       }
       case 'guruTidakTersedia': {
-        if (!indukSaja(t)) return;
         const gl: string[] = [];
         const guruId = idDari(peta.guru, ins.guru, 'guru', gl);
         const hari = ins.hari.map((h) => {
@@ -722,13 +717,12 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         if (gl.length || !guruId) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
         for (const h of hari) {
           const a: Aturan = { id: idAturan(), jenis: 'guruTidakTersedia', guruId, hari: h, jam: ins.jam ? [...ins.jam] : [] };
-          p.aturan.push(a);
-          hasil.perubahan.push({ teks: `Guru ${ins.guru} tidak tersedia ${NAMA_HARI[h]}${ins.jam?.length ? ` jam ${ins.jam.join(', ')}` : ' sehari penuh'}` });
+          (g ? (g.aturan ??= []) : p.aturan).push(a);
+          hasil.perubahan.push({ teks: `Guru ${ins.guru} tidak tersedia ${NAMA_HARI[h]}${ins.jam?.length ? ` jam ${ins.jam.join(', ')}` : ' sehari penuh'}${g ? ` (hanya kegiatan ${g.nama})` : ''}` });
         }
         break;
       }
       case 'ruangTerlarang': {
-        if (!indukSaja(t)) return;
         const gl: string[] = [];
         const ruangIds = ins.ruang.map((k) => idDari(peta.ruang, k, 'ruang', gl)).filter((x): x is string => !!x);
         let rombelId: string | undefined;
@@ -736,8 +730,8 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         if (ins.jurusan && !p.master.rombel.some((r) => norm(r.jurusan) === norm(ins.jurusan as string))) gl.push(`Jurusan tidak dikenal: "${ins.jurusan}".`);
         if (gl.length) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
         const jur = ins.jurusan ? (p.master.rombel.find((r) => norm(r.jurusan) === norm(ins.jurusan as string))?.jurusan as string) : undefined;
-        p.aturan.push({ id: idAturan(), jenis: 'ruangTerlarang', ...(rombelId ? { rombelId } : { jurusan: jur as string }), ruangIds });
-        hasil.perubahan.push({ teks: `Ruang terlarang untuk ${ins.rombel ?? `jurusan ${ins.jurusan}`}: ${ins.ruang.join(', ')}` });
+        (g ? (g.aturan ??= []) : p.aturan).push({ id: idAturan(), jenis: 'ruangTerlarang', ...(rombelId ? { rombelId } : { jurusan: jur as string }), ruangIds });
+        hasil.perubahan.push({ teks: `Ruang terlarang untuk ${ins.rombel ?? `jurusan ${ins.jurusan}`}: ${ins.ruang.join(', ')}${g ? ` (hanya kegiatan ${g.nama})` : ''}` });
         break;
       }
       case 'kunciRuang': {

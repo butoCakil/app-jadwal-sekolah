@@ -53,7 +53,7 @@ export function validasiProyek(x: unknown): string[] {
     if (!idBeban.has(sl.bebanId)) galat.push(`Versi ${v.nama}: slot ${sl.id} mengacu ke beban yang tidak ada.`);
   }));
   const adaRuang = new Set(proyek.master.ruang.map((x) => x.id));
-  for (const a of proyek.aturan) {
+  for (const a of [...proyek.aturan, ...proyek.kalender.flatMap((g) => g.aturan ?? [])]) {
     if ((a.jenis === 'guruRuang' || a.jenis === 'guruTidakTersedia') && !adaGuru.has(a.guruId)) galat.push(`Aturan ${a.id}: guru tidak ada.`);
     if ((a.jenis === 'guruRuang' || a.jenis === 'ruangTerlarang') && a.ruangIds.some((i) => !adaRuang.has(i))) galat.push(`Aturan ${a.id}: ada ruang yang tidak ada.`);
   }

@@ -2,6 +2,7 @@ import type { Beban, Kegiatan, Proyek, Semester, Slot } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { berlakuPada, hariPekan, jumlahHariKerja } from '../model/kalender';
 import { alihkanPerubahan, fokusSemester, type Fokus } from '../model/simpul';
+import { denganAturan } from '../model/aturanKegiatan';
 import { blokSlot } from '../model/blokSlot';
 import { cekPenempatan, rencanaPindah, terapkanRencana } from '../mesin/penempatan';
 import { hitungTurunan } from '../ui/turunan';
@@ -167,6 +168,7 @@ export function terapkanSlot(p: Proyek, g: Kegiatan | undefined, sem: Semester |
   const ks = konteksSlot(p, g, sem);
   if (!ks) return void hasil.galat.push(`${t}: sasaran belum punya rentang tanggal, jadi jadwalnya tidak bisa dibaca.`);
   const { turunan } = ks;
+  const pa = denganAturan(p, turunan.periode);
   const slots = turunan.slots;
   if (slots.length === 0) return void hasil.galat.push(`${t}: belum ada jadwal pada sasaran ini (jalankan penyusunan dulu).`);
   const bebanById = new Map([...turunan.beban, ...p.beban].map((b) => [b.id, b]));
@@ -225,7 +227,7 @@ export function terapkanSlot(p: Proyek, g: Kegiatan | undefined, sem: Semester |
     const urut = [...perlu].sort((a, b) => a.hari - b.hari || a.jam - b.jam);
     for (const s of urut) {
       const baru: Slot = { ...s, ruangId: ke.id };
-      const alasan = cekPenempatan(p, kini, [baru], turunan.aturan);
+      const alasan = cekPenempatan(pa, kini, [baru], turunan.aturan);
       if (alasan.length) {
         const b = bebanById.get(s.bebanId);
         gagal.push(`${b ? kodeRombel(p, b.rombelId) : '?'} ${b ? kodeMapel(p, b.mapelId) : '?'} ${NAMA_HARI[s.hari]} jam ${s.jam}: ${alasan[0]}`);
@@ -277,7 +279,7 @@ export function terapkanSlot(p: Proyek, g: Kegiatan | undefined, sem: Semester |
     return void hasil.galat.push(`${t}: ${rb.kode} ${mp.kode} tidak ada pada ${ins.dari.hari} jam ${ins.dari.jam}. Yang ada: ${daftar}.`);
   }
   const blok = blokSlot(slots, asal);
-  const r = rencanaPindah(p, slots, blok.length > 1 ? { slotIds: blok.map((s) => s.id) } : { slotId: asal.id }, hKe, ins.ke.jam, turunan.aturan);
+  const r = rencanaPindah(pa, slots, blok.length > 1 ? { slotIds: blok.map((s) => s.id) } : { slotId: asal.id }, hKe, ins.ke.jam, turunan.aturan);
   if (!r.ok) return void hasil.galat.push(`${t}: ${rb.kode} ${mp.kode} tidak bisa dipindah ke ${ins.ke.hari} jam ${ins.ke.jam}: ${r.alasan.slice(0, 3).join('; ')}.`);
   const sesudah = terapkanRencana(slots.map((s) => ({ ...s })), r);
   if (!simpanSlot(p, ks, sesudah, hasil, t)) return;

@@ -1,3 +1,4 @@
+import { cariAturan } from '../model/aturanKegiatan';
 import { bebanUntukDiubah, fokusInduk, rambatkanBeban } from '../model/simpul';
 import { kategoriRuang } from '../model/ruang';
 import { kategoriMapel, urutKategori } from '../model/kategoriMapel';
@@ -35,7 +36,7 @@ function itemRuang(p: Proyek): Item[] {
 }
 
 function aturanDariId(p: Proyek, id: string): Aturan | undefined {
-  return p.aturan.find((a) => a.id === id);
+  return cariAturan(p, id)?.aturan;
 }
 
 function isi(k: Konteks, pm: Pemilih): Isi | null {

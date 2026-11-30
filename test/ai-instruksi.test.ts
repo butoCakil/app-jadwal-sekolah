@@ -85,12 +85,13 @@ describe('AI: penerapan instruksi pada data Tahun 2026', () => {
     expect(h.galat.join()).toMatch(/harus bilangan bulat 0 sampai 20/);
   });
 
-  it('aturan guru: berlaku untuk semua periode, jadi ditolak pada kegiatan tetapi diterima pada induk', () => {
+  it('aturan guru: pada induk berlaku global, pada kegiatan menjadi aturan khusus kegiatan itu', () => {
     const p = proyekSekolah('tahun');
     const ins: Instruksi[] = [{ op: 'guruTidakTersedia', guru: 'BEN', hari: ['Jumat', 'Senin'], jam: [1, 2] }];
-    const tolak = rencanakan(p, { kegiatanId: 'k-asas' }, ins);
-    expect(tolak.ok).toBe(false);
-    expect(tolak.galat.join()).toMatch(/hanya bisa diterapkan pada jadwal induk/);
+    const khusus = rencanakan(p, { kegiatanId: 'k-asas' }, ins);
+    expect(khusus.ok).toBe(true);
+    expect(khusus.proyek!.aturan.length).toBe(p.aturan.length);
+    expect(khusus.proyek!.kalender.find((k) => k.id === 'k-asas')!.aturan?.length).toBe(2);
     const ok = rencanakan(p, {}, ins);
     expect(ok.ok).toBe(true);
     expect(ok.proyek!.aturan.length).toBe(p.aturan.length + 2);

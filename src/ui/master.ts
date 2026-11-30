@@ -2,14 +2,14 @@ import { terapkanRuangSekolah } from '../model/ruangSekolah';
 import { KATEGORI_BAWAAN, kategoriRuang } from '../model/ruang';
 import { denahHtml } from './denahHtml';
 import { KATEGORI_MAPEL_BAWAAN, kategoriMapel } from '../model/kategoriMapel';
-import type { Aturan, Mapel, Proyek } from '../model/tipe';
-import { NAMA_HARI } from '../model/tipe';
+import type { Mapel, Proyek } from '../model/tipe';
 import { kodeGuruBerikut, usulKodeMapel } from '../model/kode';
 import { renderDataTab } from './dataset';
 import { renderIdentitas } from './identitas';
 import type { Konteks, SubMaster } from './konteks';
 import { ringkasKode, tombolPemilih } from './pemilih';
-import { esc, opsi, simpanCek } from './util';
+import { esc, idBaru, opsi, simpanCek } from './util';
+import { barisAturan, klikAturan, tombolTambahAturan, ubahAturan } from './aturanEditor';
 
 type Tabel = 'guru' | 'mapel' | 'rombel' | 'ruang';
 type Baris = Record<string, unknown> & { id: string };
@@ -132,42 +132,11 @@ function kartuTabel(k: Konteks, t: Tabel): string {
     <button class="tombol mt-3" data-aksi="mtambah" data-t="${t}">+ Tambah</button></div>`;
 }
 
-const chipRuang = (p: Proyek, ids: string[]): string => ringkasKode(ids.map((i) => p.master.ruang.find((r) => r.id === i)?.kode ?? '?'), 'ruang', 6);
-
 function kartuAturan(k: Konteks): string {
-  const p = k.p;
-  const jurusan = [...new Set(p.master.rombel.map((r) => r.jurusan))];
-  const baris = p.aturan
-    .map((a) => {
-      const hapus = `<button class="ml-auto w-8 text-red-600" data-aksi="ahapus" data-id="${esc(a.id)}" title="Hapus aturan">✕</button>`;
-      const ket = `<input class="isian w-full sm:w-auto sm:min-w-40 sm:flex-1" placeholder="Catatan (opsional)" value="${esc(a.catatan ?? '')}" data-aksi="af" data-f="catatan" data-id="${esc(a.id)}">`;
-      const guruPilih = (id: string) => `<select class="isian" data-aksi="af" data-f="guruId" data-id="${esc(a.id)}">${opsi(p.master.guru, id, (g) => g.id, (g) => `${g.kode} · ${g.nama}`)}</select>`;
-      if (a.jenis === 'guruTidakTersedia') {
-        const jamMaks = 10;
-        const jam = Array.from({ length: jamMaks }, (_, i) => i + 1)
-          .map((n) => `<label class="flex items-center gap-0.5 rounded bg-white px-1 text-xs"><input type="checkbox" data-aksi="ajam" data-id="${esc(a.id)}" data-jam="${n}" ${a.jam.includes(n) ? 'checked' : ''}>${n}</label>`)
-          .join('');
-        return `<div class="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2"><span class="lencana bg-violet-100 text-violet-800">Guru tidak tersedia</span>
-          ${guruPilih(a.guruId)}
-          <select class="isian" data-aksi="af" data-f="hari" data-id="${esc(a.id)}">${NAMA_HARI.slice(0, k.p.polaReguler.length).map((h, i) => `<option value="${i}" ${i === a.hari ? 'selected' : ''}>${h}</option>`).join('')}</select>
-          <span class="flex flex-wrap items-center gap-1 text-xs text-slate-500">Pelajaran ke- ${jam}<span class="ml-1">${a.jam.length ? '' : '(tidak ada yang dicentang = sehari penuh)'}</span></span>${ket}${hapus}</div>`;
-      }
-      if (a.jenis === 'guruRuang') {
-        return `<div class="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2"><span class="lencana bg-sky-100 text-sky-800">Guru hanya di ruang</span>
-          ${guruPilih(a.guruId)}<span class="text-xs text-slate-500">hanya boleh memakai</span>
-          ${tombolPemilih('aturanRuang', a.id, chipRuang(p, a.ruangIds), 'Pilih ruang…')}${a.ruangIds.length === 0 ? '<span class="text-xs text-amber-700">belum ada ruang dipilih, aturan belum berlaku</span>' : ''}${ket}${hapus}</div>`;
-      }
-      const sasaran = a.rombelId ? `r:${a.rombelId}` : `j:${a.jurusan ?? ''}`;
-      const pil = [...jurusan.map((j) => ({ id: `j:${j}`, label: `Jurusan ${j}` })), ...p.master.rombel.map((r) => ({ id: `r:${r.id}`, label: `Rombel ${r.kode}` }))];
-      return `<div class="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2"><span class="lencana bg-rose-100 text-rose-800">Ruang terlarang</span>
-        <select class="isian" data-aksi="af" data-f="sasaran" data-id="${esc(a.id)}">${opsi(pil, sasaran, (x) => x.id, (x) => x.label)}</select>
-        <span class="text-xs text-slate-500">tidak boleh memakai</span>${tombolPemilih('aturanRuang', a.id, chipRuang(p, a.ruangIds), 'Pilih ruang…')}${ket}${hapus}</div>`;
-    })
-    .join('');
   return `<div class="kartu p-3"><h3 class="text-base font-semibold">Aturan & kondisi</h3>
-    <div class="mb-2 text-xs text-slate-500">Dibaca oleh pemeriksa bentrok, penempatan ruang, solver, dan nanti AI. Semua isian memilih dari data master (tidak diketik), jadi tidak ada kode yang salah. Ruang prioritas per beban diatur di tab Beban & JP.</div>
-    <div class="space-y-2">${baris || '<div class="text-sm text-slate-500">Belum ada aturan.</div>'}</div>
-    <div class="mt-3 flex flex-wrap gap-2"><button class="tombol" data-aksi="atambah" data-jenis="guruTidakTersedia">+ Guru tidak tersedia</button><button class="tombol" data-aksi="atambah" data-jenis="guruRuang">+ Guru hanya di ruang tertentu</button><button class="tombol" data-aksi="atambah" data-jenis="ruangTerlarang">+ Ruang terlarang</button></div></div>`;
+    <div class="mb-2 text-xs text-slate-500">Dibaca oleh pemeriksa bentrok, penempatan ruang, solver, dan AI. Berlaku untuk SEMUA periode; aturan yang hanya untuk satu kegiatan dibuat di Periode &amp; Jadwal &gt; kegiatan &gt; Info (bagian Aturan guru &amp; ruang). Semua isian memilih dari data master (tidak diketik), jadi tidak ada kode yang salah. Ruang prioritas per beban diatur di tab Beban & JP.</div>
+    <div class="space-y-2">${barisAturan(k, k.p.aturan, '') || '<div class="text-sm text-slate-500">Belum ada aturan.</div>'}</div>
+    <div class="mt-3 flex flex-wrap gap-2">${tombolTambahAturan('')}</div></div>`;
 }
 
 export function renderMaster(k: Konteks): string {
@@ -180,7 +149,6 @@ export function renderMaster(k: Konteks): string {
     }).join('')}</div>${isi}`;
 }
 
-const idBaru = (awal: string) => `${awal}${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
 
 function pemakai(p: Proyek, t: Tabel, id: string): string[] {
   const ket: string[] = [];
@@ -249,22 +217,7 @@ export function klikMaster(k: Konteks, el: HTMLElement): boolean {
     });
     return true;
   }
-  if (d.aksi === 'atambah') {
-    k.ubah((p) => {
-      const g = p.master.guru[0]?.id ?? '';
-      const baru: Aturan = d.jenis === 'guruTidakTersedia'
-        ? { id: idBaru('a'), jenis: 'guruTidakTersedia', guruId: g, hari: 0, jam: [] }
-        : d.jenis === 'guruRuang'
-          ? { id: idBaru('a'), jenis: 'guruRuang', guruId: g, ruangIds: [] }
-          : { id: idBaru('a'), jenis: 'ruangTerlarang', jurusan: p.master.rombel[0]?.jurusan ?? '', ruangIds: [] };
-      p.aturan.push(baru);
-    });
-    return true;
-  }
-  if (d.aksi === 'ahapus') {
-    k.ubah((p) => void (p.aturan = p.aturan.filter((a) => a.id !== d.id)));
-    return true;
-  }
+  if (d.aksi === 'atambah' || d.aksi === 'ahapus') return klikAturan(k, d);
   return false;
 }
 
@@ -317,33 +270,6 @@ export function ubahMaster(k: Konteks, el: HTMLInputElement & HTMLSelectElement)
     });
     return true;
   }
-  if (d.aksi === 'ajam') {
-    const a = k.p.aturan.find((x) => x.id === d.id);
-    if (!a || a.jenis !== 'guruTidakTersedia') return true;
-    const n = Number(d.jam);
-    k.ubah(() => void (a.jam = (el.checked ? [...new Set([...a.jam, n])] : a.jam.filter((x) => x !== n)).sort((x, y) => x - y)));
-    return true;
-  }
-  if (d.aksi === 'af') {
-    const a = k.p.aturan.find((x) => x.id === d.id);
-    if (!a) return true;
-    const f = d.f;
-    if (f === 'catatan') k.ubah(() => void (a.catatan = el.value.trim() || undefined));
-    else if (a.jenis === 'guruTidakTersedia') {
-      if (f === 'guruId') k.ubah(() => void (a.guruId = el.value));
-      else if (f === 'hari') k.ubah(() => void (a.hari = Number(el.value)));
-    } else if (a.jenis === 'guruRuang') {
-      if (f === 'guruId') k.ubah(() => void (a.guruId = el.value));
-    } else if (a.jenis === 'ruangTerlarang' && f === 'sasaran') {
-      const [jenis, nilai] = el.value.split(/:(.*)/s) as [string, string];
-      k.ubah(() => {
-        delete a.rombelId;
-        delete a.jurusan;
-        if (jenis === 'r') a.rombelId = nilai;
-        else a.jurusan = nilai;
-      });
-    }
-    return true;
-  }
+  if (d.aksi === 'ajam' || d.aksi === 'af') return ubahAturan(k, el);
   return false;
 }

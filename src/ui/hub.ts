@@ -12,6 +12,7 @@ import { renderBeban } from './beban';
 import { bukaDlgKegiatan, tanggalUntukPeriode, WARNA_JENIS } from './kalenderTab';
 import { tombolPemilih, ringkasKode } from './pemilih';
 import { esc, isoLokal, tambahHari } from './util';
+import { barisAturan, tombolTambahAturan } from './aturanEditor';
 import { dariIsian, editorKeterangan, isiKet, keIsian } from './keterangan';
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -215,7 +216,32 @@ function infoKegiatan(k: Konteks, g: Kegiatan): string {
         <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="kelas"><div class="text-xs text-slate-500">Ikut induk</div><b>${aktif.length - khusus}</b></button>
         <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="kelas"><div class="text-xs text-slate-500">Tidak aktif</div><b>${g.rombelTidakAktif.length}</b></button></div>
       <div class="mt-3 flex flex-wrap gap-2 text-xs"><button class="tombol !text-xs" data-tab="susun">Susun Otomatis untuk kegiatan ini →</button></div></div>
-    ${aturanKegiatan(k, g)}</div>${caraKerja()}</div>`;
+    ${aturanKegiatan(k, g)}${aturanGuruRuangKegiatan(k, g)}</div>${caraKerja()}</div>`;
+}
+
+/** Aturan guru dan ruang khusus kegiatan: aturan global bisa dimatikan selama kegiatan ini, dan aturan baru hanya berlaku di sini. */
+function aturanGuruRuangKegiatan(k: Konteks, g: Kegiatan): string {
+  const p = k.p;
+  const kodeGuru = new Map(p.master.guru.map((x) => [x.id, x.kode]));
+  const kodeRuang = new Map(p.master.ruang.map((x) => [x.id, x.kode]));
+  const abaikan = new Set(g.aturanDiabaikan ?? []);
+  const ringkas = (a: Proyek['aturan'][number]): string => {
+    if (a.jenis === 'guruTidakTersedia') return `${esc(kodeGuru.get(a.guruId) ?? '?')} tidak tersedia ${esc(NAMA_HARI[a.hari] ?? '?')} ${a.jam.length ? `jam ${a.jam.join(', ')}` : 'sehari penuh'}`;
+    if (a.jenis === 'guruRuang') return `${esc(kodeGuru.get(a.guruId) ?? '?')} hanya di ${esc(a.ruangIds.map((i) => kodeRuang.get(i) ?? '?').join(', ') || '—')}`;
+    const sasaran = a.rombelId ? p.master.rombel.find((r) => r.id === a.rombelId)?.kode ?? '?' : `jurusan ${a.jurusan ?? '?'}`;
+    return `${esc(sasaran)} tidak boleh di ${esc(a.ruangIds.map((i) => kodeRuang.get(i) ?? '?').join(', ') || '—')}`;
+  };
+  const global = p.aturan
+    .map((a) => `<label class="flex items-start gap-2 rounded-lg px-2 py-1 text-xs ${abaikan.has(a.id) ? 'bg-amber-50 text-slate-500 line-through' : 'bg-slate-50'}"><input type="checkbox" class="mt-0.5" data-aksi="aturanAbaikan" data-keg="${esc(g.id)}" data-id="${esc(a.id)}" ${abaikan.has(a.id) ? '' : 'checked'}><span class="min-w-0 flex-1">${ringkas(a)}${a.catatan ? ` <span class="text-slate-400">· ${esc(a.catatan)}</span>` : ''}</span></label>`)
+    .join('');
+  return `<div class="kartu p-4"><div class="text-base font-bold">Aturan guru &amp; ruang kegiatan ini</div>
+    <div class="mt-0.5 text-xs text-slate-500">Aturan di bawah hanya berlaku selama kegiatan ini (pemeriksa bentrok, seret jadwal, Susun Otomatis, dan AI). Aturan global dari Master Data tetap berlaku kecuali Anda mematikannya di sini.</div>
+    <div class="mt-3 text-sm font-semibold">Khusus kegiatan ini</div>
+    <div class="mt-2 space-y-2">${barisAturan(k, g.aturan ?? [], g.id) || '<div class="text-xs text-slate-400">Belum ada aturan khusus kegiatan ini.</div>'}</div>
+    <div class="mt-2 flex flex-wrap gap-2">${tombolTambahAturan(g.id)}</div>
+    <div class="mt-4 text-sm font-semibold">Aturan global (Master Data)${abaikan.size ? ` <span class="lencana bg-amber-100 text-amber-800">${abaikan.size} dimatikan</span>` : ''}</div>
+    <div class="text-xs text-slate-500">Centang = berlaku di kegiatan ini. Hilangkan centang untuk mengabaikan aturan itu selama kegiatan ini saja.</div>
+    <div class="mt-2 max-h-72 space-y-1 overflow-auto">${global || '<div class="text-xs text-slate-400">Belum ada aturan global.</div>'}</div></div>`;
 }
 
 const HARI_PENDEK = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
@@ -653,6 +679,20 @@ function pastikanSemester(x: Proyek, id: string | undefined): Semester {
 }
 
 export function ubahHub(k: Konteks, el: HTMLInputElement): boolean {
+  if (el.dataset.aksi === 'aturanAbaikan') {
+    const idKeg = el.dataset.keg;
+    const idAturan = el.dataset.id ?? '';
+    k.ubah((x) => {
+      const kg = x.kalender.find((y) => y.id === idKeg);
+      if (!kg) return;
+      const s = new Set(kg.aturanDiabaikan ?? []);
+      if (el.checked) s.delete(idAturan);
+      else s.add(idAturan);
+      if (s.size) kg.aturanDiabaikan = [...s];
+      else delete kg.aturanDiabaikan;
+    });
+    return true;
+  }
   if (el.dataset.aksi === 'kunciWaktu') {
     const f = el.dataset.f as 'mulai' | 'selesai';
     const kr0 = k.p.kalender.find((y) => y.id === el.dataset.keg)?.ruangKunci?.find((y) => y.id === el.dataset.kunci);

@@ -1,4 +1,4 @@
-import type { Kegiatan, Proyek } from './tipe';
+import type { Aturan, Kegiatan, Proyek } from './tipe';
 import { hitungSkema, keMenit } from './skema';
 
 /**
@@ -12,6 +12,30 @@ export interface AturanPekan {
   pengawas: { guruId: string; hari: number; jam: number[]; kegiatan: string; waktu: string }[];
   /** Rombel yang belajar tanpa ruang pada hari tertentu (mis. PJJ). */
   tanpaRuang: { hari: number; rombelId: string; kegiatan: string }[];
+}
+
+/** Aturan guru/ruang yang berlaku pada kegiatan `g`: aturan global (kecuali yang diabaikan kegiatan itu) ditambah aturan khusus kegiatan. Tanpa kegiatan = aturan global. */
+export function aturanEfektif(p: Pick<Proyek, 'aturan'>, g?: Pick<Kegiatan, 'aturan' | 'aturanDiabaikan'>): Aturan[] {
+  if (!g || (!g.aturan?.length && !g.aturanDiabaikan?.length)) return p.aturan;
+  const abaikan = new Set(g.aturanDiabaikan ?? []);
+  return [...p.aturan.filter((a) => !abaikan.has(a.id)), ...(g.aturan ?? [])];
+}
+
+/** Proyek yang aturannya sudah disesuaikan dengan kegiatan `g` (objek yang sama bila kegiatan tidak punya penyesuaian). Hanya untuk dibaca mesin. */
+export function denganAturan<T extends Pick<Proyek, 'aturan'>>(p: T, g?: Pick<Kegiatan, 'aturan' | 'aturanDiabaikan'>): T {
+  const a = aturanEfektif(p, g);
+  return a === p.aturan ? p : { ...p, aturan: a };
+}
+
+/** Mencari aturan menurut id di aturan global maupun aturan khusus kegiatan. */
+export function cariAturan(p: Pick<Proyek, 'aturan' | 'kalender'>, id: string): { aturan: Aturan; kegiatan?: Kegiatan } | undefined {
+  const a = p.aturan.find((x) => x.id === id);
+  if (a) return { aturan: a };
+  for (const g of p.kalender) {
+    const b = g.aturan?.find((x) => x.id === id);
+    if (b) return { aturan: b, kegiatan: g };
+  }
+  return undefined;
 }
 
 export const ATURAN_KOSONG: AturanPekan = { kunci: [], pengawas: [], tanpaRuang: [] };
