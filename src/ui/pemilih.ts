@@ -1,4 +1,4 @@
-import { bebanUntukDiubah, fokusInduk } from '../model/simpul';
+import { bebanUntukDiubah, fokusInduk, rambatkanBeban } from '../model/simpul';
 import { kategoriRuang } from '../model/ruang';
 import { kategoriMapel, urutKategori } from '../model/kategoriMapel';
 import type { Aturan, Proyek } from '../model/tipe';
@@ -276,7 +276,9 @@ export function klikPemilih(k: Konteks, el: HTMLElement): boolean {
         // beban induk yang diubah dari dalam kegiatan menjadi pengecualian khusus kegiatan itu
         const g = fokusInduk(k.ui.fokus) ? undefined : p.kalender.find((x) => x.id === k.turunan.periode?.id);
         const id = pm.sasaran.startsWith('beban') ? bebanUntukDiubah(p, g, pm.id) : pm.id;
+        const lama = pm.sasaran.startsWith('beban') ? structuredClone(p.beban.find((x) => x.id === id)) : undefined;
         terapkanPemilih(p, pm.sasaran, id, ids);
+        if (lama) rambatkanBeban(p, id, lama);
       });
       return true;
     }

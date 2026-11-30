@@ -1,3 +1,4 @@
+import { selisihJadwal, teksSelisih } from '../mesin/selisih';
 import { ruangDiluarPrioritas, type HasilSusun, type Kemajuan } from '../mesin/solver';
 import type { Beban, Proyek, Slot } from '../model/tipe';
 import type { AturanPekan } from '../model/aturanKegiatan';
@@ -10,7 +11,7 @@ import { laporanRuang, type LaporanJenis } from '../mesin/laporanRuang';
 import { NAMA_HARI } from '../model/tipe';
 import { NAMA_TINGKAT, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot } from '../mesin/preferensi';
 
-type Mode = 'nol' | 'lengkapi' | 'induk';
+type Mode = 'nol' | 'lengkapi' | 'induk' | 'pertahankan';
 interface Status {
   mode: Mode;
   detik: number;
@@ -21,9 +22,11 @@ interface Status {
   hasil: HasilSusun | null;
   /** beban yang dipakai pada penyusunan terakhir (pada kegiatan: beban kegiatan, bukan beban induk) */
   bebanHasil: Beban[];
+  /** jadwal sebelum penyusunan terakhir (untuk melaporkan yang bergeser) */
+  lama: Slot[];
   galat: string;
 }
-const st: Status = { mode: 'nol', detik: 0, lunak: true, jalan: false, kemajuan: null, hasil: null, bebanHasil: [], galat: '' };
+const st: Status = { mode: 'nol', detik: 0, lunak: true, jalan: false, kemajuan: null, hasil: null, bebanHasil: [], lama: [], galat: '' };
 let pekerja: PekerjaSusun | null = null;
 
 const bar = (m: Kemajuan | null) => {
@@ -80,6 +83,7 @@ export function renderSusun(k: Konteks): string {
       <fieldset class="rounded-lg border border-slate-200 p-3 text-sm"><legend class="px-1 text-xs font-semibold text-slate-500">Cara</legend>
         <label class="flex items-start gap-2"><input type="radio" name="modeSusun" value="nol" ${st.mode === 'nol' ? 'checked' : ''}><span><b>Susun dari nol</b><br><span class="text-xs text-slate-500">Mengganti seluruh jadwal versi “${esc(versi?.nama ?? '—')}” (${kini} slot sekarang).</span></span></label>
         <label class="mt-2 flex items-start gap-2"><input type="radio" name="modeSusun" value="lengkapi" ${st.mode === 'lengkapi' ? 'checked' : ''}><span><b>Lengkapi</b><br><span class="text-xs text-slate-500">Mempertahankan slot yang sudah ada, hanya mengisi sisa JP.</span></span></label>
+        <label class="mt-2 flex items-start gap-2"><input type="radio" name="modeSusun" value="pertahankan" ${st.mode === 'pertahankan' ? 'checked' : ''}><span><b>Pertahankan jadwal saat ini</b><br><span class="text-xs text-slate-500">Perubahan seminimal mungkin: pertemuan dan ruang yang masih sah tetap di tempatnya; hanya yang bentrok, kelebihan, atau belum tertempatkan yang digeser. Cocok setelah mengubah beban, guru, atau aturan.</span></span></label>
         ${kegiatanAktif ? `<label class="mt-2 flex items-start gap-2"><input type="radio" name="modeSusun" value="induk" ${st.mode === 'induk' ? 'checked' : ''}><span><b>Mulai dari jadwal induk</b><br><span class="text-xs text-slate-500">Kelas terdampak mulai dari jadwal induknya; hanya pertemuan yang melanggar aturan kegiatan (ruang terkunci, pengawas) yang digeser, sisanya diusahakan tetap.</span></span></label>` : ''}</fieldset>
       <fieldset class="rounded-lg border border-slate-200 p-3 text-sm"><legend class="px-1 text-xs font-semibold text-slate-500">Waktu menyusun</legend>
         <select id="detikSusun" class="isian">${[0, 10, 20, 40, 120].map((d) => `<option value="${d}" ${st.detik === d ? 'selected' : ''}>${d === 0 ? 'Otomatis (sampai tidak membaik)' : `${d} detik`}</option>`).join('')}</select>
@@ -130,6 +134,7 @@ export function renderSusun(k: Konteks): string {
       .map((s) => ({ s, b: bebanById.get(s.bebanId) }))
       .filter((x) => x.b)
       .sort((a, b) => (rb.get(a.b?.rombelId ?? '') ?? '').localeCompare(rb.get(b.b?.rombelId ?? '') ?? ''));
+    const selisihHtml = `<div class="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">${esc(teksSelisih(selisihJadwal(st.lama, h.slots, new Set(st.bebanHasil.map((b) => b.id))), st.lama.length > 0))}</div>`;
     const kapasitas = h.peringatan.length
       ? `<div class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><div class="mb-1 font-semibold">Kapasitas jam</div><ul class="list-disc space-y-0.5 pl-5">${h.peringatan.slice(0, 40).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`
       : '';
@@ -142,7 +147,7 @@ export function renderSusun(k: Konteks): string {
     bagian += `<div class="mt-5 rounded-xl border border-slate-200 p-4">
       <div class="flex flex-wrap items-center gap-3"><div class="text-base font-bold">Hasil: ${h.terjadwal} dari ${h.total} JP tertempatkan</div><div class="text-xs text-slate-500">0 bentrok · ${(h.ms / 1000).toFixed(1)} dtk · biaya kerapian ${h.biaya} (makin kecil makin rapi)</div>
         <div class="ml-auto flex gap-2"><button class="tombol !bg-emerald-600 !text-white" data-aksi="susunTerapkan">Terapkan ke jadwal</button><button class="tombol" data-aksi="susunBuang">Buang</button></div></div>
-      ${kapasitas}${sisa}${pindahHtml}
+      ${selisihHtml}${kapasitas}${sisa}${pindahHtml}
       <div class="mt-2 text-xs text-slate-500">Menerapkan dapat dibatalkan dengan Urungkan. Hasil dilihat dulu di tab Grid Jadwal setelah diterapkan.</div></div>`;
   }
   void TINGKAT_BOBOT;
@@ -192,7 +197,7 @@ export interface PilihanSusun {
  * Menyiapkan penyusunan untuk satu sasaran (turunan `t` pada `fokus` dan `tanggal`) tanpa menyentuh tampilan:
  * beban yang dipakai, slot tetap, jadwal awal, dan pesan untuk pekerja.
  */
-export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: string, o: PilihanSusun): { pesan: PesanSusun; beban: Beban[]; mode: Mode } {
+export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: string, o: PilihanSusun): { pesan: PesanSusun; beban: Beban[]; mode: Mode; lama: Slot[] } {
   const kloning = structuredClone(p);
   const tdk = t.rombelTidakAktif;
   const g = t.periode;
@@ -206,6 +211,11 @@ export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: strin
   const tetap: Slot[] = mode === 'lengkapi' ? t.slots : t.slots.filter(ikutInduk);
   // mulai dari jadwal induk: beban kegiatan yang menggantikan beban induk memakai slot induknya; hanya kelas terdampak
   let awal: Slot[] | undefined;
+  // pertahankan jadwal saat ini: semua slot versi aktif milik beban yang disusun menjadi titik awal (jam dan ruang)
+  if (mode === 'pertahankan') {
+    const ada = new Set(kloning.beban.map((b) => b.id));
+    awal = t.slots.filter((sl) => ada.has(sl.bebanId) && !ikutInduk(sl));
+  }
   if (mode === 'induk' && g && kegiatan) {
     const peta = new Map(kloning.beban.map((b) => [b.asal ?? b.id, b.id]));
     awal = (versiSemester(p, t.semester)?.slots ?? []).flatMap((sl) => {
@@ -227,7 +237,8 @@ export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: strin
     ...(o.detik ? {} : { sabarMs: 15_000 }),
     ...(o.sertakanSlot ? { sertakanSlot: true } : {}),
   };
-  return { pesan, beban: kloning.beban, mode };
+  const adaBeban = new Set(kloning.beban.map((b) => b.id));
+  return { pesan, beban: kloning.beban, mode, lama: t.slots.filter((sl) => adaBeban.has(sl.bebanId)) };
 }
 
 export interface PekerjaSusun {
@@ -272,8 +283,9 @@ export function mulaiSusun(k: Konteks): boolean {
   st.hasil = null;
   st.kemajuan = null;
   st.jalan = true;
-  const { pesan, beban } = siapkanSusun(k.p, k.turunan, k.ui.fokus, k.ui.tanggal, { mode: st.mode, detik: st.detik, lunak: st.lunak });
+  const { pesan, beban, lama } = siapkanSusun(k.p, k.turunan, k.ui.fokus, k.ui.tanggal, { mode: st.mode, detik: st.detik, lunak: st.lunak });
   st.bebanHasil = beban;
+  st.lama = lama;
   const sendiri = jalankanPekerja(pesan, {
     kemajuan: (m) => {
       st.kemajuan = m;

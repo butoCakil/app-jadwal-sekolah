@@ -66,6 +66,8 @@ export interface StatusUI {
   tata: Tata;
   entitasId: string;
   modal: Modal | null;
+  /** dialog slot: pindah ruang hanya untuk jam yang dipilih, bukan seluruh pertemuan berurutan */
+  ruangSatuJam?: boolean;
   masterTab: SubMaster;
   bebanRombel: string;
   /** tab kalender: bulan yang ditampilkan (YYYY-MM) dan tanggal terpilih */

@@ -22,6 +22,8 @@ import type { AturanPekan } from '../model/aturanKegiatan';
 const LEBAR = 16;
 /** biaya memindahkan pertemuan dari posisi jadwal awalnya (agar hanya yang perlu yang bergeser) */
 const BIAYA_GESER_AWAL = 40;
+/** biaya berganti ruang dari ruang jadwal awal (lebih murah daripada menggeser jam) */
+const BIAYA_GANTI_RUANG_AWAL = 30;
 
 export interface OpsiSusun {
   /** id skema Senin..Jumat (null = tidak ada KBM). Menentukan kapasitas jam per hari. */
@@ -144,8 +146,8 @@ interface Chunk {
   hari: number;
   mulai: number;
   ruang: number[];
-  /** posisi pada jadwal awal (bila ada) */
-  awal?: { h: number; m: number };
+  /** posisi pada jadwal awal (bila ada); `r` = indeks ruang semula (-1 bila tidak diketahui) */
+  awal?: { h: number; m: number; r?: number };
 }
 interface Potret {
   unit: number;
@@ -153,7 +155,7 @@ interface Potret {
   hari: number;
   mulai: number;
   ruang: number[];
-  awal?: { h: number; m: number };
+  awal?: { h: number; m: number; r?: number };
 }
 
 class Mesin {
@@ -358,7 +360,7 @@ class Mesin {
         for (const r of runs) {
           if (sisaPecah <= 0) break;
           const size = Math.min(r.size, sisaPecah);
-          this.chunkBaru(unit, size).awal = { h: r.h, m: r.m };
+          this.chunkBaru(unit, size).awal = { h: r.h, m: r.m, r: ruangIdx.get(r.r) ?? -1 };
           sisaPecah -= size;
         }
         if (sisaPecah > 0) for (const size of pecahJp(sisaPecah, runs.length ? undefined : pola)) this.chunkBaru(unit, size);
@@ -427,9 +429,11 @@ class Mesin {
     if ((this.tanpaRuang[u.rombel] as Uint8Array)[hari]) return u.anggota.map(() => -1);
     const dipakai = new Set<number>();
     const hasil: number[] = [];
-    for (const a of u.anggota) {
+    for (const [ia, a] of u.anggota.entries()) {
       let dapat = -2;
-      for (const r of a.calon) {
+      // ruang semula lebih dulu (jadwal awal): perpindahan ruang diminimalkan
+      const pref = ia === 0 && c.awal?.r !== undefined && c.awal.r >= 0 && a.calon.includes(c.awal.r) ? [c.awal.r] : [];
+      for (const r of [...pref, ...a.calon]) {
         if (r === -1) {
           dapat = -1;
           break;
@@ -537,6 +541,7 @@ class Mesin {
     c.unit.anggota.forEach((a, i) => {
       const r = ruang[i];
       if (r !== undefined && r >= 0 && a.calon.indexOf(r) >= a.prio) b += this.biayaCadangan;
+      if (i === 0 && r !== undefined && r >= 0 && c.awal?.r !== undefined && c.awal.r >= 0 && c.awal.r !== r) b += BIAYA_GANTI_RUANG_AWAL;
     });
     return b;
   }

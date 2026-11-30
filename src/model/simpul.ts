@@ -220,6 +220,41 @@ export function bebanUntukDiubah(p: Proyek, g: Kegiatan | undefined, bebanId: st
   return id;
 }
 
+const BIDANG_WARIS = ['guruId', 'mapelId', 'jp', 'pola', 'timGuruIds', 'paralel', 'ruangPrioritas', 'ruangTerlarang', 'nonTatapMuka'] as const;
+
+/**
+ * Pewarisan per bidang: setelah beban induk `id` diubah (nilai sebelumnya = `lama`), salinan khusus kegiatan (`asal` = id) mengikuti perubahan itu
+ * untuk bidang yang BELUM diubah sendiri pada kegiatan (nilainya masih sama dengan nilai lama induk). Bidang yang sengaja diubah di kegiatan
+ * tetap. Mengembalikan jumlah bidang salinan yang ikut berubah. Tanpa ini, mengganti guru di beban induk tidak sampai ke kegiatan yang sudah
+ * punya salinan (mis. salinan dibuat saat ruang prioritas diubah).
+ */
+export function rambatkanBeban(p: Proyek, id: string, lama: Beban): number {
+  const b = p.beban.find((x) => x.id === id);
+  if (!b || b.asal) return 0;
+  let n = 0;
+  const sama = (x: unknown, y: unknown) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
+  for (const c of p.beban) {
+    if (c.asal !== id) continue;
+    for (const f of BIDANG_WARIS) {
+      if (sama(lama[f], b[f]) || !sama(c[f], lama[f])) continue;
+      const nilai = b[f];
+      if (nilai === undefined) delete (c as unknown as Record<string, unknown>)[f];
+      else (c as unknown as Record<string, unknown>)[f] = structuredClone(nilai);
+      n++;
+    }
+  }
+  return n;
+}
+
+/** Mengubah satu beban di tempat lalu merambatkan perubahannya ke salinan kegiatan (lihat `rambatkanBeban`). */
+export function ubahBebanWaris(p: Proyek, id: string, fn: (b: Beban) => void): void {
+  const b = p.beban.find((x) => x.id === id);
+  if (!b) return;
+  const lama = structuredClone(b);
+  fn(b);
+  rambatkanBeban(p, id, lama);
+}
+
 /** Menghapus beban dalam konteks kegiatan: beban induk ditandai tidak dipakai, beban tambahan kegiatan dihapus. Slotnya di kegiatan ikut dihapus. */
 export function hapusBebanKegiatan(p: Proyek, g: Kegiatan, bebanId: string): void {
   const id = bebanUntukDiubah(p, g, bebanId);

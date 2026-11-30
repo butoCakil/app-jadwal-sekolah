@@ -4,7 +4,7 @@ import { kategoriMapel } from '../model/kategoriMapel';
 import { kapasitasPola, polaDariId } from '../model/kalender';
 import { jpRombel } from '../model/jp';
 import { DAFTAR_OP_KALENDER, terapkanKalender, uraiKalender, type OpKalender } from './kalenderAi';
-import { bebanInduk, bebanKegiatan, bebanUntukDiubah, hapusBebanKegiatan, jadikanTerdampak, modelWarisan, semesterKegiatan, tandaBebanInduk, daftarSemester } from '../model/simpul';
+import { ubahBebanWaris, bebanInduk, bebanKegiatan, bebanUntukDiubah, hapusBebanKegiatan, jadikanTerdampak, modelWarisan, semesterKegiatan, tandaBebanInduk, daftarSemester } from '../model/simpul';
 
 /**
  * Instruksi terstruktur: satu-satunya cara AI mengubah data. AI tidak pernah menulis slot jadwal; ia hanya mengusulkan daftar
@@ -45,7 +45,7 @@ export type Instruksi =
   | { op: 'guruTidakTersedia'; guru: string; hari: string[]; jam?: number[] }
   | { op: 'ruangTerlarang'; rombel?: string; jurusan?: string; ruang: string[] }
   | ({ op: 'kunciRuang'; ruang: string[]; hari?: string[]; mulai?: string; selesai?: string } & DenganPeriode)
-  | { op: 'susun'; cara?: 'nol' | 'lengkapi' | 'induk'; detik?: number; lunak?: boolean }
+  | { op: 'susun'; cara?: 'nol' | 'lengkapi' | 'induk' | 'pertahankan'; detik?: number; lunak?: boolean }
   | OpKalender;
 
 export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'ruangTerlarang', 'kunciRuang', 'susun', ...DAFTAR_OP_KALENDER] as const;
@@ -228,7 +228,7 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
       }
       case 'susun': {
         tolakBidang(['cara', 'detik', 'lunak']);
-        if (x.cara !== undefined && x.cara !== 'nol' && x.cara !== 'lengkapi' && x.cara !== 'induk') galat.push(`${t} (susun): cara harus nol, lengkapi, atau induk.`);
+        if (x.cara !== undefined && x.cara !== 'nol' && x.cara !== 'lengkapi' && x.cara !== 'induk' && x.cara !== 'pertahankan') galat.push(`${t} (susun): cara harus nol, lengkapi, induk, atau pertahankan.`);
         else if (x.detik !== undefined && !(typeof x.detik === 'number' && x.detik >= 1 && x.detik <= 120)) galat.push(`${t} (susun): detik harus 1 sampai 120.`);
         else if (x.lunak !== undefined && typeof x.lunak !== 'boolean') galat.push(`${t} (susun): lunak harus true atau false.`);
         else hasil.push({ op: 'susun', ...(x.cara ? { cara: x.cara } : {}), ...(typeof x.detik === 'number' ? { detik: x.detik } : {}), ...(typeof x.lunak === 'boolean' ? { lunak: x.lunak } : {}) });
@@ -372,7 +372,7 @@ export function cocokkanBeban(p: Proyek, ktx: KonteksInstruksi, s: Sasaran): { b
 // ------------------------------------------------------------------------------------------------------ penerapan
 
 export interface TindakanSusun {
-  cara?: 'nol' | 'lengkapi' | 'induk';
+  cara?: 'nol' | 'lengkapi' | 'induk' | 'pertahankan';
   detik?: number;
   lunak?: boolean;
 }
@@ -465,8 +465,7 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
 
   const ubahSatu = (id: string, fn: (b: Beban) => void) => {
     const nid = bebanUntukDiubah(p, g, id);
-    const b = p.beban.find((x) => x.id === nid);
-    if (b) fn(b);
+    ubahBebanWaris(p, nid, fn);
     return nid;
   };
   const kegiatanSaja = (t: string) => {

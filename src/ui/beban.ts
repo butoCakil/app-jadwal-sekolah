@@ -4,7 +4,7 @@ import { ringkasKode, tombolPemilih } from './pemilih';
 import type { Guru, Proyek } from '../model/tipe';
 import { jpRombel } from '../model/jp';
 import type { Konteks } from './konteks';
-import { bebanUntukDiubah, hapusBebanKegiatan, jadikanTerdampak, kembalikanBeban, modelWarisan, terdampak, fokusInduk, tandaBebanInduk } from '../model/simpul';
+import { ubahBebanWaris, bebanUntukDiubah, hapusBebanKegiatan, jadikanTerdampak, kembalikanBeban, modelWarisan, terdampak, fokusInduk, tandaBebanInduk } from '../model/simpul';
 import type { Kegiatan } from '../model/tipe';
 
 /** Kegiatan yang sedang dikerjakan (bukan induk) di dalam proyek `p`. */
@@ -14,8 +14,7 @@ const kegiatanKonteks = (k: Konteks, p: Proyek): Kegiatan | undefined => (fokusI
 function ubahSatu(k: Konteks, id: string, fn: (b: Beban) => void): void {
   k.ubah((p) => {
     const nid = bebanUntukDiubah(p, kegiatanKonteks(k, p), id);
-    const b = p.beban.find((x) => x.id === nid);
-    if (b) fn(b);
+    ubahBebanWaris(p, nid, fn);
   });
 }
 

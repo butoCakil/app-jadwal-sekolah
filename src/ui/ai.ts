@@ -4,7 +4,7 @@ import { aturIngat, brankasSesi, bukaDenganPin, buatBrankas, gantiPin, hapusBran
 import { klienGemini } from '../ai/klien';
 import { MODEL_REKOMENDASI, PENGATURAN_BAWAAN, PengaturRotasi, statusKosong, type PengaturanAi, type StatusRotasi } from '../ai/rotasi';
 import { SesiAi, type Giliran } from '../ai/sesi';
-import { ringkasSisaSusun } from '../ai/prompt';
+import { ringkasSelisihUntukAi, ringkasSisaSusun } from '../ai/prompt';
 import { rencanakan, terapkanInstruksi, type KonteksInstruksi } from '../ai/instruksi';
 import { batuNisan, buangSalinanProyek, daftarAktif, gabungPercakapan, jumlahMenunggu, judulTampil, percakapanBaru, type Percakapan, type SasaranAi } from '../ai/percakapan';
 import { sinkronkanAi } from '../ai/sinkronAi';
@@ -751,6 +751,8 @@ interface KerjaSusun {
   hasil: HasilSusun | null;
   dihentikan: boolean;
   beban: Beban[];
+  /** jadwal sebelum penyusunan (untuk melaporkan apa yang bergeser) */
+  lama?: Slot[];
   galat: string;
   pekerja: PekerjaSusun | null;
   mulai: number;
@@ -789,8 +791,10 @@ function ringkasSusun(h: Pick<HasilSusun, 'terjadwal' | 'total' | 'sisa'>, dihen
 }
 
 /** Versi untuk AI: sisa per kelas dan alasan terbanyak (yang tampil ke admin tetap ringkas). */
-function ringkasUntukAi(h: Pick<HasilSusun, 'terjadwal' | 'total' | 'sisa'>, dihentikan: boolean, beban: Beban[]): string {
-  return kRef ? ringkasSisaSusun(kRef.p, beban, h.sisa, h.terjadwal, h.total, dihentikan) : ringkasSusun(h, dihentikan);
+function ringkasUntukAi(h: Pick<HasilSusun, 'terjadwal' | 'total' | 'sisa'> & { slots?: Slot[] }, dihentikan: boolean, beban: Beban[], lama?: Slot[]): string {
+  const dasar = kRef ? ringkasSisaSusun(kRef.p, beban, h.sisa, h.terjadwal, h.total, dihentikan) : ringkasSusun(h, dihentikan);
+  if (!lama || !h.slots) return dasar;
+  return `${dasar}. ${ringkasSelisihUntukAi(kRef?.p, beban, lama, h.slots)}`;
 }
 
 function mulaiSusunChat(k: Konteks, g: Giliran, ktx: KonteksInstruksi, op: Extract<Instruksi, { op: 'susun' }>): void {
@@ -808,8 +812,9 @@ function mulaiSusunChat(k: Konteks, g: Giliran, ktx: KonteksInstruksi, op: Extra
     kj.galat = 'Tidak ada beban tatap muka pada sasaran ini, jadi tidak ada yang disusun.';
     return;
   }
-  const { pesan, beban } = siapkanSusun(k.p, t, fokus, tanggal, { mode: op.cara ?? 'lengkapi', detik: op.detik ?? 0, lunak: op.lunak ?? true, sertakanSlot: true });
+  const { pesan, beban, lama } = siapkanSusun(k.p, t, fokus, tanggal, { mode: op.cara ?? 'lengkapi', detik: op.detik ?? 0, lunak: op.lunak ?? true, sertakanSlot: true });
   kj.beban = beban;
+  kj.lama = lama;
   const sendiri = jalankanPekerja(pesan, {
     kemajuan: (m) => {
       kj.kemajuan = m;
@@ -825,7 +830,7 @@ function mulaiSusunChat(k: Konteks, g: Giliran, ktx: KonteksInstruksi, op: Extra
       kj.hasil = h;
       kj.pekerja = null;
       const ringkas = ringkasSusun(h);
-      if (kj.pid === st.aktifId) st.sesi.catatHasilSusun(ringkasUntukAi(h, false, kj.beban));
+      if (kj.pid === st.aktifId) st.sesi.catatHasilSusun(ringkasUntukAi(h, false, kj.beban, kj.lama));
       catatRencana(kj, (r) => {
         r.susunRingkas = ringkas;
       });
@@ -866,7 +871,7 @@ function hentikanSusun(kj: KerjaSusun): void {
   kj.dihentikan = true;
   kj.fase = 'selesai';
   const ringkas = ringkasSusun(kj.hasil, true);
-  if (kj.pid === st.aktifId) st.sesi.catatHasilSusun(ringkasUntukAi(kj.hasil, true, kj.beban));
+  if (kj.pid === st.aktifId) st.sesi.catatHasilSusun(ringkasUntukAi(kj.hasil, true, kj.beban, kj.lama));
   catatRencana(kj, (r) => {
     r.susunRingkas = ringkas;
   });

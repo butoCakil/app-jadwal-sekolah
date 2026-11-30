@@ -1,4 +1,5 @@
-import type { Beban, Proyek } from '../model/tipe';
+import type { Beban, Proyek, Slot } from '../model/tipe';
+import { selisihJadwal, teksSelisih } from '../mesin/selisih';
 import { NAMA_HARI } from '../model/tipe';
 import { kategoriMapel } from '../model/kategoriMapel';
 import { bacaKonteks, bebanKonteks, kebutuhanKapasitas, type KonteksInstruksi } from './instruksi';
@@ -53,7 +54,7 @@ OPERASI (bidang "op")
 - {"op":"ubahKegiatan","kegiatan":"k-ukk","nama":"...","jenis":"...","mulai":"...","selesai":"...","untuk":"...","hari":[...],"catatan":"...","tidakAktif":{...},"tetapMasuk":true}: mengubah bidang yang disebut saja. "tetapMasuk":true hanya untuk agenda berjenis libur: tanggal merah yang siswanya tetap berangkat, sehingga jadwal tetap tampil (false = kembali libur tanpa KBM); jenis agenda tidak berubah. "hari":[] = setiap hari kerja. "tidakAktif" MENGGANTI seluruh daftar kelas tidak aktif kegiatan (lihat daftar sekarang di DATA). Mengubah tanggal lewat ubahKegiatan TIDAK menggeser tugas mengawas; untuk memindahkan seluruh kegiatan pakai geserKegiatan.
 - {"op":"geserKegiatan","kegiatan":"k-ukk","hari":7} atau {"op":"geserKegiatan","kegiatan":"k-ukk","mulai":"2026-11-16","selesai":"2026-11-20"}: memindahkan kegiatan (isi tepat satu dari hari atau mulai; selesai hanya bersama mulai, kosong = lama kegiatan tetap). Tugas mengawas dan jadwal khusus ikut.
 - {"op":"hapusKegiatan","kegiatan":"k-ukk"}
-- {"op":"susun","cara":"nol"|"lengkapi"|"induk","detik":20,"lunak":true}: meminta solver menyusun. "induk" hanya pada kegiatan (mulai dari jadwal induk, hanya yang melanggar digeser). Semua bidang opsional. Kosongkan "detik" (otomatis: berhenti saat tidak membaik); isi hanya bila admin menyebut batas waktu. Penyusunan berjalan pada sasaran percakapan ini (semester atau kegiatan yang dipilih admin), bukan pada tampilan di belakang.
+- {"op":"susun","cara":"nol"|"lengkapi"|"induk"|"pertahankan","detik":20,"lunak":true}: meminta solver menyusun. "pertahankan" = mulai dari jadwal yang ada sekarang dan hanya menggeser yang bentrok atau belum tertempatkan (perubahan seminimal mungkin; PILIH INI untuk perubahan kecil seperti ganti guru, JP, atau ruang — jangan "nol"). "induk" hanya pada kegiatan (mulai dari jadwal induk, hanya yang melanggar digeser). Hasil penyusunan dilaporkan kembali dengan rincian JP yang bergeser; laporkan persis itu, jangan menyatakan "tidak ada yang bergeser" bila rincian menyebut ada. Semua bidang opsional. Kosongkan "detik" (otomatis: berhenti saat tidak membaik); isi hanya bila admin menyebut batas waktu. Penyusunan berjalan pada sasaran percakapan ini (semester atau kegiatan yang dipilih admin), bukan pada tampilan di belakang.
 
 Operasi kalender (tambah, ubah, geser, hapus kegiatan) berlaku di konteks mana pun dan tidak memakai kode kelas kecuali pada "tidakAktif". Dalam satu usulan, instruksi beban untuk kegiatan yang baru dibuat belum bisa dipakai (kegiatan baru belum ada saat usulan dibuat); sarankan admin menerapkan dulu, lalu mengatur bebannya.
 
@@ -100,6 +101,23 @@ export function ringkasSisaSusun(p: Proyek, beban: Beban[], sisa: { bebanId: str
   for (const x of sisa) alasan.set(x.alasan.slice(0, 160), (alasan.get(x.alasan.slice(0, 160)) ?? 0) + 1);
   const teratas = [...alasan].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a, n]) => `${a} (${n} beban)`);
   return `${kepala}. SISA PER KELAS: ${baris.join(' | ')}${per.size > 40 ? ` | ...dan ${per.size - 40} kelas lain` : ''}. ALASAN TERBANYAK: ${teratas.join(' ; ')}`;
+}
+
+/** Rincian apa yang bergeser setelah penyusunan, per kelas dan mapel, supaya AI melapor dari data (bukan menebak). */
+export function ringkasSelisihUntukAi(p: Proyek | undefined, beban: Beban[], lama: Slot[], baru: Slot[]): string {
+  const s = selisihJadwal(lama, baru, new Set(beban.map((b) => b.id)));
+  const kepala = teksSelisih(s, lama.length > 0);
+  if (!p || (s.perBeban.size === 0)) return kepala;
+  const bebanPer = new Map(beban.map((b) => [b.id, b]));
+  const rombel = new Map(p.master.rombel.map((r) => [r.id, r.kode]));
+  const mapel = new Map(p.master.mapel.map((m) => [m.id, m.kode]));
+  const baris = [...s.perBeban]
+    .map(([id, x]) => ({ b: bebanPer.get(id), x }))
+    .filter((y) => y.b)
+    .sort((a, b) => b.x.pindahJam + b.x.gantiRuang - (a.x.pindahJam + a.x.gantiRuang))
+    .slice(0, 25)
+    .map(({ b, x }) => `${rombel.get(b!.rombelId) ?? '?'} ${mapel.get(b!.mapelId) ?? '?'}${x.pindahJam ? ` ${x.pindahJam} JP bergeser` : ''}${x.gantiRuang ? ` ${x.gantiRuang} JP ganti ruang` : ''}`);
+  return `${kepala} YANG BERUBAH (maks. 25 beban): ${baris.join(' | ')}${s.perBeban.size > 25 ? ` | ...dan ${s.perBeban.size - 25} beban lain` : ''}`;
 }
 
 /** Ringkasan data pada konteks, hanya kode. Disisipkan di pesan pengguna terakhir. */
