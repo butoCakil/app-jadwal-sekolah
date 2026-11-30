@@ -1,0 +1,109 @@
+import type { Proyek, Ruang } from '../model/tipe';
+import { NAMA_TINGKAT, PREFERENSI_BAWAAN, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot, type PreferensiSusun } from '../mesin/preferensi';
+
+/**
+ * Pengaturan yang memengaruhi hasil penyusunan otomatis dan boleh diubah AI: bobot kerapian (preferensi susun) dan jenis ruang
+ * yang dipakai tiap mapel. Keduanya berlaku global (semua periode), seperti di layar Susun Otomatis dan Master Data.
+ */
+export type OpPengaturan =
+  | { op: 'aturPreferensi'; bawaan?: boolean; lubangGuru?: Tingkat; lubangRombel?: Tingkat; gantiRuang?: Tingkat; mapelSamaSehari?: Tingkat; mapelPagi?: Tingkat; batasPagi?: string; kodeMapelPagi?: string[] }
+  | { op: 'jenisRuangMapel'; mapel: string[]; jenis: Ruang['jenis'][] };
+
+/** Tingkat: nama (abaikan, rendah, sedang, tinggi) atau nomor 0..3. */
+export type Tingkat = string | number;
+
+export const DAFTAR_OP_PENGATURAN = ['aturPreferensi', 'jenisRuangMapel'] as const;
+const JENIS_RUANG: Ruang['jenis'][] = ['teori', 'praktik', 'lab', 'lapangan'];
+const KUNCI: KunciBobot[] = ['lubangGuru', 'lubangRombel', 'gantiRuang', 'mapelSamaSehari', 'mapelPagi'];
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+
+const indeksTingkat = (v: unknown): number => {
+  if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < NAMA_TINGKAT.length) return v;
+  if (typeof v === 'string') return NAMA_TINGKAT.findIndex((n) => norm(n) === norm(v));
+  return -1;
+};
+
+export function uraiPengaturan(x: Record<string, unknown>, t: string, galat: string[]): OpPengaturan | null {
+  const n = galat.length;
+  const tolak = (boleh: string[]) => {
+    for (const k of Object.keys(x)) if (k !== 'op' && k !== 'alasan' && !boleh.includes(k)) galat.push(`${t} (${String(x.op)}): bidang tidak dikenal "${k}".`);
+  };
+  if (x.op === 'aturPreferensi') {
+    tolak(['bawaan', ...KUNCI, 'batasPagi', 'kodeMapelPagi']);
+    const hasil: Extract<OpPengaturan, { op: 'aturPreferensi' }> = { op: 'aturPreferensi' };
+    if (x.bawaan !== undefined) {
+      if (x.bawaan !== true) galat.push(`${t} (aturPreferensi): bawaan hanya boleh true (kembali ke bawaan).`);
+      else hasil.bawaan = true;
+    }
+    for (const k of KUNCI) {
+      if (x[k] === undefined) continue;
+      if (indeksTingkat(x[k]) < 0) galat.push(`${t} (aturPreferensi): ${k} harus salah satu dari ${NAMA_TINGKAT.map((v) => v.toLowerCase()).join(', ')}.`);
+      else hasil[k] = x[k] as Tingkat;
+    }
+    if (x.batasPagi !== undefined) {
+      if (typeof x.batasPagi === 'string' && /^\d{1,2}:\d{2}$/.test(x.batasPagi)) hasil.batasPagi = x.batasPagi;
+      else galat.push(`${t} (aturPreferensi): batasPagi harus berformat HH:MM.`);
+    }
+    if (x.kodeMapelPagi !== undefined) {
+      if (Array.isArray(x.kodeMapelPagi) && x.kodeMapelPagi.every((v) => typeof v === 'string' && v.trim() !== '')) hasil.kodeMapelPagi = (x.kodeMapelPagi as string[]).map((v) => v.trim());
+      else galat.push(`${t} (aturPreferensi): kodeMapelPagi harus daftar kode mapel.`);
+    }
+    if (Object.keys(hasil).length === 1) galat.push(`${t} (aturPreferensi): isi minimal satu pengaturan.`);
+    return galat.length > n ? null : hasil;
+  }
+  tolak(['mapel', 'jenis']);
+  const mapel = Array.isArray(x.mapel) && x.mapel.length > 0 && x.mapel.every((v) => typeof v === 'string' && v.trim() !== '') ? (x.mapel as string[]).map((v) => v.trim()) : null;
+  const jenis = Array.isArray(x.jenis) && x.jenis.every((v) => JENIS_RUANG.includes(v as Ruang['jenis'])) ? (x.jenis as Ruang['jenis'][]) : null;
+  if (!mapel) galat.push(`${t} (jenisRuangMapel): mapel harus daftar kode mapel, minimal satu.`);
+  if (!jenis) galat.push(`${t} (jenisRuangMapel): jenis harus daftar dari ${JENIS_RUANG.join(', ')} (berurutan = urutan pilihan; kosong = kembali ke bawaan).`);
+  return galat.length > n || !mapel || !jenis ? null : { op: 'jenisRuangMapel', mapel, jenis };
+}
+
+/** Menerapkan pengaturan pada `p` (diubah di tempat). Mengembalikan baris perubahan; galat ditambahkan ke `galat`. */
+export function terapkanPengaturan(p: Proyek, ins: OpPengaturan, t: string, galat: string[]): { teks: string; jenis: 'ubah' }[] {
+  if (ins.op === 'aturPreferensi') {
+    const sebelum = preferensiEfektif(p.preferensiSusun);
+    const sesudah: PreferensiSusun = ins.bawaan ? { ...PREFERENSI_BAWAAN } : { ...sebelum };
+    for (const k of KUNCI) if (ins[k] !== undefined) sesudah[k] = TINGKAT_BOBOT[k][indeksTingkat(ins[k])] as number;
+    if (ins.batasPagi) sesudah.batasPagi = ins.batasPagi;
+    if (ins.kodeMapelPagi) {
+      const ada = new Set(p.master.mapel.map((m) => m.kode));
+      const tak = ins.kodeMapelPagi.filter((k) => !ada.has(k));
+      if (tak.length) {
+        galat.push(`${t}: kode mapel tidak dikenal untuk mapel pagi: ${tak.join(', ')}.`);
+        return [];
+      }
+      sesudah.kodeMapelPagi = ins.kodeMapelPagi;
+    }
+    const ringkas = ringkasPreferensi(sesudah);
+    if (ringkas) p.preferensiSusun = ringkas;
+    else delete p.preferensiSusun;
+    const baris: { teks: string; jenis: 'ubah' }[] = [];
+    if (ins.bawaan) baris.push({ teks: 'Preferensi penyusunan dikembalikan ke bawaan', jenis: 'ubah' });
+    for (const k of KUNCI) if (sesudah[k] !== sebelum[k]) baris.push({ teks: `Kerapian ${k}: ${NAMA_TINGKAT[tingkatDari(k, sebelum[k])]} → ${NAMA_TINGKAT[tingkatDari(k, sesudah[k])]}`, jenis: 'ubah' });
+    if (sesudah.batasPagi !== sebelum.batasPagi) baris.push({ teks: `Batas pagi: ${sebelum.batasPagi} → ${sesudah.batasPagi}`, jenis: 'ubah' });
+    if (sesudah.kodeMapelPagi.join(',') !== sebelum.kodeMapelPagi.join(',')) baris.push({ teks: `Mapel pagi: ${sebelum.kodeMapelPagi.join(', ') || '—'} → ${sesudah.kodeMapelPagi.join(', ') || '—'}`, jenis: 'ubah' });
+    return baris;
+  }
+  const baris: { teks: string; jenis: 'ubah' }[] = [];
+  for (const kode of ins.mapel) {
+    const m = p.master.mapel.find((x) => norm(x.kode) === norm(kode));
+    if (!m) {
+      galat.push(`${t}: mapel "${kode}" tidak ada.`);
+      continue;
+    }
+    const lama = m.jenisRuang?.join(' > ') || 'bawaan';
+    if (ins.jenis.length) m.jenisRuang = [...ins.jenis];
+    else delete m.jenisRuang;
+    baris.push({ teks: `Jenis ruang ${m.kode}: ${lama} → ${ins.jenis.join(' > ') || 'bawaan'}`, jenis: 'ubah' });
+  }
+  return baris;
+}
+
+/** Nilai pengaturan saat ini untuk AI (supaya usulannya relatif terhadap yang berlaku). */
+export function ringkasPengaturan(p: Proyek): string {
+  const pr = preferensiEfektif(p.preferensiSusun);
+  const nama = (k: KunciBobot) => NAMA_TINGKAT[tingkatDari(k, pr[k])]!.toLowerCase();
+  const jenis = p.master.mapel.filter((m) => m.jenisRuang?.length).map((m) => `${m.kode}=${(m.jenisRuang as string[]).join('>')}`);
+  return `PENGATURAN PENYUSUN (tingkat: abaikan, rendah, sedang, tinggi): lubangGuru=${nama('lubangGuru')}, lubangRombel=${nama('lubangRombel')}, gantiRuang=${nama('gantiRuang')}, mapelSamaSehari=${nama('mapelSamaSehari')}, mapelPagi=${nama('mapelPagi')} (mapel pagi: ${pr.kodeMapelPagi.join(', ') || '—'}, batas ${pr.batasPagi}). JENIS RUANG KHUSUS PER MAPEL (selain itu mengikuti bawaan teori>praktik>lab): ${jenis.length ? jenis.join(', ') : 'tidak ada'}.`;
+}

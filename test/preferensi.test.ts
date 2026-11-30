@@ -24,7 +24,7 @@ describe('preferensi penyusunan', () => {
   });
 
   it('tingkat pilihan layar sesuai bobot', () => {
-    for (const k of ['lubangGuru', 'lubangRombel', 'mapelSamaSehari', 'mapelPagi'] as const) {
+    for (const k of ['lubangGuru', 'lubangRombel', 'gantiRuang', 'mapelSamaSehari', 'mapelPagi'] as const) {
       TINGKAT_BOBOT[k].forEach((v, i) => expect(tingkatDari(k, v)).toBe(i));
       expect(TINGKAT_BOBOT[k]).toContain(PREFERENSI_BAWAAN[k]);
     }

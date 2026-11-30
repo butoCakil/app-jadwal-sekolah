@@ -3,6 +3,8 @@ import { NAMA_HARI } from '../model/tipe';
 import { kategoriMapel } from '../model/kategoriMapel';
 import { kapasitasPola, polaDariId } from '../model/kalender';
 import { jpRombel } from '../model/jp';
+import { DAFTAR_OP_PENGATURAN, terapkanPengaturan, uraiPengaturan, type OpPengaturan } from './pengaturanAi';
+import { DAFTAR_OP_SLOT, terapkanSlot, uraiSlot, type OpSlot } from './slotAi';
 import { DAFTAR_OP_KALENDER, terapkanKalender, uraiKalender, type OpKalender } from './kalenderAi';
 import { ubahBebanWaris, bebanInduk, bebanKegiatan, bebanUntukDiubah, hapusBebanKegiatan, jadikanTerdampak, modelWarisan, semesterKegiatan, tandaBebanInduk, daftarSemester } from '../model/simpul';
 
@@ -46,9 +48,11 @@ export type Instruksi =
   | { op: 'ruangTerlarang'; rombel?: string; jurusan?: string; ruang: string[] }
   | ({ op: 'kunciRuang'; ruang: string[]; hari?: string[]; mulai?: string; selesai?: string } & DenganPeriode)
   | { op: 'susun'; cara?: 'nol' | 'lengkapi' | 'induk' | 'pertahankan'; detik?: number; lunak?: boolean }
-  | OpKalender;
+  | OpKalender
+  | OpSlot
+  | OpPengaturan;
 
-export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'ruangTerlarang', 'kunciRuang', 'susun', ...DAFTAR_OP_KALENDER] as const;
+export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'ruangTerlarang', 'kunciRuang', 'susun', ...DAFTAR_OP_SLOT, ...DAFTAR_OP_PENGATURAN, ...DAFTAR_OP_KALENDER] as const;
 
 /** Di mana instruksi diterapkan: kegiatan (bila diisi) atau induk semester. */
 export interface KonteksInstruksi {
@@ -234,6 +238,18 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         else hasil.push({ op: 'susun', ...(x.cara ? { cara: x.cara } : {}), ...(typeof x.detik === 'number' ? { detik: x.detik } : {}), ...(typeof x.lunak === 'boolean' ? { lunak: x.lunak } : {}) });
         break;
       }
+      case 'pindahRuang':
+      case 'pindahSlot': {
+        const sl = uraiSlot(x, t, galat);
+        if (sl) hasil.push(sl);
+        break;
+      }
+      case 'aturPreferensi':
+      case 'jenisRuangMapel': {
+        const pg = uraiPengaturan(x, t, galat);
+        if (pg) hasil.push(pg);
+        break;
+      }
       case 'tambahKegiatan':
       case 'ubahKegiatan':
       case 'geserKegiatan':
@@ -402,6 +418,10 @@ const JENIS_OP: Partial<Record<Instruksi['op'], JenisPerubahan>> = {
   ubahKegiatan: 'ubah',
   geserKegiatan: 'geser',
   hapusKegiatan: 'hapus',
+  pindahRuang: 'ubah',
+  pindahSlot: 'geser',
+  aturPreferensi: 'ubah',
+  jenisRuangMapel: 'ubah',
 };
 
 export interface HasilTerapkan {
@@ -732,6 +752,16 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         if (gl.length) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
         g.ruangKunci = [...(g.ruangKunci ?? []), { id: `kr${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, ruangIds, ...(hari?.length ? { hari } : {}), ...(ins.mulai ? { mulai: ins.mulai, selesai: ins.selesai } : {}) }];
         hasil.perubahan.push({ teks: `Ruang dikunci selama ${g.nama}: ${ins.ruang.join(', ')}${ins.hari?.length ? ` (${ins.hari.join(', ')})` : ''}${ins.mulai ? ` ${ins.mulai}–${ins.selesai}` : ''}` });
+        break;
+      }
+      case 'pindahRuang':
+      case 'pindahSlot':
+        terapkanSlot(p, g, sem, ins, idx, hasil);
+        break;
+      case 'aturPreferensi':
+      case 'jenisRuangMapel': {
+        const baris = terapkanPengaturan(p, ins, t, hasil.galat);
+        hasil.perubahan.push(...baris);
         break;
       }
       case 'tambahKegiatan':

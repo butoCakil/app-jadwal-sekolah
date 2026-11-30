@@ -8,6 +8,8 @@ export interface PreferensiSusun {
   lubangGuru: number;
   /** biaya tiap jam kosong rombel di antara dua pelajarannya pada hari yang sama */
   lubangRombel: number;
+  /** biaya tiap kali sebuah kelas harus pindah ruang antara dua jam pelajaran berurutan pada hari yang sama */
+  gantiRuang: number;
   /** biaya bila mapel yang sama (satu rombel) muncul di dua pertemuan pada hari yang sama */
   mapelSamaSehari: number;
   /** biaya tiap JP mapel pagi yang berlangsung melewati batas pagi; 0 = tidak dipedulikan */
@@ -19,10 +21,10 @@ export interface PreferensiSusun {
 }
 
 /** Bobot lama solver (sebelum preferensi bisa diatur): guru 3, rombel 10, mapel sama 20, tanpa mapel pagi. */
-export const PREFERENSI_LAMA: PreferensiSusun = { lubangGuru: 3, lubangRombel: 10, mapelSamaSehari: 20, mapelPagi: 0, kodeMapelPagi: [], batasPagi: '11:00' };
+export const PREFERENSI_LAMA: PreferensiSusun = { lubangGuru: 3, lubangRombel: 10, gantiRuang: 0, mapelSamaSehari: 20, mapelPagi: 0, kodeMapelPagi: [], batasPagi: '11:00' };
 
 /** Bawaan: jam kosong guru diutamakan, mapel sama tidak dua kali sehari, PJOK (PJO) selesai sebelum 11.00. */
-export const PREFERENSI_BAWAAN: PreferensiSusun = { lubangGuru: 8, lubangRombel: 10, mapelSamaSehari: 40, mapelPagi: 20, kodeMapelPagi: ['PJO'], batasPagi: '11:00' };
+export const PREFERENSI_BAWAAN: PreferensiSusun = { lubangGuru: 8, lubangRombel: 10, gantiRuang: 6, mapelSamaSehari: 40, mapelPagi: 20, kodeMapelPagi: ['PJO'], batasPagi: '11:00' };
 
 const angka = (v: unknown, bawaan: number): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(v, 1000) : bawaan);
 
@@ -33,6 +35,7 @@ export function preferensiEfektif(simpan?: Partial<PreferensiSusun> | null): Pre
   return {
     lubangGuru: angka(s.lubangGuru, PREFERENSI_BAWAAN.lubangGuru),
     lubangRombel: angka(s.lubangRombel, PREFERENSI_BAWAAN.lubangRombel),
+    gantiRuang: angka(s.gantiRuang, PREFERENSI_BAWAAN.gantiRuang),
     mapelSamaSehari: angka(s.mapelSamaSehari, PREFERENSI_BAWAAN.mapelSamaSehari),
     mapelPagi: angka(s.mapelPagi, PREFERENSI_BAWAAN.mapelPagi),
     kodeMapelPagi: kode,
@@ -40,12 +43,13 @@ export function preferensiEfektif(simpan?: Partial<PreferensiSusun> | null): Pre
   };
 }
 
-export type KunciBobot = 'lubangGuru' | 'lubangRombel' | 'mapelSamaSehari' | 'mapelPagi';
+export type KunciBobot = 'lubangGuru' | 'lubangRombel' | 'gantiRuang' | 'mapelSamaSehari' | 'mapelPagi';
 export const NAMA_TINGKAT = ['Abaikan', 'Rendah', 'Sedang', 'Tinggi'] as const;
 /** Nilai bobot untuk tiap tingkat pilihan di layar (Abaikan, Rendah, Sedang, Tinggi); bawaan aplikasi ada pada tingkat Sedang atau Tinggi. */
 export const TINGKAT_BOBOT: Record<KunciBobot, readonly [number, number, number, number]> = {
   lubangGuru: [0, 3, 8, 16],
   lubangRombel: [0, 5, 10, 20],
+  gantiRuang: [0, 3, 6, 12],
   mapelSamaSehari: [0, 10, 20, 40],
   mapelPagi: [0, 8, 20, 40],
 };
@@ -61,7 +65,7 @@ export function tingkatDari(kunci: KunciBobot, nilai: number): number {
 /** Menyimpan perubahan: hanya nilai yang berbeda dari bawaan yang disimpan; bila tidak ada yang beda, undefined. */
 export function ringkasPreferensi(pref: PreferensiSusun): Partial<PreferensiSusun> | undefined {
   const hasil: Partial<PreferensiSusun> = {};
-  for (const k of ['lubangGuru', 'lubangRombel', 'mapelSamaSehari', 'mapelPagi'] as const) if (pref[k] !== PREFERENSI_BAWAAN[k]) hasil[k] = pref[k];
+  for (const k of ['lubangGuru', 'lubangRombel', 'gantiRuang', 'mapelSamaSehari', 'mapelPagi'] as const) if (pref[k] !== PREFERENSI_BAWAAN[k]) hasil[k] = pref[k];
   if (pref.batasPagi !== PREFERENSI_BAWAAN.batasPagi) hasil.batasPagi = pref.batasPagi;
   if (pref.kodeMapelPagi.join(',') !== PREFERENSI_BAWAAN.kodeMapelPagi.join(',')) hasil.kodeMapelPagi = pref.kodeMapelPagi;
   return Object.keys(hasil).length ? hasil : undefined;

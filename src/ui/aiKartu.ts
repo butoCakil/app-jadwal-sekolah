@@ -52,6 +52,10 @@ export function namaOp(ins: Instruksi): string {
     case 'ruangTerlarang': return 'Ruang terlarang';
     case 'kunciRuang': return 'Kunci ruang kegiatan';
     case 'susun': return 'Susun otomatis';
+    case 'pindahRuang': return 'Pindahkan ruang pertemuan';
+    case 'pindahSlot': return 'Pindahkan pertemuan ke jam lain';
+    case 'aturPreferensi': return 'Atur kerapian penyusun';
+    case 'jenisRuangMapel': return 'Atur jenis ruang mapel';
     case 'tambahKegiatan': return ins.agenda ? 'Tambah agenda kalender' : 'Tambah kegiatan';
     case 'ubahKegiatan': return 'Ubah kegiatan';
     case 'geserKegiatan': return 'Geser kegiatan';
@@ -69,7 +73,7 @@ const TANDA: Record<JenisPerubahan, { simbol: string; kelas: string }> = {
 const panah = (teks: string) => esc(teks).replace(/ → /g, ' <span class="font-bold text-slate-400">→</span> ');
 
 function uraianSusun(ins: Extract<Instruksi, { op: 'susun' }>): string {
-  const cara = ins.cara === 'nol' ? 'dari nol' : ins.cara === 'induk' ? 'mulai dari jadwal induk' : 'melengkapi jadwal yang ada';
+  const cara = ins.cara === 'nol' ? 'dari nol' : ins.cara === 'induk' ? 'mulai dari jadwal induk' : ins.cara === 'pertahankan' ? 'mempertahankan jadwal saat ini, perubahan seminimal mungkin' : 'melengkapi jadwal yang ada';
   return `Menjalankan Susun Otomatis (${cara}${ins.detik ? `, ${ins.detik} detik` : ''}). Penyusunan berjalan di jendela ini; hasilnya tetap Anda tinjau dan terapkan sendiri.`;
 }
 

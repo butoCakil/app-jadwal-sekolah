@@ -166,6 +166,8 @@ class Mesin {
   private cacahChunk = 0;
   readonly guruOcc: Int32Array[];
   readonly rombelOcc: Int32Array[];
+  /** ruang (indeks) tempat tiap kelas berada pada tiap jam; -1 = kosong atau tanpa ruang */
+  readonly rombelRuang: Int32Array[];
   readonly ruangOcc: Int32Array[];
   readonly guruTutup: Uint8Array[];
   /** subset guruTutup yang berasal dari tugas mengawas (untuk alasan sisa) */
@@ -232,6 +234,7 @@ class Mesin {
     const baru = (n: number) => Array.from({ length: n }, () => new Int32Array(HARI * LEBAR).fill(-1));
     this.guruOcc = baru(p.master.guru.length);
     this.rombelOcc = baru(p.master.rombel.length);
+    this.rombelRuang = baru(p.master.rombel.length);
     this.ruangOcc = baru(p.master.ruang.length);
     this.guruTutup = p.master.guru.map(() => new Uint8Array(HARI * LEBAR));
     this.guruMengawas = p.master.guru.map(() => new Uint8Array(HARI * LEBAR));
@@ -432,7 +435,13 @@ class Mesin {
     for (const [ia, a] of u.anggota.entries()) {
       let dapat = -2;
       // ruang semula lebih dulu (jadwal awal): perpindahan ruang diminimalkan
-      const pref = ia === 0 && c.awal?.r !== undefined && c.awal.r >= 0 && a.calon.includes(c.awal.r) ? [c.awal.r] : [];
+      const pref: number[] = [];
+      if (ia === 0 && c.awal?.r !== undefined && c.awal.r >= 0 && a.calon.includes(c.awal.r)) pref.push(c.awal.r);
+      // ruang yang sama dengan jam sebelum/sesudahnya (kelas tidak berpindah ruang) lebih dulu dicoba
+      if (ia === 0 && this.pref.gantiRuang > 0) {
+        const rr = this.rombelRuang[u.rombel] as Int32Array;
+        for (const r of [rr[k0 - 1], rr[k0 + c.size]]) if (r !== undefined && r >= 0 && a.calon.includes(r) && !pref.includes(r)) pref.push(r);
+      }
       for (const r of [...pref, ...a.calon]) {
         if (r === -1) {
           dapat = -1;
@@ -465,6 +474,7 @@ class Mesin {
     const k0 = hari * LEBAR + mulai;
     for (let j = 0; j < c.size; j++) {
       (this.rombelOcc[c.unit.rombel] as Int32Array)[k0 + j] = c.id;
+      (this.rombelRuang[c.unit.rombel] as Int32Array)[k0 + j] = ruang[0] ?? -1;
       for (const g of c.unit.guru) (this.guruOcc[g] as Int32Array)[k0 + j] = c.id;
       for (const r of ruang) if (r >= 0 && !this.bersama[r]) (this.ruangOcc[r] as Int32Array)[k0 + j] = c.id;
     }
@@ -475,6 +485,7 @@ class Mesin {
     const k0 = c.hari * LEBAR + c.mulai;
     for (let j = 0; j < c.size; j++) {
       (this.rombelOcc[c.unit.rombel] as Int32Array)[k0 + j] = -1;
+      (this.rombelRuang[c.unit.rombel] as Int32Array)[k0 + j] = -1;
       for (const g of c.unit.guru) (this.guruOcc[g] as Int32Array)[k0 + j] = -1;
       for (const r of c.ruang) if (r >= 0 && !this.bersama[r]) (this.ruangOcc[r] as Int32Array)[k0 + j] = -1;
     }
@@ -505,11 +516,23 @@ class Mesin {
     return n;
   }
   biayaHari(unit: Unit, hari: number): number {
-    const ro = this.rombelOcc[unit.rombel] as Int32Array;
-    return this.biayaRombelHari(ro, hari) + unit.guru.reduce((a, g) => a + this.biayaGuruHari(this.guruOcc[g] as Int32Array, hari), 0);
+    return this.biayaRombelHari(unit.rombel, hari) + unit.guru.reduce((a, g) => a + this.biayaGuruHari(this.guruOcc[g] as Int32Array, hari), 0);
   }
-  private biayaRombelHari(ro: Int32Array, hari: number): number {
-    return this.lubang(ro, hari) * this.pref.lubangRombel + this.awal(ro, hari) * 1.5;
+  private biayaRombelHari(ri: number, hari: number): number {
+    const ro = this.rombelOcc[ri] as Int32Array;
+    return this.lubang(ro, hari) * this.pref.lubangRombel + this.awal(ro, hari) * 1.5 + this.gantiRuangHari(ri, hari) * this.pref.gantiRuang;
+  }
+  /** Berapa kali kelas berpindah ruang antara dua jam yang bersebelahan (keduanya berisi pelajaran dengan ruang) pada hari itu. */
+  private gantiRuangHari(ri: number, hari: number): number {
+    if (this.pref.gantiRuang <= 0) return 0;
+    const rr = this.rombelRuang[ri] as Int32Array;
+    let n = 0;
+    for (let j = 1; j < LEBAR - 1; j++) {
+      const a = rr[hari * LEBAR + j] as number;
+      const b = rr[hari * LEBAR + j + 1] as number;
+      if (a >= 0 && b >= 0 && a !== b) n += 1;
+    }
+    return n;
   }
   private biayaGuruHari(go: Int32Array, hari: number): number {
     return this.lubang(go, hari) * this.pref.lubangGuru + Math.max(0, this.muatanGuru(go, hari) - 8) * 6;
@@ -696,7 +719,7 @@ class Mesin {
     for (const c of this.chunks) if (c.hari >= 0) b += this.biayaChunk(c, c.hari, c.mulai);
     // jam kosong rombel dan guru dihitung per hari untuk semua rombel dan guru (bukan hanya guru pertemuan pertama tiap kelas)
     for (let h = 0; h < this.hari; h++) {
-      for (const ro of this.rombelOcc) b += this.biayaRombelHari(ro, h);
+      for (let ri = 0; ri < this.rombelOcc.length; ri++) b += this.biayaRombelHari(ri, h);
       for (const go of this.guruOcc) b += this.biayaGuruHari(go, h);
     }
     return b;

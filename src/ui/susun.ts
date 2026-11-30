@@ -98,6 +98,7 @@ export function renderSusun(k: Konteks): string {
       <div class="mt-3 grid gap-3 sm:grid-cols-2">
         ${pilih('lubangGuru', 'Jam kosong guru seminim mungkin', 'Guru tidak menunggu lama di antara dua jam mengajar pada hari yang sama.')}
         ${pilih('lubangRombel', 'Jam kosong kelas seminim mungkin', 'Kelas tidak punya jam kosong di tengah hari.')}
+        ${pilih('gantiRuang', 'Kelas tidak sering pindah ruang', 'Kelas diusahakan tetap di ruang yang sama pada jam-jam berurutan; berpindah ruang antara dua pelajaran dihitung kurang rapi.')}
         ${pilih('mapelSamaSehari', 'Mapel yang sama tidak dua kali sehari', 'Mapel yang sama di satu kelas diusahakan tersebar di hari berbeda (kecuali satu pertemuan berurutan).')}
         ${pilih('mapelPagi', 'Mapel pagi diselesaikan sebelum batas jam', 'Mapel di bawah ini diusahakan selesai sebelum batas jam; jam yang melewati batas dihitung kurang rapi.')}
         <label class="block text-sm"><span class="block font-medium">Kode mapel pagi</span><input class="isian mt-1" data-pref="kodeMapelPagi" value="${esc(pref.kodeMapelPagi.join(', '))}" placeholder="mis. PJO"><span class="mt-0.5 block text-xs ${kodeTakDikenal.length ? 'text-amber-700' : 'text-slate-500'}">${kodeTakDikenal.length ? `Kode tidak ada di data mapel: ${esc(kodeTakDikenal.join(', '))}. ` : ''}Pisahkan dengan koma. PJOK memakai kode PJO.</span></label>

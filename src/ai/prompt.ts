@@ -1,4 +1,6 @@
 import type { Beban, Proyek, Slot } from '../model/tipe';
+import { konteksSlot, ringkasJadwal } from './slotAi';
+import { ringkasPengaturan } from './pengaturanAi';
 import { selisihJadwal, teksSelisih } from '../mesin/selisih';
 import { NAMA_HARI } from '../model/tipe';
 import { kategoriMapel } from '../model/kategoriMapel';
@@ -55,6 +57,12 @@ OPERASI (bidang "op")
 - {"op":"geserKegiatan","kegiatan":"k-ukk","hari":7} atau {"op":"geserKegiatan","kegiatan":"k-ukk","mulai":"2026-11-16","selesai":"2026-11-20"}: memindahkan kegiatan (isi tepat satu dari hari atau mulai; selesai hanya bersama mulai, kosong = lama kegiatan tetap). Tugas mengawas dan jadwal khusus ikut.
 - {"op":"hapusKegiatan","kegiatan":"k-ukk"}
 - {"op":"susun","cara":"nol"|"lengkapi"|"induk"|"pertahankan","detik":20,"lunak":true}: meminta solver menyusun. "pertahankan" = mulai dari jadwal yang ada sekarang dan hanya menggeser yang bentrok atau belum tertempatkan (perubahan seminimal mungkin; PILIH INI untuk perubahan kecil seperti ganti guru, JP, atau ruang — jangan "nol"). "induk" hanya pada kegiatan (mulai dari jadwal induk, hanya yang melanggar digeser). Hasil penyusunan dilaporkan kembali dengan rincian JP yang bergeser; laporkan persis itu, jangan menyatakan "tidak ada yang bergeser" bila rincian menyebut ada. Semua bidang opsional. Kosongkan "detik" (otomatis: berhenti saat tidak membaik); isi hanya bila admin menyebut batas waktu. Penyusunan berjalan pada sasaran percakapan ini (semester atau kegiatan yang dipilih admin), bukan pada tampilan di belakang.
+- {"op":"pindahRuang","dari":"O1","ke":"N3","kelas":["XI TE 1"],"mapel":["PRE"],"guru":["ABC"],"hari":["Senin"],"jam":[3,4],"sebisanya":false}: MEMINDAHKAN RUANG pertemuan yang SUDAH ADA pada jadwal sekarang (lihat JADWAL SAAT INI pada DATA), tanpa menyusun ulang apa pun. "ke" wajib; sisanya penyaring (minimal satu): "dari" = ruang asal, "kelas", "mapel", "guru", "hari", "jam" (nomor jam). Contoh "pindahkan semua yang di O1 ke N3" = {"op":"pindahRuang","dari":"O1","ke":"N3"}. Kode memeriksa bentrok dan aturan per pertemuan; bila ada yang tidak bisa pindah, SEMUANYA ditolak dengan alasan per pertemuan, kecuali "sebisanya":true (yang bisa saja dipindah, sisanya dilaporkan). Tidak memicu penyusunan ulang.
+- {"op":"pindahSlot","kelas":"XI TE 1","mapel":"PRE","guru":"ABC","dari":{"hari":"Senin","jam":3},"ke":{"hari":"Selasa","jam":1}}: memindahkan SATU pertemuan (seluruh JP berurutannya) ke hari dan jam lain; "dari.jam" boleh jam mana pun di pertemuan itu, "ke.jam" = jam PERTAMA pertemuan di tempat baru. Ruang dipilih otomatis (ruang semula bila bebas). Bila sel tujuan terisi pertemuan lain dari kelas yang sama, keduanya bertukar. "guru" opsional (untuk membedakan beban kembar). Tidak memicu penyusunan ulang.
+- {"op":"aturPreferensi","gantiRuang":"tinggi","lubangGuru":"sedang","lubangRombel":"rendah","mapelSamaSehari":"abaikan","mapelPagi":"sedang","batasPagi":"11:00","kodeMapelPagi":["PJO"],"bawaan":true}: mengubah bobot kerapian yang diusahakan penyusun otomatis (semua bidang opsional, minimal satu). Tingkat: abaikan, rendah, sedang, tinggi. "gantiRuang" = kelas diusahakan tidak berpindah ruang antar jam berurutan. Berlaku untuk semua periode dan semua penyusunan berikutnya. Nilai saat ini ada pada PENGATURAN PENYUSUN di DATA.
+- {"op":"jenisRuangMapel","mapel":["PRE","PMM"],"jenis":["lab","praktik"]}: jenis ruang yang dipakai penyusun untuk mapel itu, berurutan = urutan pilihan (teori, praktik, lab, lapangan); daftar kosong = kembali ke bawaan. Berlaku untuk semua periode.
+
+PERUBAHAN KECIL: bila admin meminta perubahan terbatas (memindahkan ruang atau jam pertemuan tertentu), pakai pindahRuang / pindahSlot dan JANGAN menambahkan "susun". Bila perlu mengubah data beban lalu menyesuaikan jadwal, pakai "susun" dengan "cara":"pertahankan" bukan "nol". Jangan pernah menyatakan sesuatu "sudah dicek tidak ada yang bergeser" kecuali rincian hasil penyusunan (YANG BERUBAH) mengatakannya.
 
 Operasi kalender (tambah, ubah, geser, hapus kegiatan) berlaku di konteks mana pun dan tidak memakai kode kelas kecuali pada "tidakAktif". Dalam satu usulan, instruksi beban untuk kegiatan yang baru dibuat belum bisa dipakai (kegiatan baru belum ada saat usulan dibuat); sarankan admin menerapkan dulu, lalu mengatur bebannya.
 
@@ -150,6 +158,9 @@ export function ringkasData(p: Proyek, ktx: KonteksInstruksi, hariIni?: string):
   baris.push(...barisPerbandingan(p));
   baris.push(...barisBebanRingkas(p));
   baris.push(...barisKalender(p));
+  baris.push(ringkasPengaturan(p));
+  const ks = konteksSlot(p, g, sem);
+  if (ks) baris.push('', ringkasJadwal(p, ks.turunan));
   return baris.join('\n');
 }
 
