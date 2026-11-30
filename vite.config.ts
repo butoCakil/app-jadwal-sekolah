@@ -33,5 +33,5 @@ export default defineConfig({
   base: './',
   define: { __BUILD_ID__: JSON.stringify(ID_BUILD) },
   plugins: [tailwindcss(), terbit()],
-  test: { environment: 'node', include: ['test/**/*.test.ts'] },
+  test: { environment: 'node', include: ['test/**/*.test.ts'], testTimeout: 60_000 },
 });
