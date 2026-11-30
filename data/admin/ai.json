@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-11-29T13:51:26.824Z",
+ "disimpan": "2026-11-30T00:17:09.009Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmx1gp96gkw9",
    "judul": "",
    "dibuat": 1795933945528,
-   "diubah": 1795934008251,
+   "diubah": 1795997650761,
    "sasaran": {
     "mode": "ikut"
    },
@@ -35,6 +35,22 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Kegiatan setelah ASAS dan ASAJ minggu depan (berdasarkan tanggal 2026-12-08 s/d 2026-12-11) adalah Remedial (untuk X, XI) serta kegiatan sekolah dan PKL kelas XII pada pekan berikutnya.\",\n  \"instruksi\": [],\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Ruangan apa saja yang dipakai ASAS dan ASAJ"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan data beban untuk kegiatan ASAS dan ASAJ, ruangan yang digunakan oleh kelas-kelas yang aktif (XI AT 1, XI AT 2, XI DKV 3, XI TE 2, dan XI TE 3) memiliki prioritas ruangan berikut:\\n- XI AT 1 & XI AT 2: prioritas di ruang O3, M1, dan M2.\\n- XI DKV 3: prioritas di ruang G3 dan I3, Q.\\n- XI TE 2 & XI TE 3: prioritas di ruang D1, I1, B3, dan C1.\",\n  \"instruksi\": [],\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "M3 dan N3 apakah bisa dipakai?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan daftar ruang pada DATA, M3 adalah ruang laboratorium (jenis: lab) dan N3 adalah ruang laboratorium (jenis: lab). Keduanya dapat dipakai jika tidak sedang dikunci atau dibatasi oleh aturan terlarang pada kegiatan yang bersangkutan.\",\n  \"instruksi\": [],\n  \"tidakBisa\": []\n}"
     }
    ],
    "tampil": [
@@ -52,9 +68,39 @@
      "sumber": "gemini-3.5-flash-lite · 00benny.surahman@gmail.com",
      "id": 60,
      "waktu": 1795933987389
+    },
+    {
+     "peran": "admin",
+     "teks": "Ruangan apa saja yang dipakai ASAS dan ASAJ",
+     "galat": [],
+     "id": 61,
+     "waktu": 1795997517439
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data beban untuk kegiatan ASAS dan ASAJ, ruangan yang digunakan oleh kelas-kelas yang aktif (XI AT 1, XI AT 2, XI DKV 3, XI TE 2, dan XI TE 3) memiliki prioritas ruangan berikut:\n- XI AT 1 & XI AT 2: prioritas di ruang O3, M1, dan M2.\n- XI DKV 3: prioritas di ruang G3 dan I3, Q.\n- XI TE 2 & XI TE 3: prioritas di ruang D1, I1, B3, dan C1.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 62,
+     "waktu": 1795997519139
+    },
+    {
+     "peran": "admin",
+     "teks": "M3 dan N3 apakah bisa dipakai?",
+     "galat": [],
+     "id": 63,
+     "waktu": 1795997610954
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan daftar ruang pada DATA, M3 adalah ruang laboratorium (jenis: lab) dan N3 adalah ruang laboratorium (jenis: lab). Keduanya dapat dipakai jika tidak sedang dikunci atau dibatasi oleh aturan terlarang pada kegiatan yang bersangkutan.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 64,
+     "waktu": 1795997612212
     }
    ],
-   "urut": 60,
+   "urut": 64,
    "catatan": []
   },
   {
