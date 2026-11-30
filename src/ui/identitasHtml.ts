@@ -1,7 +1,7 @@
 // HTML logo untuk kepala halaman (publik dan admin) dan penerapan identitas ke dokumen (judul tab, favicon). Logo bawaan = tiga batang jadwal.
 
 import { esc } from './util';
-import { type IdentitasEfektif, identitasEfektif, judulHalaman } from '../model/identitas';
+import { APLIKASI_BAWAAN, SEKOLAH_BAWAAN, type IdentitasEfektif, buatManifest, identitasEfektif, judulHalaman } from '../model/identitas';
 
 /** Kotak logo di kepala halaman. `ukuran` hanya mengatur kelas ukuran; logo bawaan digambar dengan tiga batang CSS. */
 export function logoHtml(i: IdentitasEfektif, ukuran: 'publik' | 'admin'): string {
@@ -19,6 +19,24 @@ export const namaSekolahKapital = (i: IdentitasEfektif): string => esc(i.sekolah
 
 const KUNCI_CACHE = 'identitasTerakhir';
 
+let manifestBlob: string | undefined;
+/** Nama dan ikon aplikasi terpasang mengikuti identitas: manifest dibuat di tempat bila ada yang diubah dari bawaan (manifest statis memuat yang bawaan). */
+function pasangManifest(i: IdentitasEfektif): void {
+  const tautan = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+  if (!tautan || typeof Blob === 'undefined') return;
+  const berubah = i.logoKhusus || i.sekolah !== SEKOLAH_BAWAAN || i.aplikasi !== APLIKASI_BAWAAN;
+  if (!berubah) return;
+  try {
+    const dasar = new URL('./', location.href).href;
+    const baru = URL.createObjectURL(new Blob([JSON.stringify(buatManifest(i, dasar))], { type: 'application/manifest+json' }));
+    tautan.href = baru;
+    if (manifestBlob) URL.revokeObjectURL(manifestBlob);
+    manifestBlob = baru;
+  } catch {
+    /* manifest statis tetap dipakai */
+  }
+}
+
 /** Memasang judul tab dan favicon; identitas terakhir diingat supaya kunjungan berikutnya langsung benar sebelum data dimuat. */
 export function terapkanKeDokumen(i: IdentitasEfektif): void {
   document.title = judulHalaman(i);
@@ -30,6 +48,7 @@ export function terapkanKeDokumen(i: IdentitasEfektif): void {
   }
   tautan.removeAttribute('type');
   tautan.href = i.favicon;
+  pasangManifest(i);
   try {
     localStorage.setItem(KUNCI_CACHE, JSON.stringify({ sekolah: i.sekolah, aplikasi: i.aplikasi, favicon: i.faviconKhusus ? i.favicon : null }));
   } catch {

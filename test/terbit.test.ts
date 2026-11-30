@@ -212,14 +212,11 @@ describe('halaman publik', () => {
     expect(html).toContain('Istirahat</td>');
     // nomor jam mengikuti poster tiap hari: skema 11 sampai 11 (pembiasaan = 1), skema 10 sampai 10
     const nomor = (h: string): string[] => [...h.matchAll(/tabular-nums text-slate-500">([^<]*)<\/td>/g)].map((m) => m[1]!);
-    const semua = nomor(html);
-    // 5 hari x (1 baris Pagi + 10 baris pelajaran): tiap hari punya gutter di setiap baris
-    expect(semua.length).toBe(5 * 11);
-    expect(semua.filter((x) => x === '11').length).toBe(2); // Sen dan Kam (skema 11)
-    expect(semua.filter((x) => x === '10').length).toBe(5 - 1); // skema 9 hanya sampai 9
-    expect(semua.slice(0, 5)).toEqual(['1', '', '', '1', '1']); // baris Pagi: P1 = jam 1 pada skema 11 dan 9
-    expect(semua.slice(5, 10)).toEqual(['2', '1', '1', '2', '2']); // pelajaran pertama
-    expect(html).toContain('text-slate-500">1</td>');
+    const lajur = nomor(html);
+    // satu lajur nomor di kiri saja (nomor skema 11/9: pembiasaan = 1); baris istirahat kosong
+    expect(lajur).toEqual(['1', '2', '3', '4', '', '5', '6', '7', '', '8', '9', '10', '11']);
+    expect(html).toContain('Skema 10: mulai jam 1'); // Selasa/Rabu penomorannya beda dari lajur
+    expect(html.match(/mulai jam 1/g)?.length).toBeGreaterThanOrEqual(2);
     expect(html).not.toContain('>Pagi<');
     expect(/rowspan="[2-9]"/.test(html)).toBe(true);
     expect(html).toContain('Skema 11');
@@ -458,5 +455,45 @@ describe('halaman publik', () => {
     expect((h.match(/border-l-2 border-solid" style="left:/g) ?? []).length).toBe(2);
     // kotak P1 di baris tetap memakai kode
     expect(h).toContain('>P1</td>');
+  });
+});
+
+describe('pasang aplikasi dan tampilan awal (halaman publik)', () => {
+  const tUji = () => bangunTerbit(p, new Date('2026-11-28T00:00:00Z'));
+  it('perangkatIos: iPhone, iPad, iPadOS berpura-pura Mac; bukan Android/Windows', async () => {
+    const { perangkatIos } = await import('../src/publik/pasang');
+    expect(perangkatIos('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', 5)).toBe(true);
+    expect(perangkatIos('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5)).toBe(true);
+    expect(perangkatIos('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0)).toBe(false);
+    expect(perangkatIos('Mozilla/5.0 (Linux; Android 14)', 5)).toBe(false);
+  });
+
+  it('tombol Pasang hanya bila k.pasang diisi; petunjuk iOS muncul saat dibuka', async () => {
+    const { gambarHalaman } = await import('../src/publik/halaman');
+    const dasar = { tab: 'rombel' as const, baris: 'rombel' as const, id: '', tanggal: '2026-11-10', tata: 'pekan' as const, zoom: 'sedang' as const, hariSemua: -1 };
+    const ada = (h: string) => h.includes('data-aksi="pasang"');
+    expect(ada(gambarHalaman(tUji(), dasar, '2026-11-10'))).toBe(false);
+    expect(ada(gambarHalaman(tUji(), { ...dasar, pasang: 'prompt' }, '2026-11-10'))).toBe(true);
+    const ios = gambarHalaman(tUji(), { ...dasar, pasang: 'ios', petunjukPasang: true }, '2026-11-10');
+    expect(ios).toContain('Tambahkan ke Layar Utama');
+    expect(gambarHalaman(tUji(), { ...dasar, pasang: 'ios' }, '2026-11-10')).not.toContain('Tambahkan ke Layar Utama');
+  });
+
+  it('tampilan awal: dibaca dari penyimpanan, ditolak bila bentuknya salah, dan tombol menandai yang aktif', async () => {
+    const simpanan = new Map<string, string>();
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => simpanan.get(k) ?? null, setItem: (k: string, v: string) => void simpanan.set(k, v), removeItem: (k: string) => void simpanan.delete(k) };
+    try {
+      const { bacaAwal, gambarHalaman } = await import('../src/publik/halaman');
+      expect(bacaAwal()).toBeUndefined();
+      simpanan.set('jadwal-publik-awal', JSON.stringify({ tab: 'semua', id: 'x' }));
+      expect(bacaAwal()).toBeUndefined();
+      simpanan.set('jadwal-publik-awal', JSON.stringify({ tab: 'guru', id: 'g1', tata: 'hari', zoom: 'besar' }));
+      expect(bacaAwal()).toEqual({ tab: 'guru', id: 'g1', tata: 'hari', zoom: 'besar' });
+      const dasar = { tab: 'guru' as const, baris: 'guru' as const, id: 'g1', tanggal: '2026-11-10', tata: 'pekan' as const, zoom: 'sedang' as const, hariSemua: -1 };
+      expect(gambarHalaman(tUji(), dasar, '2026-11-10')).toContain('★ Tampilan awal Anda');
+      expect(gambarHalaman(tUji(), { ...dasar, id: 'g2' }, '2026-11-10')).toContain('☆ Jadikan tampilan awal');
+    } finally {
+      delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
   });
 });

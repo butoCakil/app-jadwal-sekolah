@@ -62,6 +62,27 @@ export function identitasEfektif(p: { identitas?: Identitas } | null | undefined
   };
 }
 
+/** Berkas manifest aplikasi (PWA) menurut identitas; `dasar` = alamat mutlak folder aplikasi (berakhiran /). Ikon bawaan tetap disertakan agar memenuhi syarat pemasangan. */
+export function buatManifest(i: IdentitasEfektif, dasar: string): Record<string, unknown> {
+  const jenis = i.logo ? /^data:(image\/[a-z+]+);/.exec(i.logo)?.[1] : undefined;
+  const bawaan = [
+    { src: `${dasar}ikon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+    { src: `${dasar}ikon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+  ];
+  return {
+    name: `${i.aplikasi} · ${i.sekolah}`.slice(0, 120),
+    short_name: i.aplikasi.slice(0, 16),
+    description: 'Jadwal pelajaran per kelas, guru, dan ruang.',
+    start_url: dasar,
+    scope: dasar,
+    display: 'standalone',
+    background_color: '#ffffff',
+    theme_color: '#09264c',
+    lang: 'id',
+    icons: i.logo && jenis ? [{ src: i.logo, sizes: jenis === 'image/svg+xml' ? 'any' : '192x192', type: jenis, purpose: 'any' }, ...bawaan] : bawaan,
+  };
+}
+
 /** Judul tab peramban. */
 export const judulHalaman = (i: IdentitasEfektif): string => `${i.aplikasi} · ${i.sekolah}`;
 

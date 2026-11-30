@@ -46,3 +46,20 @@ describe('skema jam publik', () => {
     expect(skemaJamHtml(p, '2026-11-30', 'reguler')).toContain('Pembagian jam pelajaran sehari-hari.');
   });
 });
+
+describe('bilah skema jam inline', () => {
+  const p = proyekSekolah('gasal');
+  it('tertutup: hanya satu bilah dengan panah ▾; terbuka: panah ▴ dan kartu skema tampil di tempat (bukan jendela)', async () => {
+    const { skemaBarHtml } = await import('../src/publik/skemaJam');
+    const tutup = skemaBarHtml(p, '2026-11-09', undefined);
+    expect(tutup).toContain('data-aksi="skemaTukar"');
+    expect(tutup).toContain('aria-expanded="false"');
+    expect(tutup).toContain('▾');
+    expect(tutup).not.toContain('Skema 11');
+    const buka = skemaBarHtml(p, '2026-11-09', 'reguler');
+    expect(buka).toContain('aria-expanded="true"');
+    expect(buka).toContain('▴');
+    expect(buka).toContain('Skema 11');
+    expect(buka).not.toContain('role="dialog"');
+  });
+});

@@ -177,3 +177,23 @@ describe('identitas: PDF', () => {
     expect(rusak).not.toContain('/Subtype /Image');
   });
 });
+
+describe('manifest aplikasi (PWA)', () => {
+  it('memuat nama, mulai dari folder aplikasi, dan ikon bawaan; logo khusus ditaruh paling depan', async () => {
+    const { buatManifest, identitasEfektif } = await import('../src/model/identitas');
+    const dasar = 'https://contoh.id/app/';
+    const m = buatManifest(identitasEfektif(null), dasar) as { name: string; start_url: string; scope: string; display: string; icons: { src: string; sizes: string }[] };
+    expect(m.name).toBe('Jadwal Pelajaran · SMK Negeri Bansari');
+    expect(m.start_url).toBe(dasar);
+    expect(m.scope).toBe(dasar);
+    expect(m.display).toBe('standalone');
+    expect(m.icons.map((x) => x.sizes)).toEqual(['192x192', '512x512']);
+    expect(m.icons[0]?.src).toBe(`${dasar}ikon-192.png`);
+    const png = 'data:image/png;base64,iVBORw0KGgo=';
+    const k = buatManifest(identitasEfektif({ identitas: { aplikasi: 'Jadwal TE', sekolah: 'SMK X', logo: png } }), dasar) as { name: string; short_name: string; icons: { src: string; type: string }[] };
+    expect(k.name).toBe('Jadwal TE · SMK X');
+    expect(k.short_name).toBe('Jadwal TE');
+    expect(k.icons[0]).toMatchObject({ src: png, type: 'image/png' });
+    expect(k.icons.length).toBe(3);
+  });
+});
