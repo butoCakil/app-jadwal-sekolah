@@ -8,6 +8,7 @@ import { hitungSkema, jumlahJamTampil } from '../../model/skema';
 import { polaPekan } from '../skemaJam';
 import { PenulisPdf, lebarTeks } from './penulis';
 import { muat, rentangPekan, tulisDi } from './umum';
+import { kodeNonKbm } from '../tampil';
 
 const NAVY = '#0c2854';
 const NAVY8 = '#13376e';
@@ -15,6 +16,7 @@ const NAVY7 = '#1d498c';
 const NAVY50 = '#eef4fb';
 const NAVY100 = '#dae7f7';
 const GOLD = '#facc15';
+const TEAL = '#0e7490';
 const GOLD50 = '#fefce8';
 const AMBER9 = '#78350f';
 const waktu = (x: string): string => x.replace(':', '.');
@@ -31,13 +33,24 @@ export function halamanPoster(pen: PenulisPdf, p: Proyek, tanggal: string, o: { 
   pen.persegiBulat(m, m, lebarIsi, tBanner, 12 * s, { isi: NAVY, garis: NAVY8, tebal: 0.6 });
   let gx = m + 22 * s;
   if (pen.punyaGambar('Logo')) {
-    const sisi = 34 * s;
-    pen.gambar('Logo', gx, m + (tBanner - sisi) / 2, sisi, sisi);
+    // logo berlatar putih: dipasang di lencana putih bersudut bulat (bukan kotak tajam) supaya warna logo tetap terbaca di latar navy
+    const sisi = 40 * s;
+    const ly = m + (tBanner - sisi) / 2;
+    pen.persegiBulat(gx, ly, sisi, sisi, 10 * s, { isi: '#ffffff' });
+    pen.mulaiKlipBulat(gx, ly, sisi, sisi, 10 * s);
+    pen.gambar('Logo', gx, ly, sisi, sisi);
+    pen.akhiriKlip();
     gx += sisi + 12 * s;
   }
   pen.persegiBulat(gx, m + 17.5 * s, 14 * s, 1.8 * s, 0.9 * s, { isi: GOLD });
   pen.teks(pen.identitas.sekolah.toLocaleUpperCase('id-ID'), gx + 20 * s, m + 22 * s, { ukuran: 8.5 * s, tebal: true, warna: GOLD });
-  const uJudul = 21 * s;
+  const nHariKet = Math.max(1, pola.length);
+  const ketPil = `${NAMA_HARI[0] ?? ''}–${NAMA_HARI[nHariKet - 1] ?? ''}  •  ${rentangPekan(p, tanggal)}`;
+  const wPilAwal = lebarTeks(ketPil, 8 * s, true) + 30 * s;
+  // judul mengecil bila logo dan pil keterangan membuatnya menabrak pil
+  const maksJudul = m + lebarIsi - wPilAwal - 18 * s - 14 * s - gx;
+  const lebarJudul21 = lebarTeks('SKEMA PEMBAGIAN JAM JADWAL PELAJARAN', 21 * s, true);
+  const uJudul = lebarJudul21 > maksJudul ? (21 * s * maksJudul) / lebarJudul21 : 21 * s;
   const awal = 'SKEMA PEMBAGIAN JAM ';
   pen.teks(awal, gx, m + 47 * s, { ukuran: uJudul, tebal: true, warna: '#ffffff' });
   pen.teks('JADWAL PELAJARAN', gx + lebarTeks(awal, uJudul, true), m + 47 * s, { ukuran: uJudul, tebal: true, warna: GOLD });
@@ -95,8 +108,9 @@ export function halamanPoster(pen: PenulisPdf, p: Proyek, tanggal: string, o: { 
       const sisi = Math.min(15 * s, rh * 0.6);
       const bx = x + 10 * s;
       const by = y + (rh - sisi) / 2;
-      pen.persegiBulat(bx, by, sisi, sisi, sisi * 0.3, { isi: ist ? GOLD : NAVY });
-      tulisDi(pen, b.label, { x: bx, y: by, w: sisi, h: sisi }, 'tengah', (b.label.length > 1 ? 6.4 : 7.6) * s, { tebal: true, warna: ist ? NAVY : '#ffffff', pad: 0, min: 4 });
+      pen.persegiBulat(bx, by, sisi, sisi, sisi * 0.3, { isi: ist ? GOLD : non ? TEAL : NAVY });
+      const nomor = non ? kodeNonKbm(b.baris.kegiatan) : b.label;
+      tulisDi(pen, nomor, { x: bx, y: by, w: sisi, h: sisi }, 'tengah', (nomor.length > 1 ? 6.4 : 7.6) * s, { tebal: true, warna: ist ? NAVY : '#ffffff', pad: 0, min: 4 });
       const kegiatan = ist || non ? b.baris.kegiatan : '';
       if (kegiatan) {
         const xk = bx + sisi + 5 * s;

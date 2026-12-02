@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { proyekSekolah } from '../src/model/sekolahData';
 import { BERKAS_TERBIT, bacaTerbit, bangunTerbit, periksaPrivasi } from '../src/terbit/format';
-import { daftarEntitasP, jadwalHariP, jadwalPekanP } from '../src/publik/tampil';
+import { daftarEntitasP, rombelTidakAktifPekan, jadwalHariP, jadwalPekanP } from '../src/publik/tampil';
 
 const p = proyekSekolah('tahun');
 const rombel = (kode: string) => p.master.rombel.find((r) => r.kode === kode)!.id;
@@ -332,8 +332,12 @@ describe('halaman publik', () => {
     // satu halaman per entitas
     for (const mode of ['rombel', 'guru', 'ruang'] as const) {
       const n = daftarEntitasP(p, mode).length;
-      expect(halaman(baca(buatPdf(p, { ...dasar, mode, lingkup: 'semua', id: '', gaya: 'asc', kertas: 'A4' })))).toBe(n + 1);
-      expect(halaman(baca(buatPdf(p, { ...dasar, mode, lingkup: 'semua', id: '', gaya: 'bawaan', kertas: 'A4' })))).toBe(n + 1);
+      // kelas yang sepekan penuh tidak belajar di sekolah dilewati secara bawaan (semua tampilan), kecuali dipilih disertakan
+      const lewat = mode === 'rombel' ? rombelTidakAktifPekan(p, dasar.tanggal).size : 0;
+      if (mode === 'rombel') expect(lewat).toBeGreaterThanOrEqual(0);
+      expect(halaman(baca(buatPdf(p, { ...dasar, mode, lingkup: 'semua', id: '', gaya: 'asc', kertas: 'A4' })))).toBe(n - lewat + 1);
+      expect(halaman(baca(buatPdf(p, { ...dasar, mode, lingkup: 'semua', id: '', gaya: 'bawaan', kertas: 'A4' })))).toBe(n - lewat + 1);
+      expect(halaman(baca(buatPdf(p, { ...dasar, mode, lingkup: 'semua', id: '', gaya: 'asc', kertas: 'A4', sertakanTidakAktif: true })))).toBe(n + 1);
       // satu guru / ruang saja: tetap ada poster
       const satu = baca(buatPdf(p, { ...dasar, mode, lingkup: 'satu', id: daftarEntitasP(p, mode)[0]!.id, gaya: 'asc', kertas: 'A4' }));
       expect(halaman(satu)).toBe(2);
@@ -343,8 +347,12 @@ describe('halaman publik', () => {
     expect(halaman(baca(buatPdf(p, { ...dasar, mode: 'rombel', lingkup: 'rekap', id: '', gaya: 'bawaan', kertas: 'A4' })))).toBe(3);
     expect(halaman(baca(buatPdf(p, { ...dasar, mode: 'guru', lingkup: 'rekap', id: '', gaya: 'bawaan', kertas: 'A4' })))).toBeGreaterThan(3);
     // teks: kode kelas muncul pada halaman rekap; karakter di luar Latin-1 tidak merusak berkas
-    const rekap = baca(buatPdf(p, { ...dasar, mode: 'rombel', lingkup: 'rekap', id: '', gaya: 'bawaan', kertas: 'A4' }));
+    const rekap = baca(buatPdf(p, { ...dasar, mode: 'rombel', lingkup: 'rekap', id: '', gaya: 'bawaan', kertas: 'A4', sertakanTidakAktif: true }));
     for (const r of p.master.rombel) expect(rekap).toContain(`(${r.kode})`);
+    // bawaan: kelas yang sepekan penuh tidak belajar di sekolah tidak ikut baris rekap
+    const tanpa = baca(buatPdf(p, { ...dasar, mode: 'rombel', lingkup: 'rekap', id: '', gaya: 'bawaan', kertas: 'A4' }));
+    const lewat = rombelTidakAktifPekan(p, dasar.tanggal);
+    for (const r of p.master.rombel) if (lewat.has(r.id)) expect(tanpa).not.toContain(`(${r.kode})`);
     expect(baca(buatPdf({ ...p, master: { ...p.master, rombel: p.master.rombel.map((r, i) => (i === 0 ? { ...r, kode: 'X “Ω” 1' } : r)) } }, { ...dasar, mode: 'rombel', lingkup: 'rekap', id: '', gaya: 'bawaan', kertas: 'A4' }))).toContain('%%EOF');
     // legenda: kode guru dan ruang pada halaman kelas dijelaskan; jenis yang sama dengan judul tidak diulang
     const kode = kodeHalaman(p, 'rombel', id, '2026-11-10');

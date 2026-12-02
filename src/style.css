@@ -116,3 +116,10 @@ body {
 .kartu { @apply rounded-xl border border-garis bg-white shadow-sm; }
 .modal-latar { @apply fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4; }
 .modal-isi { @apply max-h-[85vh] w-full max-w-lg overflow-auto rounded-2xl bg-white p-5 shadow-xl; }
+
+/* poster skema jam: satu baris penuh di layar lebar (keterangan Pembiasaan/Istirahat disembunyikan, cukup P1 dan B1/B2); di ponsel kartu menyusun ke bawah */
+.skema-baris { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 238px), 1fr)); }
+@media (min-width: 1024px) {
+  .skema-baris { grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); }
+  .skema-baris .skema-ket { display: none; }
+}

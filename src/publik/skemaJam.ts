@@ -7,6 +7,7 @@ import { hitungSkema, jumlahJamTampil } from '../model/skema';
 import { polaUntukTanggal } from '../model/kalender';
 import { identitasEfektif } from '../model/identitas';
 import { esc, seninPekan } from '../ui/util';
+import { kodeNonKbm } from './tampil';
 
 /** Menyusun daftar hari: "Senin & Kamis", "Selasa & Rabu", "Senin–Rabu" bila berurutan tiga hari atau lebih. */
 export function namaHariBerlaku(hari: number[]): string {
@@ -52,11 +53,13 @@ function kartuHariHtml(nama: string, skema: Skema): string {
       const istirahat = b.baris.tipe === 'istirahat';
       const nonKbm = b.baris.tipe === 'nonKbm';
       const latar = istirahat ? '#fefce8' : nonKbm ? 'rgba(238,244,251,.6)' : '#ffffff';
-      const lencana = istirahat ? 'background:#facc15;color:#0c2854;font-weight:800' : 'background:#0c2854;color:#fff;font-weight:700';
+      const lencana = istirahat ? 'background:#facc15;color:#0c2854;font-weight:800' : nonKbm ? 'background:#0e7490;color:#fff;font-weight:800' : 'background:#0c2854;color:#fff;font-weight:700';
+      // pembiasaan tampil sebagai "P1" berwarna lain supaya jelas bukan jam pelajaran
+      const nomor = nonKbm ? kodeNonKbm(b.baris.kegiatan) : b.label;
       // jam pelajaran biasa tidak diberi nama kegiatan; hanya pembiasaan dan istirahat
       const kegiatan = istirahat || nonKbm ? esc(b.baris.kegiatan) : '';
       const warnaKeg = istirahat ? '#78350f;font-weight:600' : '#13376e;font-weight:500';
-      return `<tr class="border-b border-slate-100 last:border-b-0" style="background:${latar}"><td class="py-1.5 pl-2.5 pr-1 align-middle"><div class="flex items-center gap-1.5 whitespace-nowrap"><span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px]" style="${lencana}">${esc(b.label)}</span>${kegiatan ? `<span class="whitespace-nowrap text-[9.5px] leading-tight" style="color:${warnaKeg}" title="${kegiatan}">${kegiatan}</span>` : ''}</div></td><td class="whitespace-nowrap px-0.5 py-1.5 text-center font-mono text-[10px] font-bold text-[#0c2854]">${waktu}</td><td class="whitespace-nowrap py-1.5 pl-0.5 pr-2.5 text-right text-[10px]" style="color:${istirahat ? '#78350f;font-weight:600' : '#64748b'}">${b.baris.durasi} mnt</td></tr>`;
+      return `<tr class="border-b border-slate-100 last:border-b-0" style="background:${latar}"><td class="py-1.5 pl-2.5 pr-1 align-middle"><div class="flex items-center gap-1.5 whitespace-nowrap"><span class="inline-flex h-5 shrink-0 items-center justify-center rounded-md text-[10px] ${nomor.length > 1 ? 'min-w-5 px-1' : 'w-5'}" style="${lencana}">${esc(nomor)}</span>${kegiatan ? `<span class="skema-ket whitespace-nowrap text-[9.5px] leading-tight" style="color:${warnaKeg}" title="${kegiatan}">${kegiatan}</span>` : ''}</div></td><td class="whitespace-nowrap px-0.5 py-1.5 text-center font-mono text-[10px] font-bold text-[#0c2854]">${waktu}</td><td class="whitespace-nowrap py-1.5 pl-0.5 pr-2.5 text-right text-[10px]" style="color:${istirahat ? '#78350f;font-weight:600' : '#64748b'}">${b.baris.durasi} mnt</td></tr>`;
     })
     .join('');
   return `<article class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -78,7 +81,7 @@ export function posterSkemaHtml(p: Proyek, pola: PolaMinggu): string {
     <div><div class="flex items-center gap-2"><span class="inline-block h-0.5 w-5 rounded-full" style="background:#facc15"></span><p class="text-[10.5px] font-bold uppercase tracking-[0.18em]" style="color:#facc15">${esc(identitasEfektif(p).sekolah)}</p></div>
       <h2 class="mt-1 text-base font-extrabold leading-tight tracking-tight text-white sm:text-xl">SKEMA PEMBAGIAN JAM <span style="color:#facc15">JADWAL PELAJARAN</span></h2></div>
     <div class="hidden items-center gap-2 rounded-lg border px-3 py-1.5 text-[11px] font-semibold text-slate-200 sm:flex" style="background:rgba(19,55,110,.8);border-color:#1d498c"><span class="h-1.5 w-1.5 rounded-full" style="background:#facc15"></span><span>${esc(rentang)}</span><span style="opacity:.5">•</span><span>Waktu Otomatis</span></div></div>`;
-  return `<div class="space-y-3">${spanduk}<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr))">${kartu.join('')}</div></div>`;
+  return `<div class="space-y-3">${spanduk}<div class="skema-baris" style="--n:${Math.max(1, kartu.length)}">${kartu.join('')}</div></div>`;
 }
 
 /** Isi panel skema jam. `mode`: skema reguler atau skema pada pekan yang sedang dilihat (hanya bila berbeda dari reguler). */

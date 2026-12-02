@@ -134,7 +134,8 @@ export function halamanAsc(pen: PenulisPdf, p: Proyek, mode: ModeP, id: string, 
 
   // legenda kode dan catatan
   const yb = yTabel + nHari * tRow + 8 * s;
-  gambarLegenda(pen, kode, m, yb, lebarTabel, 6.8 * s, Math.max(0, pen.tinggi - m - 12 * s - yb));
+  // pada jadwal kelas nama guru sudah tertulis di kotak, jadi daftar kode guru tidak perlu
+  gambarLegenda(pen, mode === 'rombel' ? { ...kode, guru: [] } : kode, m, yb, lebarTabel, 6.8 * s, Math.max(0, pen.tinggi - m - 12 * s - yb));
   pen.teks(pen.identitas.sekolah.toLocaleUpperCase('id-ID'), m, pen.tinggi - m + 4 * s, { ukuran: 6.5 * s, warna: '#64748b' });
   if (o.diperbarui) pen.teks(`Jadwal diperbarui ${o.diperbarui} WIB`, pen.lebar - m, pen.tinggi - m + 4 * s, { ukuran: 6.5 * s, rata: 'kanan', warna: '#64748b' });
 }

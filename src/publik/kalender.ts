@@ -103,10 +103,57 @@ function rincianTanggal(p: Proyek, tgl: string, kerja: boolean, gab: ReturnType<
       ${lihat}</div>`;
 }
 
+/** 12 bulan tahun ajaran: dari semester yang tercatat, atau Juli sampai Juni di sekitar bulan yang dipilih. */
+function bulanTahunAjaran(p: Proyek, bulan: string): string[] {
+  const sem = p.semesters ?? [];
+  let awal: string;
+  if (sem.length) awal = sem.map((x) => x.mulai.slice(0, 7)).sort()[0] as string;
+  else {
+    const [y, m] = bulan.split('-').map(Number) as [number, number];
+    awal = `${m >= 7 ? y : y - 1}-07`;
+  }
+  return Array.from({ length: 12 }, (_, i) => geserBulan(awal, i));
+}
+
+/** Tampilan setahun: kartu mini tiap bulan (titik warna = ada kegiatan, merah = libur); memilih bulan menampilkan agenda bulan itu di bawahnya. */
+function tahunHtml(p: Proyek, bulan: string, hariIni: string, gab: ReturnType<typeof gabungkanKalender>, n: number): string {
+  const bulanAjaran = bulanTahunAjaran(p, bulan);
+  const kartu = bulanAjaran.map((b) => {
+    const [y, m] = b.split('-').map(Number) as [number, number];
+    const jumlah = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const sel: string[] = [];
+    for (let i = 0; i < hariPekan(`${b}-01`); i++) sel.push('<span></span>');
+    for (let d = 1; d <= jumlah; d++) {
+      const t = `${b}-${String(d).padStart(2, '0')}`;
+      const kerja = hariPekan(t) < n;
+      const keg = gab.butir.filter((g) => berlaku(g, t, kerja));
+      const libur = keg.some(liburPenuh);
+      const pertama = keg.find((g) => !liburPenuh(g));
+      const warna = libur ? 'bg-red-100 text-red-700' : !kerja ? 'text-red-400' : 'text-slate-700';
+      sel.push(`<span class="relative rounded-[3px] py-[2px] text-center text-[9px] leading-none tabular-nums ${warna} ${t === hariIni ? 'font-extrabold ring-1 ring-navy-600' : ''}" ${pertama ? `style="box-shadow:inset 0 -2px 0 ${WARNA_JENIS[pertama.jenis].titik}"` : ''}>${d}</span>`);
+    }
+    const jenis = [...new Set(gab.butir.filter((g) => g.mulai <= `${b}-31` && g.selesai >= `${b}-01`).map((g) => g.jenis))].slice(0, 5);
+    return `<button data-aksi="kalBulan" data-bulan="${b}" aria-pressed="${b === bulan}" class="rounded-xl border bg-white p-2 text-left ${b === bulan ? 'border-navy-800 ring-2 ring-navy-800/30' : 'border-slate-200'}">
+      <div class="mb-1 flex items-center justify-between"><span class="text-xs font-bold text-navy-800">${BULAN[m - 1]} ${y}</span><span class="flex gap-0.5">${jenis.map((j) => `<i class="inline-block h-1.5 w-1.5 rounded-full" style="background:${WARNA_JENIS[j].titik}"></i>`).join('')}</span></div>
+      <div class="grid grid-cols-7 gap-px">${sel.join('')}</div></button>`;
+  });
+  const [y, m] = bulan.split('-').map(Number) as [number, number];
+  const awal = `${bulan}-01`;
+  const akhir = `${bulan}-31`;
+  const daftar = gab.butir.filter((g) => g.mulai <= akhir && g.selesai >= awal).sort(urut);
+  const adaJenis = [...new Set(gab.butir.map((g) => g.jenis))];
+  return `<div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">${kartu.join('')}</div>
+    <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">${adaJenis.map((j) => `<span class="inline-flex items-center gap-1"><i class="inline-block h-2 w-2 rounded-full" style="background:${WARNA_JENIS[j].titik}"></i>${esc(j)}</span>`).join('')}<span>Garis di bawah angka = ada kegiatan · merah = libur</span></div>
+    <div class="mb-1 mt-5 flex items-center justify-between gap-2"><h2 class="text-sm font-bold text-slate-700">Agenda ${BULAN[m - 1]} ${y}</h2><button data-aksi="kalMode" data-mode="bulan" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium">Buka kalender bulan ini ›</button></div>
+    <div class="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white px-3">${daftar.length ? daftar.map((g) => barisButir(g, true, gab.rincian.get(g.id) ?? [])).join('') : '<div class="py-4 text-center text-sm text-slate-500">Tidak ada kegiatan pada bulan ini.</div>'}</div>`;
+}
+
 /** Kalender bulan `bulan` (YYYY-MM); `tgl` = tanggal yang dipilih. */
-export function gambarKalender(p: Proyek, bulan: string, tgl: string, hariIni: string): string {
+export function gambarKalender(p: Proyek, bulan: string, tgl: string, hariIni: string, tahun = false): string {
   const n = p.polaReguler.length;
   const gab = gabungkanKalender(p.kalender);
+  const seg = `<div class="pk-seg mb-3"><button data-aksi="kalMode" data-mode="bulan" aria-pressed="${!tahun}">Per bulan</button><button data-aksi="kalMode" data-mode="tahun" aria-pressed="${tahun}">Setahun</button></div>`;
+  if (tahun) return seg + tahunHtml(p, bulan, hariIni, gab, n);
   const [y, m] = bulan.split('-').map(Number) as [number, number];
   const awal = `${bulan}-01`;
   const jumlah = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -130,7 +177,7 @@ export function gambarKalender(p: Proyek, bulan: string, tgl: string, hariIni: s
   const adaJenis = [...new Set(daftar.map((g) => g.jenis))];
   const panah = (b: string, simbol: string, label: string) => `<button data-aksi="kalBulan" data-bulan="${b}" class="h-10 w-10 shrink-0 rounded-xl border border-slate-300 bg-white text-lg" aria-label="${label}">${simbol}</button>`;
   const bulanIni = hariIni.slice(0, 7);
-  return `<div class="flex items-center gap-2">${panah(geserBulan(bulan, -1), '‹', 'Bulan sebelumnya')}
+  return `${seg}<div class="flex items-center gap-2">${panah(geserBulan(bulan, -1), '‹', 'Bulan sebelumnya')}
       <div class="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold">${BULAN[m - 1]} ${y}</div>
       ${panah(geserBulan(bulan, 1), '›', 'Bulan berikutnya')}</div>
     ${bulan === bulanIni ? '' : `<div class="mt-2"><button data-aksi="kalBulan" data-bulan="${bulanIni}" data-tgl="${hariIni}" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium">Bulan ini</button></div>`}

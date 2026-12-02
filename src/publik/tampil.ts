@@ -298,3 +298,9 @@ export function matriksP(p: Proyek, tanggal: string, mode: ModeP): MatriksP {
     .filter((b) => mode === 'rombel' || b.hari.some((h) => h.totalJp > 0));
   return { senin, hari, baris };
 }
+
+/** Kelas yang sepanjang pekan itu tidak belajar di sekolah (setiap hari berstatus tidak aktif: PKL, PJJ, ujian di tempat lain). */
+export function rombelTidakAktifPekan(p: Proyek, tanggal: string): Set<string> {
+  const mt = matriksP(p, tanggal, 'rombel');
+  return new Set(mt.baris.filter((b) => b.hari.length > 0 && b.hari.every((h) => h.status === 'tidakAktif')).map((b) => b.id));
+}

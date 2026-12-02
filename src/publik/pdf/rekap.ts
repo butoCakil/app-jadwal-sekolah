@@ -16,13 +16,13 @@ function kolomJam(h: HariP): HariP['kolom'][number][] {
   return h.kolom.filter((c) => c.tipe !== 'istirahat');
 }
 
-export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: string, ukuran: UkuranKertas, diperbarui?: string, denah?: Uint8Array): void {
+export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: string, ukuran: UkuranKertas, diperbarui?: string, denah?: Uint8Array, lewati?: ReadonlySet<string>): void {
   const kertas = KERTAS[ukuran];
   const { tinggi: tBaris, huruf } = UKURAN[ukuran];
   const m = 22;
   const lebarIsi = kertas.lebar - 2 * m;
   const mt = matriksP(p, tanggal, mode);
-  const ids = mt.baris;
+  const ids = lewati?.size ? mt.baris.filter((b) => !lewati.has(b.id)) : mt.baris;
   const kegiatan = [...new Set(mt.hari.map((h) => h.kegiatan?.nama).filter((x): x is string => !!x))];
   const tKop = 30;
   const tHead = 26;

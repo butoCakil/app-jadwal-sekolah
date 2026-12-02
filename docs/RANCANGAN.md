@@ -613,6 +613,15 @@ Rangkaian permintaan Benny pada "Revisi Jadwal" (Senin 30 Nov 2026). Semua sudah
 - **Tempel paksa.** `RencanaPindah.ubahanPaksa`: bila penempatan ditolak karena bentrok atau aturan, rencana tetap menyediakan slot hasilnya. Kotak centang "Tempel paksa" di grid (sel merah menjadi kuning) atau tahan Shift saat melepas; kartu ditempel apa adanya, bentroknya muncul di Inspector dan dilaporkan, lalu admin memperbaikinya (mis. ruang). Hanya untuk bentrok; "tidak muat melewati jam terakhir" tetap ditolak.
 - Tes baru `test/kantong.test.ts`; diuji di browser (Playwright): gulir tetap, parkir blok 5 JP, seret kembali utuh, tempel paksa ke sel bentrok.
 
+### 11.5x Revisi 2 Des 2026 (siang): logo poster, PDF, bilah skema, tab Kelas/Guru, kalender setahun
+
+- **Logo di banner poster PDF:** logo berlatar putih kini dipasang di lencana putih bersudut bulat (klip bulat), bukan kotak tajam. Latar transparan sengaja tidak dipilih: bagian logo yang biru tua akan hilang di latar navy. Judul poster mengecil otomatis bila menabrak pil keterangan.
+- **PDF semua tampilan:** pilihan "Kelas yang tidak belajar di sekolah: Lewati / Sertakan" (bawaan Lewati) pada cetak Kelas, berlaku untuk "semua kelas" dan rekap, gaya bawaan maupun aSc (`OpsiPdf.sertakanTidakAktif`, `rombelTidakAktifPekan`: tiap hari pekan itu berstatus tidak aktif). Cetak satu kelas tetap mencetak kelas itu. Tampilan aSc kelas tidak lagi menulis daftar kode guru (nama guru sudah di kotak); aSc guru/ruang tetap.
+- **Bilah skema jam:** satu baris lima hari di layar lebar (`.skema-baris`, `--n`), keterangan "Pembiasaan/UB" dan "Istirahat" disembunyikan di layar lebar; pembiasaan tampil "P1" berlatar teal (`kodeNonKbm`), juga di poster PDF. Di ponsel kartu tetap menyusun ke bawah dengan keterangan.
+- **Tab Kelas/Guru/Ruang (Per hari):** chip "Semua hari" menampilkan lima hari sekaligus (`Keadaan.semuaHari`; panah pekan bergeser per pekan). Di bawah isi tampil penjelasan kode mapel/guru/ruang yang tampil (hari terpilih atau seluruh pekan) dan denah sekolah (lipatan) untuk ketiga tab.
+- **Kalender publik:** pilihan Per bulan / Setahun; Setahun = 12 kartu mini bulan tahun ajaran (garis berwarna = ada kegiatan, merah = libur), memilih bulan menampilkan agenda bulan itu di bawahnya.
+- **Belum:** fitur tanya jawab / pencarian (rekomendasi diajukan ke Benny, menunggu keputusan).
+
 ### 11.6 Pertanyaan terbuka
 
 Ditinjau 29 Nov 2026 terhadap data dan PDF di proyek.

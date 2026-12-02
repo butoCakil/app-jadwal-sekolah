@@ -1,7 +1,7 @@
 // Perakit PDF jadwal: memilih isi (satu halaman per kelas/guru/ruang atau rekap), gaya (bawaan / aSc), dan ukuran kertas (A4 / F4), semuanya landscape.
 
 import type { Proyek } from '../../model/tipe';
-import { daftarEntitasP, type ModeP } from '../tampil';
+import { daftarEntitasP, rombelTidakAktifPekan, type ModeP } from '../tampil';
 import { identitasEfektif } from '../../model/identitas';
 import { halamanAsc } from './asc';
 import { halamanBawaan } from './bawaan';
@@ -23,6 +23,8 @@ export interface OpsiPdf {
   tanggal: string;
   gaya: Gaya;
   kertas: UkuranKertas;
+  /** sertakan kelas yang sepekan penuh tidak belajar di sekolah (PKL, PJJ, ...); bawaan tidak, berlaku untuk semua tampilan */
+  sertakanTidakAktif?: boolean;
   /** teks "diperbarui ..." untuk kaki halaman */
   diperbarui?: string;
   /** logo (JPEG) untuk kop halaman; kosong = tanpa logo */
@@ -46,13 +48,14 @@ export function buatPdf(p: Proyek, o: OpsiPdf): Uint8Array<ArrayBuffer> {
   // semua cetak (satu kelas/guru/ruang, semua, rekap; gaya aSc maupun bawaan): halaman pertama selalu poster skema jam,
   // karena waktu tiap jam tidak ditulis pada kepala kolom jadwal
   halamanPoster(pen, p, o.tanggal, { diperbarui: o.diperbarui });
+  const lewati = o.mode === 'rombel' && !o.sertakanTidakAktif ? rombelTidakAktifPekan(p, o.tanggal) : new Set<string>();
   if (o.lingkup === 'rekap') {
     // rekap hanya bergaya bawaan (matriks padat)
     pen.halamanBaru();
-    rekapPdf(pen, p, o.mode, o.tanggal, o.kertas, o.diperbarui, o.denah);
+    rekapPdf(pen, p, o.mode, o.tanggal, o.kertas, o.diperbarui, o.denah, lewati);
     return pen.hasil();
   }
-  const ids = o.lingkup === 'satu' ? [o.id] : daftarEntitasP(p, o.mode).map((e) => e.id);
+  const ids = o.lingkup === 'satu' ? [o.id] : daftarEntitasP(p, o.mode).map((e) => e.id).filter((id) => !lewati.has(id));
   ids.forEach((id) => {
     pen.halamanBaru();
     if (o.gaya === 'asc') halamanAsc(pen, p, o.mode, id, o.tanggal, { diperbarui: o.diperbarui });

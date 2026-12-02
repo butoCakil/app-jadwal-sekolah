@@ -76,8 +76,12 @@ export interface Keadaan {
   zoom: Zoom;
   /** hari yang ditampilkan pada tab Semua (0 = Senin); -1 = semua hari */
   hariSemua: number;
+  /** tab Kelas/Guru/Ruang pada tampilan Per hari: tampilkan semua hari pekan itu sekaligus */
+  semuaHari?: boolean;
   /** bulan yang ditampilkan di tab Kalender (YYYY-MM); kosong = bulan tanggal terpilih */
   bulan?: string;
+  /** tab Kalender: tampilan setahun */
+  kalTahun?: boolean;
   /** denah sekolah terbuka di tab Ruang */
   denah?: boolean;
   /** jendela skema jam terbuka: skema reguler atau skema pekan yang sedang dilihat */
@@ -202,6 +206,23 @@ function banner(h: HariP): string {
     bagian.push(`<div class="flex flex-wrap gap-1.5">${h.agenda.map((a) => `<span class="rounded-full bg-violet-100 px-2.5 py-1 text-xs text-violet-900" title="${esc(a.jenis)}">${esc(a.nama)}${a.untuk && a.untuk !== 'semua' ? ` · ${esc(a.untuk)}` : ''}</span>`).join('')}</div>`);
   }
   return bagian.length ? `<div class="mb-3 space-y-2">${bagian.join('')}</div>` : '';
+}
+
+/** Per hari, semua hari pekan itu sekaligus (judul hari + isi hari itu). */
+function semuaHariHtml(p: Proyek, k: Keadaan, hariIni: string, n: number): string {
+  const senin = seninPekan(k.tanggal, n);
+  return Array.from({ length: n }, (_, i) => {
+    const tgl = tambahHari(senin, i);
+    return `<section class="mb-4"><h3 class="mb-1.5 flex items-center gap-2 text-sm font-bold text-navy-800">${esc(NAMA_HARI[i] ?? '')}<span class="text-xs font-normal text-slate-500">${esc(tglPanjang(tgl))}</span>${tgl === hariIni ? '<span class="rounded-full bg-kuning/80 px-2 py-0.5 text-[10px] font-bold text-navy-900">hari ini</span>' : ''}</h3>${tampilanHari(p, { ...k, tanggal: tgl }, hariIni)}</section>`;
+  }).join('');
+}
+
+/** Penjelasan kode guru, ruang, dan mapel yang tampil pada halaman satu kelas/guru/ruang (hari terpilih, atau seluruh pekan). */
+function legendaEntitas(p: Proyek, k: Keadaan, mode: ModeP, n: number): string {
+  const pk = jadwalPekanP(p, k.tanggal, mode, k.id);
+  const semuaHariTampil = k.tata !== 'hari' || !!k.semuaHari;
+  const tampil = semuaHariTampil ? pk.hari.map((_, i) => i) : [hariPekan(k.tanggal)].filter((i) => i < n);
+  return legendaKode({ baris: [{ hari: pk.hari }] }, tampil, mode);
 }
 
 function tampilanHari(p: Proyek, k: Keadaan, hariIni: string): string {
@@ -342,7 +363,7 @@ const JUDUL_BARIS: Record<ModeP, string> = {
 };
 
 /** Penjelasan kode yang tampil pada tabel: alasan tidak ada KBM, mapel, guru, ruang. */
-function legendaKode(m: ReturnType<typeof matriksP>, tampil: number[], mode: ModeP): string {
+function legendaKode(m: { baris: { hari: HariP[] }[] }, tampil: number[], mode: ModeP): string {
   const alasan = new Map<string, string>();
   const mapel = new Map<string, string>();
   const guru = new Map<string, string>();
@@ -505,7 +526,7 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
   const rentangPekan = `Pekan ${tglPendek(senin)} – ${tglPendek(tambahHari(senin, n - 1))}`;
   const chipHari = (pilihHari: boolean) => Array.from({ length: n }, (_, i) => {
     const tgl = tambahHari(senin, i);
-    const aktif = pilihHari ? k.hariSemua === i : tgl === k.tanggal;
+    const aktif = pilihHari ? k.hariSemua === i : !k.semuaHari && tgl === k.tanggal;
     const aksi = pilihHari ? `data-aksi="hariSemua" data-i="${i}"` : `data-aksi="hari" data-tgl="${tgl}"`;
     return `<button ${aksi} aria-pressed="${aktif}" class="pk-chip ${tgl === hariIni ? 'hariini' : ''}"><div class="text-[11px] font-semibold">${esc(NAMA_HARI[i]?.slice(0, 3) ?? '')}</div><div class="text-sm font-bold tabular-nums">${Number(tgl.slice(8))}</div></button>`;
   }).join('');
@@ -543,13 +564,13 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
          ${tombolTgl}
          <button data-aksi="hariIni" class="pk-btn">Hari ini</button>
          <div class="pk-seg sm:ml-auto">${segTata('hari', 'Per hari')}${segTata('pekan', 'Per pekan')}</div></div>
-       ${k.tata === 'hari' ? `<div class="flex gap-1.5">${chipHari(false)}</div>` : ''}
+       ${k.tata === 'hari' ? `<div class="flex gap-1.5"><button data-aksi="semuaHari" aria-pressed="${!!k.semuaHari}" class="pk-chip !flex-none px-3 text-xs font-semibold leading-tight">Semua<br>hari</button>${chipHari(false)}</div>` : ''}
        <div class="flex items-center justify-end gap-2 text-xs">${tombolAwal}</div>`;
 
-  const isi = kalender ? gambarKalender(p, k.bulan ?? k.tanggal.slice(0, 7), k.tanggal, hariIni) : semua ? tabelSemua(p, k, hariIni, lebar) : k.tata === 'hari' ? tampilanHari(p, k, hariIni) : tabelPekan(p, k, hariIni);
+  const isi = kalender ? gambarKalender(p, k.bulan ?? k.tanggal.slice(0, 7), k.tanggal, hariIni, !!k.kalTahun) : semua ? tabelSemua(p, k, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? semuaHariHtml(p, k, hariIni, n) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
   const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
-  const blokDenah = !kalender && !semua && mode === 'ruang'
-    ? `<section class="mt-5"><button data-aksi="denahTukar" class="pk-btn w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung<span aria-hidden="true">${k.denah ? '▴' : '▾'}</span></button>${k.denah ? `<div class="mt-2">${denahHtml(p.master.ruang, kodeRuangDipilih, true)}</div>` : ''}</section>`
+  const blokDenah = !kalender && !semua
+    ? `${legendaEntitas(p, k, mode, n)}<section class="mt-5"><button data-aksi="denahTukar" class="pk-btn w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung<span aria-hidden="true">${k.denah ? '▴' : '▾'}</span></button>${k.denah ? `<div class="mt-2">${denahHtml(p.master.ruang, kodeRuangDipilih, true)}</div>` : ''}</section>`
     : '';
   const ident = identitasEfektif(p);
   const petunjukIos = `<div class="mb-3 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm text-blue-900" role="note"><div class="flex-1"><b>Pasang di iPhone/iPad:</b> buka halaman ini di Safari, ketuk ikon <b>Bagikan</b> (kotak dengan panah ke atas), lalu pilih <b>Tambahkan ke Layar Utama</b>.</div><button data-aksi="pasangTutup" class="pk-btn !h-8 !px-2.5 text-xs">Tutup</button></div>`;
@@ -647,13 +668,13 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     k.id = (daftar[(i + arah + daftar.length) % daftar.length] as { id: string }).id;
   };
   const langkah = (arah: 1 | -1) => {
-    k.tanggal = k.tab !== 'semua' && k.tab !== 'kalender' && k.tata === 'hari' ? langkahHari(k.tanggal, arah, n) : tambahHari(k.tanggal, 7 * arah);
+    k.tanggal = k.tab !== 'semua' && k.tab !== 'kalender' && k.tata === 'hari' && !k.semuaHari ? langkahHari(k.tanggal, arah, n) : tambahHari(k.tanggal, 7 * arah);
   };
 
   let cetak: KeadaanCetak | null = null;
   const gambarDialog = () => {
     const el = document.getElementById('dialogCetak');
-    if (el && cetak) el.innerHTML = htmlDialogCetak(cetak, { semua: k.tab === 'semua', jenis: NAMA_MODE[modeAktif()].toLowerCase() });
+    if (el && cetak) el.innerHTML = htmlDialogCetak(cetak, { semua: k.tab === 'semua', jenis: NAMA_MODE[modeAktif()].toLowerCase(), rombel: modeAktif() === 'rombel' });
   };
   const tutupDialog = () => {
     const el = document.getElementById('dialogCetak');
@@ -680,6 +701,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         if (k.tab === 'kalender') k.bulan = k.tanggal.slice(0, 7);
         break;
       case 'kalPilih': k.tanggal = d.tgl as string; break;
+      case 'kalMode': k.kalTahun = d.mode === 'tahun'; break;
       case 'kalBulan':
         k.bulan = d.bulan as string;
         k.tanggal = d.tgl ?? `${d.bulan}-01`;
@@ -713,6 +735,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         if (d.kunci === 'lingkup') cetak.lingkup = d.nilai as Lingkup;
         else if (d.kunci === 'gaya') cetak.gaya = d.nilai as Gaya;
         else if (d.kunci === 'kertas') cetak.kertas = d.nilai as UkuranKertas;
+        else if (d.kunci === 'tidakAktif') cetak.tidakAktif = d.nilai === 'ya';
         cetak.status = 'pilih';
         delete cetak.url;
         gambarDialog();
@@ -732,7 +755,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
           try {
             const mode = modeAktif();
             const diperbarui = t.diterapkan ? new Date(t.diterapkan).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }) : '';
-            const byte = buatPdf(p, { mode, lingkup: pilihan.lingkup, id: k.id, tanggal: k.tanggal, gaya: pilihan.gaya, kertas: pilihan.kertas, diperbarui, ...(denah ? { denah } : {}), ...(logo ? { logo } : {}) });
+            const byte = buatPdf(p, { mode, lingkup: pilihan.lingkup, id: k.id, tanggal: k.tanggal, gaya: pilihan.gaya, kertas: pilihan.kertas, sertakanTidakAktif: !!pilihan.tidakAktif, diperbarui, ...(denah ? { denah } : {}), ...(logo ? { logo } : {}) });
             if (cetak.url) URL.revokeObjectURL(cetak.url);
             cetak = { ...cetak, status: 'selesai', url: URL.createObjectURL(new Blob([byte], { type: 'application/pdf' })), berkas: namaBerkas(pilihan.lingkup, mode, k.tanggal), halaman: (new TextDecoder('latin1').decode(byte).match(/\/Type \/Page /g) ?? []).length };
           } catch (err) {
@@ -763,7 +786,8 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       case 'baris': k.baris = d.mode as ModeP; break;
       case 'zoom': k.zoom = d.zoom as Zoom; break;
       case 'tata': k.tata = d.tata as 'hari' | 'pekan'; break;
-      case 'hari': k.tanggal = d.tgl as string; break;
+      case 'hari': k.tanggal = d.tgl as string; k.semuaHari = false; break;
+      case 'semuaHari': k.semuaHari = true; break;
       case 'hariSemua': k.hariSemua = Number(d.i); break;
       case 'hariIni': k.tanggal = k.tab !== 'semua' && k.tata === 'hari' ? hariKerjaTerdekat(hariIni, n) : hariIni; break;
       case 'maju': langkah(1); break;
