@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { proyekSekolah } from '../src/model/sekolahData';
 import { daftarSemester } from '../src/model/simpul';
 import { rencanakan, terapkanInstruksi, uraiBalasan, uraiInstruksi, type Instruksi } from '../src/ai/instruksi';
+import { jadwalHariP } from '../src/publik/tampil';
 import { geserTanggal, labelTanggal, selisihHari } from '../src/ai/kalenderAi';
 import { ambilPotret, bandingkanPotret, INSTRUKSI_SISTEM, ringkasData } from '../src/ai/prompt';
 import { SesiAi, type PemanggilAi } from '../src/ai/sesi';
@@ -82,6 +83,40 @@ describe('AI kalender: tambah', () => {
     for (const id of xii) expect(g?.rombelTidakAktif).toContain(id);
     for (const id of dasar) expect(g?.rombelTidakAktif).toContain(id);
     expect(r.perubahan[0]?.teks).toMatch(/hari Senin\/Selasa\/Rabu/);
+  });
+
+  it('terlibat: kokurikuler Senin untuk kelas XI yang tidak PKL; kelas PKL tidak ikut, kelas lain tetap jadwal induk', () => {
+    const p = baru();
+    const id = (k: string) => p.master.rombel.find((r) => r.kode === k)!.id;
+    const pkl = daftarSemester(p)[0]!.rombelTidakAktif.filter((i) => p.master.rombel.find((r) => r.id === i)?.tingkat === 'XI');
+    expect(pkl.length).toBeGreaterThan(0);
+    const sebelum = jadwalHariP(baru(), '2026-12-07', 'rombel', id('XI TE 2')).totalJp; // proyek terpisah: jadwalHariP menyimpan hasil per proyek
+    expect(sebelum).toBeGreaterThan(0);
+    const r = terapkanInstruksi(p, {}, [{ op: 'tambahKegiatan', nama: 'Kokurikuler Kelas XI', jenis: 'lain', mulai: '2026-12-07', terlibat: { tingkat: ['XI'] } }]);
+    expect(r.ok).toBe(true);
+    const g = p.kalender.at(-1)!;
+    const aktifXI = p.master.rombel.filter((x) => x.tingkat === 'XI' && !pkl.includes(x.id)).map((x) => x.id);
+    expect([...(g.rombelTerdampak ?? [])].sort()).toEqual([...aktifXI].sort());
+    expect(r.perubahan[0]?.teks).toMatch(/kelas yang ikut, pelajarannya diganti kegiatan: .*XI TE 2/);
+    expect(r.perubahan[0]?.teks).not.toMatch(/tidak belajar di sekolah selama kegiatan/);
+    // kelas yang ikut tidak punya pelajaran reguler pada hari itu; kelas X dan XII tetap jadwal induk
+    expect(jadwalHariP(p, '2026-12-07', 'rombel', id('XI TE 2')).totalJp).toBe(0);
+    const x = p.master.rombel.find((q) => q.tingkat === 'X')!;
+    expect(jadwalHariP(p, '2026-12-07', 'rombel', x.id).totalJp).toBeGreaterThan(0);
+    // terlibat bertentangan dengan agenda
+    const q = baru();
+    expect(terapkanInstruksi(q, {}, [{ op: 'tambahKegiatan', nama: 'A', jenis: 'lain', mulai: '2026-12-07', agenda: true, terlibat: { tingkat: ['XI'] } }]).ok).toBe(false);
+  });
+
+  it('ubahKegiatan terlibat mengganti daftar kelas yang ikut', () => {
+    const p = baru();
+    terapkanInstruksi(p, {}, [{ op: 'tambahKegiatan', nama: 'Kokurikuler', jenis: 'lain', mulai: '2026-12-07', terlibat: { rombel: ['XI TE 2', 'XI TE 3'] } }]);
+    const g = p.kalender.at(-1)!;
+    expect(g.rombelTerdampak).toHaveLength(2);
+    const r = terapkanInstruksi(p, {}, [{ op: 'ubahKegiatan', kegiatan: g.id, terlibat: { rombel: ['XI TE 3', 'XI AT 1'] } }]);
+    expect(r.ok).toBe(true);
+    const kode = (g.rombelTerdampak ?? []).map((i) => p.master.rombel.find((x) => x.id === i)?.kode).sort();
+    expect(kode).toEqual(['XI AT 1', 'XI TE 3']);
   });
 
   it('galat: duplikat, selesai sebelum mulai, hari/kelas tidak dikenal, hari pada agenda; semua-atau-tidak-sama-sekali', () => {

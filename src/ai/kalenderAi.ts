@@ -1,7 +1,7 @@
 import type { JenisKegiatan, Kegiatan, Proyek } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { hariPekan } from '../model/kalender';
-import { daftarSemester, semesterPada } from '../model/simpul';
+import { daftarSemester, ikutInduk, jadikanTerdampak, modelWarisan, semesterPada } from '../model/simpul';
 import type { HasilTerapkan } from './instruksi';
 
 /**
@@ -20,8 +20,8 @@ export interface KelasTidakAktif {
 }
 
 export type OpKalender =
-  | { op: 'tambahKegiatan'; nama: string; jenis: JenisKegiatan; mulai: string; selesai?: string; agenda?: boolean; untuk?: string; hari?: string[]; catatan?: string; tidakAktif?: KelasTidakAktif }
-  | { op: 'ubahKegiatan'; kegiatan: string; nama?: string; jenis?: JenisKegiatan; mulai?: string; selesai?: string; untuk?: string; hari?: string[]; catatan?: string; tidakAktif?: KelasTidakAktif; tetapMasuk?: boolean }
+  | { op: 'tambahKegiatan'; nama: string; jenis: JenisKegiatan; mulai: string; selesai?: string; agenda?: boolean; untuk?: string; hari?: string[]; catatan?: string; tidakAktif?: KelasTidakAktif; terlibat?: KelasTidakAktif }
+  | { op: 'ubahKegiatan'; kegiatan: string; nama?: string; jenis?: JenisKegiatan; mulai?: string; selesai?: string; untuk?: string; hari?: string[]; catatan?: string; tidakAktif?: KelasTidakAktif; terlibat?: KelasTidakAktif; tetapMasuk?: boolean }
   | { op: 'geserKegiatan'; kegiatan: string; hari?: number; mulai?: string; selesai?: string }
   | { op: 'hapusKegiatan'; kegiatan: string };
 
@@ -118,21 +118,21 @@ export function uraiKalender(x: Record<string, unknown>, t: string, galat: strin
     if (!d) galat.push(`${t} (${op}): hari harus daftar nama hari.`);
     return d ?? undefined;
   };
-  const tdk = (): KelasTidakAktif | undefined => {
-    const v = x.tidakAktif;
+  const tdk = (nama: 'tidakAktif' | 'terlibat' = 'tidakAktif'): KelasTidakAktif | undefined => {
+    const v = x[nama];
     if (v === undefined) return undefined;
     if (!adaObjek(v)) {
-      galat.push(`${t} (${op}): tidakAktif harus objek {"rombel":[...],"tingkat":[...]}.`);
+      galat.push(`${t} (${op}): ${nama} harus objek {"rombel":[...],"tingkat":[...]}.`);
       return undefined;
     }
     const h: KelasTidakAktif = {};
     for (const k of Object.keys(v)) {
       if (k !== 'rombel' && k !== 'tingkat') {
-        galat.push(`${t} (${op}): bidang tidakAktif tidak dikenal "${k}".`);
+        galat.push(`${t} (${op}): bidang ${nama} tidak dikenal "${k}".`);
         continue;
       }
       const d = daftarTeks(v[k]);
-      if (!d) galat.push(`${t} (${op}): tidakAktif.${k} harus daftar teks.`);
+      if (!d) galat.push(`${t} (${op}): ${nama}.${k} harus daftar teks.`);
       else h[k] = d;
     }
     return h;
@@ -140,7 +140,7 @@ export function uraiKalender(x: Record<string, unknown>, t: string, galat: strin
   let hasil: OpKalender | undefined;
   switch (op) {
     case 'tambahKegiatan': {
-      tolak(['nama', 'jenis', 'mulai', 'selesai', 'agenda', 'untuk', 'hari', 'catatan', 'tidakAktif']);
+      tolak(['nama', 'jenis', 'mulai', 'selesai', 'agenda', 'untuk', 'hari', 'catatan', 'tidakAktif', 'terlibat']);
       const nama = teks('nama', true);
       const j = jenis(true);
       const mulai = tgl('mulai', true);
@@ -150,12 +150,13 @@ export function uraiKalender(x: Record<string, unknown>, t: string, galat: strin
       const catatan = teks('catatan', false);
       const h = hari();
       const kelas = tdk();
+      const ikut = tdk('terlibat');
       if (nama && j && mulai && galat.length === awal)
-        hasil = { op, nama, jenis: j, mulai, ...(selesai ? { selesai } : {}), ...(x.agenda === true ? { agenda: true } : {}), ...(untuk ? { untuk } : {}), ...(h ? { hari: h } : {}), ...(catatan ? { catatan } : {}), ...(kelas ? { tidakAktif: kelas } : {}) };
+        hasil = { op, nama, jenis: j, mulai, ...(selesai ? { selesai } : {}), ...(x.agenda === true ? { agenda: true } : {}), ...(untuk ? { untuk } : {}), ...(h ? { hari: h } : {}), ...(catatan ? { catatan } : {}), ...(kelas ? { tidakAktif: kelas } : {}), ...(ikut ? { terlibat: ikut } : {}) };
       break;
     }
     case 'ubahKegiatan': {
-      tolak(['kegiatan', 'nama', 'jenis', 'mulai', 'selesai', 'untuk', 'hari', 'catatan', 'tidakAktif', 'tetapMasuk']);
+      tolak(['kegiatan', 'nama', 'jenis', 'mulai', 'selesai', 'untuk', 'hari', 'catatan', 'tidakAktif', 'terlibat', 'tetapMasuk']);
       const kegiatan = teks('kegiatan', true);
       const nama = teks('nama', false);
       const j = jenis(false);
@@ -167,10 +168,11 @@ export function uraiKalender(x: Record<string, unknown>, t: string, galat: strin
       const catatan = teks('catatan', false);
       const h = hari();
       const kelas = tdk();
-      const ada = [nama, j, mulai, selesai, untuk, catatan, h, kelas, masuk].some((v) => v !== undefined);
-      if (!ada && galat.length === awal) galat.push(`${t} (${op}): tidak ada yang diubah (isi minimal satu dari nama, jenis, mulai, selesai, untuk, hari, catatan, tidakAktif, tetapMasuk).`);
+      const ikut = tdk('terlibat');
+      const ada = [nama, j, mulai, selesai, untuk, catatan, h, kelas, ikut, masuk].some((v) => v !== undefined);
+      if (!ada && galat.length === awal) galat.push(`${t} (${op}): tidak ada yang diubah (isi minimal satu dari nama, jenis, mulai, selesai, untuk, hari, catatan, tidakAktif, terlibat, tetapMasuk).`);
       if (kegiatan && ada && galat.length === awal)
-        hasil = { op, kegiatan, ...(nama ? { nama } : {}), ...(j ? { jenis: j } : {}), ...(mulai ? { mulai } : {}), ...(selesai ? { selesai } : {}), ...(untuk ? { untuk } : {}), ...(h ? { hari: h } : {}), ...(catatan ? { catatan } : {}), ...(kelas ? { tidakAktif: kelas } : {}), ...(masuk !== undefined ? { tetapMasuk: masuk } : {}) };
+        hasil = { op, kegiatan, ...(nama ? { nama } : {}), ...(j ? { jenis: j } : {}), ...(mulai ? { mulai } : {}), ...(selesai ? { selesai } : {}), ...(untuk ? { untuk } : {}), ...(h ? { hari: h } : {}), ...(catatan ? { catatan } : {}), ...(kelas ? { tidakAktif: kelas } : {}), ...(ikut ? { terlibat: ikut } : {}), ...(masuk !== undefined ? { tetapMasuk: masuk } : {}) };
       break;
     }
     case 'geserKegiatan': {
@@ -277,7 +279,10 @@ export function terapkanKalender(p: Proyek, ins: OpKalender, t: string, hasil: H
       });
       if (libur && hari.length) hasil.galat.push(`${t}: "hari" tidak berlaku untuk agenda atau libur.`);
       if (libur && ins.tidakAktif) hasil.galat.push(`${t}: "tidakAktif" tidak berlaku untuk agenda atau libur (tidak mengubah kelas aktif).`);
+      if (libur && ins.terlibat) hasil.galat.push(`${t}: "terlibat" tidak berlaku untuk agenda atau libur (tidak mengganti jadwal kelas).`);
       const tambahan = ins.tidakAktif ? rombelDari(p, ins.tidakAktif, t, hasil.galat) : [];
+      const ikutId = ins.terlibat ? rombelDari(p, ins.terlibat, t, hasil.galat) : [];
+      if (ins.terlibat && ikutId.length === 0 && hasil.galat.length === awalGalat) hasil.galat.push(`${t}: "terlibat" tidak menunjuk kelas satu pun.`);
       if (hasil.galat.length > awalGalat) return;
       const g: Kegiatan = { id: idBaru(p, 'k'), nama: ins.nama, jenis: ins.jenis, mulai, selesai, rombelTidakAktif: [] };
       if (agenda) g.agenda = true;
@@ -294,8 +299,14 @@ export function terapkanKalender(p: Proyek, ins: OpKalender, t: string, hasil: H
         if (unik.length && unik.length < n) g.hariBerlaku = unik;
       }
       p.kalender.push(g);
-      const sifat = agenda ? 'agenda (tidak mengubah jadwal)' : libur ? 'libur' : 'kegiatan (jadwal khusus, kelas ikut induk)';
-      hasil.perubahan.push({ teks: `Kegiatan baru: ${ringkasKegiatan(g)} · ${ins.jenis} · ${sifat}${g.hariBerlaku ? ` · hari ${g.hariBerlaku.map((h) => NAMA_HARI[h]).join('/')}` : ''}${tambahan.length ? ` · kelas tidak aktif: ${kodeKelas(p, tambahan)}` : ''}` });
+      const tdkAkt = new Set(g.rombelTidakAktif);
+      const ikutAktif = ikutId.filter((r) => !tdkAkt.has(r));
+      const ikutLewat = ikutId.filter((r) => tdkAkt.has(r));
+      for (const r of ikutAktif) jadikanTerdampak(p, g, r, false);
+      if (ikutLewat.length) hasil.peringatan.push(`${t}: ${kodeKelas(p, ikutLewat)} tidak ikut kegiatan karena sedang tidak belajar di sekolah (mis. PKL).`);
+      const sifat = agenda ? 'agenda (tidak mengubah jadwal)' : libur ? 'libur' : ikutAktif.length ? 'kegiatan' : 'kegiatan (semua kelas tetap mengikuti jadwal induk)';
+      const pembeda = !agenda && !libur ? (ikutAktif.length ? ` · kelas yang ikut, pelajarannya diganti kegiatan: ${kodeKelas(p, ikutAktif)}; kelas lain tetap jadwal induk` : '') : '';
+      hasil.perubahan.push({ teks: `Kegiatan baru: ${ringkasKegiatan(g)} · ${ins.jenis} · ${sifat}${g.hariBerlaku ? ` · hari ${g.hariBerlaku.map((h) => NAMA_HARI[h]).join('/')}` : ''}${pembeda}${tambahan.length ? ` · tidak belajar di sekolah selama kegiatan: ${kodeKelas(p, tambahan)}` : ''}` });
       return;
     }
     case 'ubahKegiatan': {
@@ -317,6 +328,9 @@ export function terapkanKalender(p: Proyek, ins: OpKalender, t: string, hasil: H
         return i;
       });
       const kelas = ins.tidakAktif ? rombelDari(p, ins.tidakAktif, t, hasil.galat) : undefined;
+      const ikutBaru = ins.terlibat ? rombelDari(p, ins.terlibat, t, hasil.galat) : undefined;
+      if (ikutBaru && libur) hasil.galat.push(`${t}: "terlibat" tidak berlaku untuk agenda atau libur.`);
+      if (ikutBaru && !libur && !modelWarisan(g)) hasil.galat.push(`${t}: kegiatan ini memakai data lama; atur kelas yang ikut dari tab Periode & Jadwal.`);
       if (hasil.galat.length > awalGalat) return;
       const bagian: string[] = [];
       if (ins.nama && ins.nama !== g.nama) {
@@ -358,6 +372,20 @@ export function terapkanKalender(p: Proyek, ins: OpKalender, t: string, hasil: H
       if (kelas) {
         bagian.push(`kelas tidak aktif ${kodeKelas(p, g.rombelTidakAktif)} → ${kodeKelas(p, kelas)}`);
         g.rombelTidakAktif = kelas;
+      }
+      if (ikutBaru) {
+        const nonaktif = new Set(g.rombelTidakAktif);
+        const sasaran = ikutBaru.filter((r) => !nonaktif.has(r));
+        const lewat = ikutBaru.filter((r) => nonaktif.has(r));
+        const sekarang = new Set(g.rombelTerdampak ?? []);
+        const keluar = [...sekarang].filter((r) => !sasaran.includes(r));
+        const masuk = sasaran.filter((r) => !sekarang.has(r));
+        const berisi = keluar.filter((r) => p.beban.some((b) => b.versiId === g.versiId && b.rombelId === r) || (p.versi.find((v) => v.id === g.versiId)?.slots ?? []).some((sl) => p.beban.find((b) => b.id === sl.bebanId)?.rombelId === r));
+        if (berisi.length) hasil.peringatan.push(`${t}: ${kodeKelas(p, berisi)} punya jadwal atau beban khusus pada kegiatan ini yang ikut terhapus karena kembali mengikuti jadwal induk.`);
+        if (lewat.length) hasil.peringatan.push(`${t}: ${kodeKelas(p, lewat)} tidak ikut karena sedang tidak belajar di sekolah.`);
+        for (const r of keluar) ikutInduk(p, g, r);
+        for (const r of masuk) jadikanTerdampak(p, g, r, false);
+        bagian.push(`kelas yang ikut (pelajarannya diganti kegiatan): ${kodeKelas(p, sekarang.size ? [...sekarang] : [])} → ${kodeKelas(p, sasaran)}`);
       }
       if (bagian.length === 0) {
         hasil.peringatan.push(`${t}: ${lama} sudah sesuai, tidak ada yang berubah.`);
