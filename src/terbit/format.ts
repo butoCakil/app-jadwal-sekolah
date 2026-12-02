@@ -30,9 +30,11 @@ export function bangunTerbit(p: Proyek, waktu: Date = new Date()): Terbit {
     preferensiSusun: undefined,
     identitas: bersihkanIdentitas(s.identitas),
     versi: s.versi.map(({ kantong: _k, ...v }) => v),
+    // pengaturan ruang induk adalah data admin: tidak ikut terbit
+    ...(s.semesters ? { semesters: s.semesters.map(({ ruangKunci: _r, jurusanRuang: _j, ...sem }) => sem) } : {}),
     kalender: s.kalender.map((k) => {
       // catatan kegiatan adalah catatan admin (sumber data, keputusan lapangan): tidak ikut terbit
-      const { ruangKunci: _a, pengawas: _b, rombelTanpaRuang: _c, catatan: _d, ...sisa } = k;
+      const { ruangKunci: _a, pengawas: _b, rombelTanpaRuang: _c, catatan: _d, ruangBuka: _e, jurusanRuang: _f, pakaiPengawas: _g, ...sisa } = k;
       return sisa;
     }),
     master: {

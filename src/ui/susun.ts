@@ -211,7 +211,7 @@ export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: strin
   // rombel tidak aktif (PKL) tidak ikut disusun
   kloning.beban = structuredClone(t.beban).filter((b) => !tdk.has(b.rombelId));
   // aturan guru/ruang khusus kegiatan (dan aturan global yang diabaikannya) berlaku bagi penyusun
-  kloning.aturan = structuredClone(aturanEfektif(p, g));
+  kloning.aturan = structuredClone(aturanEfektif(p, g, t.semester));
   const tetap: Slot[] = mode === 'lengkapi' ? t.slots : t.slots.filter(ikutInduk);
   // mulai dari jadwal induk: beban kegiatan yang menggantikan beban induk memakai slot induknya; hanya kelas terdampak
   let awal: Slot[] | undefined;

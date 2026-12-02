@@ -168,7 +168,7 @@ export function terapkanSlot(p: Proyek, g: Kegiatan | undefined, sem: Semester |
   const ks = konteksSlot(p, g, sem);
   if (!ks) return void hasil.galat.push(`${t}: sasaran belum punya rentang tanggal, jadi jadwalnya tidak bisa dibaca.`);
   const { turunan } = ks;
-  const pa = denganAturan(p, turunan.periode);
+  const pa = denganAturan(p, turunan.periode, turunan.semester);
   const slots = turunan.slots;
   if (slots.length === 0) return void hasil.galat.push(`${t}: belum ada jadwal pada sasaran ini (jalankan penyusunan dulu).`);
   const bebanById = new Map([...turunan.beban, ...p.beban].map((b) => [b.id, b]));

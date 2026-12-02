@@ -8,7 +8,7 @@ import { bukaSimpul } from './hub';
 import { semesterPada } from '../model/simpul';
 import { esc, isoLokal } from './util';
 import { WARNA_JENIS } from '../model/warnaJenis';
-import { dariIsian, editorKeterangan, isiKet, keIsian } from './keterangan';
+import { dariIsian, isiKet, keIsian } from './keterangan';
 
 export { WARNA_JENIS };
 
@@ -183,7 +183,6 @@ export function renderDlgKegiatan(k: Konteks): string {
         <label class="block text-xs font-semibold text-slate-600">Selesai<input type="date" class="isian mt-1 w-full font-normal" value="${esc(d.selesai)}" data-aksi="dkf" data-f="selesai"></label>
         <div class="self-end pb-1 text-xs text-slate-500">${libur ? 'Libur: tidak ada KBM pada rentang ini.' : 'Akhir pekan dan hari non-kerja tidak ikut dihitung.'}</div></div>
       ${agendaHtml}${hari}${pola}${ketBaru}
-      ${libur || d.agenda ? '' : editorKeterangan(d.ket, 'dkKet', '', { kode: d.jenis, nama: d.nama.trim() || 'nama kegiatan' }, 'Alasan kelas tidak belajar di sekolah selama kegiatan ini', 'Dipakai halaman publik untuk kelas yang tidak aktif (mis. kelas XII = UKK, XI = PKL). Kolom kosong memakai alasan semester, atau jenis dan nama kegiatan.')}
       <label class="mt-3 block text-xs font-semibold text-slate-600">Keterangan untuk publik<textarea rows="2" class="isian mt-1 w-full font-normal" data-aksi="dkf" data-f="publik" placeholder="mis. Siswa kelas X mengikuti ASAS di sekolah; kelas XII PKL.">${esc(d.publik)}</textarea><span class="mt-0.5 block text-[11px] font-normal text-slate-500">Tampil di halaman publik (dapat dibaca siapa pun).</span></label>
       <label class="mt-3 block text-xs font-semibold text-slate-600">Catatan khusus admin<textarea rows="2" class="isian mt-1 w-full font-normal" data-aksi="dkf" data-f="catatan">${esc(d.catatan)}</textarea><span class="mt-0.5 block text-[11px] font-normal text-slate-500">Tidak ikut diterbitkan ke halaman publik.</span></label>
       ${d.galat ? `<div class="mt-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(d.galat)}</div>` : ''}
@@ -302,7 +301,11 @@ function simpanDlg(k: Konteks): void {
     else delete g.catatan;
     if (d.publik.trim()) g.keteranganPublik = d.publik.trim();
     else delete g.keteranganPublik;
-    if (!libur) g.keteranganTingkat = dariIsian(d.ket, { kode: d.jenis, nama: nama });
+    // alasan kelas tidak di sekolah diatur di tab Kelas; di sini hanya dipertahankan (dan tidak dibuat kosong bila memang belum ada)
+    if (!libur) {
+      const alasan = dariIsian(d.ket, { kode: d.jenis, nama: nama });
+      if (Object.keys(alasan).length || g.keteranganTingkat) g.keteranganTingkat = alasan;
+    }
   });
   if (!libur) {
     k.ui.fokus = id;

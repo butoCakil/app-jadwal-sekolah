@@ -1,0 +1,236 @@
+// Tab Ruang: pengaturan ruang per periode (induk maupun kegiatan). Centang = ruang dipakai pelajaran kelas; tanpa centang =
+// tidak dipakai (mis. ruang ujian ASAS, ruang bukan kelas), sepanjang hari atau pada jendela hari dan jam tertentu.
+// Aturan jurusan × ruang dari Master Data juga bisa disesuaikan di sini, hanya untuk periode ini.
+
+import type { Kegiatan, Proyek, Ruang, Semester } from '../model/tipe';
+import { NAMA_HARI } from '../model/tipe';
+import { jumlahHariKerja } from '../model/kalender';
+import { kategoriRuang } from '../model/ruang';
+import { daftarSemester, kegiatanFokus, pastikanSemester, semesterFokus, semesterKegiatan } from '../model/simpul';
+import { dilarangMaster, hapusJendela, jumlahPenyesuaian, kembalikanRuang, kunciBerlaku, menimpaInduk, setJurusanRuang, setPakai, sesuaikanRuang, tambahJendela, ubahHariJendela, ubahJendela } from '../model/ruangPeriode';
+import type { Konteks } from './konteks';
+import { esc } from './util';
+
+const HARI_PENDEK = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+/** Ruang yang dijadwalkan untuk kelas, dikelompokkan per kategori (urutan kemunculan di master). */
+function kelompok(p: Proyek): { kategori: string; ruang: Ruang[] }[] {
+  const peta = new Map<string, Ruang[]>();
+  for (const r of p.master.ruang) {
+    if (r.dijadwalkan === false) continue;
+    const kat = kategoriRuang(r);
+    peta.set(kat, [...(peta.get(kat) ?? []), r]);
+  }
+  return [...peta].map(([kategori, ruang]) => ({ kategori, ruang }));
+}
+
+function ringkasJendela(p: Proyek, entri: { hari?: number[]; mulai?: string; selesai?: string }[]): string {
+  const n = jumlahHariKerja(p);
+  if (!entri.length) return 'dipakai';
+  return entri
+    .map((e) => {
+      const hari = e.hari?.length && e.hari.length < n ? e.hari.map((h) => HARI_PENDEK[h] ?? '?').join(', ') : 'semua hari';
+      const jam = e.mulai && e.selesai ? `${e.mulai}–${e.selesai}` : 'sepanjang hari';
+      return `${hari} ${jam}`;
+    })
+    .join('; ');
+}
+
+function barisJendela(p: Proyek, e: { id: string; hari?: number[]; mulai?: string; selesai?: string; catatan?: string }): string {
+  const n = jumlahHariKerja(p);
+  const hari = e.hari ?? [];
+  const chip = Array.from({ length: n }, (_, i) => `<button class="rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${!hari.length || hari.includes(i) ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-500 hover:bg-slate-100'}" data-aksi="ruangHari" data-kunci="${esc(e.id)}" data-hari="${i}" title="${esc(NAMA_HARI[i] ?? '')}">${HARI_PENDEK[i] ?? i}</button>`).join('');
+  const setengah = !!e.mulai !== !!e.selesai;
+  return `<div class="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-2 py-1 text-xs">
+      <span class="whitespace-nowrap text-slate-500">Tidak dipakai</span><span class="flex gap-1">${chip}</span>
+      <input type="time" class="isian !w-24 !py-0.5 !text-xs" value="${esc(e.mulai ?? '')}" data-aksi="ruangWaktu" data-f="mulai" data-kunci="${esc(e.id)}" aria-label="Jam mulai">–
+      <input type="time" class="isian !w-24 !py-0.5 !text-xs" value="${esc(e.selesai ?? '')}" data-aksi="ruangWaktu" data-f="selesai" data-kunci="${esc(e.id)}" aria-label="Jam selesai">
+      ${setengah ? '<span class="font-semibold text-red-600">isi kedua jam (belum berlaku)</span>' : '<span class="text-slate-400">(jam kosong = sepanjang hari)</span>'}
+      <button class="tombol !px-2 !py-0 !text-[11px] !text-red-600" data-aksi="ruangJendelaHapus" data-kunci="${esc(e.id)}" title="Hapus jendela ini">Hapus</button></div>`;
+}
+
+function barisRuang(p: Proyek, r: Ruang, sem: Semester | undefined, g: Kegiatan | undefined): string {
+  const { entri, warisan } = kunciBerlaku(sem, g, r.id);
+  const pakai = entri.length === 0;
+  const diubah = !!g && menimpaInduk(g, r.id);
+  const penanda = diubah
+    ? `<span class="lencana bg-amber-100 text-amber-800">diubah dari induk</span><button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="ruangKembali" data-ruang="${esc(r.id)}" title="Ikuti pengaturan induk lagi">Kembalikan</button>`
+    : '';
+  const isi = pakai
+    ? ''
+    : warisan
+      ? `<div class="mt-1 flex flex-wrap items-center gap-2 pl-6 text-xs text-slate-500">Ikut induk: tidak dipakai (${esc(ringkasJendela(p, entri))}) <button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="ruangSesuai" data-ruang="${esc(r.id)}">Ubah untuk kegiatan ini</button></div>`
+      : `<div class="mt-1 grid gap-1 pl-6">${entri.map((e) => barisJendela(p, e)).join('')}
+          <div><button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="ruangJendelaTambah" data-ruang="${esc(r.id)}">+ jendela waktu</button></div></div>`;
+  return `<div class="rounded-lg border ${pakai ? 'border-slate-200' : 'border-amber-300 bg-amber-50/40'} px-2 py-1.5">
+      <div class="flex flex-wrap items-center gap-2"><label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm"><input type="checkbox" data-aksi="ruangPakai" data-ruang="${esc(r.id)}" ${pakai ? 'checked' : ''}>
+        <span class="font-medium">${esc(r.kode)}</span><span class="truncate text-xs text-slate-500">${esc(r.nama)}</span>${pakai ? '' : '<span class="lencana bg-amber-100 text-amber-800 whitespace-nowrap">tidak dipakai</span>'}</label>${penanda}</div>${isi}</div>`;
+}
+
+/** Status jurusan × ruang pada lapisan di bawah periode ini: induk/kegiatan menimpa Master (kegiatan juga menimpa penyesuaian semester). */
+function statusBawah(p: Proyek, sem: Semester | undefined, g: Kegiatan | undefined, jur: string, ruangId: string): { dilarang: boolean; sumber: string } {
+  if (g) {
+    const s = sem?.jurusanRuang?.[jur]?.[ruangId];
+    if (s) return { dilarang: s === 'tidak', sumber: 'induk' };
+  }
+  return { dilarang: dilarangMaster(p, jur, ruangId), sumber: 'Master' };
+}
+
+function matriksJurusan(p: Proyek, sem: Semester | undefined, g: Kegiatan | undefined): string {
+  const t = g ?? sem;
+  const jurusan = [...new Set(p.master.rombel.map((r) => r.jurusan))].sort();
+  if (!jurusan.length) return '';
+  const grup = kelompok(p);
+  const blok = jurusan.map((j) => {
+    const milik = t?.jurusanRuang?.[j] ?? {};
+    const nMilik = Object.keys(milik).length;
+    const nMaster = p.master.ruang.filter((r) => dilarangMaster(p, j, r.id)).length;
+    const isi = grup
+      .map((kg) => `<div class="mb-2"><div class="mb-1 text-[11px] font-bold tracking-wide text-slate-500">${esc(kg.kategori.toUpperCase())}</div>
+        <div class="grid gap-1 sm:grid-cols-2 xl:grid-cols-3">${kg.ruang
+          .map((r) => {
+            const b = statusBawah(p, sem, g, j, r.id);
+            const kini = milik[r.id] ?? '';
+            const teksBawah = `ikut ${esc(b.sumber)} (${b.dilarang ? 'tidak boleh' : 'boleh'})`;
+            return `<label class="flex items-center justify-between gap-2 rounded-md px-2 py-0.5 text-xs ${kini ? 'bg-amber-50 ring-1 ring-amber-300' : 'bg-slate-50'}"><span class="font-medium">${esc(r.kode)}</span>
+              <select class="isian !w-auto !py-0 !text-[11px]" data-aksi="ruangJur" data-jur="${esc(j)}" data-ruang="${esc(r.id)}"><option value="">${teksBawah}</option><option value="boleh" ${kini === 'boleh' ? 'selected' : ''}>boleh</option><option value="tidak" ${kini === 'tidak' ? 'selected' : ''}>tidak boleh</option></select></label>`;
+          })
+          .join('')}</div></div>`)
+      .join('');
+    return `<details class="rounded-lg border border-slate-200 px-2 py-1.5" ${nMilik ? 'open' : ''}><summary class="cursor-pointer select-none text-sm font-semibold">Jurusan ${esc(j)}
+        <span class="ml-1 text-xs font-normal text-slate-500">Master melarang ${nMaster} ruang${nMilik ? ` · ${nMilik} diubah di periode ini` : ''}</span></summary>
+      <div class="mt-2">${nMilik ? `<div class="mb-2"><button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="ruangJurReset" data-jur="${esc(j)}">Kembalikan semua ke ${g ? 'induk/Master' : 'Master'}</button></div>` : ''}${isi}</div></details>`;
+  });
+  return `<div class="kartu p-4"><div class="text-base font-bold">Ruang menurut jurusan</div>
+    <div class="mt-0.5 text-xs text-slate-500">Aturan dari Master Data (mis. jurusan TE tidak memakai ruang tertentu) berlaku di semua periode. Ubah di sini bila periode ini berbeda, misalnya TE boleh memakai ruang itu selama Pemadatan TKA. Perubahan hanya berlaku di periode ini${g ? ' (menimpa induk)' : ' dan kegiatan di dalamnya yang tidak mengubahnya sendiri'}.</div>
+    <div class="mt-3 grid gap-2">${blok.join('')}</div></div>`;
+}
+
+/** Isi tab Ruang untuk kegiatan `g` atau semester `sem` (induk). */
+export function ruangTab(k: Konteks, g: Kegiatan | undefined, sem: Semester | undefined): string {
+  const p = k.p;
+  const grup = kelompok(p);
+  const t = g ?? sem;
+  const semua = grup.flatMap((x) => x.ruang);
+  const tidak = semua.filter((r) => kunciBerlaku(sem, g, r.id).entri.length > 0).length;
+  const diubah = g ? semua.filter((r) => menimpaInduk(g, r.id)).length : 0;
+  const nJur = jumlahPenyesuaian(t);
+  const ringkas = `<span class="lencana bg-slate-100 text-slate-700">${semua.length - tidak} ruang dipakai pelajaran</span> <span class="lencana ${tidak ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">${tidak} tidak dipakai</span>${diubah ? ` <span class="lencana bg-amber-100 text-amber-800">${diubah} diubah dari induk</span>` : ''}${nJur ? ` <span class="lencana bg-amber-100 text-amber-800">${nJur} aturan jurusan diubah</span>` : ''}`;
+  const daftar = grup
+    .map((kg) => {
+      const dipakai = kg.ruang.filter((r) => kunciBerlaku(sem, g, r.id).entri.length === 0).length;
+      return `<details class="rounded-lg border border-slate-200" open><summary class="flex cursor-pointer select-none flex-wrap items-center gap-2 px-2 py-1.5 text-sm font-semibold">${esc(kg.kategori)}
+          <span class="text-xs font-normal text-slate-500">${dipakai} dari ${kg.ruang.length} dipakai</span>
+          <span class="ml-auto flex gap-1"><button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="ruangKat" data-kat="${esc(kg.kategori)}" data-pakai="1">Centang semua</button><button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="ruangKat" data-kat="${esc(kg.kategori)}" data-pakai="0">Kosongkan</button></span></summary>
+        <div class="grid gap-1.5 p-2 lg:grid-cols-2">${kg.ruang.map((r) => barisRuang(p, r, sem, g)).join('')}</div></details>`;
+    })
+    .join('');
+  const intro = g
+    ? 'Centang = ruang dipakai pelajaran kelas selama kegiatan ini. Hilangkan centang untuk ruang yang dipakai kegiatan (mis. ruang ujian) atau tidak dipakai kelas; atur hari dan jam bila hanya sebagian waktu. Pengaturan mengikuti jadwal induk sampai Anda mengubahnya di sini.'
+    : 'Centang = ruang dipakai pelajaran kelas pada jadwal reguler. Hilangkan centang untuk ruang yang tidak dipakai kelas; atur hari dan jam bila hanya sebagian waktu. Kegiatan di bawah semester ini mengikuti pengaturan ini kecuali diubah sendiri.';
+  return `<div class="grid content-start gap-3"><div class="kartu p-4"><div class="text-base font-bold">Ruang yang dipakai${g ? ' selama kegiatan ini' : ''}</div>
+      <div class="mt-0.5 text-xs text-slate-500">${intro}</div><div class="mt-2 flex flex-wrap gap-1.5">${ringkas}</div>
+      <div class="mt-3 grid gap-2">${daftar || '<div class="text-xs text-slate-400">Belum ada ruang di Master Data.</div>'}</div></div>
+    ${matriksJurusan(p, sem, g)}</div>`;
+}
+
+// ------------------------------------------------------------------ aksi
+
+/** Periode yang sedang dibuka (kegiatan, atau semester untuk induk). */
+function periodeAktif(k: Konteks): { gId?: string; semId?: string } {
+  const g = kegiatanFokus(k.p, k.ui.fokus);
+  if (g) return { gId: g.id, semId: semesterKegiatan(k.p, g)?.id };
+  return { semId: semesterFokus(k.p, k.ui.fokus)?.id ?? daftarSemester(k.p)[0]?.id };
+}
+
+/** Mengubah objek periode pada salinan kerja `x`: `isi(sem, g)`; sem dibuat bila data belum punya semester. */
+function ubahPeriode(k: Konteks, isi: (sem: Semester | undefined, g: Kegiatan | undefined, x: Proyek) => void): void {
+  const { gId, semId } = periodeAktif(k);
+  k.ubah((x) => {
+    const g = gId ? x.kalender.find((y) => y.id === gId) : undefined;
+    const sem = g ? daftarSemester(x).find((y) => y.id === semId) : pastikanSemester(x, semId);
+    isi(sem, g, x);
+  });
+}
+
+export function klikRuang(k: Konteks, el: HTMLElement): boolean {
+  const d = el.dataset;
+  const n = jumlahHariKerja(k.p);
+  switch (d.aksi) {
+    case 'ruangKembali':
+      ubahPeriode(k, (_s, g) => g && kembalikanRuang(g, d.ruang ?? ''));
+      return true;
+    case 'ruangSesuai':
+      ubahPeriode(k, (s, g) => g && sesuaikanRuang(s, g, d.ruang ?? ''));
+      return true;
+    case 'ruangJendelaTambah':
+      ubahPeriode(k, (s, g) => tambahJendela(s, g, d.ruang ?? ''));
+      return true;
+    case 'ruangJendelaHapus':
+      ubahPeriode(k, (s, g) => hapusJendela(s, g, d.kunci ?? ''));
+      return true;
+    case 'ruangHari': {
+      let ok = true;
+      ubahPeriode(k, (s, g) => {
+        const t = g ?? s;
+        if (t) ok = ubahHariJendela(t, d.kunci ?? '', Number(d.hari), n);
+      });
+      if (!ok) k.lapor('Minimal satu hari.');
+      return true;
+    }
+    case 'ruangKat': {
+      const kat = d.kat ?? '';
+      const pakai = d.pakai === '1';
+      const ruang = kelompok(k.p).find((x) => x.kategori === kat)?.ruang ?? [];
+      ubahPeriode(k, (s, g) => {
+        for (const r of ruang) {
+          const kini = kunciBerlaku(s, g, r.id).entri.length === 0;
+          if (kini !== pakai) setPakai(s, g, r.id, pakai);
+        }
+      });
+      return true;
+    }
+    case 'ruangJurReset': {
+      const j = d.jur ?? '';
+      ubahPeriode(k, (s, g) => {
+        const t = g ?? s;
+        if (!t) return;
+        for (const r of Object.keys(t.jurusanRuang?.[j] ?? {})) setJurusanRuang(t, j, r, '');
+      });
+      return true;
+    }
+  }
+  return false;
+}
+
+export function ubahRuang(k: Konteks, el: HTMLInputElement): boolean {
+  const d = el.dataset;
+  switch (d.aksi) {
+    case 'ruangPakai':
+      ubahPeriode(k, (s, g) => setPakai(s, g, d.ruang ?? '', el.checked));
+      return true;
+    case 'ruangWaktu': {
+      const f = d.f as 'mulai' | 'selesai';
+      const t0 = periodeAktif(k).gId ? k.p.kalender.find((y) => y.id === periodeAktif(k).gId) : daftarSemester(k.p).find((y) => y.id === periodeAktif(k).semId);
+      const e0 = t0?.ruangKunci?.find((y) => y.id === d.kunci);
+      const lain = f === 'mulai' ? e0?.selesai : e0?.mulai;
+      if (el.value && lain && (f === 'mulai' ? el.value >= lain : lain >= el.value)) {
+        k.lapor('Waktu selesai harus setelah waktu mulai.');
+        k.gambar();
+        return true;
+      }
+      ubahPeriode(k, (s, g) => {
+        const t = g ?? s;
+        if (t) ubahJendela(t, d.kunci ?? '', f, el.value);
+      });
+      return true;
+    }
+    case 'ruangJur':
+      ubahPeriode(k, (s, g) => {
+        const t = g ?? s;
+        if (t) setJurusanRuang(t, d.jur ?? '', d.ruang ?? '', el.value as '' | 'boleh' | 'tidak');
+      });
+      return true;
+  }
+  return false;
+}

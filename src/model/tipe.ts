@@ -86,6 +86,12 @@ export interface Kegiatan {
   aturanDiabaikan?: string[];
   /** Ruang yang dipesan kegiatan (mis. lab komputer untuk TKA, ruang teori untuk ujian, bengkel untuk UKK): tidak boleh dipakai pelajaran lain selama kegiatan. */
   ruangKunci?: KunciRuang[];
+  /** Ruang yang dibuka khusus kegiatan ini meski induk tidak memakainya (menimpa pengaturan ruang induk). */
+  ruangBuka?: string[];
+  /** Penyesuaian aturan jurusan × ruang untuk kegiatan ini (menimpa penyesuaian induk dan aturan global). */
+  jurusanRuang?: JurusanRuang;
+  /** Kegiatan ini memakai tugas mengawas (tampilkan bagian pengawas di tab Info). Otomatis aktif bila sudah ada tugas. */
+  pakaiPengawas?: boolean;
   /** Tugas mengawas: guru yang bertugas pada tanggal dan jam tertentu tidak boleh mengajar pada jam itu. */
   pengawas?: TugasPengawas[];
   /** Rombel yang belajar tanpa ruang selama kegiatan (mis. PJJ): slotnya tidak dilaporkan "belum punya ruang". */
@@ -130,7 +136,14 @@ export interface Semester {
   keteranganTingkat?: KeteranganTingkat;
   /** Versi jadwal reguler semester ini; beban induknya bertanda versiId ini. Kosong = versi reguler pertama. */
   versiId?: string;
+  /** Ruang yang tidak dipakai pelajaran pada jadwal induk (tab Ruang): satu entri per jendela waktu. Ruang tanpa entri = dipakai. */
+  ruangKunci?: KunciRuang[];
+  /** Penyesuaian aturan jurusan × ruang untuk jadwal induk, di atas aturan global Master Data. */
+  jurusanRuang?: JurusanRuang;
 }
+
+/** Penyesuaian aturan jurusan × ruang: jurusan → ruang → 'boleh' (meski Master melarang) atau 'tidak' (meski Master mengizinkan). Ruang tanpa entri mengikuti lapisan di atasnya. */
+export type JurusanRuang = Record<string, Record<string, 'boleh' | 'tidak'>>;
 
 /** Penggantian manual oleh admin. Tanpa rentang tanggal = berlaku untuk semua tanggal. */
 export interface PenggantiManual {

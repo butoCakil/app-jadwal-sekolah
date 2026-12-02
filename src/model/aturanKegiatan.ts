@@ -1,4 +1,4 @@
-import type { Aturan, Kegiatan, Proyek } from './tipe';
+import type { Aturan, JurusanRuang, Kegiatan, KunciRuang, Proyek, Semester } from './tipe';
 import { hitungSkema, keMenit } from './skema';
 
 /**
@@ -14,17 +14,56 @@ export interface AturanPekan {
   tanpaRuang: { hari: number; rombelId: string; kegiatan: string }[];
 }
 
-/** Aturan guru/ruang yang berlaku pada kegiatan `g`: aturan global (kecuali yang diabaikan kegiatan itu) ditambah aturan khusus kegiatan. Tanpa kegiatan = aturan global. */
-export function aturanEfektif(p: Pick<Proyek, 'aturan'>, g?: Pick<Kegiatan, 'aturan' | 'aturanDiabaikan'>): Aturan[] {
-  if (!g || (!g.aturan?.length && !g.aturanDiabaikan?.length)) return p.aturan;
-  const abaikan = new Set(g.aturanDiabaikan ?? []);
-  return [...p.aturan.filter((a) => !abaikan.has(a.id)), ...(g.aturan ?? [])];
+type PeriodeAturan = Pick<Kegiatan, 'aturan' | 'aturanDiabaikan'> & { jurusanRuang?: JurusanRuang };
+
+/** Penyesuaian jurusan × ruang yang berlaku: lapisan semester ditimpa lapisan kegiatan, ruang demi ruang. */
+export function jurusanRuangEfektif(sem?: Pick<Semester, 'jurusanRuang'>, g?: Pick<Kegiatan, 'jurusanRuang'>): JurusanRuang {
+  const h: JurusanRuang = {};
+  for (const lapis of [sem?.jurusanRuang, g?.jurusanRuang]) for (const [j, m] of Object.entries(lapis ?? {})) h[j] = { ...(h[j] ?? {}), ...m };
+  return h;
 }
 
-/** Proyek yang aturannya sudah disesuaikan dengan kegiatan `g` (objek yang sama bila kegiatan tidak punya penyesuaian). Hanya untuk dibaca mesin. */
-export function denganAturan<T extends Pick<Proyek, 'aturan'>>(p: T, g?: Pick<Kegiatan, 'aturan' | 'aturanDiabaikan'>): T {
-  const a = aturanEfektif(p, g);
+/**
+ * Aturan guru/ruang yang berlaku: aturan global (kecuali yang diabaikan kegiatan itu) ditambah aturan khusus kegiatan, lalu
+ * penyesuaian jurusan × ruang semester dan kegiatan (tab Ruang) diterapkan pada aturan "ruang terlarang" per jurusan.
+ * Tanpa kegiatan dan semester = aturan global.
+ */
+export function aturanEfektif(p: Pick<Proyek, 'aturan'>, g?: PeriodeAturan, sem?: Pick<Semester, 'jurusanRuang'>): Aturan[] {
+  const ov = jurusanRuangEfektif(sem, g);
+  const adaOv = Object.values(ov).some((m) => Object.keys(m).length);
+  if (!adaOv && (!g || (!g.aturan?.length && !g.aturanDiabaikan?.length))) return p.aturan;
+  const abaikan = new Set(g?.aturanDiabaikan ?? []);
+  let hasil: Aturan[] = [...p.aturan.filter((a) => !abaikan.has(a.id)), ...(g?.aturan ?? [])];
+  if (adaOv) {
+    hasil = hasil.map((a) => {
+      if (a.jenis !== 'ruangTerlarang' || !a.jurusan || !ov[a.jurusan]) return a;
+      const m = ov[a.jurusan] as Record<string, 'boleh' | 'tidak'>;
+      return { ...a, ruangIds: a.ruangIds.filter((r) => m[r] !== 'boleh') };
+    });
+    for (const [j, m] of Object.entries(ov)) {
+      const tidak = Object.entries(m).filter(([, v]) => v === 'tidak').map(([r]) => r);
+      if (tidak.length) hasil.push({ id: `ovr:${j}`, jenis: 'ruangTerlarang', jurusan: j, ruangIds: tidak, catatan: 'penyesuaian tab Ruang' });
+    }
+  }
+  return hasil;
+}
+
+/** Proyek yang aturannya sudah disesuaikan dengan periode (kegiatan dan/atau semester); objek yang sama bila tidak ada penyesuaian. Hanya untuk dibaca mesin. */
+export function denganAturan<T extends Pick<Proyek, 'aturan'>>(p: T, g?: PeriodeAturan, sem?: Pick<Semester, 'jurusanRuang'>): T {
+  const a = aturanEfektif(p, g, sem);
   return a === p.aturan ? p : { ...p, aturan: a };
+}
+
+/**
+ * Jendela ruang tidak dipakai yang berlaku. Induk: pengaturan semester. Kegiatan: ruang yang punya entri sendiri (atau dibuka lewat
+ * `ruangBuka`) memakai pengaturan kegiatan saja; ruang lain mengikuti induk.
+ */
+export function kunciEfektif(sem?: Pick<Semester, 'ruangKunci'>, g?: Pick<Kegiatan, 'ruangKunci' | 'ruangBuka'>): KunciRuang[] {
+  const induk = sem?.ruangKunci ?? [];
+  if (!g) return induk;
+  const timpa = new Set([...(g.ruangBuka ?? []), ...(g.ruangKunci ?? []).flatMap((k) => k.ruangIds)]);
+  const turun = induk.map((k) => ({ ...k, ruangIds: k.ruangIds.filter((r) => !timpa.has(r)) })).filter((k) => k.ruangIds.length);
+  return [...turun, ...(g.ruangKunci ?? [])];
 }
 
 /** Mencari aturan menurut id di aturan global maupun aturan khusus kegiatan. */
@@ -57,17 +96,17 @@ export function jpBeririsan(skema: Pick<Proyek['skema'][number], 'jamMulai' | 'b
  * Mengumpulkan aturan kegiatan untuk satu pekan. `kegiatanHari[i]` = kegiatan yang berlaku pada hari ke-i (atau tidak ada),
  * `tanggalHari[i]` = tanggalnya, `skemaPerHari[i]` = id skema hari itu (untuk mengubah waktu mengawas menjadi nomor JP).
  */
-export function aturanPekan(p: Pick<Proyek, 'skema'>, kegiatanHari: (Kegiatan | undefined)[], tanggalHari: string[], skemaPerHari: (string | null)[]): AturanPekan {
+export function aturanPekan(p: Pick<Proyek, 'skema'>, kegiatanHari: (Kegiatan | undefined)[], tanggalHari: string[], skemaPerHari: (string | null)[], semesterHari: (Semester | undefined)[] = []): AturanPekan {
   const hasil: AturanPekan = { kunci: [], pengawas: [], tanpaRuang: [] };
   kegiatanHari.forEach((g, i) => {
-    if (!g) return;
     const skema = skemaPerHari[i] ? p.skema.find((x) => x.id === skemaPerHari[i]) : undefined;
-    for (const kr of g.ruangKunci ?? []) {
+    for (const kr of kunciEfektif(semesterHari[i], g)) {
       if (kr.hari?.length && !kr.hari.includes(i)) continue;
       const jam = kr.mulai && kr.selesai ? jpBeririsan(skema, kr.mulai, kr.selesai) : undefined;
       if (jam && jam.length === 0) continue; // jendela waktu tidak beririsan dengan JP mana pun hari itu
-      for (const ruangId of kr.ruangIds) hasil.kunci.push({ hari: i, ruangId, kegiatan: g.nama, ...(jam ? { jam } : {}) });
+      for (const ruangId of kr.ruangIds) hasil.kunci.push({ hari: i, ruangId, kegiatan: g?.nama ?? semesterHari[i]?.nama ?? 'Jadwal induk', ...(jam ? { jam } : {}) });
     }
+    if (!g) return;
     for (const rombelId of g.rombelTanpaRuang ?? []) hasil.tanpaRuang.push({ hari: i, rombelId, kegiatan: g.nama });
     for (const t of g.pengawas ?? []) {
       if (t.tanggal !== tanggalHari[i]) continue;

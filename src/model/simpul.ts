@@ -24,6 +24,15 @@ export const fokusInduk = (fokus: Fokus): boolean => fokus === 'induk' || fokus.
 /** Semester yang memuat tanggal (yang pertama bila tumpang tindih). */
 export const semesterPada = (p: Proyek, tanggal: string): Semester | undefined =>
   daftarSemester(p).find((s) => s.mulai && s.selesai && dalamRentang(tanggal, s.mulai, s.selesai));
+/** Semester yang dituju; data tanpa semester mendapat satu semester baru yang memakai versi reguler. */
+export function pastikanSemester(x: Proyek, id: string | undefined): Semester {
+  const ada = daftarSemester(x).find((s) => s.id === id) ?? daftarSemester(x)[0];
+  if (ada) return ada;
+  const reg = x.versi.find((v) => v.jenis === 'reguler');
+  const baru: Semester = { id: 'sem1', nama: x.nama, mulai: '', selesai: '', rombelTidakAktif: [], ...(reg ? { versiId: reg.id } : {}) };
+  x.semesters = [baru];
+  return baru;
+}
 /** Semester induk sebuah kegiatan: yang ditunjuk, atau yang memuat tanggal mulainya, atau yang pertama. */
 export function semesterKegiatan(p: Proyek, g: Kegiatan): Semester | undefined {
   return (g.semesterId ? daftarSemester(p).find((s) => s.id === g.semesterId) : undefined) ?? semesterPada(p, g.mulai) ?? daftarSemester(p)[0];

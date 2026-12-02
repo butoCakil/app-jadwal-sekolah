@@ -546,7 +546,7 @@ export interface Seret {
 const kantongDi = (k: Konteks, id: string | undefined): KantongItem | undefined => (id ? k.turunan.versi?.kantong?.find((i) => i.id === id) : undefined);
 
 function rencanaSeret(k: Konteks, seret: Seret, hari: number, jam: number): RencanaPindah {
-  const pd = denganAturan(k.p, k.turunan.periode);
+  const pd = denganAturan(k.p, k.turunan.periode, k.turunan.semester);
   const item = kantongDi(k, seret.kantongId);
   if (seret.kantongId) {
     return item
@@ -681,7 +681,7 @@ export function renderModal(k: Konteks): string {
     const bebanR = k.turunan.beban.filter((b) => b.rombelId === k.ui.entitasId && !b.nonTatapMuka && sisaJp(k.turunan.slots, b) > 0);
     const baris = bebanR
       .map((b) => {
-        const r = rencanaPindah(denganAturan(k.p, k.turunan.periode), k.turunan.slots, { bebanId: b.id }, m.hari, m.jam, k.turunan.aturan);
+        const r = rencanaPindah(denganAturan(k.p, k.turunan.periode, k.turunan.semester), k.turunan.slots, { bebanId: b.id }, m.hari, m.jam, k.turunan.aturan);
         const mapel = k.p.master.mapel.find((x) => x.id === b.mapelId)?.nama ?? '?';
         const guru = [b.guruId, ...b.timGuruIds].map((g) => pk.guru.get(g) ?? '?').join('+');
         const kiri = `<div class="min-w-0"><div class="truncate text-sm font-medium">${esc(mapel)}</div><div class="text-xs text-slate-500">Guru ${esc(guru)} · sisa ${sisaJp(k.turunan.slots, b)} JP</div></div>`;
@@ -818,7 +818,7 @@ export function ubahGrid(k: Konteks, el: HTMLInputElement & HTMLSelectElement): 
     const blok = k.ui.ruangSatuJam ? [s] : blokSlot(k.turunan.slots, s);
     const id = new Set(blok.map((x) => x.id));
     const baru: Slot[] = blok.map((x) => ({ ...x, ruangId: el.value }));
-    const alasan = cekPenempatan(denganAturan(k.p, k.turunan.periode), k.turunan.slots, baru, k.turunan.aturan);
+    const alasan = cekPenempatan(denganAturan(k.p, k.turunan.periode, k.turunan.semester), k.turunan.slots, baru, k.turunan.aturan);
     if (alasan.length) {
       k.lapor(alasan[0] ?? 'Ruang ditolak.');
       k.gambar();

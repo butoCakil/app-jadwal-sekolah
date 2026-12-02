@@ -1,7 +1,7 @@
 import type { Beban, Proyek } from '../model/tipe';
 import { skemaUntukTanggal } from '../model/kalender';
 import { adalahPelanggaran, masalahPerSlot, periksa } from '../mesin/validator';
-import { bebanRombel, fokusInduk, jadwalPekan, kalenderFokus, kegiatanFokus, kegiatanPadaTanggal, semesterKegiatan, semesterPadaFokus, tidakAktifPada, versiDari, versiSemester, type Fokus } from '../model/simpul';
+import { bebanRombel, daftarSemester, fokusInduk, jadwalPekan, kalenderFokus, kegiatanFokus, kegiatanPadaTanggal, semesterKegiatan, semesterPada, semesterPadaFokus, tidakAktifPada, versiDari, versiSemester, type Fokus } from '../model/simpul';
 import type { Turunan } from './konteks';
 import { aturanPekan, denganAturan } from '../model/aturanKegiatan';
 import { seninPekan, tambahHari } from './util';
@@ -28,9 +28,10 @@ export function hitungTurunan(p: Proyek, tanggal: string, fokus: Fokus = 'auto')
   const beban: Beban[] = p.master.rombel.flatMap((r) => bebanRombel(p, periode, r.id, semester));
   const ada = new Set(beban.map((b) => b.id));
   const rujukan = p.beban.filter((b) => !ada.has(b.id) && pekan.slots.some((s) => s.bebanId === b.id));
-  const aturan = aturanPekan(p, pekan.kegiatanHari, hari.map((h) => h.tgl), skemaPerHari);
+  const semesterHari = pekan.kegiatanHari.map((g, i) => (g ? semesterKegiatan(p, g) : (semesterPada(p, (hari[i] as { tgl: string }).tgl) ?? semester ?? daftarSemester(p)[0])));
+  const aturan = aturanPekan(p, pekan.kegiatanHari, hari.map((h) => h.tgl), skemaPerHari, semesterHari);
   const diterima = new Map((p.diterima ?? []).map((x) => [x.pesan, x.catatan?.trim() || 'diterima']));
-  const masalah = periksa({ ...denganAturan(p, periode), beban: [...beban, ...rujukan] }, pekan.slots, { skemaPerHari, rombelTidakAktif, aturan }).map((m) => (adalahPelanggaran(m) && diterima.has(m.pesan) ? { ...m, diterima: diterima.get(m.pesan) as string } : m));
+  const masalah = periksa({ ...denganAturan(p, periode, semester), beban: [...beban, ...rujukan] }, pekan.slots, { skemaPerHari, rombelTidakAktif, aturan }).map((m) => (adalahPelanggaran(m) && diterima.has(m.pesan) ? { ...m, diterima: diterima.get(m.pesan) as string } : m));
   return {
     senin, hari, skemaPerHari, slots: pekan.slots, beban, masalah, peta: masalahPerSlot(masalah.filter((m) => !m.diterima)), diterimaPeta: masalahPerSlot(masalah.filter((m) => !!m.diterima)), jumlahPelanggaran: masalah.filter((m) => adalahPelanggaran(m) && !m.diterima).length,
     versi, periode, semester, rombelTidakAktif, pekan, fokus, aturan,

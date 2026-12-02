@@ -3,16 +3,16 @@
 import type { Kegiatan, Proyek, Rombel, Semester } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { berlakuPada, daftarPola, dalamRentang, hariPekan, jumlahHariKerja, periodeUntukTanggal } from '../model/kalender';
-import { bebanInduk, daftarSemester, fokusInduk, fokusSemester, ikutInduk, jadikanTerdampak, jadikanWarisan, kegiatanFokus, modelWarisan, semesterFokus, semesterKegiatan, semesterPada, terdampak, versiDari, versiSemester, type Fokus } from '../model/simpul';
+import { bebanInduk, daftarSemester, pastikanSemester, fokusInduk, fokusSemester, ikutInduk, jadikanTerdampak, jadikanWarisan, kegiatanFokus, modelWarisan, semesterFokus, semesterKegiatan, semesterPada, terdampak, versiDari, versiSemester, type Fokus } from '../model/simpul';
 import { jpRombel } from '../model/jp';
 import type { Konteks, Tab } from './konteks';
 import { TAB_HUB } from './konteks';
 import { renderGrid, renderModal } from './grid';
 import { renderBeban } from './beban';
 import { bukaDlgKegiatan, tanggalUntukPeriode, WARNA_JENIS } from './kalenderTab';
-import { tombolPemilih, ringkasKode } from './pemilih';
 import { esc, isoLokal, tambahHari } from './util';
 import { barisAturan, tombolTambahAturan } from './aturanEditor';
+import { klikRuang, ruangTab, ubahRuang } from './ruangTab';
 import { dariIsian, editorKeterangan, isiKet, keIsian } from './keterangan';
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -185,10 +185,10 @@ function caraKerja(): string {
     <ol class="list-decimal space-y-1 pl-4">
       <li><b>Induk</b> = satu semester (Gasal, Genap) dengan jadwal reguler dan bebannya. Jadwal ini berlaku di luar kegiatan.</li>
       <li>Tiap <b>kegiatan</b> (TKA, ASAS, UKK, …) berlaku otomatis pada tanggalnya. Di dalamnya, tiap kelas berstatus:
-        <b>ikut induk</b> (jadwal diambil langsung dari induk), <b>khusus</b> (jadwal dan beban sendiri), atau <b>tidak aktif</b>.</li>
-      <li>Mengubah jadwal atau beban kelas yang ikut induk dari dalam kegiatan otomatis menjadikannya khusus. Induk tidak berubah.</li>
+        <b>jadwal reguler</b> (diambil langsung dari induk), <b>jadwal sendiri</b> (jadwal dan beban khusus kegiatan), atau <b>tidak di sekolah</b>.</li>
+      <li>Mengubah jadwal atau beban kelas yang ikut induk dari dalam kegiatan otomatis menjadikannya jadwal sendiri. Induk tidak berubah.</li>
       <li>Selesai kegiatan, jadwal kembali ke induk.</li>
-      <li>Pemeriksa bentrok menggabungkan kelas khusus dan kelas yang ikut induk, jadi guru atau ruang yang dipakai di keduanya tetap ketahuan.</li></ol></div>`;
+      <li>Pemeriksa bentrok menggabungkan kelas berjadwal sendiri dan kelas berjadwal reguler, jadi guru atau ruang yang dipakai di keduanya tetap ketahuan.</li></ol></div>`;
 }
 
 function infoKegiatan(k: Konteks, g: Kegiatan): string {
@@ -212,9 +212,9 @@ function infoKegiatan(k: Konteks, g: Kegiatan): string {
         <button class="tombol !text-red-600" data-aksi="hubHapus">Hapus kegiatan</button></div>
       ${lama}
       <div class="mt-4 grid gap-2 text-sm sm:grid-cols-3">
-        <button class="rounded-lg bg-amber-50 p-2 text-left hover:bg-amber-100" data-tab="kelas"><div class="text-xs text-amber-800">Kelas khusus</div><b>${khusus}</b></button>
-        <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="kelas"><div class="text-xs text-slate-500">Ikut induk</div><b>${aktif.length - khusus}</b></button>
-        <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="kelas"><div class="text-xs text-slate-500">Tidak aktif</div><b>${g.rombelTidakAktif.length}</b></button></div>
+        <button class="rounded-lg bg-amber-50 p-2 text-left hover:bg-amber-100" data-tab="kelas"><div class="text-xs text-amber-800">Jadwal sendiri</div><b>${khusus}</b></button>
+        <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="kelas"><div class="text-xs text-slate-500">Jadwal reguler</div><b>${aktif.length - khusus}</b></button>
+        <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="kelas"><div class="text-xs text-slate-500">Tidak di sekolah</div><b>${g.rombelTidakAktif.length}</b></button></div>
       <div class="mt-3 flex flex-wrap gap-2 text-xs"><button class="tombol !text-xs" data-tab="susun">Susun Otomatis untuk kegiatan ini →</button></div></div>
     ${aturanKegiatan(k, g)}${aturanGuruRuangKegiatan(k, g)}</div>${caraKerja()}</div>`;
 }
@@ -232,43 +232,28 @@ function aturanGuruRuangKegiatan(k: Konteks, g: Kegiatan): string {
     return `${esc(sasaran)} tidak boleh di ${esc(a.ruangIds.map((i) => kodeRuang.get(i) ?? '?').join(', ') || '—')}`;
   };
   const global = p.aturan
+    .filter((a) => a.jenis !== 'ruangTerlarang' || abaikan.has(a.id))
     .map((a) => `<label class="flex items-start gap-2 rounded-lg px-2 py-1 text-xs ${abaikan.has(a.id) ? 'bg-amber-50 text-slate-500 line-through' : 'bg-slate-50'}"><input type="checkbox" class="mt-0.5" data-aksi="aturanAbaikan" data-keg="${esc(g.id)}" data-id="${esc(a.id)}" ${abaikan.has(a.id) ? '' : 'checked'}><span class="min-w-0 flex-1">${ringkas(a)}${a.catatan ? ` <span class="text-slate-400">· ${esc(a.catatan)}</span>` : ''}</span></label>`)
     .join('');
-  return `<div class="kartu p-4"><div class="text-base font-bold">Aturan guru &amp; ruang kegiatan ini</div>
-    <div class="mt-0.5 text-xs text-slate-500">Aturan di bawah hanya berlaku selama kegiatan ini (pemeriksa bentrok, seret jadwal, Susun Otomatis, dan AI). Aturan global dari Master Data tetap berlaku kecuali Anda mematikannya di sini.</div>
-    <div class="mt-3 text-sm font-semibold">Khusus kegiatan ini</div>
+  return `<div class="kartu p-4"><div class="text-base font-bold">Aturan khusus kegiatan ini</div>
+    <div class="mt-0.5 text-xs text-slate-500">Aturan guru atau ruang yang hanya berlaku selama kegiatan ini (pemeriksa bentrok, seret jadwal, Susun Otomatis, dan AI). Pengaturan ruang dan aturan jurusan × ruang ada di tab <button class="underline" data-tab="ruang">Ruang</button>.</div>
     <div class="mt-2 space-y-2">${barisAturan(k, g.aturan ?? [], g.id) || '<div class="text-xs text-slate-400">Belum ada aturan khusus kegiatan ini.</div>'}</div>
     <div class="mt-2 flex flex-wrap gap-2">${tombolTambahAturan(g.id)}</div>
-    <div class="mt-4 text-sm font-semibold">Aturan global (Master Data)${abaikan.size ? ` <span class="lencana bg-amber-100 text-amber-800">${abaikan.size} dimatikan</span>` : ''}</div>
-    <div class="text-xs text-slate-500">Centang = berlaku di kegiatan ini. Hilangkan centang untuk mengabaikan aturan itu selama kegiatan ini saja.</div>
-    <div class="mt-2 max-h-72 space-y-1 overflow-auto">${global || '<div class="text-xs text-slate-400">Belum ada aturan global.</div>'}</div></div>`;
+    <details class="mt-4 rounded-lg border border-slate-200 px-2 py-1.5" ${abaikan.size ? 'open' : ''}><summary class="cursor-pointer select-none text-sm font-semibold">Aturan guru dari Master Data${abaikan.size ? ` <span class="lencana bg-amber-100 text-amber-800">${abaikan.size} dimatikan</span>` : ''}</summary>
+      <div class="mt-1 text-xs text-slate-500">Centang = berlaku di kegiatan ini. Hilangkan centang untuk mengabaikan aturan itu selama kegiatan ini saja.</div>
+      <div class="mt-2 max-h-72 space-y-1 overflow-auto">${global || '<div class="text-xs text-slate-400">Belum ada aturan guru di Master Data.</div>'}</div></details></div>`;
 }
 
-const HARI_PENDEK = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-
-/** Kartu aturan kegiatan: ruang terkunci, rombel tanpa ruang, dan tugas mengawas. */
+/** Kartu tugas mengawas: tersembunyi di balik centang, supaya kegiatan biasa (non-ujian) tidak menampilkannya. */
 function aturanKegiatan(k: Konteks, g: Kegiatan): string {
   const p = k.p;
-  const n = jumlahHariKerja(p);
   const kodeRuang = new Map(p.master.ruang.map((r) => [r.id, r.kode]));
-  const kodeRombel = new Map(p.master.rombel.map((r) => [r.id, r.kode]));
   const guru = new Map(p.master.guru.map((x) => [x.id, x]));
-  const kunci = (g.ruangKunci ?? [])
-    .map((kr) => {
-      const hari = kr.hari ?? [];
-      const chip = Array.from({ length: n }, (_, i) => `<button class="rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${!hari.length || hari.includes(i) ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-500 hover:bg-slate-100'}" data-aksi="kunciHari" data-keg="${esc(g.id)}" data-kunci="${esc(kr.id)}" data-hari="${i}">${HARI_PENDEK[i]}</button>`).join('');
-      return `<div class="rounded-lg border border-slate-200 p-2"><div class="flex flex-wrap items-center gap-2">
-          ${tombolPemilih('kegiatanKunci', `${g.id}|${kr.id}`, ringkasKode(kr.ruangIds.map((i) => kodeRuang.get(i) ?? '?'), 'ruang', 6), 'Pilih ruang…')}
-          <div class="flex flex-wrap gap-1" title="Hari ruang terkunci">${chip}</div>
-          <button class="tombol !px-2 !py-0.5 !text-xs !text-red-600" data-aksi="kunciHapus" data-keg="${esc(g.id)}" data-kunci="${esc(kr.id)}">Hapus</button></div>
-        <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">Jam
-          <input type="time" class="isian !w-28 !text-xs" value="${esc(kr.mulai ?? '')}" data-aksi="kunciWaktu" data-f="mulai" data-keg="${esc(g.id)}" data-kunci="${esc(kr.id)}">–
-          <input type="time" class="isian !w-28 !text-xs" value="${esc(kr.selesai ?? '')}" data-aksi="kunciWaktu" data-f="selesai" data-keg="${esc(g.id)}" data-kunci="${esc(kr.id)}">
-          ${!!kr.mulai !== !!kr.selesai ? '<span class="font-semibold text-red-600">isi kedua jam (belum berlaku)</span>' : '<span class="text-slate-400">(kosong = sepanjang hari)</span>'}</div>
-        <input class="isian mt-1.5 w-full !text-xs" placeholder="Catatan (mis. 5 lab komputer untuk TKA)" value="${esc(kr.catatan ?? '')}" data-aksi="kunciCatatan" data-keg="${esc(g.id)}" data-kunci="${esc(kr.id)}"></div>`;
-    })
-    .join('');
-  const tanpa = (g.rombelTanpaRuang ?? []).map((i) => kodeRombel.get(i) ?? '?');
+  const ada = (g.pengawas?.length ?? 0) > 0;
+  const aktif = ada || !!g.pakaiPengawas;
+  const cek = `<label class="flex items-start gap-2 text-sm"><input type="checkbox" class="mt-0.5" data-aksi="pakaiPengawas" data-keg="${esc(g.id)}" ${aktif ? 'checked' : ''} ${ada ? 'disabled' : ''}>
+      <span><b>Kegiatan ini memakai pengawas</b><br><span class="text-xs text-slate-500">${ada ? 'Sudah ada tugas mengawas; hapus semua tugas untuk menyembunyikan bagian ini.' : 'Centang untuk mencatat guru yang mengawas (mis. ujian) agar tidak dijadwalkan mengajar pada jam itu.'}</span></span></label>`;
+  if (!aktif) return `<div class="kartu p-4">${cek}</div>`;
   const tugas = [...(g.pengawas ?? [])].sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.mulai.localeCompare(b.mulai));
   const perTanggal = new Map<string, typeof tugas>();
   for (const t of tugas) perTanggal.set(t.tanggal, [...(perTanggal.get(t.tanggal) ?? []), t]);
@@ -279,16 +264,8 @@ function aturanKegiatan(k: Konteks, g: Kegiatan): string {
           .join('')}</div></details>`)
     .join('');
   const guruOpsi = [...p.master.guru].sort((a, b) => a.nama.localeCompare(b.nama)).map((x) => `<option value="${esc(x.id)}">${esc(x.kode)} · ${esc(x.nama)}</option>`).join('');
-  return `<div class="kartu p-4"><div class="text-base font-bold">Aturan kegiatan</div>
-    <div class="mt-0.5 text-xs text-slate-500">Dipegang bersama oleh pemeriksa bentrok, seret jadwal, dan Susun Otomatis untuk kegiatan ini.</div>
-    <div class="mt-3 text-sm font-semibold">Ruang terkunci</div>
-    <div class="text-xs text-slate-500">Ruang yang dipesan kegiatan (lab komputer untuk TKA, ruang teori untuk ujian, bengkel untuk UKK). Pelajaran lain tidak boleh memakainya pada hari yang dipilih.</div>
-    <div class="mt-2 grid gap-2">${kunci || '<div class="text-xs text-slate-400">Belum ada ruang terkunci.</div>'}</div>
-    <div class="mt-2"><button class="tombol !text-xs" data-aksi="pmBuka" data-sasaran="kegiatanKunci" data-id="${esc(g.id)}|baru">+ Kunci ruang…</button></div>
-    <div class="mt-4 text-sm font-semibold">Rombel belajar tanpa ruang</div>
-    <div class="text-xs text-slate-500">Mis. PJJ: tetap punya jadwal, tidak dilaporkan “belum punya ruang”.</div>
-    <div class="mt-2">${tombolPemilih('kegiatanTanpaRuang', g.id, ringkasKode(tanpa, 'rombel', 8), 'Pilih rombel…')}</div>
-    <div class="mt-4 text-sm font-semibold">Tugas mengawas</div>
+  return `<div class="kartu p-4">${cek}
+    <div class="mt-3 text-sm font-semibold">Tugas mengawas</div>
     <div class="text-xs text-slate-500">Guru yang mengawas tidak boleh dijadwalkan mengajar pada JP yang beririsan dengan waktu tugasnya (menurut skema jam hari itu).</div>
     <div class="mt-2 grid gap-1.5">${daftarTugas || '<div class="text-xs text-slate-400">Belum ada tugas mengawas.</div>'}</div>
     <div class="mt-2 flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-2 text-xs" id="formPawas">
@@ -312,7 +289,7 @@ function kelasInduk(k: Konteks, sem: Semester | undefined): string {
     const jp = jpRombel(beban.filter((b) => b.rombelId === r.id));
     const slot = reg?.slots.filter((s) => rb.get(s.bebanId) === r.id).length ?? 0;
     return `<tr class="border-t border-slate-100"><td class="px-2 py-1.5 font-medium">${esc(r.kode)}</td>
-      <td class="px-2 py-1.5"><div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs">${segmen(!off, 'Aktif', 'kelasInduk', r.id, 'aktif')}${segmen(off, 'Tidak aktif', 'kelasInduk', r.id, 'off')}</div></td>
+      <td class="px-2 py-1.5"><div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs">${segmen(!off, 'Aktif', 'kelasInduk', r.id, 'aktif')}${segmen(off, 'Tidak di sekolah', 'kelasInduk', r.id, 'off')}</div></td>
       <td class="px-2 py-1.5 text-xs text-slate-500">${off ? '—' : `${slot} dari ${jp} JP terjadwal`}</td></tr>`;
   };
   return `<div class="kartu p-3"><div class="mb-2 text-sm text-slate-600">Kelas yang tidak aktif sepanjang semester di luar kegiatan (mis. PKL). Tiap kegiatan punya daftar kelasnya sendiri.</div>
@@ -323,16 +300,34 @@ function segmen(aktif: boolean, label: string, aksi: string, id: string, st: str
   return `<button class="rounded-md px-2 py-0.5 font-medium ${aktif ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}" data-aksi="${aksi}" data-id="${esc(id)}" data-st="${st}" title="${esc(judul)}">${label}</button>`;
 }
 
-function tabelKelas(k: Konteks, baris: (r: Rombel) => string, aksiGrup?: (ids: string[], judul: string) => string): string {
+function tabelKelas(k: Konteks, baris: (r: Rombel) => string, aksiGrup?: (ids: string[], judul: string) => string, ekstra?: (tingkat: string, rs: Rombel[]) => string): string {
   const daftar = urutRombel(k.p);
   return urutTingkat
     .map((t) => {
       const rs = daftar.filter((r) => r.tingkat === t);
       if (!rs.length) return '';
       return `<div class="mb-3"><div class="mb-1 flex flex-wrap items-center gap-2"><span class="text-xs font-bold tracking-wide text-slate-500">TINGKAT ${t}</span>${aksiGrup ? aksiGrup(rs.map((r) => r.id), t) : ''}</div>
-        <div class="overflow-x-auto rounded-lg border border-slate-200"><table class="w-full text-sm"><tbody>${rs.map(baris).join('')}</tbody></table></div></div>`;
+        <div class="overflow-x-auto rounded-lg border border-slate-200"><table class="w-full text-sm"><tbody>${rs.map(baris).join('')}</tbody></table></div>${ekstra ? ekstra(t, rs) : ''}</div>`;
     })
     .join('');
+}
+
+/** Alasan terdekat sebelumnya untuk tingkat ini (kegiatan lain yang lebih awal, lalu semester): jadi isian awal supaya tidak mengetik ulang. */
+function alasanSebelumnya(p: Proyek, g: Kegiatan, tingkat: 'X' | 'XI' | 'XII'): { kode: string; nama: string } | undefined {
+  const lain = p.kalender
+    .filter((x) => x.id !== g.id && !x.agenda && x.jenis !== 'libur' && x.keteranganTingkat?.[tingkat])
+    .sort((a, b) => (a.mulai < g.mulai ? 1 : 0) - (b.mulai < g.mulai ? 1 : 0) || b.mulai.localeCompare(a.mulai));
+  return lain[0]?.keteranganTingkat?.[tingkat] ?? semesterKegiatan(p, g)?.keteranganTingkat?.[tingkat];
+}
+
+/** Kelas yang baru dijadikan "tidak di sekolah": tingkatnya yang belum punya alasan mengikuti alasan sebelumnya. */
+function isiAlasanAwal(p: Proyek, g: Kegiatan, rombelIds: string[]): void {
+  for (const id of rombelIds) {
+    const r = p.master.rombel.find((x) => x.id === id);
+    if (!r || !g.rombelTidakAktif.includes(id) || g.keteranganTingkat?.[r.tingkat]) continue;
+    const dulu = alasanSebelumnya(p, g, r.tingkat);
+    if (dulu) g.keteranganTingkat = { ...(g.keteranganTingkat ?? {}), [r.tingkat]: { ...dulu } };
+  }
 }
 
 function kelasKegiatan(k: Konteks, g: Kegiatan): string {
@@ -340,30 +335,48 @@ function kelasKegiatan(k: Konteks, g: Kegiatan): string {
   const warisan = modelWarisan(g);
   const v = versiDari(p, g.versiId);
   const rb = new Map(p.beban.map((b) => [b.id, b.rombelId]));
+  const tanpa = new Set(g.rombelTanpaRuang ?? []);
+  const aktif = p.master.rombel.filter((r) => !g.rombelTidakAktif.includes(r.id));
+  const nSendiri = aktif.filter((r) => terdampak(g, r.id)).length;
+  const ringkas = warisan
+    ? `<span class="lencana bg-amber-100 text-amber-800">${nSendiri} jadwal sendiri</span> <span class="lencana bg-slate-100 text-slate-700">${aktif.length - nSendiri} jadwal reguler</span> <span class="lencana bg-slate-100 text-slate-700">${g.rombelTidakAktif.length} tidak di sekolah</span>${tanpa.size ? ` <span class="lencana bg-sky-100 text-sky-800">${tanpa.size} tanpa ruang</span>` : ''}`
+    : '';
   const baris = (r: Rombel) => {
     const off = g.rombelTidakAktif.includes(r.id);
     const khusus = terdampak(g, r.id);
     const st = off ? 'off' : khusus ? 'khusus' : 'induk';
     const slotK = v?.slots.filter((s) => rb.get(s.bebanId) === r.id).length ?? 0;
     const jpBeban = jpRombel(k.turunan.beban.filter((b) => b.rombelId === r.id));
-    const ket = off ? '—' : khusus ? `${slotK} slot khusus · beban ${jpBeban} JP` : 'jadwal diambil dari induk';
+    const ket = off ? '—' : khusus ? `${slotK} slot di jadwal sendiri · beban ${jpBeban} JP` : 'memakai jadwal reguler (induk)';
     const tombol = warisan
-      ? `${segmen(st === 'induk', 'Ikut induk', 'kelasSet', r.id, 'induk', 'Jadwal dan beban mengikuti induk')}${segmen(st === 'khusus', 'Khusus', 'kelasSet', r.id, 'khusus', 'Jadwal sendiri; mula-mula disalin dari induk')}${segmen(st === 'off', 'Tidak aktif', 'kelasSet', r.id, 'off', 'Disembunyikan (mis. ujian, PKL)')}`
-      : `${segmen(!off, 'Aktif', 'kelasSet', r.id, 'khusus')}${segmen(off, 'Tidak aktif', 'kelasSet', r.id, 'off')}`;
+      ? `${segmen(st === 'induk', 'Jadwal reguler', 'kelasSet', r.id, 'induk', 'Mengikuti jadwal dan beban induk (semester)')}${segmen(st === 'khusus', 'Jadwal sendiri', 'kelasSet', r.id, 'khusus', 'Jadwal dan beban khusus kegiatan ini; mula-mula disalin dari induk. Otomatis terpilih saat Anda mengubah jadwal kelas ini dari kegiatan.')}${segmen(st === 'off', 'Tidak di sekolah', 'kelasSet', r.id, 'off', 'Tidak belajar di sekolah selama kegiatan (mis. ujian di tempat lain, PKL)')}`
+      : `${segmen(!off, 'Aktif', 'kelasSet', r.id, 'khusus')}${segmen(off, 'Tidak di sekolah', 'kelasSet', r.id, 'off')}`;
     const aksiLain = warisan && khusus && !off
       ? `<button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="kelasSet" data-id="${esc(r.id)}" data-st="kosong" title="Kosongkan jadwal khusus kelas ini (beban tetap)">Kosongkan</button>
          <button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="kelasGrid" data-id="${esc(r.id)}">Buka grid</button>`
       : '';
+    const cekTanpa = off ? '' : `<label class="flex items-center gap-1 whitespace-nowrap text-xs text-slate-600" title="Belajar tanpa ruang (mis. daring): jadwalnya tidak dilaporkan belum punya ruang"><input type="checkbox" data-aksi="tanpaRuangKelas" data-keg="${esc(g.id)}" data-id="${esc(r.id)}" ${tanpa.has(r.id) ? 'checked' : ''}>tanpa ruang</label>`;
     return `<tr class="border-t border-slate-100 ${khusus && !off ? 'bg-amber-50/60' : ''}"><td class="w-28 px-2 py-1.5 font-medium">${esc(r.kode)}</td>
       <td class="px-2 py-1.5"><div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs">${tombol}</div></td>
-      <td class="px-2 py-1.5 text-xs text-slate-500">${ket}</td><td class="whitespace-nowrap px-2 py-1.5 text-right">${aksiLain}</td></tr>`;
+      <td class="px-2 py-1.5 text-xs text-slate-500">${ket}</td><td class="px-2 py-1.5">${cekTanpa}</td><td class="whitespace-nowrap px-2 py-1.5 text-right">${aksiLain}</td></tr>`;
   };
   const grup = (ids: string[], t: string) =>
-    `<span class="text-[11px] text-slate-400">semua ${t}:</span>${warisan ? `<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="kelasGrup" data-ids="${esc(ids.join(','))}" data-st="induk">ikut induk</button><button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="kelasGrup" data-ids="${esc(ids.join(','))}" data-st="khusus">khusus</button>` : ''}<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="kelasGrup" data-ids="${esc(ids.join(','))}" data-st="off">tidak aktif</button>`;
+    `<span class="text-[11px] text-slate-400">semua ${t}:</span>${warisan ? `<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="kelasGrup" data-ids="${esc(ids.join(','))}" data-st="induk">jadwal reguler</button><button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="kelasGrup" data-ids="${esc(ids.join(','))}" data-st="khusus">jadwal sendiri</button>` : ''}<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="kelasGrup" data-ids="${esc(ids.join(','))}" data-st="off">tidak di sekolah</button>`;
+  // alasan tidak di sekolah: muncul per tingkat hanya bila ada kelas tingkat itu yang tidak di sekolah
+  const alasan = (t: string, rs: Rombel[]) => {
+    if (!rs.some((r) => g.rombelTidakAktif.includes(r.id))) return '';
+    const tkt = t as 'X' | 'XI' | 'XII';
+    const v0 = g.keteranganTingkat?.[tkt] ?? { kode: '', nama: '' };
+    const saran = alasanSebelumnya(p, g, tkt) ?? { kode: g.jenis, nama: g.nama };
+    return `<div class="mt-1.5 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-2 py-1.5 text-xs"><span class="font-semibold text-slate-600">Alasan kelas ${esc(t)} tidak di sekolah</span>
+      <input class="isian !w-20 !py-0.5 !text-xs" maxlength="6" value="${esc(v0.kode)}" placeholder="${esc(saran.kode)}" aria-label="Kode alasan kelas ${esc(t)}" data-aksi="kegKet" data-keg="${esc(g.id)}" data-tkt="${esc(t)}" data-f="kode">
+      <input class="isian !py-0.5 !text-xs min-w-[12rem] flex-1" value="${esc(v0.nama)}" placeholder="${esc(saran.nama)}" aria-label="Nama alasan kelas ${esc(t)}" data-aksi="kegKet" data-keg="${esc(g.id)}" data-tkt="${esc(t)}" data-f="nama">
+      <span class="text-slate-400">tampil di halaman publik; kosong = memakai isian di samping</span></div>`;
+  };
   const ket = warisan
-    ? 'Tentukan kelas mana yang <b>khusus</b> (jadwal sendiri, mis. kelas yang belajar reguler saat ujian dengan ruang berbeda), <b>ikut induk</b>, atau <b>tidak aktif</b> (sedang ujian, PKL). Kelas yang dijadikan khusus mula-mula mendapat salinan jadwal induknya.'
+    ? 'Tiap kelas memakai <b>jadwal reguler</b> (ikut induk), <b>jadwal sendiri</b> untuk kegiatan ini (mis. kelas yang belajar reguler saat ujian tetapi ruangnya berbeda), atau <b>tidak di sekolah</b> (ujian di tempat lain, PKL). Kelas yang dijadikan jadwal sendiri mula-mula mendapat salinan jadwal induknya.'
     : 'Data lama: semua kelas aktif memakai jadwal kegiatan ini. Ubah ke model ikut induk di sub-tab Info.';
-  return `<div class="kartu p-3"><div class="mb-2 text-sm text-slate-600">${ket}</div>${tabelKelas(k, baris, grup)}</div>`;
+  return `<div class="kartu p-3"><div class="mb-2 text-sm text-slate-600">${ket}</div>${ringkas ? `<div class="mb-3 flex flex-wrap gap-1.5">${ringkas}</div>` : ''}${tabelKelas(k, baris, grup, alasan)}</div>`;
 }
 
 // ------------------------------------------------------------------ tampilan
@@ -371,6 +384,7 @@ function kelasKegiatan(k: Konteks, g: Kegiatan): string {
 const SUB: { id: Tab; label: string }[] = [
   { id: 'info', label: 'Info' },
   { id: 'kelas', label: 'Kelas' },
+  { id: 'ruang', label: 'Ruang' },
   { id: 'beban', label: 'Beban' },
   { id: 'grid', label: 'Grid jadwal' },
 ];
@@ -386,6 +400,7 @@ export function renderHub(k: Konteks): string {
   const isi =
     tab === 'info' ? (g ? infoKegiatan(k, g) : infoInduk(k, sem))
     : tab === 'kelas' ? (g ? kelasKegiatan(k, g) : kelasInduk(k, sem))
+    : tab === 'ruang' ? ruangTab(k, g, g ? semesterKegiatan(p, g) : sem)
     : tab === 'beban' ? renderBeban(k)
     : renderGrid(k) + renderModal(k);
   const tdk = k.turunan.rombelTidakAktif.size;
@@ -473,6 +488,7 @@ function adaIsianKhusus(p: Proyek, g: Kegiatan, rombelId: string): boolean {
 }
 
 export function klikHub(k: Konteks, el: HTMLElement): boolean {
+  if (klikRuang(k, el)) return true;
   const d = el.dataset;
   const p = k.p;
   const g = kegiatanFokus(p, k.ui.fokus);
@@ -545,29 +561,6 @@ export function klikHub(k: Konteks, el: HTMLElement): boolean {
       k.lapor(`Beban disalin dari ${dari.nama}.`);
       return true;
     }
-    case 'kunciHari': {
-      const hari = Number(d.hari);
-      const n = jumlahHariKerja(p);
-      k.ubah((x) => {
-        const kr = x.kalender.find((y) => y.id === d.keg)?.ruangKunci?.find((y) => y.id === d.kunci);
-        if (!kr) return;
-        const kini = kr.hari?.length ? new Set(kr.hari) : new Set(Array.from({ length: n }, (_, i) => i));
-        if (kini.has(hari)) kini.delete(hari);
-        else kini.add(hari);
-        if (kini.size === 0) return; // minimal satu hari
-        if (kini.size === n) delete kr.hari;
-        else kr.hari = [...kini].sort((a, b) => a - b);
-      });
-      return true;
-    }
-    case 'kunciHapus':
-      k.ubah((x) => {
-        const kg = x.kalender.find((y) => y.id === d.keg);
-        if (!kg) return;
-        kg.ruangKunci = (kg.ruangKunci ?? []).filter((y) => y.id !== d.kunci);
-        if (!kg.ruangKunci.length) delete kg.ruangKunci;
-      });
-      return true;
     case 'pawasHapus':
       k.ubah((x) => {
         const kg = x.kalender.find((y) => y.id === d.keg);
@@ -633,7 +626,10 @@ export function klikHub(k: Konteks, el: HTMLElement): boolean {
       if (d.st === 'kosong' && !confirm(`Kosongkan jadwal khusus ${kode} pada kegiatan ini? Bebannya tetap.`)) return true;
       k.ubah((x) => {
         const gx = x.kalender.find((y) => y.id === g.id);
-        if (gx) aturKelas(x, gx, id, d.st ?? '');
+        if (gx) {
+          aturKelas(x, gx, id, d.st ?? '');
+          if (d.st === 'off') isiAlasanAwal(x, gx, [id]);
+        }
       });
       return true;
     }
@@ -643,7 +639,10 @@ export function klikHub(k: Konteks, el: HTMLElement): boolean {
       if (d.st === 'induk' && ids.some((id) => adaIsianKhusus(p, g, id)) && !confirm('Jadwal dan beban khusus kelas-kelas ini pada kegiatan ini akan dihapus. Lanjutkan?')) return true;
       k.ubah((x) => {
         const gx = x.kalender.find((y) => y.id === g.id);
-        if (gx) for (const id of ids) aturKelas(x, gx, id, d.st ?? '');
+        if (gx) {
+          for (const id of ids) aturKelas(x, gx, id, d.st ?? '');
+          if (d.st === 'off') isiAlasanAwal(x, gx, ids);
+        }
       });
       return true;
     }
@@ -669,16 +668,8 @@ export function klikHub(k: Konteks, el: HTMLElement): boolean {
   return false;
 }
 
-/** Semester yang dituju; data tanpa semester mendapat satu semester baru yang memakai versi reguler. */
-function pastikanSemester(x: Proyek, id: string | undefined): Semester {
-  const ada = daftarSemester(x).find((s) => s.id === id) ?? daftarSemester(x)[0];
-  if (ada) return ada;
-  const baru: Semester = { id: 'sem1', nama: x.nama, mulai: '', selesai: '', rombelTidakAktif: [], ...(x.versi.find((v) => v.jenis === 'reguler') ? { versiId: x.versi.find((v) => v.jenis === 'reguler')!.id } : {}) };
-  x.semesters = [baru];
-  return baru;
-}
-
 export function ubahHub(k: Konteks, el: HTMLInputElement): boolean {
+  if (ubahRuang(k, el)) return true;
   if (el.dataset.aksi === 'aturanAbaikan') {
     const idKeg = el.dataset.keg;
     const idAturan = el.dataset.id ?? '';
@@ -693,29 +684,34 @@ export function ubahHub(k: Konteks, el: HTMLInputElement): boolean {
     });
     return true;
   }
-  if (el.dataset.aksi === 'kunciWaktu') {
-    const f = el.dataset.f as 'mulai' | 'selesai';
-    const kr0 = k.p.kalender.find((y) => y.id === el.dataset.keg)?.ruangKunci?.find((y) => y.id === el.dataset.kunci);
-    const lain = f === 'mulai' ? kr0?.selesai : kr0?.mulai;
-    if (el.value && lain && (f === 'mulai' ? el.value >= lain : lain >= el.value)) {
-      k.lapor('Waktu selesai harus setelah waktu mulai.');
-      k.gambar();
-      return true;
-    }
+  if (el.dataset.aksi === 'kegKet') {
+    const g0 = k.p.kalender.find((y) => y.id === el.dataset.keg);
+    if (!g0) return true;
+    const baru = dariIsian(isiKet(keIsian(g0.keteranganTingkat), el.dataset.tkt ?? '', el.dataset.f ?? '', el.value), alasanSebelumnya(k.p, g0, (el.dataset.tkt ?? 'X') as 'X' | 'XI' | 'XII') ?? { kode: g0.jenis, nama: g0.nama });
     k.ubah((x) => {
-      const kr = x.kalender.find((y) => y.id === el.dataset.keg)?.ruangKunci?.find((y) => y.id === el.dataset.kunci);
-      if (!kr) return;
-      if (el.value) kr[f] = el.value;
-      else delete kr[f];
+      const kg = x.kalender.find((y) => y.id === el.dataset.keg);
+      if (kg) kg.keteranganTingkat = baru;
     });
     return true;
   }
-  if (el.dataset.aksi === 'kunciCatatan') {
+  if (el.dataset.aksi === 'pakaiPengawas') {
     k.ubah((x) => {
-      const kr = x.kalender.find((y) => y.id === el.dataset.keg)?.ruangKunci?.find((y) => y.id === el.dataset.kunci);
-      if (!kr) return;
-      if (el.value.trim()) kr.catatan = el.value.trim();
-      else delete kr.catatan;
+      const kg = x.kalender.find((y) => y.id === el.dataset.keg);
+      if (!kg) return;
+      if (el.checked) kg.pakaiPengawas = true;
+      else delete kg.pakaiPengawas;
+    });
+    return true;
+  }
+  if (el.dataset.aksi === 'tanpaRuangKelas') {
+    k.ubah((x) => {
+      const kg = x.kalender.find((y) => y.id === el.dataset.keg);
+      if (!kg) return;
+      const s = new Set(kg.rombelTanpaRuang ?? []);
+      if (el.checked) s.add(el.dataset.id ?? '');
+      else s.delete(el.dataset.id ?? '');
+      if (s.size) kg.rombelTanpaRuang = [...s];
+      else delete kg.rombelTanpaRuang;
     });
     return true;
   }
