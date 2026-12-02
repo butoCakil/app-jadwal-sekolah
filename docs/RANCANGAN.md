@@ -622,6 +622,12 @@ Rangkaian permintaan Benny pada "Revisi Jadwal" (Senin 30 Nov 2026). Semua sudah
 - **Kalender publik:** pilihan Per bulan / Setahun; Setahun = 12 kartu mini bulan tahun ajaran (garis berwarna = ada kegiatan, merah = libur), memilih bulan menampilkan agenda bulan itu di bawahnya.
 - **Belum:** fitur tanya jawab / pencarian (rekomendasi diajukan ke Benny, menunggu keputusan).
 
+### 11.5y Revisi 2 Des 2026 (sore): tabel Semua hari (hari × JP) dan Tanya jadwal
+
+1. **Tab Kelas, Guru, Ruang: "Semua hari" jadi tampilan awal** dan berupa satu tabel kartu: baris = hari (Sen–Jum, lengkap dengan tanggal, skema, penanda hari ini), kolom = pembiasaan (P1) lalu jam pelajaran 1..n menurut nomor poster. Jam berurutan yang sama digabung (colspan); hari tanpa KBM satu sel berisi keterangan; istirahat tidak diberi kolom. Sentuh kotak membuka rincian. Legenda mapel/guru/ruang dan denah tetap di bawah. Di layar sempit tabel bisa digeser mendatar (lebar minimum 560 px). Tampilan per hari tetap lewat chip Sen–Jum. Fungsi: `tabelHariBaris` di `halaman.ts` (menggantikan daftar bertumpuk `semuaHariHtml`).
+2. **Tanya jadwal (tanpa AI, tanpa jaringan).** Ikon kaca pembesar di kepala halaman publik membuka lapisan tanya. `src/publik/tanya.ts` (murni, teruji di `test/tanya.test.ts`) mengenali kelas ("XI TE 2"), ruang, guru (nama atau kode), waktu (hari ini, besok, lusa, nama hari, tanggal, jam ke-n, pukul, sekarang), dan maksud: jadwal satu entitas, ada/kosong pada waktu tertentu (lengkap dengan "berikutnya"), daftar guru atau ruang yang kosong, guru di kelas tertentu, serta kegiatan, libur, dan bulan dari kalender. Jawaban dihitung dari data terbit yang sama dengan tabel (`jadwalHariP`), memuat "Dipahami sebagai" agar bisa diperiksa, dan tombol menuju jadwal terkait. Pertanyaan yang tidak dikenali tidak ditebak. Nama guru yang kembar menampilkan pilihan kandidat.
+3. **Batas.** Tanya jadwal memahami pola kalimat yang disebut di atas, bukan bahasa bebas; pertanyaan lepas tetap lewat AI di halaman admin.
+
 ### 11.6 Pertanyaan terbuka
 
 Ditinjau 29 Nov 2026 terhadap data dan PDF di proyek.
