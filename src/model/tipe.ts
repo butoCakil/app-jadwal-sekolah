@@ -224,11 +224,23 @@ export interface Slot {
   ruangId: string;
 }
 
+/** Satu blok (beberapa JP berurutan) yang diparkir di kantong sementara: belum menempati jam, tetapi tetap bisa diedit dan digeser utuh. */
+export interface KantongItem {
+  id: string;
+  bebanId: string;
+  /** jumlah JP berurutan dalam blok */
+  jp: number;
+  /** ruang yang dibawa (kosong = ditentukan saat ditempatkan) */
+  ruangId?: string;
+}
+
 export interface VersiJadwal {
   id: string;
   nama: string;
   jenis: 'reguler' | 'varian';
   slots: Slot[];
+  /** kantong sementara versi ini (pekerjaan admin; tidak ikut terbit) */
+  kantong?: KantongItem[];
 }
 
 /** Pelanggaran yang diterima admin sebagai keputusan lapangan (tidak dihitung sebagai bentrok). Dikenali dari pesannya, yang memuat guru, rombel, dan waktu. */

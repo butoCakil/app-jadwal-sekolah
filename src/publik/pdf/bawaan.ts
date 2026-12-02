@@ -1,4 +1,5 @@
 // Halaman jadwal satu kelas/guru/ruang bergaya bawaan (sama dengan tabel Per pekan di halaman): hari ke samping, jam ke bawah, kotak berwarna per mapel.
+// Tanpa baris istirahat dan tanpa waktu pada label jam (waktu ada di halaman poster skema jam).
 
 import type { Proyek } from '../../model/tipe';
 import { warnaMapel } from '../../ui/util';
@@ -13,7 +14,7 @@ export function halamanBawaan(pen: PenulisPdf, p: Proyek, mode: ModeP, id: strin
   const m = 24 * s;
   const lebarIsi = pen.lebar - 2 * m;
   const label = daftarEntitasP(p, mode).find((e) => e.id === id)?.label ?? '';
-  const lm = susunLembar(p, tanggal, mode, id);
+  const lm = susunLembar(p, tanggal, mode, id, { istirahat: 'garis', rapat: true });
   const kegiatan = [...new Set(jadwalPekanP(p, tanggal, mode, id).hari.map((h) => h.kegiatan?.nama).filter((x): x is string => !!x))];
   const kode = kodeHalaman(p, mode, id, tanggal);
   const kop = kopBawaan(pen, m, m, lebarIsi, `${JUDUL_MODE[mode]} ${label}`, rentangPekan(p, tanggal), kegiatan, s);
@@ -24,7 +25,7 @@ export function halamanBawaan(pen: PenulisPdf, p: Proyek, mode: ModeP, id: strin
   const y0 = m + kop + 8 * s;
   const tHead = 30 * s;
   const tinggiLegenda = 54 * s;
-  const bobot = lm.baris.map((r) => (r.t === 'ist' ? 0.32 : r.t === 'pagi' ? 0.7 : 1));
+  const bobot = lm.baris.map(() => 1);
   const unit = Math.min(54 * s, (pen.tinggi - y0 - tHead - m - tinggiLegenda - 12 * s) / bobot.reduce((a, b) => a + b, 0));
   const ry: number[] = [];
   const rh: number[] = [];
@@ -48,19 +49,11 @@ export function halamanBawaan(pen: PenulisPdf, p: Proyek, mode: ModeP, id: strin
     tulisDi(pen, tgl, { ...k, y: y0 + 15 * s, h: tHead - 15 * s }, 'tengahAtas', 7 * s, { warna: '#ffffff', pad: 1 });
   });
 
-  // label baris
-  const hariAcuan = (ri: number): number => lm.waktu.findIndex((w) => w.has(ri));
-  lm.baris.forEach((r, ri) => {
+  // label baris: hanya nomor jam
+  lm.baris.forEach((_, ri) => {
     const k = { x: m, y: ry[ri] as number, w: wLabel, h: rh[ri] as number };
-    pen.persegi(k.x, k.y, k.w, k.h, { isi: r.t === 'ist' ? '#ecfdf5' : '#f8fafc', garis: '#e2e8f0', tebal: 0.5 });
-    if (r.t === 'ist') {
-      tulisDi(pen, 'istirahat', k, 'tengah', 6 * s, { warna: '#047857' });
-      return;
-    }
-    const h = hariAcuan(ri);
-    const w = h >= 0 ? (lm.waktu[h] as Map<number, string>).get(ri) : undefined;
-    tulisDi(pen, lm.labelBersama[ri] ?? '', { ...k, h: k.h * 0.6 }, 'tengah', 10 * s, { tebal: true, warna: '#334155' });
-    if (w) tulisDi(pen, w, { ...k, y: k.y + k.h * 0.55, h: k.h * 0.45 }, 'tengah', 6 * s, { warna: '#64748b', pad: 1 });
+    pen.persegi(k.x, k.y, k.w, k.h, { isi: '#f8fafc', garis: '#e2e8f0', tebal: 0.5 });
+    tulisDi(pen, lm.labelBersama[ri] ?? '', k, 'tengah', 10 * s, { tebal: true, warna: '#334155' });
   });
 
   // latar tiap hari
@@ -75,9 +68,7 @@ export function halamanBawaan(pen: PenulisPdf, p: Proyek, mode: ModeP, id: strin
       teks.forEach((t, i) => pen.teks(t, x + wHari / 2, y0 + tHead + 20 * s + i * 10 * s, { ukuran: (i === 0 && a ? 11 : 8) * s, tebal: i === 0 && !!a, rata: 'tengah', warna: w.fg }));
       return;
     }
-    // baris istirahat hijau hanya pada hari yang memang istirahat di situ (pola istirahat tiap skema bisa berbeda)
-    const istHariIni = new Set(lm.sel.filter((c) => c.hari === hi && c.isi.jenis === 'ist').map((c) => c.r1));
-    lm.baris.forEach((r, ri) => pen.persegi(x, ry[ri] as number, wHari, rh[ri] as number, { isi: r.t === 'ist' && istHariIni.has(ri) ? '#ecfdf5' : '#ffffff', garis: '#e2e8f0', tebal: 0.5 }));
+    lm.baris.forEach((_, ri) => pen.persegi(x, ry[ri] as number, wHari, rh[ri] as number, { isi: '#ffffff', garis: '#e2e8f0', tebal: 0.5 }));
   });
 
   // isi

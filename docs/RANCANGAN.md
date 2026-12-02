@@ -604,6 +604,15 @@ Rangkaian permintaan Benny pada "Revisi Jadwal" (Senin 30 Nov 2026). Semua sudah
 
 **Belum:** hosting/CNAME; jenis ruang lapangan untuk PJOK; selisih 51/49 JP di Excel dengan 48 JP di jadwal menunggu pembicaraan dengan kurikulum (11.6 butir 2 dan 3).
 
+### 11.5w Revisi Jadwal 2 Des 2026: PDF baru, poster bulat, gulir grid, kantong sementara, tempel paksa
+
+- **PDF aSc dan bawaan diperbarui** menurut `perbaikan-ui-pdf.patch` dan `rekap-gubahan.md` Benny: tanpa kolom/baris istirahat (mode `istirahat: 'garis'` + `rapat` di `lembar.ts`; blok identik yang bersebelahan digabung), tanpa jam di kepala dan tanpa tanggal di bawah nama hari, rekap tanpa kolom istirahat, poster skema selalu halaman pertama (juga pada rekap), tiap entitas halaman baru. Tampilan publik: tabel Per pekan dan tab Semua tanpa kolom istirahat (`kolomJam(h)`).
+- **Poster dibuat bulat** seperti contoh HTML: `PenulisPdf.persegiBulat`, `mulaiKlipBulat` (klip bezier), dan `lingkaran`; poster (`pdf/poster.ts`) memakai banner, kartu hari, label, dan lencana bulat. Palet navy `#0c2854` / emas `#facc15` sama dengan poster HTML (`skemaJam.ts`).
+- **Gulir grid dipertahankan** (`data-gulir` pada matriks "Semua" dan tabel per hari; `gambar()` menyimpan dan memulihkan `scrollLeft/Top` serta gulir halaman). Mengubah ruang di sel Jumat tidak lagi melempar tampilan ke Senin.
+- **Kantong sementara.** `VersiJadwal.kantong?: KantongItem[]` ({id, bebanId, jp, ruangId?}), per versi, ikut Undo dan Sinkron (unit `jadwal:<id>`), **tidak ikut terbit** (`bangunTerbit` membuangnya). Menampung seluruh blok (semua JP berurutan). Cara memakai: seret kartu jadwal ke panel Kantong, atau tombol "Ke kantong (n JP)" di dialog slot; kartu di kantong dapat diganti ruangnya, JP-nya ditambah/dikurangi (maks sisa beban), atau "Keluarkan"; seret kartu kantong ke sel (hijau) menaruh **seluruh blok** (`rencanaDariKantong`). JP di kantong tidak dihitung ganda di "Belum terjadwal" tetapi tetap dihitung belum terjadwal oleh validator. Tombol lama "Lepas dari jadwal" kini bernama "Lepas 1 JP" (hanya jam itu).
+- **Tempel paksa.** `RencanaPindah.ubahanPaksa`: bila penempatan ditolak karena bentrok atau aturan, rencana tetap menyediakan slot hasilnya. Kotak centang "Tempel paksa" di grid (sel merah menjadi kuning) atau tahan Shift saat melepas; kartu ditempel apa adanya, bentroknya muncul di Inspector dan dilaporkan, lalu admin memperbaikinya (mis. ruang). Hanya untuk bentrok; "tidak muat melewati jam terakhir" tetap ditolak.
+- Tes baru `test/kantong.test.ts`; diuji di browser (Playwright): gulir tetap, parkir blok 5 JP, seret kembali utuh, tempel paksa ke sel bentrok.
+
 ### 11.6 Pertanyaan terbuka
 
 Ditinjau 29 Nov 2026 terhadap data dan PDF di proyek.

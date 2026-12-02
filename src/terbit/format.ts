@@ -29,6 +29,7 @@ export function bangunTerbit(p: Proyek, waktu: Date = new Date()): Terbit {
     periodeAktifId: undefined,
     preferensiSusun: undefined,
     identitas: bersihkanIdentitas(s.identitas),
+    versi: s.versi.map(({ kantong: _k, ...v }) => v),
     kalender: s.kalender.map((k) => {
       // catatan kegiatan adalah catatan admin (sumber data, keputusan lapangan): tidak ikut terbit
       const { ruangKunci: _a, pengawas: _b, rombelTanpaRuang: _c, catatan: _d, ...sisa } = k;

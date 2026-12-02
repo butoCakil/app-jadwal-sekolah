@@ -1,5 +1,5 @@
 import type { IsianKet } from './keterangan';
-import type { Beban, JenisKegiatan, Kegiatan, Proyek, Semester, Slot, VersiJadwal } from '../model/tipe';
+import type { KantongItem, Beban, JenisKegiatan, Kegiatan, Proyek, Semester, Slot, VersiJadwal } from '../model/tipe';
 import type { Kategori, Masalah } from '../mesin/validator';
 import type { SkemaHari } from '../model/kalender';
 import type { Fokus, JadwalPekan } from '../model/simpul';
@@ -68,6 +68,8 @@ export interface StatusUI {
   modal: Modal | null;
   /** dialog slot: pindah ruang hanya untuk jam yang dipilih, bukan seluruh pertemuan berurutan */
   ruangSatuJam?: boolean;
+  /** tempel paksa: sel merah (bentrok) tetap menerima kartu yang diseret; bentroknya tampil di Inspector */
+  tempelPaksa?: boolean;
   masterTab: SubMaster;
   bebanRombel: string;
   /** tab kalender: bulan yang ditampilkan (YYYY-MM) dan tanggal terpilih */
@@ -119,6 +121,8 @@ export interface Konteks {
   ubah(fn: (p: Proyek) => void): void;
   /** Mengubah daftar slot versi aktif. */
   ubahSlots(fn: (slots: Slot[]) => Slot[]): void;
+  /** Mengubah kantong sementara versi aktif; `fnSlots` (opsional) mengubah slot jadwal dalam satu langkah Undo yang sama. */
+  ubahKantong(fn: (items: KantongItem[]) => KantongItem[], fnSlots?: (slots: Slot[]) => Slot[]): boolean;
   gambar(): void;
   lapor(pesan: string): void;
   /** Mengganti seluruh draf dengan proyek lain (data bawaan, dataset tersimpan, semester baru). */

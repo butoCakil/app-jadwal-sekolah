@@ -28,13 +28,23 @@ describe('skema jam publik', () => {
 
   it('HTML: mode reguler tanpa tombol pekan bila pola sama; ada nomor jam dan warna skema', () => {
     const h = skemaJamHtml(p, '2026-11-09', 'pekan');
-    expect(h).toContain('Skema 11');
-    expect(h).toContain('Skema 10');
-    expect(h).toContain('Skema 9');
-    expect(h).toContain('Berlaku pada hari: Senin &amp; Kamis');
+    // poster: satu kolom per hari kerja, pil "Skema N JP", tanpa nama kegiatan "Pelajaran" pada jam biasa
+    expect(h).toContain('SKEMA PEMBAGIAN JAM');
+    expect(h).toContain('JADWAL PELAJARAN');
+    expect(h).toContain('Waktu Otomatis');
+    expect(h).toContain('Skema 11 JP');
+    expect(h).toContain('Skema 10 JP');
+    expect(h).toContain('Skema 9 JP');
+    expect((h.match(/<article/g) ?? []).length).toBe(p.polaReguler.length);
+    for (const hari of ['Senin', 'Selasa', 'Rabu', 'Kamis']) expect(h).toContain(`>${hari}<`);
+    expect(h).toContain('Istirahat 1');
+    expect(h).not.toContain('>Pelajaran<');
     expect(h).toContain('07.00–07.40');
     expect(h).not.toContain('data-mode="pekan"');
-    for (const k of kartuSkema(p, p.polaReguler)) expect(h).toContain(`background:${k.skema.warna}`);
+    // poster memakai palet seragam navy dan emas (bukan warna per skema): lencana navy, baris istirahat emas muda
+    expect(h).toContain('background:#0c2854');
+    expect(h).toContain('background:#facc15');
+    expect(h).toContain('background:#fefce8');
   });
 
   it('HTML: pekan ber-pola berbeda menampilkan tombol "Pekan yang dilihat" dan mode pekan dipakai', () => {

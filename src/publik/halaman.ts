@@ -220,7 +220,7 @@ function tampilanHari(p: Proyek, k: Keadaan, hariIni: string): string {
   return `${banner(h)}<div class="mb-2 text-xs text-slate-500">${h.totalJp} jam pelajaran${h.skema ? ` · ${esc(h.skema)}` : ''}</div><div class="space-y-2">${daftar}</div>`;
 }
 
-// ------------------------------------------------------------------ tabel pekan satu kelas/guru/ruang (bentuk grid: pagi, jam ke-n, istirahat)
+// ------------------------------------------------------------------ tabel pekan satu kelas/guru/ruang (bentuk grid: pagi, jam ke-n; istirahat tidak punya baris sendiri)
 
 function isiSel(mode: ModeP, it: ItemP): string {
   const guru = it.guru.map((g) => g.kode).join('+');
@@ -236,15 +236,10 @@ export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
   const hari = pk.hari;
   const adaPagi = hari.some((h) => h.elemen.some((e) => e.jenis === 'nonKbm'));
   const maks = Math.max(0, ...hari.flatMap((h) => h.elemen.map((e) => (e.jenis === 'blok' || e.jenis === 'kosong' ? e.b : 0))));
-  const istSetelah = new Set(hari.flatMap((h) => h.elemen.flatMap((e) => (e.jenis === 'istirahat' ? [e.setelah] : []))));
-  const baris: { t: 'pagi' | 'jam' | 'ist'; n: number }[] = [];
+  const baris: { t: 'pagi' | 'jam'; n: number }[] = [];
   if (adaPagi) baris.push({ t: 'pagi', n: 0 });
-  if (istSetelah.has(0)) baris.push({ t: 'ist', n: 0 });
-  for (let n = 1; n <= maks; n++) {
-    baris.push({ t: 'jam', n });
-    if (istSetelah.has(n)) baris.push({ t: 'ist', n });
-  }
-  const idx = (t: 'pagi' | 'jam' | 'ist', n: number) => baris.findIndex((r) => r.t === t && r.n === n);
+  for (let n = 1; n <= maks; n++) baris.push({ t: 'jam', n });
+  const idx = (t: 'pagi' | 'jam', n: number) => baris.findIndex((r) => r.t === t && r.n === n);
 
   const atr = (h: HariP, a: number) => `data-aksi="det" data-tgl="${h.tanggal}" data-a="${a}" data-id="${esc(k.id)}"`;
   const LAJUR = 'border border-white bg-slate-50 p-0 text-center align-middle text-[10px] font-bold tabular-nums text-slate-500';
@@ -265,7 +260,7 @@ export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
       baris.forEach((r, ri) => {
         if (r.t === 'jam') guter.set(ri, nomorPoster.get(r.n) ?? '');
       });
-      for (const e of h.elemen) {
+      h.elemen.forEach((e) => {
         if (e.jenis === 'nonKbm') {
           const r = idx('pagi', 0);
           if (r >= 0) {
@@ -273,12 +268,11 @@ export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
             sel.set(r, `<td class="border border-white border-l-2 border-l-slate-600 bg-slate-200 text-center align-middle text-[10px] text-slate-700" title="${esc(`${e.nama} ${e.mulai}–${e.selesai}`)}"><b>${esc(e.kode)}</b></td>`);
           }
         } else if (e.jenis === 'istirahat') {
-          const r = idx('ist', e.setelah);
-          if (r >= 0) sel.set(r, `<td class="border border-white border-l-2 border-l-slate-600 bg-amber-100 text-center align-middle text-[9px] text-amber-800" title="${esc(`${e.nama} ${e.mulai}–${e.selesai}`)}">Istirahat</td>`);
+          // tidak ada baris sendiri
         } else {
           const r1 = idx('jam', e.a);
           const r2 = idx('jam', e.b);
-          if (r1 < 0 || r2 < 0) continue;
+          if (r1 < 0 || r2 < 0) return;
           for (let r = r1 + 1; r <= r2; r++) lewat.add(r);
           if (e.jenis === 'kosong') sel.set(r1, `<td rowspan="${r2 - r1 + 1}" class="border border-white border-l-2 border-l-slate-600 bg-white"></td>`);
           else {
@@ -287,7 +281,7 @@ export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
             sel.set(r1, `<td rowspan="${r2 - r1 + 1}" class="cursor-pointer border border-white border-l-2 border-l-slate-600 px-1 py-0.5 align-top text-[10.5px] leading-tight" style="background:${w.bg};border-left:3px solid ${w.garis}" title="${esc(`${tip}\n${e.mulai}–${e.selesai}`)}" ${atr(h, e.a)}>${e.item.map((x, i) => `<div class="${i ? 'mt-1 border-t border-dashed border-slate-400/50 pt-0.5' : ''}">${isiSel(mode, x)}</div>`).join('')}</td>`);
           }
         }
-      }
+      });
     }
     return { sel, lewat, guter, status: h.status !== 'normal' };
   });
@@ -315,15 +309,14 @@ export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
   }).join('');
 
   const isi = baris.map((r, ri) => {
-    const tinggi = r.t === 'ist' ? 20 : r.t === 'pagi' ? 34 : 46;
+    const tinggi = r.t === 'pagi' ? 34 : 46;
     const td = kolom.map((c) => {
       const s = c.sel.get(ri);
       if (c.status) return c.lewat.has(ri) ? '' : (s ?? '');
-      if (r.t === 'ist') return s ?? '<td class="border border-white border-l-2 border-l-slate-600 bg-stone-200/50"></td>';
       // isi kotak dilewati bila tertutup rowspan dari baris di atasnya
       return c.lewat.has(ri) ? '' : (s ?? kosongSel);
     }).join('');
-    return `<tr style="height:${tinggi}px"><td class="${LAJUR}">${r.t === 'ist' ? '' : esc(lajur[ri] ?? '')}</td>${td}</tr>`;
+    return `<tr style="height:${tinggi}px"><td class="${LAJUR}">${esc(lajur[ri] ?? '')}</td>${td}</tr>`;
   }).join('');
 
   const kegiatan = [...new Set(hari.map((h) => h.kegiatan?.nama).filter((x): x is string => !!x))];
@@ -332,13 +325,15 @@ export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
   const kosongSemua = baris.length === 0 ? `<tr><td colspan="6" class="px-3 py-6 text-center text-sm text-slate-500">Tidak ada KBM pada pekan ini.${alasan.length ? `<div class="mt-1 text-xs">${alasan.map(esc).join(' · ')}</div>` : ''}</td></tr>` : '';
   return `${kegiatan.length ? `<div class="mb-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">Pekan ini: <b>${esc(kegiatan.join(', '))}</b></div>` : ''}
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="w-full table-fixed border-collapse"><colgroup><col style="width:4%">${hari.map(() => '<col>').join('')}</colgroup><thead><tr>${kepala}</tr></thead><tbody>${isi}${kosongSemua}</tbody></table></div>
-    <p class="mt-2 text-[11px] leading-relaxed text-slate-500">Angka di lajur kiri = jam ke- menurut poster skema (pembiasaan jam 1 pada skema 11 dan 9). Hari yang penomorannya berbeda (skema 10: pelajaran pertama jam 1) diberi penanda di judul harinya.${kode ? ` ${kode}.` : ''} Jam berurutan dengan guru dan mapel yang sama digabung; istirahat memotongnya. Sentuh kotak untuk detail.</p>`;
+    <p class="mt-2 text-[11px] leading-relaxed text-slate-500">Angka di lajur kiri = jam ke- menurut poster skema (pembiasaan jam 1 pada skema 11 dan 9). Hari yang penomorannya berbeda (skema 10: pelajaran pertama jam 1) diberi penanda di judul harinya.${kode ? ` ${kode}.` : ''} Jam berurutan dengan guru dan mapel yang sama digabung; istirahat memotong gabungan itu. Sentuh kotak untuk detail.</p>`;
 }
 
 // ------------------------------------------------------------------ tab Semua: matriks semua kelas/guru/ruang
 
-/** Cangkir kecil penanda kolom istirahat pada kepala tabel. */
-const IKON_ISTIRAHAT = '<svg viewBox="0 0 12 12" width="8" height="8" class="mx-auto text-amber-800" aria-label="istirahat"><title>Istirahat</title><path d="M1.5 4h6v3a3 3 0 0 1-6 0zM7.5 5h1a1.3 1.3 0 0 1 0 2.6h-1M3 .8v1.5M5 .8v1.5" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/** Kolom jam (pembiasaan dan pelajaran) satu hari, tanpa kolom istirahat. */
+function kolomJam(h: HariP): HariP['kolom'][number][] {
+  return h.kolom.filter((c) => c.tipe !== 'istirahat');
+}
 
 const JUDUL_BARIS: Record<ModeP, string> = {
   rombel: 'kode mapel, kode guru, kode ruang',
@@ -394,7 +389,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
   const m = matriksP(p, k.tanggal, mode);
   const tampil = m.hari.map((_, i) => i).filter((i) => k.hariSemua < 0 || i === k.hariSemua);
   const lebarLabel = mode === 'rombel' ? 50 : 40;
-  const bobot = (h: HariP) => (h.status === 'normal' ? h.kolom.reduce((a, c) => a + (c.tipe === 'istirahat' ? 0.4 : 1), 0) : 1.5);
+  const bobot = (h: HariP) => (h.status === 'normal' ? kolomJam(h).length : 1.5);
   const jumlahBobot = tampil.reduce((a, i) => a + bobot(m.hari[i] as HariP), 0);
   // lebar isi halaman (kontainer 6xl = 1152 px dikurangi bantalan kiri-kanan); kolom diisi sampai penuh bila hanya satu hari dipilih
   const lebarIsi = Math.min(lebar, 1152) - (lebar >= 640 ? 48 : 32) - 2;
@@ -408,13 +403,13 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
   // tiap kotak memuat 3 baris kode (mapel / guru / ruang), jadi huruf dibatasi oleh tinggi kotak
   const huruf = Math.min(w >= 60 ? 12 : w >= 40 ? 11 : w >= 30 ? 10 : w >= 22 ? 9 : 8, Math.floor((tinggi - 3) / 3));
   const bacaTeks = w >= 15 && tinggi >= 20;
-  const lebarIst = Math.max(k.zoom === 'peta' ? 4 : 8, w * 0.4);
 
   // kolom per hari
   const grupHari = tampil.map((i) => {
     const h = m.hari[i] as HariP;
     if (h.status !== 'normal') return { i, h, lebar: [w * 1.5], jumlah: 1 };
-    return { i, h, lebar: h.kolom.map((c) => (c.tipe === 'istirahat' ? lebarIst : w)), jumlah: h.kolom.length };
+    const kj = kolomJam(h);
+    return { i, h, lebar: kj.map(() => w), jumlah: kj.length };
   });
   const total = lebarLabel + grupHari.reduce((a, g) => a + g.lebar.reduce((x, y) => x + y, 0), 0);
   // garis padat tegas di batas antar hari (awal tiap hari, termasuk sisi kanan terakhir)
@@ -429,7 +424,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
 
   const kepala1 = grupHari.map((g) => `<th colspan="${g.jumlah}" class="sticky top-0 z-20 border-r border-white px-0.5 text-center text-white ${g.h.tanggal === hariIni ? 'outline outline-2 -outline-offset-2 outline-amber-300' : ''}" style="height:20px;background:${esc(g.h.warna ?? '#64748b')}"><span class="text-[10px] font-bold">${esc(g.h.hari.slice(0, 3))} ${Number(g.h.tanggal.slice(8))}</span>${g.h.status === 'normal' && w * g.jumlah > 90 ? `<span class="ml-1 text-[9px] opacity-80">${esc(skemaPendek(g.h.skema))}</span>` : ''}</th>`).join('');
   const kepala2 = grupHari.flatMap((g) => (g.h.status === 'normal'
-    ? g.h.kolom.map((c) => `<th class="sticky z-20 border-r border-slate-200 p-0 text-center text-[8px] font-semibold ${c.tipe === 'istirahat' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'}" style="top:20px;height:15px">${c.tipe === 'istirahat' ? (lebarIst >= 6 ? IKON_ISTIRAHAT : '') : w >= 9 ? esc(c.label) : ''}</th>`)
+    ? kolomJam(g.h).map((c) => `<th class="sticky z-20 border-r border-slate-200 bg-slate-100 p-0 text-center text-[8px] font-semibold text-slate-500" style="top:20px;height:15px">${w >= 9 ? esc(c.label) : ''}</th>`)
     : [`<th class="sticky z-20 border-r border-slate-200 bg-slate-100 p-0 text-center text-[8px] text-slate-500" style="top:20px;height:15px" title="${esc(g.h.keterangan)}">${w >= 15 ? (g.h.status === 'libur' ? 'libur' : '–') : ''}</th>`])).join('');
 
   let grupLalu = '';
@@ -445,7 +440,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
       }
       if (h.status !== 'normal') return `<td class="border-b border-r border-slate-200 bg-slate-100" style="height:${tinggi}px"></td>`;
       return h.elemen.map((e) => {
-        if (e.jenis === 'istirahat') return `<td class="border-b border-r border-white bg-amber-100" style="height:${tinggi}px"></td>`;
+        if (e.jenis === 'istirahat') return '';
         if (e.jenis === 'nonKbm') return `<td class="border-b border-r border-slate-200 bg-slate-200 text-center text-slate-600" style="height:${tinggi}px;font-size:${huruf - 1}px" title="${esc(e.nama)}">${bacaTeks ? esc(e.kode) : ''}</td>`;
         if (e.jenis === 'kosong') return `<td colspan="${e.jp}" class="border-b border-r border-slate-200 bg-white" style="height:${tinggi}px"></td>`;
         const x = e.item[0] as ItemP;
@@ -466,7 +461,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
   const legenda = legendaKode(m, tampil, mode);
   return `${info}<div id="matriks" class="overflow-auto rounded-xl border border-slate-200 bg-white" style="max-height:72vh"><div class="relative" style="width:${total.toFixed(0)}px"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${total.toFixed(0)}px"><colgroup>${cols}</colgroup>
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 border-b border-r border-slate-200 bg-slate-100 text-[9px] font-semibold text-slate-500" style="height:35px">${NAMA_MODE[mode]}</th>${kepala1}</tr><tr>${kepala2}</tr></thead><tbody>${isi}</tbody></table>${hurufBatas}</div></div>
-    <p class="mt-2 text-[11px] leading-relaxed text-slate-500">${ket} Jam berurutan dengan guru dan mapel yang sama digabung; kolom kuning = istirahat. Sentuh kotak untuk detail, geser untuk melihat hari lain, atau pilih satu hari / tombol Peta untuk ringkasan.${kode ? ` ${kode}.` : ''}</p>${legenda}
+    <p class="mt-2 text-[11px] leading-relaxed text-slate-500">${ket} Jam berurutan dengan guru dan mapel yang sama digabung. Sentuh kotak untuk detail, geser untuk melihat hari lain, atau pilih satu hari / tombol Peta untuk ringkasan.${kode ? ` ${kode}.` : ''}</p>${legenda}
     <section class="mt-3 rounded-xl border border-slate-200 bg-white px-3 pb-3 pt-2"><div class="mb-1.5 text-[11px] font-semibold text-slate-600">Denah sekolah dan ruang per gedung</div>${denahHtml(p.master.ruang, undefined, true)}</section>
     ${m.baris.length === 0 ? '<p class="mt-2 text-sm text-slate-500">Tidak ada data pada pekan ini.</p>' : ''}`;
 }

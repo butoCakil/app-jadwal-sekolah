@@ -90,6 +90,9 @@ body {
 .chip.bermasalah { @apply ring-2 ring-red-500; }
 .chip.peringatan { @apply ring-1 ring-amber-400; }
 .sel-ok { @apply bg-emerald-100 outline outline-2 -outline-offset-2 outline-emerald-500; }
+.sel-paksa { @apply bg-amber-100 outline outline-2 -outline-offset-2 outline-amber-500; }
+.zona-siap { @apply border-sky-400 bg-sky-50; }
+.zona-aktif { @apply bg-sky-100 outline outline-2 -outline-offset-2 outline-sky-500; }
 .sel-bad { @apply bg-red-100 outline outline-2 -outline-offset-2 outline-red-400; }
 .sel-kosong { @apply cursor-pointer text-slate-300 hover:bg-slate-50 hover:text-slate-500; }
 .chip-besar { @apply mb-1 flex-col items-stretch gap-0 rounded-lg px-2 py-1.5; border-left-width: 4px; box-shadow: 0 1px 2px rgb(15 23 42 / 0.08); }

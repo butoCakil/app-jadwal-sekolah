@@ -11,6 +11,11 @@ import { JUDUL_MODE, KERTAS, bungkus, kodeRekap, kopBawaan, rentangPekan, tulisD
 /** Tinggi baris dan huruf kotak (poin): tiga baris kode per kotak, jadi huruf kecil seperti rekap cetak sebelumnya. */
 const UKURAN: Record<UkuranKertas, { tinggi: number; huruf: number }> = { A4: { tinggi: 15.75, huruf: 4.5 }, F4: { tinggi: 16.5, huruf: 4.9 } };
 
+/** Kolom jam (pembiasaan dan pelajaran) satu hari, tanpa kolom istirahat. */
+function kolomJam(h: HariP): HariP['kolom'][number][] {
+  return h.kolom.filter((c) => c.tipe !== 'istirahat');
+}
+
 export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: string, ukuran: UkuranKertas, diperbarui?: string, denah?: Uint8Array): void {
   const kertas = KERTAS[ukuran];
   const { tinggi: tBaris, huruf } = UKURAN[ukuran];
@@ -27,7 +32,7 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
   const rata = Math.ceil(ids.length / jumlah);
 
   const wLabel = mode === 'rombel' ? 42 : 34;
-  const bobot = (h: HariP) => (h.status === 'normal' ? h.kolom.reduce((a, c) => a + (c.tipe === 'istirahat' ? 0.3 : 1), 0) : 1.5);
+  const bobot = (h: HariP) => (h.status === 'normal' ? kolomJam(h).length : 1.5);
   const unit = (lebarIsi - wLabel) / mt.hari.reduce((a, h) => a + bobot(h), 0);
   const hx: number[] = [];
   let x = m + wLabel;
@@ -56,11 +61,10 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
         return;
       }
       let cx = xx;
-      for (const c of h.kolom) {
-        const cw = (c.tipe === 'istirahat' ? 0.3 : 1) * unit;
-        pen.persegi(cx, y0 + 12, cw, tHead - 12, { isi: c.tipe === 'istirahat' ? '#ecfdf5' : '#f1f5f9', garis: '#e2e8f0', tebal: 0.4 });
-        if (c.tipe !== 'istirahat') tulisDi(pen, c.label, { x: cx, y: y0 + 12, w: cw, h: tHead - 12 }, 'tengah', 6, { tebal: true, warna: '#64748b', pad: 0.5 });
-        cx += cw;
+      for (const c of kolomJam(h)) {
+        pen.persegi(cx, y0 + 12, unit, tHead - 12, { isi: '#f1f5f9', garis: '#e2e8f0', tebal: 0.4 });
+        tulisDi(pen, c.label, { x: cx, y: y0 + 12, w: unit, h: tHead - 12 }, 'tengah', 6, { tebal: true, warna: '#64748b', pad: 0.5 });
+        cx += unit;
       }
     });
 
@@ -88,11 +92,10 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
         // posisi tiap kolom skema hari itu
         const kolom: { c: (typeof h.kolom)[number]; x: number; w: number }[] = [];
         let cx = xx;
-        for (const c of h.kolom) {
-          const cw = (c.tipe === 'istirahat' ? 0.3 : 1) * unit;
-          kolom.push({ c, x: cx, w: cw });
-          pen.persegi(cx, y, cw, tBaris, { isi: c.tipe === 'istirahat' ? '#ecfdf5' : '#ffffff', garis: '#e2e8f0', tebal: 0.4 });
-          cx += cw;
+        for (const c of kolomJam(h)) {
+          kolom.push({ c, x: cx, w: unit });
+          pen.persegi(cx, y, unit, tBaris, { isi: '#ffffff', garis: '#e2e8f0', tebal: 0.4 });
+          cx += unit;
         }
         for (const e of h.elemen) {
           if (e.jenis === 'nonKbm') {
@@ -101,7 +104,7 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
             pen.persegi(kk.x, y, kk.w, tBaris, { isi: '#e2e8f0', garis: '#ffffff', tebal: 0.4 });
             tulisDi(pen, e.kode, { x: kk.x, y, w: kk.w, h: tBaris }, 'tengah', huruf, { warna: '#475569', min: 3 });
           } else if (e.jenis === 'blok') {
-            // lebar kotak = kolom dari jam a hingga jam b (istirahat di antaranya ikut)
+            // lebar kotak = kolom dari jam a hingga jam b
             const dari = kolom.findIndex((q) => q.c.tipe === 'kbm' && q.c.nomor === e.a);
             const sampai = kolom.findIndex((q) => q.c.tipe === 'kbm' && q.c.nomor === e.b);
             if (dari < 0 || sampai < dari) continue;
@@ -135,7 +138,7 @@ export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal:
   const kode = kodeRekap(p, tanggal);
   const cara: Record<ModeP, string> = { rombel: 'kode mapel, kode guru, kode ruang', guru: 'kelas, kode mapel, kode ruang', ruang: 'kelas, kode mapel, kode guru' };
   const kop = kopBawaan(pen, m, m, lebarIsi, 'Penjelasan kode', rentangPekan(p, tanggal), [], 0.85);
-  const penjelasan = `Isi tiap kotak jadwal dari atas: ${cara[mode]}. Tanda + pada kode mapel = ada kelompok paralel (mis. pendidikan agama). Jam berurutan dengan guru dan mapel yang sama digabung; kolom sempit hijau = istirahat.`;
+  const penjelasan = `Isi tiap kotak jadwal dari atas: ${cara[mode]}. Tanda + pada kode mapel = ada kelompok paralel (mis. pendidikan agama). Jam berurutan dengan guru dan mapel yang sama digabung; tanpa kolom istirahat.`;
   const baris = bungkus(penjelasan, lebarIsi, 8);
   baris.forEach((t, i) => pen.teks(t, m, m + kop + 12 + i * 10, { ukuran: 8, warna: '#334155' }));
   const yMulai = m + kop + 12 + baris.length * 10 + 6;

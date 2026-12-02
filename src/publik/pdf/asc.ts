@@ -1,4 +1,5 @@
 // Halaman jadwal satu kelas/guru/ruang bergaya "aSc timetable": hari ke bawah, nomor pelajaran ke samping, kotak bergaris hitam.
+// Hari tanpa pembiasaan dimulai dari kolom 1. Tanpa kolom istirahat dan tanpa waktu pada kepala kolom (waktu ada di halaman poster skema jam).
 
 import type { Proyek } from '../../model/tipe';
 import { susunLembar } from '../lembar';
@@ -39,7 +40,7 @@ export function halamanAsc(pen: PenulisPdf, p: Proyek, mode: ModeP, id: string, 
   const s = pen.lebar / 792;
   const m = 28 * s;
   const label = daftarEntitasP(p, mode).find((e) => e.id === id)?.label ?? '';
-  const lm = susunLembar(p, tanggal, mode, id, { istirahat: 'acuan' });
+  const lm = susunLembar(p, tanggal, mode, id, { istirahat: 'garis', rapat: true });
   const kode = kodeHalaman(p, mode, id, tanggal);
 
   // judul
@@ -54,7 +55,7 @@ export function halamanAsc(pen: PenulisPdf, p: Proyek, mode: ModeP, id: string, 
   pen.teks(JUDUL_MODE[mode], m, m + 12 * s, { ukuran: 8.5 * s, rata: 'kiri', warna: '#334155' });
 
   // kolom
-  const bobot = lm.baris.map((r) => (r.t === 'ist' ? 0.55 : r.t === 'pagi' ? 0.9 : 1));
+  const bobot = lm.baris.map(() => 1);
   const wLabel = (mode === 'guru' ? 46 : 74) * s;
   const lebarTabel = pen.lebar - 2 * m;
   const unit = (lebarTabel - wLabel) / bobot.reduce((a, b) => a + b, 0);
@@ -67,28 +68,18 @@ export function halamanAsc(pen: PenulisPdf, p: Proyek, mode: ModeP, id: string, 
     x += b * unit;
   });
   const y0 = m + 62 * s;
-  const tHead = 34 * s;
+  const tHead = 26 * s;
   const nHari = lm.hari.length;
   const tinggiLegenda = 60 * s;
   const tRow = Math.min(80 * s, (pen.tinggi - y0 - tHead - m - tinggiLegenda - 10 * s) / nHari);
   const yTabel = y0 + tHead;
 
-  // kepala kolom: nomor dan waktu (waktu dari hari pertama yang punya kolom itu)
-  const hariAcuan = (ri: number): number => lm.waktu.findIndex((w) => w.has(ri));
+  // kepala kolom: hanya nomor jam (tanpa waktu dan tanpa kolom istirahat)
   pen.persegi(m, y0, wLabel, tHead, { garis: '#000000', tebal: 0.8 });
-  let nomorIst = 0;
-  lm.baris.forEach((r, ri) => {
+  lm.baris.forEach((_, ri) => {
     const k = { x: kx[ri] as number, y: y0, w: kw[ri] as number, h: tHead };
     pen.persegi(k.x, k.y, k.w, k.h, { garis: '#000000', tebal: 0.8 });
-    if (r.t === 'ist') {
-      nomorIst++;
-      tulisDi(pen, `Break ${nomorIst}`, k, 'tengah', 11.9 * s, { tebal: true, pad: 1 });
-      return;
-    }
-    tulisDi(pen, lm.labelBersama[ri] ?? '', { ...k, h: tHead * 0.62 }, 'tengah', 16.4 * s, { tebal: true });
-    const h = hariAcuan(ri);
-    const w = h >= 0 ? (lm.waktu[h] as Map<number, string>).get(ri) : undefined;
-    if (w) tulisDi(pen, w, { ...k, y: k.y + tHead * 0.55, h: tHead * 0.45 }, 'tengah', 7 * s, { warna: '#334155', pad: 1 });
+    tulisDi(pen, lm.labelBersama[ri] ?? '', k, 'tengah', 16.4 * s, { tebal: true });
   });
 
   // baris hari
@@ -98,8 +89,7 @@ export function halamanAsc(pen: PenulisPdf, p: Proyek, mode: ModeP, id: string, 
     pen.persegi(m, y, wLabel, tRow, { garis: '#000000', tebal: 0.8 });
     if (mode === 'guru') pen.teks(h.hari, m + wLabel / 2 + 6 * s, y + tRow / 2, { ukuran: 13 * s, tebal: true, rata: 'tengah', putar: 90 });
     else {
-      tulisDi(pen, h.hari, { ...kotakLabel, h: tRow * 0.7 }, 'tengah', 13 * s, { tebal: true });
-      tulisDi(pen, `${Number(h.tanggal.slice(8))} ${new Date(`${h.tanggal}T00:00:00Z`).toLocaleDateString('id-ID', { month: 'short', timeZone: 'UTC' })}`, { ...kotakLabel, y: y + tRow * 0.55, h: tRow * 0.4 }, 'tengah', 7.5 * s, { warna: '#475569' });
+      tulisDi(pen, h.hari, kotakLabel, 'tengah', 13 * s, { tebal: true });
     }
     if (h.status !== 'normal') {
       const a = h.status === 'tidakAktif' ? h.alasan : undefined;
@@ -110,9 +100,8 @@ export function halamanAsc(pen: PenulisPdf, p: Proyek, mode: ModeP, id: string, 
       tulisDi(pen, a ? `${a.kode} · ${ket}` : ket, { x: m + wLabel, y, w: lebar, h: tRow }, 'tengah', 13 * s, { tebal: true, warna: w.fg });
       return;
     }
-    // kotak kosong per kolom; kolom istirahat abu-abu hanya pada hari yang memang istirahat di sana
-    const istHariIni = new Set(lm.sel.filter((c) => c.hari === hi && c.isi.jenis === 'ist').map((c) => c.r1));
-    lm.baris.forEach((r, ri) => pen.persegi(kx[ri] as number, y, kw[ri] as number, tRow, { isi: r.t === 'ist' && istHariIni.has(ri) ? '#d1d5db' : undefined, garis: '#000000', tebal: 0.8 }));
+    // kotak kosong per kolom
+    lm.baris.forEach((_, ri) => pen.persegi(kx[ri] as number, y, kw[ri] as number, tRow, { garis: '#000000', tebal: 0.8 }));
   });
   // isi
   for (const c of lm.sel) {
@@ -143,27 +132,8 @@ export function halamanAsc(pen: PenulisPdf, p: Proyek, mode: ModeP, id: string, 
     });
   }
 
-  // istirahat hari yang polanya berbeda dari kolom: garis tebal setelah jam itu
-  lm.hari.forEach((h, hi) => {
-    if (h.status !== 'normal') return;
-    for (const ri of lm.istSendiri[hi] as Set<number>) {
-      const x = (kx[ri] as number) + (kw[ri] as number);
-      pen.garis(x, yTabel + hi * tRow, x, yTabel + (hi + 1) * tRow, { warna: '#000000', tebal: 3 * s });
-    }
-  });
-
   // legenda kode dan catatan
-  let yb = yTabel + nHari * tRow + 8 * s;
-  const beda = lm.hari.filter((h, hi) => h.status === 'normal' && [...(lm.waktu[hi] as Map<number, string>)].some(([ri, w]) => (lm.waktu[hariAcuan(ri)] as Map<number, string>).get(ri) !== w));
-  const bedaIst = lm.hari.filter((_, hi) => (lm.istSendiri[hi] as Set<number>).size > 0);
-  if (beda.length || bedaIst.length) {
-    const teks = [
-      beda.length ? `waktu pelajaran hari ${beda.map((h) => h.hari).join(', ')} mengikuti ${[...new Set(beda.map((h) => h.skema))].join(', ')} dan berbeda dari kepala kolom` : '',
-      bedaIst.length ? `garis tebal = istirahat hari ${bedaIst.map((h) => h.hari).join(', ')} (letaknya berbeda dari kolom Break)` : '',
-    ].filter(Boolean).join('; ');
-    pen.teks(`Catatan: ${teks}.`, m, yb + 7 * s, { ukuran: 7 * s, warna: '#7c2d12' });
-    yb += 11 * s;
-  }
+  const yb = yTabel + nHari * tRow + 8 * s;
   gambarLegenda(pen, kode, m, yb, lebarTabel, 6.8 * s, Math.max(0, pen.tinggi - m - 12 * s - yb));
   pen.teks(pen.identitas.sekolah.toLocaleUpperCase('id-ID'), m, pen.tinggi - m + 4 * s, { ukuran: 6.5 * s, warna: '#64748b' });
   if (o.diperbarui) pen.teks(`Jadwal diperbarui ${o.diperbarui} WIB`, pen.lebar - m, pen.tinggi - m + 4 * s, { ukuran: 6.5 * s, rata: 'kanan', warna: '#64748b' });

@@ -10,7 +10,7 @@ import type { Konteks, StatusUI, Tab, Turunan } from './konteks';
 import { TAB_HUB } from './konteks';
 import { bilahSasaran, fokusBawaan, jepitTanggal, klikHub, renderHub, renderLangsung, ubahHub } from './hub';
 import { hitungTurunan } from './turunan';
-import { PETA_KOSONG, daftarEntitas, hasilSel, klikGrid, lepas, siapkanSeret, ubahGrid } from './grid';
+import { PETA_KOSONG, daftarEntitas, hasilSel, klikGrid, lepas, parkirKeKantong, siapkanSeret, ubahGrid } from './grid';
 import type { PetaSel, Seret } from './grid';
 import { klikInspektur, renderInspektur } from './inspektur';
 import { klikBeban, ubahBeban } from './beban';
@@ -137,6 +137,31 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
         lapor(`${kode.join(', ')} kini punya jadwal khusus untuk kegiatan ${turunan.periode?.nama ?? 'ini'} (tidak lagi ikut induk). Bisa dikembalikan di sub-tab Kelas.`);
       }
     },
+    ubahKantong(fn, fnSlots) {
+      const uji = structuredClone(p);
+      const v = uji.versi.find((x) => x.id === turunan.versi?.id);
+      if (!v) {
+        lapor('Belum ada versi jadwal untuk menyimpan kantong.');
+        return false;
+      }
+      if (fnSlots) {
+        const h = alihkanPerubahan(uji, turunan.pekan, fnSlots(turunan.slots.map((x) => ({ ...x }))), ui.fokus);
+        if (!h.ok) {
+          lapor(h.pesan ?? 'Perubahan ditolak.');
+          gambar();
+          return false;
+        }
+      }
+      const baru = fn([...(v.kantong ?? [])]);
+      if (baru.length) v.kantong = baru;
+      else delete v.kantong;
+      riwayat.catat(p);
+      p = uji;
+      galat = periksaProyek();
+      simpanTertunda();
+      gambar();
+      return true;
+    },
     gambar: () => gambar(),
     lapor,
     ganti(baru, pesan) {
@@ -218,6 +243,10 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       : ui.tab === 'susun' ? bilahSasaran(ctx) + renderSusun(ctx)
       : ui.tab === 'terapkan' ? renderTerapkan(ctx)
       : renderSkemaTab(ctx);
+    // posisi gulir matriks/tabel hari dipertahankan (mengubah sel di Jumat tidak boleh melempar tampilan kembali ke Senin)
+    const gulirGrid = new Map<string, [number, number]>();
+    document.querySelectorAll<HTMLElement>('[data-gulir]').forEach((el) => gulirGrid.set(el.dataset.gulir ?? '', [el.scrollLeft, el.scrollTop]));
+    const gulirHalaman = window.scrollY;
     const gulirModal = document.getElementById('dlgSkemaIsi')?.scrollTop ?? 0;
     const gulirSinkron = document.getElementById('snIsi')?.scrollTop ?? 0;
     const ident = identitasEfektif(p);
@@ -237,6 +266,14 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
             <label class="tombol cursor-pointer">Impor JSON<input type="file" accept="application/json,.json" id="impor" class="hidden"></label></div></div>
         <nav class="bg-navy-800"><div class="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-3">${TAB.map((t) => `<button data-tab="${t.id === 'grid' ? tabHub : t.id}" class="whitespace-nowrap border-b-[3px] px-3 py-2.5 text-sm font-semibold ${t.id === ui.tab || (t.id === 'grid' && diHub) ? 'border-kuning text-white' : 'border-transparent text-[#c8d6ea] hover:text-white'}">${t.label}${t.id === 'inspektur' ? badge : ''}</button>`).join('')}</div></nav></header>
       <main class="mx-auto max-w-[1600px] px-4 py-4">${spandukSinkron()}${galat ? `<div class="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(galat)}</div>` : ''}${isi}</main>${renderPemilih(ctx)}${renderDlgKegiatan(ctx)}${renderDlgSkema(ctx)}${renderSinkron(ctx)}${renderCadangan()}${renderBawaan()}`;
+    gulirGrid.forEach(([kiri, atas], kunci) => {
+      const el = document.querySelector<HTMLElement>(`[data-gulir="${kunci}"]`);
+      if (el) {
+        el.scrollLeft = kiri;
+        el.scrollTop = atas;
+      }
+    });
+    if (window.scrollY !== gulirHalaman) window.scrollTo(0, gulirHalaman);
     segarkanPemilih(ctx);
     segarkanAi();
     const modalSkema = document.getElementById('dlgSkemaIsi');
@@ -344,7 +381,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     return el as HTMLElement;
   };
   const bersihkan = () => {
-    akar.querySelectorAll('.sel-ok,.sel-bad').forEach((x) => x.classList.remove('sel-ok', 'sel-bad'));
+    akar.querySelectorAll('.sel-ok,.sel-bad,.sel-paksa,.zona-siap,.zona-aktif').forEach((x) => x.classList.remove('sel-ok', 'sel-bad', 'sel-paksa', 'zona-siap', 'zona-aktif'));
     petunjuk().className = 'hidden';
     akar.classList.remove('sedang-seret');
     seret = null;
@@ -356,35 +393,57 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     for (const x of document.elementsFromPoint(e.clientX, e.clientY)) if (x instanceof HTMLElement && x.dataset.sel) return x;
     return null;
   };
+  const zonaDi = (e: DragEvent): HTMLElement | null => {
+    for (const x of document.elementsFromPoint(e.clientX, e.clientY)) if (x instanceof HTMLElement && x.dataset.kantongZona !== undefined) return x;
+    return null;
+  };
   akar.addEventListener('dragstart', (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-seret]');
     if (!el) return;
-    seret = el.dataset.seret === 'beban' ? { bebanId: el.dataset.bebanId } : { slotId: el.dataset.slotId, slotIds: el.dataset.slotIds?.split(',') };
+    seret = el.dataset.seret === 'beban' ? { bebanId: el.dataset.bebanId } : el.dataset.seret === 'kantong' ? { kantongId: el.dataset.itemId } : { slotId: el.dataset.slotId, slotIds: el.dataset.slotIds?.split(',') };
     window.setTimeout(() => akar.classList.add('sedang-seret'), 0);
     e.dataTransfer?.setData('text/plain', 'jadwal');
     if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
     petaSel = siapkanSeret(ctx, seret);
     akar.querySelectorAll<HTMLElement>('[data-sel]').forEach((td) => {
       const h = hasilSel(petaSel, td);
-      if (h) td.classList.add(h.ok ? 'sel-ok' : 'sel-bad');
+      if (h) td.classList.add(h.ok ? 'sel-ok' : h.paksa && ctx.ui.tempelPaksa ? 'sel-paksa' : 'sel-bad');
     });
+    akar.querySelectorAll<HTMLElement>('[data-kantong-zona]').forEach((z) => z.classList.toggle('zona-siap', !!seret?.slotId));
   });
   akar.addEventListener('dragover', (e) => {
     if (!seret) return;
     const td = selDi(e);
     const h = td ? hasilSel(petaSel, td) : undefined;
     const kotak = petunjuk();
-    if (td && h) {
-      if (h.ok) {
+    const zona = zonaDi(e);
+    akar.querySelectorAll('.zona-aktif').forEach((z) => z !== zona && z.classList.remove('zona-aktif'));
+    const gaya = (warna: string) => `pointer-events-none fixed bottom-4 left-1/2 z-[60] max-w-lg -translate-x-1/2 rounded-xl px-4 py-2 text-sm text-white shadow-lg ${warna}`;
+    if (zona && seret.slotId) {
+      e.preventDefault();
+      zona.classList.add('zona-aktif');
+      kotak.className = gaya('bg-sky-600');
+      kotak.textContent = 'Lepas untuk memarkir seluruh blok ke kantong sementara';
+    } else if (td && h) {
+      const paksa = !h.ok && !!h.paksa && (ctx.ui.tempelPaksa || e.shiftKey);
+      if (h.ok || paksa) {
         e.preventDefault();
         if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
       }
-      kotak.className = `pointer-events-none fixed bottom-4 left-1/2 z-[60] max-w-lg -translate-x-1/2 rounded-xl px-4 py-2 text-sm text-white shadow-lg ${h.ok ? 'bg-emerald-600' : 'bg-red-600'}`;
-      kotak.textContent = h.ok ? 'Lepas untuk menempatkan di sini' : (h.alasan[0] ?? 'Tidak bisa ditempatkan di sini');
+      kotak.className = gaya(h.ok ? 'bg-emerald-600' : paksa ? 'bg-amber-600' : 'bg-red-600');
+      kotak.textContent = h.ok ? 'Lepas untuk menempatkan di sini' : paksa ? `Tempel paksa (akan bentrok): ${h.alasan[0] ?? ''}` : `${h.alasan[0] ?? 'Tidak bisa ditempatkan di sini'}${h.paksa ? ' — aktifkan "Tempel paksa" atau tahan Shift saat melepas' : ''}`;
     } else kotak.className = 'hidden';
   });
   akar.addEventListener('drop', (e) => {
     if (!seret) return;
+    const zona = zonaDi(e);
+    if (zona && seret.slotId) {
+      e.preventDefault();
+      const id = seret.slotId;
+      bersihkan();
+      parkirKeKantong(ctx, id);
+      return;
+    }
     const td = selDi(e);
     if (!td) return;
     e.preventDefault();
@@ -392,7 +451,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     const hari = Number(td.dataset.hari);
     const jam = Number(td.dataset.jam);
     bersihkan();
-    lepas(ctx, s, hari, jam);
+    lepas(ctx, s, hari, jam, !!ctx.ui.tempelPaksa || e.shiftKey);
   });
   akar.addEventListener('dragend', bersihkan);
 

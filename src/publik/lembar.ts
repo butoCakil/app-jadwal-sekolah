@@ -37,16 +37,21 @@ export interface Lembar {
   labelBersama: (string | null)[];
   /** per hari: indeks baris -> rentang waktu "07.00-07.45" menurut skema hari itu */
   waktu: Map<number, string>[];
-  /** per hari: indeks baris yang diikuti istirahat hari itu padahal tidak ada kolom istirahat di sana (hanya mode 'acuan') */
+  /** per hari: indeks baris yang diikuti istirahat hari itu padahal tidak ada kolom istirahat di sana (mode 'acuan', dan semua istirahat pada mode 'garis') */
   istSendiri: Set<number>[];
 }
 
 /**
  * `istirahat`: 'gabungan' = satu baris istirahat untuk setiap posisi istirahat yang dipakai hari mana pun (istirahat tiap hari sejajar);
  * 'acuan' = hanya posisi istirahat pola hari yang paling umum pada pekan itu (seperti aSc timetable: satu pola kolom per halaman);
- * istirahat hari yang berbeda dicatat di `istSendiri` (indeks baris sebelum garis istirahat) untuk digambar sebagai garis tebal.
+ * istirahat hari yang berbeda dicatat di `istSendiri` (indeks baris sebelum istirahat);
+ * 'garis' = tanpa baris/kolom istirahat sama sekali: semua istirahat (hari mana pun) hanya dicatat di `istSendiri` (tidak digambar),
+ * sehingga nomor jam tetap berurutan dan tidak ada kolom yang terpakai untuk istirahat.
+ * Pada mode 'garis', kotak bersebelahan dengan kelas/mapel/guru/ruang sama digabung menjadi satu (istirahat tidak lagi memotongnya).
+ * `rapat`: hari tanpa pembiasaan (mis. skema 10 jam) dimulai dari kolom pertama, tidak menyisakan kolom pembiasaan yang kosong;
+ * pelajaran dan garis istirahat hari itu ikut maju satu kolom, sehingga nomor kepala kolom = urutan jam pada hari itu sendiri.
  */
-export function susunLembar(p: Proyek, tanggal: string, mode: ModeP, id: string, o: { istirahat?: 'gabungan' | 'acuan' } = {}): Lembar {
+export function susunLembar(p: Proyek, tanggal: string, mode: ModeP, id: string, o: { istirahat?: 'gabungan' | 'acuan' | 'garis'; rapat?: boolean } = {}): Lembar {
   const pk = jadwalPekanP(p, tanggal, mode, id);
   const hari = pk.hari;
   const adaPagi = hari.some((h) => h.elemen.some((e) => e.jenis === 'nonKbm'));
@@ -59,6 +64,7 @@ export function susunLembar(p: Proyek, tanggal: string, mode: ModeP, id: string,
     const acuan = [...hitung.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
     if (acuan !== undefined) istSetelah = new Set(acuan === '' ? [] : acuan.split(',').map(Number));
   }
+  if (o.istirahat === 'garis') istSetelah = new Set();
   const baris: BarisLembar[] = [];
   if (adaPagi) baris.push({ t: 'pagi', n: 0 });
   if (istSetelah.has(0)) baris.push({ t: 'ist', n: 0 });
@@ -80,9 +86,15 @@ export function susunLembar(p: Proyek, tanggal: string, mode: ModeP, id: string,
     const sendiri = new Set<number>();
     istSendiri.push(sendiri);
     if (h.status !== 'normal') return;
+    // hari tanpa pembiasaan pada pekan yang punya hari berpembiasaan: geser satu baris ke atas (kolom ke kiri) bila `rapat`
+    const geser = o.rapat && adaPagi && !h.elemen.some((e) => e.jenis === 'nonKbm') ? 1 : 0;
+    const rj = (n: number): number => {
+      const r = idx('jam', n);
+      return r < 0 ? -1 : r - geser;
+    };
     let terakhir = 0;
     for (const c of h.kolom) {
-      const ri = c.tipe === 'nonKbm' ? idx('pagi', 0) : c.tipe === 'kbm' ? idx('jam', c.nomor ?? -1) : idx('ist', terakhir);
+      const ri = c.tipe === 'nonKbm' ? idx('pagi', 0) : c.tipe === 'kbm' ? rj(c.nomor ?? -1) : idx('ist', terakhir);
       if (c.tipe === 'kbm') terakhir = c.nomor ?? terakhir;
       if (c.tipe === 'nonKbm') terakhir = 0;
       if (ri >= 0) wk.set(ri, `${c.mulai}-${c.selesai}`);
@@ -90,7 +102,7 @@ export function susunLembar(p: Proyek, tanggal: string, mode: ModeP, id: string,
     const poster = new Map<number, string>();
     for (const c of h.kolom) if (c.tipe === 'kbm' && c.nomor !== null) poster.set(c.nomor, c.label);
     baris.forEach((r, ri) => {
-      if (r.t === 'jam') nomor.set(ri, poster.get(r.n) ?? '');
+      if (r.t === 'jam' && ri - geser >= 0) nomor.set(ri - geser, poster.get(r.n) ?? '');
     });
     for (const e of h.elemen) {
       if (e.jenis === 'nonKbm') {
@@ -103,17 +115,36 @@ export function susunLembar(p: Proyek, tanggal: string, mode: ModeP, id: string,
         const r = idx('ist', e.setelah);
         if (r >= 0) sel.push({ hari: hi, r1: r, r2: r, isi: { jenis: 'ist', nama: e.nama } });
         else {
-          const dasar = e.setelah === 0 ? idx('pagi', 0) : idx('jam', e.setelah);
+          const dasar = e.setelah === 0 ? idx('pagi', 0) : rj(e.setelah);
           if (dasar >= 0) sendiri.add(dasar);
         }
       } else {
-        const r1 = idx('jam', e.a);
-        const r2 = idx('jam', e.b);
+        const r1 = rj(e.a);
+        const r2 = rj(e.b);
         if (r1 < 0 || r2 < 0) continue;
         sel.push({ hari: hi, r1, r2, isi: e.jenis === 'kosong' ? { jenis: 'kosong' } : { jenis: 'blok', item: e.item, mulai: e.mulai, selesai: e.selesai } });
       }
     }
   });
+
+  // tanpa kolom istirahat, kotak bersebelahan yang isinya sama (kelas, mapel, guru, ruang) walau semula terpisah istirahat
+  // dijadikan satu kotak penuh
+  if (o.istirahat === 'garis') {
+    const kunci = (item: ItemP[]): string =>
+      item
+        .map((x) => `${x.rombel}|${x.mapel.kode}|${x.guru.map((g) => g.kode).sort().join(',')}|${x.ruang}`)
+        .sort()
+        .join('#');
+    const urut = [...sel].sort((x, y) => x.hari - y.hari || x.r1 - y.r1);
+    const gabung: SelLembar[] = [];
+    for (const c of urut) {
+      const t = gabung[gabung.length - 1];
+      if (t && t.hari === c.hari && t.r2 + 1 === c.r1 && t.isi.jenis === 'blok' && c.isi.jenis === 'blok' && kunci(t.isi.item) === kunci(c.isi.item)) {
+        gabung[gabung.length - 1] = { ...t, r2: c.r2, isi: { ...t.isi, selesai: c.isi.selesai } };
+      } else gabung.push(c);
+    }
+    sel.splice(0, sel.length, ...gabung);
+  }
 
   let no = 0;
   const labelBersama = baris.map((r) => (r.t === 'ist' ? null : String(++no)));

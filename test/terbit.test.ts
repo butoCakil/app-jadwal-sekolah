@@ -205,16 +205,19 @@ describe('halaman publik', () => {
     expect(await muatTerbit(putus)).toMatchObject({ ok: false });
   });
 
-  it('per pekan berbentuk grid: P1, istirahat, sel digabung (rowspan), nomor jam poster per hari', async () => {
+  it('per pekan berbentuk grid: P1, tanpa baris istirahat, sel digabung (rowspan), nomor jam poster per hari', async () => {
     const { gambarHalaman } = await import('../src/publik/halaman');
     const html = gambarHalaman(t, { ...K, tab: 'rombel', id: rombel('X AT 1'), tanggal: '2026-11-10', tata: 'pekan' }, '2026-11-10');
     expect(html).toContain('>P1<');
-    expect(html).toContain('Istirahat</td>');
+    // istirahat tidak punya baris/sel sendiri dan tidak ditandai garis tebal
+    expect(html).not.toContain('Istirahat</td>');
+    expect(html).not.toContain('bg-amber-100');
+    expect(/<td[^>]*border-b-\[3px\]/.test(html)).toBe(false);
     // nomor jam mengikuti poster tiap hari: skema 11 sampai 11 (pembiasaan = 1), skema 10 sampai 10
     const nomor = (h: string): string[] => [...h.matchAll(/tabular-nums text-slate-500">([^<]*)<\/td>/g)].map((m) => m[1]!);
     const lajur = nomor(html);
-    // satu lajur nomor di kiri saja (nomor skema 11/9: pembiasaan = 1); baris istirahat kosong
-    expect(lajur).toEqual(['1', '2', '3', '4', '', '5', '6', '7', '', '8', '9', '10', '11']);
+    // satu lajur nomor di kiri saja (nomor skema 11/9: pembiasaan = 1); tidak ada baris istirahat, nomor berurutan
+    expect(lajur).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
     expect(html).toContain('Skema 10: mulai jam 1'); // Selasa/Rabu penomorannya beda dari lajur
     expect(html.match(/mulai jam 1/g)?.length).toBeGreaterThanOrEqual(2);
     expect(html).not.toContain('>Pagi<');
@@ -318,18 +321,27 @@ describe('halaman publik', () => {
         expect(s.startsWith('%PDF-1.4')).toBe(true);
         expect(s).toContain(`/MediaBox [0 0 ${KERTAS[kertas].lebar.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')} ${KERTAS[kertas].tinggi.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}]`);
         expect(KERTAS[kertas].lebar).toBeGreaterThan(KERTAS[kertas].tinggi);
-        expect(halaman(s)).toBe(1);
+        // semua gaya: halaman pertama = poster skema jam (walau hanya satu kelas), lalu halaman jadwal; tanpa kolom Break
+        expect(halaman(s)).toBe(2);
+        expect(s).toContain('(SKEMA PEMBAGIAN JAM )');
+        expect(s).toContain('(JADWAL PELAJARAN)');
+        expect(s).not.toContain('(Break ');
         expect(s.trimEnd().endsWith('%%EOF')).toBe(true);
       }
     }
     // satu halaman per entitas
     for (const mode of ['rombel', 'guru', 'ruang'] as const) {
       const n = daftarEntitasP(p, mode).length;
-      expect(halaman(baca(buatPdf(p, { ...dasar, mode, lingkup: 'semua', id: '', gaya: 'asc', kertas: 'A4' })))).toBe(n);
+      expect(halaman(baca(buatPdf(p, { ...dasar, mode, lingkup: 'semua', id: '', gaya: 'asc', kertas: 'A4' })))).toBe(n + 1);
+      expect(halaman(baca(buatPdf(p, { ...dasar, mode, lingkup: 'semua', id: '', gaya: 'bawaan', kertas: 'A4' })))).toBe(n + 1);
+      // satu guru / ruang saja: tetap ada poster
+      const satu = baca(buatPdf(p, { ...dasar, mode, lingkup: 'satu', id: daftarEntitasP(p, mode)[0]!.id, gaya: 'asc', kertas: 'A4' }));
+      expect(halaman(satu)).toBe(2);
+      expect(satu).toContain('(JADWAL PELAJARAN)');
     }
-    // rekap: kelas muat satu halaman + satu halaman kode; guru dibagi beberapa halaman
-    expect(halaman(baca(buatPdf(p, { ...dasar, mode: 'rombel', lingkup: 'rekap', id: '', gaya: 'bawaan', kertas: 'A4' })))).toBe(2);
-    expect(halaman(baca(buatPdf(p, { ...dasar, mode: 'guru', lingkup: 'rekap', id: '', gaya: 'bawaan', kertas: 'A4' })))).toBeGreaterThan(2);
+    // rekap: poster + kelas muat satu halaman + satu halaman kode; guru dibagi beberapa halaman
+    expect(halaman(baca(buatPdf(p, { ...dasar, mode: 'rombel', lingkup: 'rekap', id: '', gaya: 'bawaan', kertas: 'A4' })))).toBe(3);
+    expect(halaman(baca(buatPdf(p, { ...dasar, mode: 'guru', lingkup: 'rekap', id: '', gaya: 'bawaan', kertas: 'A4' })))).toBeGreaterThan(3);
     // teks: kode kelas muncul pada halaman rekap; karakter di luar Latin-1 tidak merusak berkas
     const rekap = baca(buatPdf(p, { ...dasar, mode: 'rombel', lingkup: 'rekap', id: '', gaya: 'bawaan', kertas: 'A4' }));
     for (const r of p.master.rombel) expect(rekap).toContain(`(${r.kode})`);
@@ -359,6 +371,57 @@ describe('halaman publik', () => {
     expect(acuan.istSendiri.slice(0, 4).every((s) => s.size === 0)).toBe(true);
     // pekan dengan pola seragam tidak punya istirahat tersendiri
     expect(susunLembar(p, '2026-11-02', 'rombel', id, { istirahat: 'acuan' }).baris.filter((r) => r.t === 'ist').length).toBe(2);
+  });
+
+  it('lembar mode garis: tanpa baris istirahat; semua istirahat tiap hari menjadi garis tebal di akhir jam sebelumnya', async () => {
+    const { susunLembar } = await import('../src/publik/lembar');
+    const lm = susunLembar(p, '2026-10-26', 'rombel', id, { istirahat: 'garis' });
+    expect(lm.baris.filter((r) => r.t === 'ist').length).toBe(0);
+    // nomor jam tetap berurutan 1..n tanpa lubang
+    expect(lm.labelBersama).toEqual(lm.baris.map((_, i) => String(i + 1)));
+    // Senin-Kamis skema 10 (istirahat setelah jam 3 dan 6), Jumat skema 8 (setelah jam 4 dan 7): tiap hari normal punya 2 garis
+    lm.hari.forEach((h, hi) => {
+      if (h.status === 'normal') expect(lm.istSendiri[hi]!.size).toBe(2);
+    });
+  });
+
+  it('lembar mode rapat: hari tanpa pembiasaan mulai dari kolom 1 dan garis istirahatnya ikut maju', async () => {
+    const { susunLembar } = await import('../src/publik/lembar');
+    const lm = susunLembar(p, '2026-11-09', 'rombel', id, { istirahat: 'garis', rapat: true });
+    const tanpaPagi = lm.hari.map((h, hi) => ({ h, hi })).filter(({ h }) => h.status === 'normal' && !h.elemen.some((e) => e.jenis === 'nonKbm'));
+    expect(tanpaPagi.length).toBeGreaterThan(0);
+    for (const { h, hi } of tanpaPagi) {
+      const awal = Math.min(...lm.sel.filter((c) => c.hari === hi).map((c) => c.r1));
+      expect(awal).toBe(0); // jam ke-1 langsung di kolom pertama
+      // garis istirahat tepat di kolom jam terakhir sebelum istirahat hari itu sendiri (jam n -> kolom n, indeks n - 1)
+      const harapan = h.elemen.flatMap((e) => (e.jenis === 'istirahat' ? [e.setelah - 1] : []));
+      expect([...(lm.istSendiri[hi] as Set<number>)].sort((x, y) => x - y)).toEqual(harapan.sort((x, y) => x - y));
+    }
+    // hari berpembiasaan tidak bergeser: P1 di kolom 1, pelajaran mulai kolom 2
+    const dgPagi = lm.hari.findIndex((h) => h.status === 'normal' && h.elemen.some((e) => e.jenis === 'nonKbm'));
+    expect(lm.sel.filter((c) => c.hari === dgPagi).some((c) => c.isi.jenis === 'pagi' && c.r1 === 0)).toBe(true);
+  });
+
+  it('lembar mode garis: kotak bersebelahan dengan mapel, guru, dan ruang sama digabung (tidak terpotong istirahat)', async () => {
+    const { susunLembar } = await import('../src/publik/lembar');
+    const kunci = (item: { rombel: string; mapel: { kode: string }; guru: { kode: string }[]; ruang: string }[]) =>
+      item.map((x) => `${x.rombel}|${x.mapel.kode}|${x.guru.map((g) => g.kode).sort().join(',')}|${x.ruang}`).sort().join('#');
+    let adaGabungan = false;
+    for (const tgl of ['2026-10-26', '2026-11-02', '2026-11-09']) {
+      for (const mode of ['rombel', 'guru', 'ruang'] as const) {
+        for (const e of daftarEntitasP(p, mode).slice(0, 6)) {
+          const lm = susunLembar(p, tgl, mode, e.id, { istirahat: 'garis', rapat: true });
+          const urut = [...lm.sel].sort((x, y) => x.hari - y.hari || x.r1 - y.r1);
+          urut.forEach((c, i) => {
+            const n = urut[i + 1];
+            if (c.isi.jenis === 'blok' && n && n.hari === c.hari && n.r1 === c.r2 + 1 && n.isi.jenis === 'blok') expect(kunci(c.isi.item)).not.toBe(kunci(n.isi.item));
+            // kotak gabungan melewati titik istirahat (jam ke-n dan n+1 pada skema yang sama)
+            if (c.isi.jenis === 'blok' && c.r2 > c.r1 && lm.istSendiri[c.hari]!.has(c.r1)) adaGabungan = true;
+          });
+        }
+      }
+    }
+    expect(adaGabungan).toBe(true);
   });
 
   it('tab Semua: satu baris per kelas, semua hari, kepala skema, dan bisa dibatasi satu hari', async () => {
@@ -440,17 +503,19 @@ describe('halaman publik', () => {
     expect(asas).not.toContain('tdk. KBM');
   });
 
-  it('tab Semua: header jam berupa angka, kolom istirahat berikon, tanpa garis putus-putus (sekat lewat blok warna)', async () => {
+  it('tab Semua: header jam berupa angka, tanpa kolom istirahat dan tanpa garis tebal penanda, tanpa garis putus-putus', async () => {
     const { gambarHalaman } = await import('../src/publik/halaman');
     const h = gambarHalaman(t, { ...K, tab: 'semua', hariSemua: 0, zoom: 'sedang' }, '2026-11-09');
     const kepala = /<thead>([\s\S]*?)<\/thead>/.exec(h)![1]!;
     expect(kepala).not.toContain('>P1<');
     expect(kepala).toContain('>1</th>'); // pembiasaan = jam 1 pada skema 11
-    expect(kepala).toContain('aria-label="istirahat"');
-    // keputusan Benny (28 Nov): tanpa garis putus-putus; kolom istirahat (kuning seperti grid admin) dan P1 (abu-abu) cukup sebagai blok warna
+    // tanpa kolom/ikon istirahat: 11 kolom jam pada skema 11, tanpa garis tebal penanda istirahat
+    expect(kepala).not.toContain('aria-label="istirahat"');
+    expect(kepala).not.toContain('bg-amber-100');
+    expect((kepala.match(/<th class="sticky z-20 [^>]*style="top:20px;height:15px">\d+<\/th>/g) ?? []).length).toBe(11);
+    expect(h).not.toContain('border-r-[3px]');
     expect(h).not.toContain('border-dashed" style="left:');
-    expect(h).toContain('bg-amber-100');
-    expect(kepala).toContain('bg-amber-100 text-amber-800');
+    expect(h).not.toContain('border-r border-white bg-amber-100');
     // batas antar hari: garis padat di awal tiap hari + sisi kanan terakhir (tampilan 1 hari = 2 garis)
     expect((h.match(/border-l-2 border-solid" style="left:/g) ?? []).length).toBe(2);
     // kotak P1 di baris tetap memakai kode

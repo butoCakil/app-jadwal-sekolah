@@ -57,6 +57,8 @@ export interface RencanaPindah {
   /** slot hasil (baru atau pindah; pada tukar berisi dua slot) */
   ubahan: Slot[];
   tukar: boolean;
+  /** bila `ok` salah hanya karena bentrok/pelanggaran aturan: slot yang tetap bisa ditempel secara paksa (tempel paksa) */
+  ubahanPaksa?: Slot[];
 }
 
 let cacah = 0;
@@ -79,16 +81,29 @@ export function rencanaPindahBlok(p: Proyek, slots: Slot[], blok: Slot[], hari: 
   let kini = slots.filter((s) => !ids.has(s.id));
   const baru: Slot[] = [];
   const alasan: string[] = [];
+  const paksaRuang: number[] = [];
   urut.forEach((s, i) => {
     const r = tentukanRuang(p, kini, beban, hari, jamAwal + i, s.ruangId, aturan);
     if (r.alasan) alasan.push(`Jam ${jamAwal + i}: ${r.alasan}`);
     const b: Slot = { ...s, hari, jam: jamAwal + i, ruangId: r.ruangId };
+    if (!r.ruangId && s.ruangId) paksaRuang.push(i);
     baru.push(b);
     kini = [...kini, b];
   });
   alasan.push(...cekPenempatan(p, slots, baru, aturan));
   const unik = [...new Set(alasan)];
-  return unik.length ? { ok: false, alasan: unik, ubahan: [], tukar: false } : { ok: true, alasan: [], ubahan: baru, tukar: false };
+  // untuk tempel paksa: ruang yang semula dibawa dipertahankan walau tidak ada ruang bebas
+  const paksa = baru.map((b, i) => (paksaRuang.includes(i) ? { ...b, ruangId: urut[i]?.ruangId ?? '' } : b));
+  return unik.length ? { ok: false, alasan: unik, ubahan: [], tukar: false, ubahanPaksa: paksa } : { ok: true, alasan: [], ubahan: baru, tukar: false };
+}
+
+/**
+ * Rencana menaruh blok dari kantong (`jp` JP berurutan milik `bebanId`) di `hari`+`jamAwal`.
+ * Slot dibuat baru; `ruangId` kantong dipakai sebagai pilihan awal.
+ */
+export function rencanaDariKantong(p: Proyek, slots: Slot[], item: { bebanId: string; jp: number; ruangId?: string }, hari: number, jamAwal: number, aturan?: AturanPekan): RencanaPindah {
+  const virtual: Slot[] = Array.from({ length: item.jp }, (_, i) => ({ id: idSlotBaru(), bebanId: item.bebanId, hari: -1, jam: i + 1, ruangId: item.ruangId ?? '' }));
+  return rencanaPindahBlok(p, slots, virtual, hari, jamAwal, aturan);
 }
 
 export function rencanaPindah(p: Proyek, slots: Slot[], dari: { bebanId?: string; slotId?: string; slotIds?: string[] }, hari: number, jam: number, aturan?: AturanPekan): RencanaPindah {
@@ -109,6 +124,7 @@ export function rencanaPindah(p: Proyek, slots: Slot[], dari: { bebanId?: string
   const alasan = cekPenempatan(p, slots, [baru], aturan);
   if (ruang.alasan) alasan.unshift(ruang.alasan);
   if (alasan.length === 0) return { ok: true, alasan: [], ubahan: [baru], tukar: false };
+  const paksa: Slot = { ...baru, ruangId: baru.ruangId || asal?.ruangId || '' };
 
   if (asal) {
     const dihuni = slots.filter((s) => s.hari === hari && s.jam === jam && s.id !== asal.id);
@@ -126,7 +142,7 @@ export function rencanaPindah(p: Proyek, slots: Slot[], dari: { bebanId?: string
       if (alasanTukar.length === 0) return { ok: true, alasan: [], ubahan: [a2, t2], tukar: true };
     }
   }
-  return { ok: false, alasan, ubahan: [], tukar: false };
+  return { ok: false, alasan, ubahan: [], tukar: false, ubahanPaksa: [paksa] };
 }
 
 /** Menerapkan hasil rencana ke daftar slot (menimpa slot berid sama, menambah yang baru). */

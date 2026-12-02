@@ -1,4 +1,4 @@
-import type { Beban, Proyek, Slot } from '../model/tipe';
+import type { Beban, KantongItem, Proyek, Slot } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { hitungSkema, kapasitasKbm } from '../model/skema';
 import type { BarisHitung } from '../model/skema';
@@ -7,7 +7,8 @@ import { selisihKapasitas } from '../model/kalender';
 import { susunBlok, potongBlok } from '../mesin/blok';
 import type { Blok } from '../mesin/blok';
 import { denganAturan } from '../model/aturanKegiatan';
-import { cekPenempatan, rencanaPindah, terapkanRencana } from '../mesin/penempatan';
+import { cekPenempatan, rencanaDariKantong, rencanaPindah, terapkanRencana } from '../mesin/penempatan';
+import type { RencanaPindah } from '../mesin/penempatan';
 import { tombolTerima } from './inspektur';
 import { jpRombel } from '../model/jp';
 import { esc, opsi, tambahHari, tanggalPendek, warnaMapel } from './util';
@@ -278,7 +279,7 @@ function tabelPekan(k: Konteks, pk: Peta, milik: Slot[]): string {
     })
     .join('');
 
-  return `<div class="kartu overflow-x-auto"><div class="min-w-[820px]">
+  return `<div class="kartu overflow-x-auto" data-gulir="hari"><div class="min-w-[820px]">
     <div class="grid" style="grid-template-columns:64px repeat(${k.turunan.hari.length},minmax(0,1fr))"><div class="bg-slate-800 px-2 py-2 text-xs font-semibold text-white">Jam ke-</div>${kepala}</div>
     <div class="grid" style="grid-template-columns:64px repeat(${k.turunan.hari.length},minmax(0,1fr))"><div class="relative bg-slate-50" style="height:${total}px">${labelBaris.join('')}</div>${kolom}</div></div></div>`;
 }
@@ -393,7 +394,7 @@ function tabelSemua(k: Konteks, pk: Peta, entitas: { id: string; label: string }
       return `<tr class="border-t border-slate-200 ${fokus ? 'bg-sky-50' : ''}"><th class="label-baris ${fokus ? '!bg-sky-100' : ''}" data-aksi="fokus" data-id="${esc(e.id)}" title="Klik untuk membuka tampilan per ${NAMA_ENTITAS[k.ui.mode].per} ini" data-buka="1">${esc(e.label)}${tanda(e.id)}</th>${sel}</tr>`;
     })
     .join('');
-  return `<div class="kartu max-h-[72vh] overflow-auto"><table class="border-collapse">
+  return `<div class="kartu max-h-[72vh] overflow-auto" data-gulir="matriks"><table class="border-collapse">
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 bg-slate-800 px-2 text-left text-xs font-semibold text-white">${MODE.find((m) => m.id === k.ui.mode)?.label}</th>${kepala1}</tr><tr>${kepala2}</tr></thead>
     <tbody>${barisHtml}</tbody></table></div>`;
 }
@@ -418,6 +419,7 @@ export function renderGrid(k: Konteks): string {
       <button class="tombol !px-2" data-aksi="geserEntitas" data-arah="-1" ${idxEntitas <= 0 ? 'disabled' : ''} title="${NAMA_ENTITAS[k.ui.mode].judul} sebelumnya">◀</button>
       <select id="entitas" class="isian min-w-44">${opsi(entitas, k.ui.entitasId, (e) => e.id, (e) => e.label)}</select>
       <button class="tombol !px-2" data-aksi="geserEntitas" data-arah="1" ${idxEntitas < 0 || idxEntitas >= entitas.length - 1 ? 'disabled' : ''} title="${NAMA_ENTITAS[k.ui.mode].judul} berikutnya">▶</button></div>`}
+    <label class="flex items-center gap-1.5 text-sm text-slate-600" title="Sel merah tetap menerima kartu yang diseret (juga bisa dengan menahan Shift saat melepas). Bentroknya muncul di Inspector."><input type="checkbox" data-aksi="tempelPaksa" ${k.ui.tempelPaksa ? 'checked' : ''}>Tempel paksa</label>
     <div class="ml-auto flex items-center gap-1">
       <button class="tombol" data-aksi="pekan" data-tgl="${tambahHari(t.senin, -7)}" title="Pekan sebelumnya">◀</button>
       <label class="text-sm text-slate-600">Pekan <input type="date" id="tanggal" class="isian" value="${k.ui.tanggal}"></label>
@@ -452,11 +454,15 @@ export function renderGrid(k: Konteks): string {
 
   let aside = '';
   if (k.ui.mode !== 'ruang') {
-    const kartuGrup = (daftar: Beban[]) => daftar.map((b) => kartuBeban(pk, b, sisaJp(t.slots, b))).join('');
+    const diKantong = new Map<string, number>();
+    for (const it of t.versi?.kantong ?? []) diKantong.set(it.bebanId, (diKantong.get(it.bebanId) ?? 0) + it.jp);
+    /** JP yang masih bebas (JP di kantong tidak dihitung ganda) */
+    const sisaBebas = (b: Beban) => Math.max(0, sisaJp(t.slots, b) - (diKantong.get(b.id) ?? 0));
+    const kartuGrup = (daftar: Beban[]) => daftar.map((b) => kartuBeban(pk, b, sisaBebas(b))).join('');
     let isiBelum: string;
     if (semua) {
       // semua beban aktif yang belum penuh, dikelompokkan per rombel (atau per guru)
-      const perlu = t.beban.filter((b) => !b.nonTatapMuka && !t.rombelTidakAktif.has(b.rombelId) && sisaJp(t.slots, b) > 0);
+      const perlu = t.beban.filter((b) => !b.nonTatapMuka && !t.rombelTidakAktif.has(b.rombelId) && sisaBebas(b) > 0);
       const grup = new Map<string, Beban[]>();
       for (const b of perlu) {
         const kunci = rombelMode ? b.rombelId : b.guruId;
@@ -465,15 +471,15 @@ export function renderGrid(k: Konteks): string {
         else grup.set(kunci, [b]);
       }
       const nama = (id: string) => (rombelMode ? pk.rombel.get(id) : pk.guru.get(id)) ?? '?';
-      const totalSisa = perlu.reduce((a, b) => a + sisaJp(t.slots, b), 0);
+      const totalSisa = perlu.reduce((a, b) => a + sisaBebas(b), 0);
       isiBelum = perlu.length
         ? `<div class="mb-2 text-xs text-slate-500">${totalSisa} JP belum terjadwal di ${grup.size} ${rombelMode ? 'kelas' : 'guru'}. Seret ke baris pemiliknya di grid: hijau = aman, merah = bentrok.</div>
           <div class="max-h-[40vh] space-y-2 overflow-auto pr-1">${[...grup]
-            .map(([id, daftar]) => `<div><div class="mb-1 text-[11px] font-semibold text-slate-600">${esc(nama(id))} <span class="font-normal text-slate-400">· sisa ${daftar.reduce((a, b) => a + sisaJp(t.slots, b), 0)} JP</span></div><div class="grid gap-x-2 sm:grid-cols-2 lg:grid-cols-3">${kartuGrup(daftar)}</div></div>`)
+            .map(([id, daftar]) => `<div><div class="mb-1 text-[11px] font-semibold text-slate-600">${esc(nama(id))} <span class="font-normal text-slate-400">· sisa ${daftar.reduce((a, b) => a + sisaBebas(b), 0)} JP</span></div><div class="grid gap-x-2 sm:grid-cols-2 lg:grid-cols-3">${kartuGrup(daftar)}</div></div>`)
             .join('')}</div>`
         : '<div class="rounded-lg bg-emerald-50 p-2 text-sm text-emerald-800">Semua beban sudah terjadwal penuh.</div>';
     } else {
-      const belum = bebanFokus.filter((b) => sisaJp(t.slots, b) > 0 || b.nonTatapMuka);
+      const belum = bebanFokus.filter((b) => sisaBebas(b) > 0 || b.nonTatapMuka);
       isiBelum = `<div class="mb-2 text-xs text-slate-500">Seret ke sel di grid: hijau = aman, merah = bentrok (arahkan kursor untuk alasan).${rombelMode ? ' Bisa juga klik sel kosong.' : ''}</div>
         ${belum.length ? kartuGrup(belum) : '<div class="rounded-lg bg-emerald-50 p-2 text-sm text-emerald-800">Semua beban sudah terjadwal penuh.</div>'}`;
     }
@@ -485,7 +491,7 @@ export function renderGrid(k: Konteks): string {
         })
       : [];
     aside = `<aside class="${semua ? 'mt-3 grid gap-3 lg:grid-cols-[2fr_1fr]' : 'space-y-3'}">
-      <div class="kartu p-3"><div class="mb-1 text-sm font-semibold">Belum terjadwal</div>${isiBelum}</div>
+      ${semua ? '<div class="space-y-3">' : ''}${panelKantong(k, pk)}<div class="kartu p-3"><div class="mb-1 text-sm font-semibold">Belum terjadwal</div>${isiBelum}</div>${semua ? '</div>' : ''}
       ${tamp.length ? `<div class="kartu border-amber-300 bg-amber-50 p-3"><div class="mb-1 text-sm font-semibold">Tampungan (${tamp.length})</div>
         <div class="mb-2 text-xs text-slate-600">Tidak muat pada skema pekan ini. Seret ke sel yang tersedia, atau ganti skema mingguan pekan ini.</div>
         ${tamp.map((s) => `<div class="mb-1 text-[11px] text-slate-500">${NAMA_HARI[s.hari]}, pelajaran ke-${s.jam}</div>${chipSederhana(k, pk, s)}`).join('')}</div>` : ''}
@@ -504,6 +510,8 @@ export function renderGrid(k: Konteks): string {
 export interface HasilSel {
   ok: boolean;
   alasan: string[];
+  /** tidak aman, tetapi bisa ditempel paksa (bentrok akan muncul di Inspector) */
+  paksa?: boolean;
 }
 export interface PetaSel {
   sel: Map<string, HasilSel>;
@@ -516,6 +524,21 @@ export interface Seret {
   slotId?: string;
   /** seluruh slot satu blok (beberapa JP berurutan) yang diseret bersama */
   slotIds?: string[];
+  /** blok dari kantong sementara (semua JP-nya ikut) */
+  kantongId?: string;
+}
+
+const kantongDi = (k: Konteks, id: string | undefined): KantongItem | undefined => (id ? k.turunan.versi?.kantong?.find((i) => i.id === id) : undefined);
+
+function rencanaSeret(k: Konteks, seret: Seret, hari: number, jam: number): RencanaPindah {
+  const pd = denganAturan(k.p, k.turunan.periode);
+  const item = kantongDi(k, seret.kantongId);
+  if (seret.kantongId) {
+    return item
+      ? rencanaDariKantong(pd, k.turunan.slots, item, hari, jam, k.turunan.aturan)
+      : { ok: false, alasan: ['Kartu kantong tidak ditemukan.'], ubahan: [], tukar: false };
+  }
+  return rencanaPindah(pd, k.turunan.slots, seret, hari, jam, k.turunan.aturan);
 }
 
 /** Menghitung keabsahan tiap sel pekan ini untuk benda yang sedang diseret. */
@@ -526,18 +549,18 @@ export function siapkanSeret(k: Konteks, seret: Seret): PetaSel {
     const sk = id ? skemaById.get(id) : undefined;
     if (!sk) return;
     const kap = kapasitasKbm(sk);
-    const n = seret.slotIds?.length ?? 1;
+    const n = kantongDi(k, seret.kantongId)?.jp ?? seret.slotIds?.length ?? 1;
     for (let jam = 1; jam <= kap; jam++) {
       if (jam + n - 1 > kap) {
         sel.set(`${hari}:${jam}`, { ok: false, alasan: [`Tidak muat: ${n} JP berurutan dari pelajaran ke-${jam} melewati jam terakhir hari itu.`] });
         continue;
       }
-      const r = rencanaPindah(denganAturan(k.p, k.turunan.periode), k.turunan.slots, seret, hari, jam, k.turunan.aturan);
-      sel.set(`${hari}:${jam}`, { ok: r.ok, alasan: r.alasan });
+      const r = rencanaSeret(k, seret, hari, jam);
+      sel.set(`${hari}:${jam}`, { ok: r.ok, alasan: r.alasan, ...(!r.ok && r.ubahanPaksa ? { paksa: true } : {}) });
     }
   });
   const asal = seret.slotId ? k.turunan.slots.find((s) => s.id === seret.slotId) : undefined;
-  const b = k.p.beban.find((x) => x.id === (asal ? asal.bebanId : seret.bebanId));
+  const b = k.p.beban.find((x) => x.id === (asal ? asal.bebanId : (kantongDi(k, seret.kantongId)?.bebanId ?? seret.bebanId)));
   const mode = k.ui.mode;
   const pemilik = (id: string): boolean => {
     if (!b) return true;
@@ -557,15 +580,72 @@ export function hasilSel(ps: PetaSel, el: HTMLElement): HasilSel | undefined {
   return h;
 }
 
-export function lepas(k: Konteks, seret: Seret, hari: number, jam: number): boolean {
-  const r = rencanaPindah(denganAturan(k.p, k.turunan.periode), k.turunan.slots, seret, hari, jam, k.turunan.aturan);
-  if (!r.ok) {
+export function lepas(k: Konteks, seret: Seret, hari: number, jam: number, paksa = false): boolean {
+  const r = rencanaSeret(k, seret, hari, jam);
+  const dipaksa = !r.ok && paksa && !!r.ubahanPaksa;
+  if (!r.ok && !dipaksa) {
     k.lapor(r.alasan[0] ?? 'Penempatan ditolak.');
     return false;
   }
-  k.ubahSlots((slots) => terapkanRencana(slots, r));
-  if (r.tukar) k.lapor('Dua pelajaran bertukar posisi.');
+  const rencana: RencanaPindah = dipaksa ? { ...r, ubahan: r.ubahanPaksa ?? [] } : r;
+  const idKantong = seret.kantongId;
+  if (idKantong) {
+    if (!k.ubahKantong((items) => items.filter((i) => i.id !== idKantong), (slots) => terapkanRencana(slots, rencana))) return false;
+  } else k.ubahSlots((slots) => terapkanRencana(slots, rencana));
+  if (rencana.tukar) k.lapor('Dua pelajaran bertukar posisi.');
+  else if (dipaksa) k.lapor(`Ditempel paksa. Bentrok: ${r.alasan[0] ?? ''} Atur ulang (misalnya ruang) lewat Inspector atau klik kartunya.`);
   return true;
+}
+
+let urutKantong = 0;
+/** Memarkir seluruh blok (semua JP berurutan satu pertemuan) ke kantong sementara. */
+export function parkirKeKantong(k: Konteks, slotId: string): boolean {
+  const s = k.turunan.slots.find((x) => x.id === slotId);
+  if (!s) return false;
+  const blok = blokSlot(k.turunan.slots, s);
+  const ids = new Set(blok.map((x) => x.id));
+  const item: KantongItem = { id: `kt-${Date.now().toString(36)}${(urutKantong++).toString(36)}${Math.random().toString(36).slice(2, 5)}`, bebanId: s.bebanId, jp: blok.length, ...(s.ruangId ? { ruangId: s.ruangId } : {}) };
+  return k.ubahKantong((items) => [...items, item], (slots) => slots.filter((x) => !ids.has(x.id)));
+}
+
+function kantongTampil(k: Konteks): KantongItem[] {
+  const beban = new Map(k.turunan.beban.map((b) => [b.id, b]));
+  return (k.turunan.versi?.kantong ?? []).filter((it) => {
+    const b = beban.get(it.bebanId);
+    if (!b) return false;
+    if (k.ui.tata === 'semua') return true;
+    if (k.ui.mode === 'rombel') return b.rombelId === k.ui.entitasId;
+    if (k.ui.mode === 'guru') return b.guruId === k.ui.entitasId || b.timGuruIds.includes(k.ui.entitasId);
+    return true;
+  });
+}
+
+function panelKantong(k: Konteks, pk: Peta): string {
+  const daftar = kantongTampil(k);
+  const kartu = daftar
+    .map((it) => {
+      const b = k.turunan.beban.find((x) => x.id === it.bebanId);
+      if (!b) return '';
+      const mapel = pk.mapel.get(b.mapelId) ?? '?';
+      const w = warnaMapel(mapel);
+      const guru = [b.guruId, ...b.timGuruIds].map((g) => pk.guru.get(g) ?? '?').join('+');
+      const lain = (k.turunan.versi?.kantong ?? []).filter((x) => x.id !== it.id && x.bebanId === b.id).reduce((a, x) => a + x.jp, 0);
+      const maks = Math.max(1, sisaJp(k.turunan.slots, b) - lain);
+      return `<div class="mb-1.5 rounded-lg border p-1.5 text-xs" style="background:${w.bg};border-color:${w.garis}">
+        <div class="flex cursor-grab items-center gap-1" draggable="true" data-seret="kantong" data-item-id="${esc(it.id)}" title="Seret seluruh blok ke sel jadwal">
+          <span class="text-slate-500">⠿</span><b class="truncate">${esc(mapel)}</b><span class="truncate text-slate-600">${esc(pk.rombel.get(b.rombelId) ?? '?')} · ${esc(guru)}</span>
+          <span class="ml-auto shrink-0 rounded bg-white/80 px-1 font-semibold">${it.jp} JP</span></div>
+        <div class="mt-1 flex flex-wrap items-center gap-1">
+          <select class="isian !py-0 !text-xs" data-aksi="ruangKantong" data-item="${esc(it.id)}" title="Ruang yang dibawa saat ditempatkan">${opsi(k.p.master.ruang, it.ruangId ?? '', (r) => r.id, (r) => r.kode, '— ruang otomatis —')}</select>
+          <button class="tombol !px-1.5 !py-0" data-aksi="jpKantong" data-item="${esc(it.id)}" data-arah="-1" ${it.jp <= 1 ? 'disabled' : ''} title="Kurangi 1 JP">−</button>
+          <button class="tombol !px-1.5 !py-0" data-aksi="jpKantong" data-item="${esc(it.id)}" data-arah="1" ${it.jp >= maks ? 'disabled' : ''} title="Tambah 1 JP">+</button>
+          <button class="tombol !px-1.5 !py-0 !text-red-700" data-aksi="buangKantong" data-item="${esc(it.id)}" title="Keluarkan dari kantong (kembali ke Belum terjadwal)">Keluarkan</button></div></div>`;
+    })
+    .join('');
+  return `<div class="kartu border-sky-300 p-3" data-kantong-zona>
+    <div class="mb-1 flex items-center justify-between text-sm font-semibold">Kantong sementara${daftar.length ? ` (${daftar.length})` : ''}</div>
+    <div class="mb-2 text-xs text-slate-500">Seret kartu jadwal ke sini untuk memarkir <b>seluruh blok</b>; seret kembali ke sel jadwal untuk menempatkannya. Ruang dan jumlah JP bisa diubah di sini.</div>
+    ${kartu || '<div class="rounded-lg border border-dashed border-sky-300 p-3 text-center text-xs text-slate-400">Kosong</div>'}</div>`;
 }
 
 // ------------------------------------------------------------------ modal & klik
@@ -617,7 +697,7 @@ export function renderModal(k: Konteks): string {
     ${blokSlot(k.turunan.slots, s).length > 1 ? `<label class="mb-3 flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" data-aksi="ruangSatuJam" ${k.ui.ruangSatuJam ? 'checked' : ''}>Hanya jam ini (bukan seluruh ${blokSlot(k.turunan.slots, s).length} jam berurutan)</label>` : '<div class="mb-3"></div>'}
     ${ms.length ? `<div class="mb-3 space-y-1">${ms.map((x) => `<div class="flex items-start justify-between gap-2 rounded-lg ${x.kategori === 'bentrok' || x.kategori === 'aturan' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-800'} p-2 text-xs"><span>${esc(x.pesan)}</span>${tombolTerima(x).replace('class="tombol shrink-0"', 'class="tombol shrink-0 !px-2 !py-0.5 !text-xs"')}</div>`).join('')}</div>` : dt.length ? '' : '<div class="mb-3 rounded-lg bg-emerald-50 p-2 text-xs text-emerald-800">Tidak ada masalah pada slot ini.</div>'}
     ${dt.length ? `<div class="mb-3 space-y-1">${dt.map((x) => `<div class="flex items-start justify-between gap-2 rounded-lg bg-sky-50 p-2 text-xs text-sky-900"><span><b>ℹ Diterima:</b> ${esc(x.diterima ?? '')}<br><span class="text-sky-700">${esc(x.pesan)}</span></span>${tombolTerima(x).replace('class="tombol shrink-0"', 'class="tombol shrink-0 !px-2 !py-0.5 !text-xs"')}</div>`).join('')}</div>` : ''}
-    <div class="flex items-center justify-between">${k.ui.mode === 'rombel' ? `<button class="tombol !border-red-300 !text-red-700" data-aksi="lepasSlot" data-slot="${esc(s.id)}">Lepas dari jadwal</button>` : '<span></span>'}${tutup}</div></div></div>`;
+    <div class="flex items-center justify-between">${k.ui.mode === 'rombel' ? `<span class="flex flex-wrap gap-2"><button class="tombol !border-sky-300 !text-sky-700" data-aksi="parkirSlot" data-slot="${esc(s.id)}" title="Pindahkan seluruh blok (semua JP berurutan) ke kantong sementara">Ke kantong${blokSlot(k.turunan.slots, s).length > 1 ? ` (${blokSlot(k.turunan.slots, s).length} JP)` : ''}</button><button class="tombol !border-red-300 !text-red-700" data-aksi="lepasSlot" data-slot="${esc(s.id)}" title="Hanya jam ini; kembali ke Belum terjadwal">Lepas 1 JP</button></span>` : '<span></span>'}${tutup}</div></div></div>`;
 }
 
 /** Penangan klik tab Grid. Mengembalikan true bila aksi dikenali. */
@@ -664,6 +744,18 @@ export function klikGrid(k: Konteks, el: HTMLElement): boolean {
       k.ui.modal = null;
       lepas(k, { bebanId: d.beban }, Number(d.hari), Number(d.jam));
       return true;
+    case 'parkirSlot':
+      k.ui.modal = null;
+      parkirKeKantong(k, d.slot ?? '');
+      return true;
+    case 'buangKantong':
+      k.ubahKantong((items) => items.filter((i) => i.id !== d.item));
+      return true;
+    case 'jpKantong': {
+      const arah = Number(d.arah);
+      k.ubahKantong((items) => items.map((i) => (i.id === d.item ? { ...i, jp: Math.max(1, i.jp + arah) } : i)));
+      return true;
+    }
     case 'lepasSlot':
       k.ui.modal = null;
       k.ubahSlots((slots) => slots.filter((s) => s.id !== d.slot));
@@ -677,6 +769,19 @@ export function klikGrid(k: Konteks, el: HTMLElement): boolean {
 }
 
 export function ubahGrid(k: Konteks, el: HTMLInputElement & HTMLSelectElement): boolean {
+  if (el.dataset.aksi === 'tempelPaksa') {
+    k.ui.tempelPaksa = el.checked;
+    k.gambar();
+    return true;
+  }
+  if (el.dataset.aksi === 'ruangKantong') {
+    k.ubahKantong((items) => items.map((i) => {
+      if (i.id !== el.dataset.item) return i;
+      const { ruangId: _r, ...sisa } = i;
+      return el.value ? { ...sisa, ruangId: el.value } : sisa;
+    }));
+    return true;
+  }
   if (el.dataset.aksi === 'ruangSatuJam') {
     k.ui.ruangSatuJam = el.checked;
     return true;

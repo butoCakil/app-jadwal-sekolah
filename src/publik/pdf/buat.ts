@@ -5,6 +5,7 @@ import { daftarEntitasP, type ModeP } from '../tampil';
 import { identitasEfektif } from '../../model/identitas';
 import { halamanAsc } from './asc';
 import { halamanBawaan } from './bawaan';
+import { halamanPoster } from './poster';
 import { PenulisPdf } from './penulis';
 import { rekapPdf } from './rekap';
 import { JUDUL_MODE, KERTAS, type UkuranKertas } from './umum';
@@ -42,14 +43,18 @@ export function buatPdf(p: Proyek, o: OpsiPdf): Uint8Array<ArrayBuffer> {
       // logo tidak terbaca: PDF tetap jadi tanpa logo
     }
   }
+  // semua cetak (satu kelas/guru/ruang, semua, rekap; gaya aSc maupun bawaan): halaman pertama selalu poster skema jam,
+  // karena waktu tiap jam tidak ditulis pada kepala kolom jadwal
+  halamanPoster(pen, p, o.tanggal, { diperbarui: o.diperbarui });
   if (o.lingkup === 'rekap') {
     // rekap hanya bergaya bawaan (matriks padat)
+    pen.halamanBaru();
     rekapPdf(pen, p, o.mode, o.tanggal, o.kertas, o.diperbarui, o.denah);
     return pen.hasil();
   }
   const ids = o.lingkup === 'satu' ? [o.id] : daftarEntitasP(p, o.mode).map((e) => e.id);
-  ids.forEach((id, i) => {
-    if (i > 0) pen.halamanBaru();
+  ids.forEach((id) => {
+    pen.halamanBaru();
     if (o.gaya === 'asc') halamanAsc(pen, p, o.mode, id, o.tanggal, { diperbarui: o.diperbarui });
     else halamanBawaan(pen, p, o.mode, id, o.tanggal, { diperbarui: o.diperbarui });
   });

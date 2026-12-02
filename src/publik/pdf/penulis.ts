@@ -153,6 +153,48 @@ export class PenulisPdf {
     this.op(`${bentuk} ${o.isi && o.garis ? 'B' : o.isi ? 'f' : o.garis ? 'S' : 'n'}`);
   }
 
+  private jalurBulat(x: number, y: number, w: number, h: number, r: number): string {
+    const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+    const k = 0.5523 * rr;
+    const x2 = x + w;
+    const yt = this.tinggi - y; // sisi atas
+    const yb = this.tinggi - (y + h); // sisi bawah
+    return (
+      `${n2(x + rr)} ${n2(yb)} m ${n2(x2 - rr)} ${n2(yb)} l ` +
+      `${n2(x2 - rr + k)} ${n2(yb)} ${n2(x2)} ${n2(yb + rr - k)} ${n2(x2)} ${n2(yb + rr)} c ${n2(x2)} ${n2(yt - rr)} l ` +
+      `${n2(x2)} ${n2(yt - rr + k)} ${n2(x2 - rr + k)} ${n2(yt)} ${n2(x2 - rr)} ${n2(yt)} c ${n2(x + rr)} ${n2(yt)} l ` +
+      `${n2(x + rr - k)} ${n2(yt)} ${n2(x)} ${n2(yt - rr + k)} ${n2(x)} ${n2(yt - rr)} c ${n2(x)} ${n2(yb + rr)} l ` +
+      `${n2(x)} ${n2(yb + rr - k)} ${n2(x + rr - k)} ${n2(yb)} ${n2(x + rr)} ${n2(yb)} c h`
+    );
+  }
+
+  /** Persegi bersudut membulat (jari-jari `r`). */
+  persegiBulat(x: number, y: number, w: number, h: number, r: number, o: { isi?: string; garis?: string; tebal?: number } = {}): void {
+    if (w <= 0 || h <= 0) return;
+    if (o.isi) this.op(`${warna(o.isi)} rg`);
+    if (o.garis) this.op(`${warna(o.garis)} RG ${n2(o.tebal ?? 0.5)} w`);
+    this.op(`${this.jalurBulat(x, y, w, h, r)} ${o.isi && o.garis ? 'B' : o.isi ? 'f' : o.garis ? 'S' : 'n'}`);
+  }
+
+  /** Batasi gambar berikutnya ke persegi bersudut membulat sampai `akhiriKlip`. */
+  mulaiKlipBulat(x: number, y: number, w: number, h: number, r: number): void {
+    this.op(`q ${this.jalurBulat(x, y, w, h, r)} W n`);
+  }
+
+  /** Lingkaran berisi warna, titik pusat (cx, cy) dihitung dari atas halaman. */
+  lingkaran(cx: number, cy: number, r: number, o: { isi: string }): void {
+    const k = 0.5523 * r;
+    const py = this.tinggi - cy;
+    this.op(`${warna(o.isi)} rg`);
+    this.op(
+      `${n2(cx + r)} ${n2(py)} m ` +
+        `${n2(cx + r)} ${n2(py + k)} ${n2(cx + k)} ${n2(py + r)} ${n2(cx)} ${n2(py + r)} c ` +
+        `${n2(cx - k)} ${n2(py + r)} ${n2(cx - r)} ${n2(py + k)} ${n2(cx - r)} ${n2(py)} c ` +
+        `${n2(cx - r)} ${n2(py - k)} ${n2(cx - k)} ${n2(py - r)} ${n2(cx)} ${n2(py - r)} c ` +
+        `${n2(cx + k)} ${n2(py - r)} ${n2(cx + r)} ${n2(py - k)} ${n2(cx + r)} ${n2(py)} c f`,
+    );
+  }
+
   garis(x1: number, y1: number, x2: number, y2: number, o: { warna?: string; tebal?: number; putus?: boolean } = {}): void {
     this.op(`${warna(o.warna ?? '#000000')} RG ${n2(o.tebal ?? 0.5)} w${o.putus ? ' [2 2] 0 d' : ''}`);
     this.op(`${n2(x1)} ${n2(this.tinggi - y1)} m ${n2(x2)} ${n2(this.tinggi - y2)} l S${o.putus ? ' [] 0 d' : ''}`);

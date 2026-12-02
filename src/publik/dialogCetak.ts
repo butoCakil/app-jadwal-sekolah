@@ -50,6 +50,7 @@ export function htmlDialogCetak(c: KeadaanCetak, o: { semua: boolean; jenis: str
       <div class="flex items-start gap-2"><div class="flex-1 text-base font-bold">Cetak jadwal</div><button class="h-8 w-8 shrink-0 rounded-full bg-slate-100 text-slate-600" data-aksi="cetakTutup" aria-label="Tutup">✕</button></div>
       ${judulBagian('Isi')}<div class="flex gap-2">${isi}</div>
       ${judulBagian('Tampilan')}<div class="flex gap-2">${gaya}</div>${rekap ? '<p class="mt-1 text-[11px] text-slate-500">Rekap memakai tampilan bawaan (tabel padat semua baris).</p>' : ''}
+      <p class="mt-1 text-[11px] text-slate-500">Halaman pertama setiap cetakan = poster skema jam (waktu tiap jam); halaman berikutnya jadwal tanpa kolom istirahat.</p>
       ${judulBagian('Kertas (mendatar)')}<div class="flex gap-2">${kertas}</div>
       <button data-aksi="cetakBuat" ${c.status === 'membuat' ? 'disabled' : ''} class="mt-4 w-full rounded-xl bg-amber-500 px-4 py-3 text-base font-bold text-white disabled:opacity-50">Buat PDF</button>
       <div class="mt-3">${hasil}</div>
