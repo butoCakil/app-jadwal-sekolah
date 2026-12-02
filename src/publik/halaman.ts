@@ -569,19 +569,24 @@ const IKON_TANYA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" 
 
 const WARNA_JAWAB: Record<Jawaban['status'], string> = { ada: 'border-emerald-200 bg-emerald-50', kosong: 'border-slate-200 bg-slate-50', info: 'border-blue-200 bg-blue-50' };
 
+const chipContoh = (kecil: boolean): string => CONTOH_TANYA.map((c) => `<button type="button" data-tanya-contoh="${esc(c)}" class="rounded-full border border-garis bg-white ${kecil ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'} font-medium text-tinta hover:bg-slate-50">${esc(c)}</button>`).join('');
+
+/** Isi area hasil: saran bila belum ada hasil; bila ada hasil, saran tetap tersedia di bawahnya. */
+export function htmlIsiTanya(hasil: HasilTanya | null): string {
+  const butir = (b: string) => (b.startsWith('▸ ') ? `<li class="!mt-2 font-semibold">${esc(b.slice(2))}</li>` : `<li>${esc(b)}</li>`);
+  const kartu = (j: Jawaban, i: number) => `<section class="rounded-xl border ${WARNA_JAWAB[j.status]} p-3"><h3 class="text-sm font-bold text-tinta">${esc(j.judul)}</h3><ul class="mt-1.5 space-y-1 text-[13px] leading-snug text-tinta">${j.baris.map(butir).join('')}</ul>${j.tautan ? `<button type="button" data-tanya-buka="${i}" class="pk-btn mt-2 !h-8 !px-3 text-xs">${esc(j.tautan.label)} →</button>` : ''}</section>`;
+  const saran = `<div class="mt-3"><p class="mb-1.5 text-xs text-abu">${hasil ? 'Coba pertanyaan lain:' : 'Contoh pertanyaan (ketuk untuk mencoba):'}</p><div class="flex flex-wrap gap-1.5">${chipContoh(!!hasil)}</div></div>`;
+  if (!hasil) return `<p class="text-sm text-abu">Tanyakan dengan kalimat biasa, misalnya jadwal kelas, jadwal guru, jam guru atau ruang yang kosong, atau kegiatan sekolah.</p>${saran}`;
+  if (!hasil.jawaban.length) return `<p class="text-sm text-tinta">Belum bisa memahami pertanyaan itu. Sebutkan kelas (mis. <b>XI TE 2</b>), nama atau kode guru, atau ruang, dan bila perlu waktunya (hari ini, besok, Senin, pekan ini, jam ke-3, pukul 09.30).</p>${saran}`;
+  return `${hasil.dipahami ? `<p class="mb-2 text-xs text-abu">Dipahami sebagai: <b>${esc(hasil.dipahami)}</b></p>` : ''}<div class="space-y-2">${hasil.jawaban.map(kartu).join('')}</div>${saran}`;
+}
+
 export function htmlTanya(teks: string, hasil: HasilTanya | null): string {
-  const chip = CONTOH_TANYA.map((c) => `<button type="button" data-tanya-contoh="${esc(c)}" class="rounded-full border border-garis bg-white px-3 py-1.5 text-xs font-medium text-tinta hover:bg-slate-50">${esc(c)}</button>`).join('');
-  const kartu = (j: Jawaban, i: number) => `<section class="rounded-xl border ${WARNA_JAWAB[j.status]} p-3"><h3 class="text-sm font-bold text-tinta">${esc(j.judul)}</h3><ul class="mt-1.5 space-y-1 text-[13px] leading-snug text-tinta">${j.baris.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>${j.tautan ? `<button type="button" data-tanya-buka="${i}" class="pk-btn mt-2 !h-8 !px-3 text-xs">${esc(j.tautan.label)} →</button>` : ''}</section>`;
-  const isi = !hasil
-    ? `<p class="text-sm text-abu">Tanyakan dengan kalimat biasa, misalnya jadwal kelas, jadwal guru, guru atau ruang yang kosong, atau kegiatan sekolah.</p><div class="mt-2 flex flex-wrap gap-1.5">${chip}</div>`
-    : hasil.jawaban.length
-    ? `${hasil.dipahami ? `<p class="mb-2 text-xs text-abu">Dipahami sebagai: <b>${esc(hasil.dipahami)}</b></p>` : ''}<div class="space-y-2">${hasil.jawaban.map(kartu).join('')}</div>`
-    : `<p class="text-sm text-tinta">Belum bisa memahami pertanyaan itu. Sebutkan kelas (mis. <b>XI TE 2</b>), nama atau kode guru, ruang, atau waktu (hari ini, besok, Senin, jam ke-3, pukul 09.30).</p><div class="mt-2 flex flex-wrap gap-1.5">${chip}</div>`;
   return `<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" data-tanya-latar>
     <div class="flex max-h-[88vh] w-full max-w-xl flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" role="dialog" aria-label="Tanya jadwal">
       <div class="flex items-center gap-2 border-b border-garis px-4 py-3"><h2 class="flex-1 text-base font-bold text-tinta">Tanya jadwal</h2><button type="button" data-tanya-tutup class="pk-btn !h-8 !px-3 text-xs">Tutup</button></div>
       <form data-tanya-form class="flex gap-2 px-4 pt-3"><input id="tanyaIsi" type="search" autocomplete="off" value="${esc(teks)}" placeholder="mis. jadwal XI TE 2 besok" class="pk-isian min-w-0 flex-1 py-2.5" aria-label="Pertanyaan"><button type="submit" class="pk-btn !bg-navy-700 !text-white">Cari</button></form>
-      <div class="overflow-y-auto px-4 py-3" id="tanyaHasil">${isi}</div></div></div>`;
+      <div class="overflow-y-auto px-4 py-3" id="tanyaHasil">${htmlIsiTanya(hasil)}</div></div></div>`;
 }
 
 // ------------------------------------------------------------------ halaman
@@ -772,12 +777,23 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   };
   const tutupTanya = () => {
     lapisTanya.innerHTML = '';
+    tanyaTeks = '';
+    tanyaHasil = null;
   };
-  const bukaTanya = () => gambarTanya(true);
+  const bukaTanya = () => {
+    // selalu mulai bersih: isian kosong dan saran tampil, bukan hasil pencarian sebelumnya
+    tanyaTeks = '';
+    tanyaHasil = null;
+    gambarTanya(true);
+  };
+  const perbaruiHasil = () => {
+    const el = document.getElementById('tanyaHasil');
+    if (el) el.innerHTML = htmlIsiTanya(tanyaHasil);
+  };
   const jalankanTanya = (teks: string) => {
     tanyaTeks = teks;
-    tanyaHasil = tanya(p, teks, kiniJakarta());
-    gambarTanya();
+    tanyaHasil = teks.trim() ? tanya(p, teks, kiniJakarta()) : null;
+    gambarTanya(true);
   };
   lapisTanya.addEventListener('click', (e) => {
     const el = e.target as HTMLElement;
@@ -795,6 +811,16 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     tutupTanya();
     gambar();
     window.scrollTo(0, 0);
+  });
+  // mengosongkan isian (tombol ×, hapus semua) mengembalikan saran
+  lapisTanya.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.id !== 'tanyaIsi') return;
+    tanyaTeks = el.value;
+    if (!el.value.trim() && tanyaHasil) {
+      tanyaHasil = null;
+      perbaruiHasil();
+    }
   });
   lapisTanya.addEventListener('submit', (e) => {
     e.preventDefault();

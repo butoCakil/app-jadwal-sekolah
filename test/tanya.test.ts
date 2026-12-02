@@ -58,6 +58,24 @@ describe('tanya jadwal', () => {
     expect(libur.jawaban[0]!.tautan?.tab).toBe('kalender');
   });
 
+  it('bahasa sehari-hari: pekan, hari apa saja, salah ketik, jam kosong', () => {
+    const pekanIni = tanya(p, 'jadwal pak benny minggu ini', kini);
+    expect(pekanIni.jawaban[0]!.judul).toMatch(/pekan 7 Des/);
+    expect(pekanIni.jawaban[0]!.baris.join(' ')).toMatch(/Senin 7 Des/);
+    expect(pekanIni.jawaban[0]!.baris[0]).toMatch(/Hari mengajar: .*Senin/);
+    const harian = tanya(p, 'pak benny mengajar hari apa saja', kini);
+    expect(harian.jawaban[0]!.baris[0]).toMatch(/JP dalam pekan ini\. Hari mengajar/);
+    expect(tanya(p, 'jam mengajar pak benny', kini).jawaban[0]!.judul).toMatch(/pekan/);
+    const salah = tanya(p, 'berapa JP pak benny megajar', kini);
+    expect(salah.jawaban[0]!.baris[0]).toMatch(/\d+ JP dalam pekan ini/);
+    const bebas = tanya(p, 'ruang B3 kosong kapan saja?', kini);
+    expect(bebas.jawaban[0]!.judul).toMatch(/jam kosong · pekan/);
+    expect(bebas.jawaban[0]!.baris.join(' ')).toMatch(/jam \d/);
+    // "minggu ini" bukan hari Minggu; "hari minggu" tetap hari Minggu
+    expect(bacaWaktu(norm('minggu ini'), kini).pekan).toBe(true);
+    expect(bacaWaktu(norm('hari minggu'), kini).tanggal).toBe('2026-12-13');
+  });
+
   it('pertanyaan tak dikenal tidak menebak', () => {
     expect(tanya(p, 'xyz qwerty', kini).jawaban).toEqual([]);
     expect(tanya(p, '   ', kini).jawaban).toEqual([]);

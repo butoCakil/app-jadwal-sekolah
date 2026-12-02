@@ -233,7 +233,7 @@ export function jadwalHariP(p: Proyek, tanggal: string, mode: ModeP, id: string)
   let terbuka: { kunci: string; el: Extract<ElemenHari, { jenis: 'blok' | 'kosong' }> } | null = null;
   for (const r of dasar.kolom) {
     if (r.tipe === 'istirahat') {
-      terbuka = null;
+      // istirahat tidak memutus kotak: jam berurutan yang sama tetap satu blok walau ada istirahat di tengahnya
       elemen.push({ jenis: 'istirahat', nama: r.nama, label: r.label, mulai: r.mulai, selesai: r.selesai, setelah: terakhirKbm });
       continue;
     }

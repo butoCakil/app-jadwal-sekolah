@@ -92,7 +92,7 @@ describe('tampilan publik', () => {
     if (libur) expect(jadwalHariP(p, libur.mulai, 'rombel', rombel('X TE 1')).status).toBe('libur');
   });
 
-  it('elemen hari berurutan menurut skema: istirahat memotong blok dan jam kosong digabung', () => {
+  it('elemen hari berurutan menurut skema: istirahat tidak memutus blok dan jam kosong digabung', () => {
     const d = jadwalHariP(p, '2026-11-10', 'rombel', rombel('X TE 1'));
     expect(d.status).toBe('normal');
     const jam = d.elemen.reduce((a, e) => a + (e.jenis === 'blok' || e.jenis === 'kosong' ? e.jp : 0), 0);
@@ -119,7 +119,7 @@ describe('tampilan publik', () => {
     }
   });
 
-  it('skema berpengaruh: skema 11 punya pembiasaan (P1), skema 10 langsung pelajaran; istirahat memotong blok', () => {
+  it('skema berpengaruh: skema 11 punya pembiasaan (P1), skema 10 langsung pelajaran; istirahat tidak memutus kotak', () => {
     const id = rombel('X AT 1');
     const sen = jadwalHariP(p, '2026-11-09', 'rombel', id);
     const sel = jadwalHariP(p, '2026-11-10', 'rombel', id);
@@ -129,11 +129,17 @@ describe('tampilan publik', () => {
     expect(sen.kolom[1]).toMatchObject({ tipe: 'kbm', label: '2', nomor: 1 });
     expect(sel.elemen[0]!.jenis).not.toBe('nonKbm');
     expect(sel.kolom[0]).toMatchObject({ tipe: 'kbm', label: '1', nomor: 1 });
-    // blok tidak pernah melintasi istirahat: nomor KBM 3 dan 4 tidak berada dalam satu blok
-    for (const d of [sen, sel]) for (const e of d.elemen) if (e.jenis === 'blok' || e.jenis === 'kosong') expect(e.a <= 3 && e.b >= 4).toBe(false);
-    // 5 JP DAT berurutan di hari Senin terbagi dua di sekitar istirahat
-    const dat = sen.elemen.filter((e) => e.jenis === 'blok' && e.item[0]!.mapel.kode === 'DAT');
-    expect(dat.length).toBeGreaterThanOrEqual(2);
+    // istirahat tidak memutus kotak: tanpa istirahat di antaranya, dua blok bersebelahan tidak pernah identik
+    for (const d of [sen, sel]) {
+      const tanpaIst = d.elemen.filter((e) => e.jenis !== 'istirahat');
+      for (let n = 1; n < tanpaIst.length; n++) {
+        const a = tanpaIst[n - 1]!, b = tanpaIst[n]!;
+        if (a.jenis === 'blok' && b.jenis === 'blok') expect(a.item.map((x) => `${x.bebanId}|${x.ruang}`).join() === b.item.map((x) => `${x.bebanId}|${x.ruang}`).join()).toBe(false);
+      }
+    }
+    // ada kotak yang melintasi istirahat (rentang jam mencakup nomor sebelum dan sesudah istirahat)
+    const lintas = [sen, sel].some((d) => d.elemen.some((e) => e.jenis === 'blok' && d.elemen.some((i) => i.jenis === 'istirahat' && e.a <= i.setelah && e.b > i.setelah)));
+    expect(lintas).toBe(true);
   });
 
   it('jam berurutan dengan mapel dan ruang sama digabung menjadi satu elemen', () => {

@@ -4,7 +4,7 @@ import { hitungSkema, kapasitasKbm } from '../model/skema';
 import type { BarisHitung } from '../model/skema';
 import type { Skema } from '../model/tipe';
 import { selisihKapasitas } from '../model/kalender';
-import { susunBlok, potongBlok } from '../mesin/blok';
+import { susunBlok } from '../mesin/blok';
 import type { Blok } from '../mesin/blok';
 import { denganAturan } from '../model/aturanKegiatan';
 import { cekPenempatan, rencanaDariKantong, rencanaPindah, terapkanRencana } from '../mesin/penempatan';
@@ -232,7 +232,7 @@ function tabelPekan(k: Konteks, pk: Peta, milik: Slot[]): string {
       // kartu
       const bagian: { a: number; b: number; blok: Blok; ke: number; dari: number }[] = [];
       for (const blok of susunBlok(milik.filter((s) => s.hari === i && s.jam >= 1 && s.jam <= x.kap))) {
-        const pot = potongBlok(blok, new Set([...x.istirahat.keys()]));
+        const pot = [{ a: blok.jamAwal, b: blok.jamAkhir }]; // istirahat tidak memutus kartu
         pot.forEach((q, ke) => bagian.push({ a: q.a, b: q.b, blok, ke, dari: pot.length }));
       }
       bagian.sort((p1, p2) => p1.a - p2.a || p2.b - p1.b);
@@ -364,19 +364,34 @@ function tabelSemua(k: Konteks, pk: Peta, entitas: { id: string; label: string }
             }
             const isi = perJam(c.n);
             const s0 = isi.length === 1 ? isi[0] : undefined;
-            // gabungkan jam berurutan (tanpa istirahat di antaranya) untuk beban yang sama
+            // gabungkan jam berurutan untuk beban yang sama; kolom istirahat di tengahnya ikut tertutup
             let lebar = 1;
+            const jamKartu: number[] = [c.n];
             if (s0) {
               for (let m = j + 1; m < kol.length; m++) {
                 const cm = kol[m];
-                if (!cm || cm.jenis !== 'jam') break;
+                if (!cm) break;
+                if (cm.jenis === 'ist') {
+                  const sesudah = kol[m + 1];
+                  if (!sesudah || sesudah.jenis !== 'jam') break;
+                  const ss = perJam(sesudah.n);
+                  if (ss.length === 1 && ss[0]?.bebanId === s0.bebanId) {
+                    lebar += 2;
+                    jamKartu.push(sesudah.n);
+                    m += 1;
+                    continue;
+                  }
+                  break;
+                }
                 const sm = perJam(cm.n);
-                if (sm.length === 1 && sm[0]?.bebanId === s0.bebanId) lebar += 1;
-                else break;
+                if (sm.length === 1 && sm[0]?.bebanId === s0.bebanId) {
+                  lebar += 1;
+                  jamKartu.push(cm.n);
+                } else break;
               }
             }
             const blok = s0 ? mulaiBlok.get(s0.jam) : undefined;
-            const slotsKartu = s0 && lebar > 1 ? isi.concat(...Array.from({ length: lebar - 1 }, (_, d) => perJam(c.n + d + 1))) : isi;
+            const slotsKartu = s0 && jamKartu.length > 1 ? jamKartu.flatMap((jm) => perJam(jm)) : isi;
             const bagian = (s0 && blok ? blok.slots : isi);
             const chips = (s0 ? [slotsKartu] : isi.map((s) => [s]))
               .map((grup) => {
