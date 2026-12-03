@@ -5,7 +5,7 @@ import type { Kegiatan, PolaMinggu } from './tipe';
  * data/sekolah/sumber/asc-2026/<berkas>.json). Tanggal dari keterangan Benny (27 Nov 2026).
  */
 export const SUMBER_TAHUN_2026: { id: string; nama: string; jenis: Kegiatan['jenis']; mulai: string; selesai: string; berkas: string; catatan?: string; pengawas?: string }[] = [
-  { id: 'k-pemadatan', nama: 'Pemadatan TKA', jenis: 'TKA', mulai: '2026-09-29', selesai: '2026-10-23', berkas: 'pem', catatan: 'Sejak 29 September sampai Jumat sebelum TKA. PDF: JADWAL KELAS/GURU - PEMADATAN revisi 2.' },
+  { id: 'k-pemadatan', nama: 'Pemadatan TKA', jenis: 'TKA', mulai: '2026-09-28', selesai: '2026-10-23', berkas: 'pem', catatan: 'Sejak 28 September sampai Jumat sebelum TKA. PDF: JADWAL KELAS/GURU - PEMADATAN revisi 2.' },
   { id: 'k-tka1', nama: 'TKA Gelombang 1', jenis: 'TKA', mulai: '2026-10-26', selesai: '2026-10-30', berkas: 'tka1', catatan: 'PDF: 3. JADWAL KELAS/GURU 26-30 OKTOBER (TKA GELOMBANG 1).' },
   { id: 'k-tka2', nama: 'TKA Gelombang 2', jenis: 'TKA', mulai: '2026-11-02', selesai: '2026-11-06', berkas: 'tka2', catatan: 'PDF: JADWAL KELAS/GURU SELAMA TKA GELOMBANG 2 (2-6 NOV 2026).' },
   { id: 'k-asaj', nama: 'ASAJ Praktik Kelas XII', jenis: 'ASAJ', mulai: '2026-11-16', selesai: '2026-11-20', berkas: 'asaj', catatan: 'PDF: 8. JADWAL KELAS X, XI / GURU (16-20 NOV 2026).' },

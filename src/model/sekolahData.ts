@@ -12,7 +12,7 @@ export const DAFTAR_DATA: { id: IdDataSekolah; judul: string; keterangan: string
   {
     id: 'tahun',
     judul: 'Tahun Pelajaran 2026/2027 (Gasal + Genap, semua jurusan)',
-    keterangan: 'Induk Gasal: jadwal reguler aSc 9–13 Nov 2026 (25 rombel). Kegiatan Gasal dari PDF aSc: Pemadatan TKA (29 Sep–23 Okt), TKA Gelombang 1 (26–30 Okt) dan 2 (2–6 Nov), ASAJ Praktik XII (16–20 Nov), UKK XII (23–27 Nov), ASAS X & ASAJ XII (30 Nov–4 Des). Induk Genap: beban sheet Genap, jadwal belum disusun, kelas XII PKL.',
+    keterangan: 'Induk Gasal: jadwal reguler aSc 9–13 Nov 2026 (25 rombel). Kegiatan Gasal dari PDF aSc: Pemadatan TKA (28 Sep–23 Okt), TKA Gelombang 1 (26–30 Okt) dan 2 (2–6 Nov), ASAJ Praktik XII (16–20 Nov), UKK XII (23–27 Nov), ASAS X & ASAJ XII (30 Nov–4 Des). Induk Genap: beban sheet Genap, jadwal belum disusun, kelas XII PKL.',
   },
   {
     id: 'genap',
