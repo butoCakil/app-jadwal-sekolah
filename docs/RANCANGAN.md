@@ -675,3 +675,10 @@ Ditinjau 29 Nov 2026 terhadap data dan PDF di proyek.
 - **Butir 6 (hosting):** belum diputuskan antara GitHub Pages dan server-te; hosting sekolah tidak diakses penuh, CNAME dimungkinkan lewat Pak Hariz (admin cPanel).
 - **Butir 7 (Tanya):** usulan pesan masuk ke admin dan dibalas admin, belum dirancang.
 - **Uji perangkat:** PWA berhasil; tab Ruang/Kelas belum ada kritik; kunci Gemini dan token GitHub asli sudah dicoba Benny.
+
+### 11.5ad Penjelasan Benny soal giliran PKL, 4 Des 2026 (dini hari)
+- **Giliran PKL kelas XI (keterangan Benny):** tanggal **1 Oktober** adalah tukar giliran PKL; 1-2 minggu di sekitarnya adalah masa serah terima (yang pulang dan yang berangkat), sehingga jadwal Pemadatan TKA beberapa kelas sudah berbeda dari jadwal reguler. Kelompok A (XI AT 1, XI AT 2, XI DKV 3, XI TE 2, XI TE 3) ada di jadwal Pemadatan, TKA, 9-13 Nov, dan seterusnya; kelompok B (XI AT 3, XI AT 4, XI DKV 1, XI DKV 2, XI TE 1) tidak ada di semuanya (PKL sampai 12 Des).
+- **Sebelum 28 September:** memakai jadwal induk (keputusan Benny). Itu keadaan data sekarang; tidak ada yang diubah.
+- **Setelah TKA Gel. 1 dan 2:** hari-hari berikutnya mengikuti induk (9-13 Nov), lalu ASAJ (16-20), UKK (23-27), ASAS (30 Nov-4 Des) seperti yang sudah ada. Kalimat Benny "masuk ke pemadatan UKK" belum dipastikan maknanya terhadap data (lihat pertanyaan ke Benny).
+- **Belum dimodelkan:** serah terima PKL 28 Sep-sekitar 14 Okt per kelas (di data sekarang: kelompok A selalu aktif sejak 28 Sep dan kelompok B tidak aktif sejak 28 Sep, mengikuti PDF Pemadatan).
+- **Admin:** `#/admin` tanpa password dibiarkan; yang dikunci adalah aksi (Terapkan, Sinkron, AI) lewat token + PIN. Chat ke admin tidak jadi dibuat.
