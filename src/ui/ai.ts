@@ -812,7 +812,7 @@ function mulaiSusunChat(k: Konteks, g: Giliran, ktx: KonteksInstruksi, op: Extra
     kj.galat = 'Tidak ada beban tatap muka pada sasaran ini, jadi tidak ada yang disusun.';
     return;
   }
-  const { pesan, beban, lama } = siapkanSusun(k.p, t, fokus, tanggal, { mode: op.cara ?? 'lengkapi', detik: op.detik ?? 0, lunak: op.lunak ?? true, sertakanSlot: true });
+  const { pesan, beban, lama } = siapkanSusun(k.p, t, fokus, tanggal, { mode: op.cara ?? 'lengkapi', detik: op.detik ?? 0, lunak: op.lunak ?? true, ...(op.berani !== undefined ? { berani: op.berani } : {}), sertakanSlot: true });
   kj.beban = beban;
   kj.lama = lama;
   const sendiri = jalankanPekerja(pesan, {

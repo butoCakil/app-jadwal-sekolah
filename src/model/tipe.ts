@@ -90,6 +90,10 @@ export interface Kegiatan {
   ruangBuka?: string[];
   /** Penyesuaian aturan jurusan × ruang untuk kegiatan ini (menimpa penyesuaian induk dan aturan global). */
   jurusanRuang?: JurusanRuang;
+  /** Ruang tetap per kelas (rombelId → ruangId): semua mapel kelas itu diusahakan di ruang ini sepanjang hari. Pada kegiatan, "" = tidak diatur (menimpa induk). */
+  ruangKelas?: Record<string, string>;
+  /** true (bawaan bila ruang tetap diisi) = ruang tetap kelas mengalahkan ruang prioritas mapel; false = mapel terikat ruang prioritas tetap di ruangnya. */
+  ruangKelasMutlak?: boolean;
   /** Kegiatan ini memakai tugas mengawas (tampilkan bagian pengawas di tab Info). Otomatis aktif bila sudah ada tugas. */
   pakaiPengawas?: boolean;
   /** Tugas mengawas: guru yang bertugas pada tanggal dan jam tertentu tidak boleh mengajar pada jam itu. */
@@ -140,6 +144,10 @@ export interface Semester {
   ruangKunci?: KunciRuang[];
   /** Penyesuaian aturan jurusan × ruang untuk jadwal induk, di atas aturan global Master Data. */
   jurusanRuang?: JurusanRuang;
+  /** Ruang tetap per kelas (rombelId → ruangId): semua mapel kelas itu diusahakan di ruang ini sepanjang hari. Pada kegiatan, "" = tidak diatur (menimpa induk). */
+  ruangKelas?: Record<string, string>;
+  /** true (bawaan bila ruang tetap diisi) = ruang tetap kelas mengalahkan ruang prioritas mapel; false = mapel terikat ruang prioritas tetap di ruangnya. */
+  ruangKelasMutlak?: boolean;
 }
 
 /** Penyesuaian aturan jurusan × ruang: jurusan → ruang → 'boleh' (meski Master melarang) atau 'tidak' (meski Master mengizinkan). Ruang tanpa entri mengikuti lapisan di atasnya. */

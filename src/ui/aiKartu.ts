@@ -52,6 +52,7 @@ export function namaOp(ins: Instruksi): string {
     case 'ruangTerlarang': return 'Ruang terlarang';
     case 'kunciRuang': return 'Kunci ruang kegiatan';
     case 'susun': return 'Susun otomatis';
+    case 'ruangKelas': return 'Atur ruang tetap kelas';
     case 'pindahRuang': return 'Pindahkan ruang pertemuan';
     case 'pindahSlot': return 'Pindahkan pertemuan ke jam lain';
     case 'aturPreferensi': return 'Atur kerapian penyusun';

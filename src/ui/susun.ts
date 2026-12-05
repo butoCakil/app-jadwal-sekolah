@@ -10,7 +10,12 @@ import { kalenderFokus, modelWarisan, terdampak, versiSemester } from '../model/
 import type { Konteks, Turunan } from './konteks';
 import { laporanRuang, type LaporanJenis } from '../mesin/laporanRuang';
 import { NAMA_HARI } from '../model/tipe';
+import { ruangKelasEfektif } from '../model/ruangKelas';
 import { NAMA_TINGKAT, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot } from '../mesin/preferensi';
+
+/** Biaya menggeser pertemuan dari jadwal awal menurut tingkat keberanian (0 hati-hati … 2 berani). */
+export const BIAYA_BERANI = [40, 12, 3];
+export const NAMA_BERANI = ['Hati-hati (hanya yang perlu bergeser)', 'Sedang (boleh menggeser demi kerapian)', 'Berani (menggeser banyak demi kerapian)'];
 
 type Mode = 'nol' | 'lengkapi' | 'induk' | 'pertahankan';
 interface Status {
@@ -18,6 +23,8 @@ interface Status {
   detik: number;
   /** ruang prioritas beban boleh diganti ruang lain yang diizinkan bila penuh atau terkunci */
   lunak: boolean;
+  /** seberapa berani menggeser jadwal yang ada (mode pertahankan / induk): 0 hati-hati, 1 sedang, 2 berani */
+  berani: number;
   jalan: boolean;
   kemajuan: Kemajuan | null;
   hasil: HasilSusun | null;
@@ -27,7 +34,7 @@ interface Status {
   lama: Slot[];
   galat: string;
 }
-const st: Status = { mode: 'nol', detik: 0, lunak: true, jalan: false, kemajuan: null, hasil: null, bebanHasil: [], lama: [], galat: '' };
+const st: Status = { mode: 'nol', detik: 0, lunak: true, berani: 0, jalan: false, kemajuan: null, hasil: null, bebanHasil: [], lama: [], galat: '' };
 let pekerja: PekerjaSusun | null = null;
 
 const bar = (m: Kemajuan | null) => {
@@ -91,6 +98,7 @@ export function renderSusun(k: Konteks): string {
         <label class="mt-2 flex items-start gap-2"><input type="radio" name="modeSusun" value="pertahankan" ${st.mode === 'pertahankan' ? 'checked' : ''}><span><b>Pertahankan jadwal saat ini</b><br><span class="text-xs text-slate-500">Perubahan seminimal mungkin: pertemuan dan ruang yang masih sah tetap di tempatnya; hanya yang bentrok, kelebihan, atau belum tertempatkan yang digeser. Cocok setelah mengubah beban, guru, atau aturan.</span></span></label>
         ${kegiatanAktif ? `<label class="mt-2 flex items-start gap-2"><input type="radio" name="modeSusun" value="induk" ${st.mode === 'induk' ? 'checked' : ''}><span><b>Mulai dari jadwal induk</b><br><span class="text-xs text-slate-500">Kelas terdampak mulai dari jadwal induknya; hanya pertemuan yang melanggar aturan kegiatan (ruang terkunci, pengawas) yang digeser, sisanya diusahakan tetap.</span></span></label>` : ''}</fieldset>
       <fieldset class="rounded-lg border border-slate-200 p-3 text-sm"><legend class="px-1 text-xs font-semibold text-slate-500">Waktu menyusun</legend>
+        ${st.mode === 'pertahankan' || st.mode === 'induk' ? `<label class="mb-3 block"><span class="block text-xs font-medium">Seberapa berani menggeser jadwal yang ada</span><select id="beraniSusun" class="isian mt-1">${NAMA_BERANI.map((n, i) => `<option value="${i}" ${st.berani === i ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="mt-0.5 block text-xs text-slate-500">Makin berani, penyusun makin leluasa memindahkan pelajaran kelas lain agar jadwal rapi dan JP yang belum terisi tertampung, tanpa mulai dari nol.</span></label>` : ''}
         <select id="detikSusun" class="isian">${[0, 10, 20, 40, 120].map((d) => `<option value="${d}" ${st.detik === d ? 'selected' : ''}>${d === 0 ? 'Otomatis (sampai tidak membaik)' : `${d} detik`}</option>`).join('')}</select>
         <div class="mt-2 text-xs text-slate-500">${st.detik === 0 ? 'Berhenti sendiri bila selama 15 detik tidak ada perbaikan (paling lama 4 menit). Di ponsel penyusunan bisa lebih lambat daripada di komputer.' : 'Batas waktu keras: penyusunan berhenti pada waktu itu dengan hasil terbaik yang sudah ada.'} Lebih lama = jadwal lebih rapi (lebih sedikit jam kosong di tengah hari).</div>
         <label class="mt-3 flex items-start gap-2"><input type="checkbox" id="lunakSusun" ${st.lunak ? 'checked' : ''}><span><b>Ruang prioritas boleh diganti</b><br><span class="text-xs text-slate-500">${kegiatanAktif ? 'Pada kegiatan, ruang prioritas hanya pilihan utama: bila penuh atau terkunci, dipakai ruang lain yang diizinkan.' : 'Pada jadwal reguler, ruang prioritas dijaga ketat: ruang lain dipakai hanya bila tanpa itu ada JP yang tidak muat.'} Ruang terlarang tetap tidak dipakai. Matikan agar ruang prioritas wajib.</span></span></label></fieldset></div>`;
@@ -166,10 +174,11 @@ export function renderSusun(k: Konteks): string {
 
 
 /** Mengatur pilihan penyusunan (dipakai asisten AI sebelum menjalankan penyusunan). `cara: 'induk'` hanya berlaku pada kegiatan. */
-export function aturSusun(o: { cara?: Mode; detik?: number; lunak?: boolean }, kegiatanAktif: boolean): void {
+export function aturSusun(o: { cara?: Mode; detik?: number; lunak?: boolean; berani?: number }, kegiatanAktif: boolean): void {
   if (o.cara) st.mode = o.cara === 'induk' && !kegiatanAktif ? 'nol' : o.cara;
   if (o.detik) st.detik = o.detik;
   if (o.lunak !== undefined) st.lunak = o.lunak;
+  if (o.berani !== undefined) st.berani = Math.max(0, Math.min(2, Math.round(o.berani)));
 }
 
 /** Pengamat hasil penyusunan (asisten AI melaporkan hasilnya ke percakapan). */
@@ -190,6 +199,9 @@ export interface PesanSusun {
   batasMs: number;
   sabarMs?: number;
   sertakanSlot?: boolean;
+  biayaGeser?: number;
+  ruangKelas?: Record<string, string>;
+  ruangKelasMutlak?: boolean;
 }
 
 export interface PilihanSusun {
@@ -198,6 +210,8 @@ export interface PilihanSusun {
   detik: number;
   lunak: boolean;
   sertakanSlot?: boolean;
+  /** 0 hati-hati (bawaan), 1 sedang, 2 berani: makin berani makin murah menggeser jadwal awal demi kerapian */
+  berani?: number;
 }
 
 /**
@@ -208,6 +222,7 @@ export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: strin
   const kloning = structuredClone(p);
   const tdk = t.rombelTidakAktif;
   const g = t.periode;
+  const ruangKelas = ruangKelasEfektif(t.semester, g);
   const kegiatan = !!g && modelWarisan(g);
   const mode: Mode = o.mode === 'induk' && !kegiatan ? 'nol' : o.mode;
   const rombelBeban = new Map(p.beban.map((b) => [b.id, b.rombelId]));
@@ -245,6 +260,8 @@ export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: strin
     batasMs: o.detik ? o.detik * 1000 : 240_000,
     ...(o.detik ? {} : { sabarMs: 15_000 }),
     ...(o.sertakanSlot ? { sertakanSlot: true } : {}),
+    ...(awal && o.berani ? { biayaGeser: BIAYA_BERANI[o.berani] ?? BIAYA_BERANI[0] } : {}),
+    ...(Object.keys(ruangKelas.peta).length ? { ruangKelas: ruangKelas.peta, ruangKelasMutlak: ruangKelas.mutlak } : {}),
   };
   const adaBeban = new Set(kloning.beban.map((b) => b.id));
   return { pesan, beban: kloning.beban, mode, lama: t.slots.filter((sl) => adaBeban.has(sl.bebanId)) };
@@ -292,7 +309,7 @@ export function mulaiSusun(k: Konteks): boolean {
   st.hasil = null;
   st.kemajuan = null;
   st.jalan = true;
-  const { pesan, beban, lama } = siapkanSusun(k.p, k.turunan, k.ui.fokus, k.ui.tanggal, { mode: st.mode, detik: st.detik, lunak: st.lunak });
+  const { pesan, beban, lama } = siapkanSusun(k.p, k.turunan, k.ui.fokus, k.ui.tanggal, { mode: st.mode, detik: st.detik, lunak: st.lunak, berani: st.berani });
   st.bebanHasil = beban;
   st.lama = lama;
   const sendiri = jalankanPekerja(pesan, {
@@ -377,6 +394,10 @@ export function ubahSusun(k: Konteks, el: HTMLInputElement & HTMLSelectElement):
   }
   if (el.id === 'detikSusun') {
     st.detik = Number(el.value);
+    return true;
+  }
+  if (el.id === 'beraniSusun') {
+    st.berani = Number(el.value);
     return true;
   }
   if (el.id === 'lunakSusun') {

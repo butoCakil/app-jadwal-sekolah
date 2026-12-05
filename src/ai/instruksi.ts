@@ -3,6 +3,7 @@ import { NAMA_HARI } from '../model/tipe';
 import { kategoriMapel } from '../model/kategoriMapel';
 import { kapasitasPola, polaDariId } from '../model/kalender';
 import { jpRombel } from '../model/jp';
+import { setRuangKelas, setRuangKelasMutlak } from '../model/ruangKelas';
 import { DAFTAR_OP_PENGATURAN, terapkanPengaturan, uraiPengaturan, type OpPengaturan } from './pengaturanAi';
 import { DAFTAR_OP_SLOT, terapkanSlot, uraiSlot, type OpSlot } from './slotAi';
 import { DAFTAR_OP_KALENDER, terapkanKalender, uraiKalender, type OpKalender } from './kalenderAi';
@@ -47,12 +48,13 @@ export type Instruksi =
   | { op: 'guruTidakTersedia'; guru: string; hari: string[]; jam?: number[] }
   | { op: 'ruangTerlarang'; rombel?: string; jurusan?: string; ruang: string[] }
   | ({ op: 'kunciRuang'; ruang: string[]; hari?: string[]; mulai?: string; selesai?: string } & DenganPeriode)
-  | { op: 'susun'; cara?: 'nol' | 'lengkapi' | 'induk' | 'pertahankan'; detik?: number; lunak?: boolean }
+  | { op: 'susun'; cara?: 'nol' | 'lengkapi' | 'induk' | 'pertahankan'; detik?: number; lunak?: boolean; berani?: number }
+  | { op: 'ruangKelas'; kelas: Record<string, string>; mutlak?: boolean }
   | OpKalender
   | OpSlot
   | OpPengaturan;
 
-export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'ruangTerlarang', 'kunciRuang', 'susun', ...DAFTAR_OP_SLOT, ...DAFTAR_OP_PENGATURAN, ...DAFTAR_OP_KALENDER] as const;
+export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'ruangTerlarang', 'kunciRuang', 'susun', 'ruangKelas', ...DAFTAR_OP_SLOT, ...DAFTAR_OP_PENGATURAN, ...DAFTAR_OP_KALENDER] as const;
 
 /** Di mana instruksi diterapkan: kegiatan (bila diisi) atau induk semester. */
 export interface KonteksInstruksi {
@@ -231,11 +233,21 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         break;
       }
       case 'susun': {
-        tolakBidang(['cara', 'detik', 'lunak']);
+        tolakBidang(['cara', 'detik', 'lunak', 'berani']);
         if (x.cara !== undefined && x.cara !== 'nol' && x.cara !== 'lengkapi' && x.cara !== 'induk' && x.cara !== 'pertahankan') galat.push(`${t} (susun): cara harus nol, lengkapi, induk, atau pertahankan.`);
         else if (x.detik !== undefined && !(typeof x.detik === 'number' && x.detik >= 1 && x.detik <= 120)) galat.push(`${t} (susun): detik harus 1 sampai 120.`);
         else if (x.lunak !== undefined && typeof x.lunak !== 'boolean') galat.push(`${t} (susun): lunak harus true atau false.`);
-        else hasil.push({ op: 'susun', ...(x.cara ? { cara: x.cara } : {}), ...(typeof x.detik === 'number' ? { detik: x.detik } : {}), ...(typeof x.lunak === 'boolean' ? { lunak: x.lunak } : {}) });
+        else if (x.berani !== undefined && !(typeof x.berani === 'number' && Number.isInteger(x.berani) && x.berani >= 0 && x.berani <= 2)) galat.push(`${t} (susun): berani harus 0 (hati-hati), 1 (sedang), atau 2 (berani).`);
+        else hasil.push({ op: 'susun', ...(x.cara ? { cara: x.cara } : {}), ...(typeof x.detik === 'number' ? { detik: x.detik } : {}), ...(typeof x.lunak === 'boolean' ? { lunak: x.lunak } : {}), ...(typeof x.berani === 'number' ? { berani: x.berani } : {}) });
+        break;
+      }
+      case 'ruangKelas': {
+        tolakBidang(['kelas', 'mutlak']);
+        const kl = x.kelas;
+        const ok = adaObjek(kl) && Object.keys(kl).length > 0 && Object.values(kl).every((v) => typeof v === 'string');
+        if (!ok) galat.push(`${t} (ruangKelas): kelas harus objek kode kelas → kode ruang (teks kosong = hapus ruang tetap), minimal satu.`);
+        else if (x.mutlak !== undefined && typeof x.mutlak !== 'boolean') galat.push(`${t} (ruangKelas): mutlak harus true atau false.`);
+        else hasil.push({ op: 'ruangKelas', kelas: kl as Record<string, string>, ...(typeof x.mutlak === 'boolean' ? { mutlak: x.mutlak } : {}) });
         break;
       }
       case 'pindahRuang':
@@ -391,6 +403,7 @@ export interface TindakanSusun {
   cara?: 'nol' | 'lengkapi' | 'induk' | 'pertahankan';
   detik?: number;
   lunak?: boolean;
+  berani?: number;
 }
 
 export type JenisPerubahan = 'tambah' | 'ubah' | 'hapus' | 'geser';
@@ -414,6 +427,7 @@ const JENIS_OP: Partial<Record<Instruksi['op'], JenisPerubahan>> = {
   guruTidakTersedia: 'tambah',
   ruangTerlarang: 'tambah',
   kunciRuang: 'tambah',
+  ruangKelas: 'ubah',
   tambahKegiatan: 'tambah',
   ubahKegiatan: 'ubah',
   geserKegiatan: 'geser',
@@ -766,8 +780,29 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         break;
       case 'susun':
         if (ins.cara === 'induk' && !(g && warisan)) return void hasil.galat.push(`${t}: cara "induk" (mulai dari jadwal induk) hanya untuk kegiatan; pada jadwal induk pakai "nol" atau "lengkapi".`);
-        hasil.susun = { ...(ins.cara ? { cara: ins.cara } : {}), ...(ins.detik ? { detik: ins.detik } : {}), ...(ins.lunak !== undefined ? { lunak: ins.lunak } : {}) };
+        hasil.susun = { ...(ins.cara ? { cara: ins.cara } : {}), ...(ins.detik ? { detik: ins.detik } : {}), ...(ins.lunak !== undefined ? { lunak: ins.lunak } : {}), ...(ins.berani !== undefined ? { berani: ins.berani } : {}) };
         break;
+      case 'ruangKelas': {
+        const t2 = g ?? sem;
+        if (!t2) return void hasil.galat.push(`${t}: tidak ada semester atau kegiatan sasaran.`);
+        const gl: string[] = [];
+        const baru: [string, string, string, string][] = [];
+        for (const [kodeKelas, kodeRuang] of Object.entries(ins.kelas)) {
+          const rid = idDari(peta.rombel, kodeKelas, 'rombel', gl);
+          const uid = kodeRuang.trim() === '' ? '' : idDari(peta.ruang, kodeRuang, 'ruang', gl);
+          if (rid !== undefined && uid !== undefined) baru.push([rid, uid, kodeKelas, kodeRuang.trim()]);
+        }
+        if (gl.length) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
+        for (const [rid, uid, kk, kr] of baru) {
+          setRuangKelas(t2, !!g, rid, uid);
+          hasil.perubahan.push({ teks: `Ruang tetap ${kk}: ${kr || 'dikosongkan'}${g ? ` (hanya kegiatan ${g.nama})` : ''}` });
+        }
+        if (ins.mutlak !== undefined) {
+          setRuangKelasMutlak(t2, g ? ins.mutlak : ins.mutlak ? undefined : false);
+          hasil.perubahan.push({ teks: `Ruang tetap kelas ${ins.mutlak ? 'mengalahkan' : 'tidak mengalahkan'} ruang prioritas mapel` });
+        }
+        break;
+      }
     }
   };
   /** Menjalankan satu instruksi pada setiap konteks periodenya; baris hasil diberi nama periode. */

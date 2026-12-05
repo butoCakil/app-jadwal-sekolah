@@ -21,7 +21,7 @@ import type { AturanPekan } from '../model/aturanKegiatan';
 
 const LEBAR = 16;
 /** biaya memindahkan pertemuan dari posisi jadwal awalnya (agar hanya yang perlu yang bergeser) */
-const BIAYA_GESER_AWAL = 40;
+const BIAYA_GESER_AWAL = 40; // bawaan; dapat diganti lewat `OpsiSusun.biayaGeser`
 /** biaya berganti ruang dari ruang jadwal awal (lebih murah daripada menggeser jam) */
 const BIAYA_GANTI_RUANG_AWAL = 30;
 
@@ -50,6 +50,17 @@ export interface OpsiSusun {
    * dipakai hanya bila tidak ada pilihan lain. Bawaan 8 (kegiatan: ruang prioritas sekadar pilihan utama).
    */
   biayaRuangCadangan?: number;
+  /**
+   * Biaya memindahkan pertemuan dari posisi `awal` (jam atau hari). Makin kecil makin berani menggeser jadwal yang ada demi
+   * kerapian; bawaan 40 (hanya yang perlu bergeser). Biaya ganti ruang dari awal mengikuti (3/4 dari nilai ini).
+   */
+  biayaGeser?: number;
+  /**
+   * Ruang tetap per kelas (id rombel → id ruang). Mapel kelas itu hanya memakai ruang ini; dengan `ruangKelasMutlak` (bawaan true)
+   * termasuk mapel yang punya ruang prioritas. Mapel berjenis ruang lapangan dikecualikan. Ruang yang dilarang bagi beban itu diabaikan.
+   */
+  ruangKelas?: Record<string, string>;
+  ruangKelasMutlak?: boolean;
   /** Kedalaman rantai geser saat menempatkan pertemuan yang buntu (1 = menggeser penghalang langsung). Bawaan 1. */
   kedalaman?: number;
   /** Batas waktu total (milidetik), keras: tidak dilewati (kecuali satu langkah terakhir). Bawaan 8000. */
@@ -191,6 +202,8 @@ class Mesin {
   total = 0;
   readonly kedalaman: number;
   readonly biayaCadangan: number;
+  readonly biayaGeser: number;
+  readonly biayaGantiRuangAwal: number;
   readonly pref: PreferensiSusun;
   /** menit selesai tiap jam KBM (indeks 1..) per hari */
   readonly selesaiJam: number[][];
@@ -203,6 +216,8 @@ class Mesin {
     this.hari = opsi.skemaPerHari.length || 5;
     this.kedalaman = Math.max(1, Math.floor(opsi.kedalaman ?? 1));
     this.biayaCadangan = opsi.biayaRuangCadangan ?? 8;
+    this.biayaGeser = opsi.biayaGeser ?? BIAYA_GESER_AWAL;
+    this.biayaGantiRuangAwal = Math.round(this.biayaGeser * (BIAYA_GANTI_RUANG_AWAL / BIAYA_GESER_AWAL));
     this.pref = preferensiEfektif(opsi.preferensi ?? p.preferensiSusun);
     this.batasPagiMenit = keMenit(this.pref.batasPagi);
     const HARI = this.hari;
@@ -347,6 +362,13 @@ class Mesin {
         const ambil = (ids: string[]) => [...new Set(ids)].filter((id) => ruangIdx.has(id) && !dilarang.has(id)).map((id) => ruangIdx.get(id) as number);
         const calonUtama = ambil(utama);
         const calon = lunak ? [...calonUtama, ...ambil(jenisIds).filter((r) => !calonUtama.includes(r))] : calonUtama;
+        // ruang tetap kelas: semua mapel kelas ini di satu ruang (mapel lapangan dikecualikan; ruang yang dilarang bagi beban ini diabaikan)
+        const rumah = opsi.ruangKelas?.[beban.rombelId];
+        const rumahIdx = rumah && !dilarang.has(rumah) ? ruangIdx.get(rumah) : undefined;
+        if (rumahIdx !== undefined && p.master.ruang.length > 0 && urut[0] !== 'lapangan') {
+          const terikatB = beban.ruangPrioritas.length > 0 || !urut.includes('teori');
+          if ((opsi.ruangKelasMutlak ?? true) || !terikatB) return { beban, calon: [rumahIdx], prio: 1 };
+        }
         return { beban, calon: p.master.ruang.length === 0 ? [-1] : calon, prio: p.master.ruang.length === 0 ? 1 : calonUtama.length };
       });
       const guru = [...new Set(anggotaB.flatMap((b) => [b.guruId, ...b.timGuruIds]).map((x) => guruIdx.get(x)).filter((x): x is number => x !== undefined))];
@@ -647,7 +669,7 @@ class Mesin {
   /** Biaya yang melekat pada chunk bila ditaruh di (hari, mulai): terpotong istirahat, sehari dengan pertemuan beban yang sama, jam akhir. */
   biayaChunk(c: Chunk, hari: number, mulai: number): number {
     let b = mulai * 0.15;
-    if (c.awal && (c.awal.h !== hari || c.awal.m !== mulai)) b += BIAYA_GESER_AWAL;
+    if (c.awal && (c.awal.h !== hari || c.awal.m !== mulai)) b += this.biayaGeser;
     const ist = this.istirahat[hari] as Set<number>;
     for (let j = mulai; j < mulai + c.size - 1; j++) if (ist.has(j)) b += 4;
     for (const o of this.chunks) if (o !== c && o.hari === hari && o.unit.kunciMapel === c.unit.kunciMapel) b += this.pref.mapelSamaSehari;
@@ -671,7 +693,7 @@ class Mesin {
     c.unit.anggota.forEach((a, i) => {
       const r = ruang[i];
       if (r !== undefined && r >= 0 && a.calon.indexOf(r) >= a.prio) b += this.biayaCadangan;
-      if (i === 0 && r !== undefined && r >= 0 && c.awal?.r !== undefined && c.awal.r >= 0 && c.awal.r !== r) b += BIAYA_GANTI_RUANG_AWAL;
+      if (i === 0 && r !== undefined && r >= 0 && c.awal?.r !== undefined && c.awal.r >= 0 && c.awal.r !== r) b += this.biayaGantiRuangAwal;
     });
     return b;
   }
