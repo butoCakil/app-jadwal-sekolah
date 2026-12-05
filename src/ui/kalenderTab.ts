@@ -5,7 +5,7 @@ import { NAMA_HARI } from '../model/tipe';
 import type { DlgKegiatan, Konteks } from './konteks';
 import { ringkasKode } from './pemilih';
 import { bukaSimpul } from './hub';
-import { semesterPada } from '../model/simpul';
+import { jadikanTerdampak, semesterPada } from '../model/simpul';
 import { esc, isoLokal } from './util';
 import { WARNA_JENIS } from '../model/warnaJenis';
 import { dariIsian, isiKet, keIsian } from './keterangan';
@@ -290,6 +290,10 @@ function simpanDlg(k: Konteks): void {
       g.versiId = versiId;
       g.rombelTerdampak = [];
       if (!g.rombelTidakAktif.length) g.rombelTidakAktif = [...(semesterPada(x, d.mulai)?.rombelTidakAktif ?? [])];
+      // kelas yang disebut di "untuk" (mis. "X, XI"; kosong atau "Semua" = semua tingkat) langsung berjadwal sendiri, kosong dan siap disusun;
+      // tanpa itu semua kelas mengikuti induk sehingga Susun Otomatis tidak punya kelas untuk disusun
+      const tingkat = new Set((g.untuk ?? '').toUpperCase().match(/\b(XII|XI|X)\b/g) ?? ['X', 'XI', 'XII']);
+      for (const r of x.master.rombel) if (tingkat.has(r.tingkat) && !g.rombelTidakAktif.includes(r.id)) jadikanTerdampak(x, g, r.id, false);
     }
     g.nama = nama;
     g.jenis = d.jenis;

@@ -20,7 +20,8 @@ describe('agenda dijadikan kegiatan', () => {
     const g = p.kalender.find((x) => x.id === id);
     expect(g?.agenda).toBeUndefined();
     expect(g?.versiId).toBeTruthy();
-    expect(g?.rombelTerdampak).toEqual([]);
+    expect((g?.rombelTerdampak ?? []).length).toBeGreaterThan(0);
+    for (const id2 of g?.rombelTerdampak ?? []) expect(g?.rombelTidakAktif).not.toContain(id2);
     expect(p.versi.length).toBe(jumlahVersi + 1);
     expect(p.versi.find((v) => v.id === g?.versiId)?.slots).toEqual([]);
   });

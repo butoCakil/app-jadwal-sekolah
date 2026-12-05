@@ -80,7 +80,11 @@ export function renderSusun(k: Konteks): string {
   const polaAktif = polaUntukTanggal(k.ui.tanggal, { ...p, kalender: kalenderFokus(p, k.ui.fokus) }).pola;
   const pola = polaAktif.map((id) => p.skema.find((s) => s.id === id)?.nama.replace(/ Jam\/Hari/, '') ?? '?').join(' · ');
   const kegiatanAktif = !!k.turunan.periode && modelWarisan(k.turunan.periode);
-  const opsi = `<div class="mt-3 grid gap-3 sm:grid-cols-2">
+  const tanpaKelasSendiri = kegiatanAktif && (k.turunan.periode?.rombelTerdampak?.length ?? 0) === 0;
+  const peringatanKelas = tanpaKelasSendiri
+    ? '<div class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><b>Belum ada kelas berjadwal sendiri di kegiatan ini.</b> Semua kelas masih mengikuti jadwal induk, jadi tidak ada yang disusun (hasilnya selalu sama dengan jadwal sekarang). Buka <b>Periode &amp; Jadwal → kegiatan ini → Kelas</b> dan pilih <b>Jadwal sendiri</b> untuk kelas yang ikut kegiatan, lalu susun di sini.</div>'
+    : '';
+  const opsi = `${peringatanKelas}<div class="mt-3 grid gap-3 sm:grid-cols-2">
       <fieldset class="rounded-lg border border-slate-200 p-3 text-sm"><legend class="px-1 text-xs font-semibold text-slate-500">Cara</legend>
         <label class="flex items-start gap-2"><input type="radio" name="modeSusun" value="nol" ${st.mode === 'nol' ? 'checked' : ''}><span><b>Susun dari nol</b><br><span class="text-xs text-slate-500">Mengganti seluruh jadwal versi “${esc(versi?.nama ?? '—')}” (${kini} slot sekarang).</span></span></label>
         <label class="mt-2 flex items-start gap-2"><input type="radio" name="modeSusun" value="lengkapi" ${st.mode === 'lengkapi' ? 'checked' : ''}><span><b>Lengkapi</b><br><span class="text-xs text-slate-500">Mempertahankan slot yang sudah ada, hanya mengisi sisa JP.</span></span></label>
