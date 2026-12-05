@@ -16,7 +16,7 @@ describe('preferensi ganti ruang kelas', () => {
   it('bobot > 0 jauh mengurangi perpindahan ruang antar jam berurutan tanpa mengurangi JP yang tertempatkan', () => {
     const hitung = (bobot: number) => {
       const q = structuredClone(proyekSekolah('tahun'));
-      q.preferensiSusun = { gantiRuang: bobot };
+      q.preferensiSusun = { gantiRuang: bobot, ruangTetap: 0 };
       const tgl = '2026-09-14';
       const t = hitungTurunan(q, tgl, 'auto');
       const { pesan, beban } = siapkanSusun(q, t, 'auto', tgl, { mode: 'nol', detik: 8, lunak: true });

@@ -6,7 +6,7 @@ import { NAMA_TINGKAT, PREFERENSI_BAWAAN, TINGKAT_BOBOT, preferensiEfektif, ring
  * yang dipakai tiap mapel. Keduanya berlaku global (semua periode), seperti di layar Susun Otomatis dan Master Data.
  */
 export type OpPengaturan =
-  | { op: 'aturPreferensi'; bawaan?: boolean; lubangGuru?: Tingkat; lubangRombel?: Tingkat; gantiRuang?: Tingkat; mapelSamaSehari?: Tingkat; mapelPagi?: Tingkat; batasPagi?: string; kodeMapelPagi?: string[] }
+  | { op: 'aturPreferensi'; bawaan?: boolean; lubangGuru?: Tingkat; lubangRombel?: Tingkat; gantiRuang?: Tingkat; ruangTetap?: Tingkat; mapelSamaSehari?: Tingkat; mapelPagi?: Tingkat; batasPagi?: string; kodeMapelPagi?: string[] }
   | { op: 'jenisRuangMapel'; mapel: string[]; jenis: Ruang['jenis'][] };
 
 /** Tingkat: nama (abaikan, rendah, sedang, tinggi) atau nomor 0..3. */
@@ -14,7 +14,7 @@ export type Tingkat = string | number;
 
 export const DAFTAR_OP_PENGATURAN = ['aturPreferensi', 'jenisRuangMapel'] as const;
 const JENIS_RUANG: Ruang['jenis'][] = ['teori', 'praktik', 'lab', 'lapangan'];
-const KUNCI: KunciBobot[] = ['lubangGuru', 'lubangRombel', 'gantiRuang', 'mapelSamaSehari', 'mapelPagi'];
+const KUNCI: KunciBobot[] = ['lubangGuru', 'lubangRombel', 'gantiRuang', 'ruangTetap', 'mapelSamaSehari', 'mapelPagi'];
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
 const indeksTingkat = (v: unknown): number => {
@@ -105,5 +105,5 @@ export function ringkasPengaturan(p: Proyek): string {
   const pr = preferensiEfektif(p.preferensiSusun);
   const nama = (k: KunciBobot) => NAMA_TINGKAT[tingkatDari(k, pr[k])]!.toLowerCase();
   const jenis = p.master.mapel.filter((m) => m.jenisRuang?.length).map((m) => `${m.kode}=${(m.jenisRuang as string[]).join('>')}`);
-  return `PENGATURAN PENYUSUN (tingkat: abaikan, rendah, sedang, tinggi): lubangGuru=${nama('lubangGuru')}, lubangRombel=${nama('lubangRombel')}, gantiRuang=${nama('gantiRuang')}, mapelSamaSehari=${nama('mapelSamaSehari')}, mapelPagi=${nama('mapelPagi')} (mapel pagi: ${pr.kodeMapelPagi.join(', ') || '—'}, batas ${pr.batasPagi}). JENIS RUANG KHUSUS PER MAPEL (selain itu mengikuti bawaan teori>praktik>lab): ${jenis.length ? jenis.join(', ') : 'tidak ada'}.`;
+  return `PENGATURAN PENYUSUN (tingkat: abaikan, rendah, sedang, tinggi): lubangGuru=${nama('lubangGuru')}, lubangRombel=${nama('lubangRombel')}, gantiRuang=${nama('gantiRuang')}, ruangTetap=${nama('ruangTetap')}, mapelSamaSehari=${nama('mapelSamaSehari')}, mapelPagi=${nama('mapelPagi')} (mapel pagi: ${pr.kodeMapelPagi.join(', ') || '—'}, batas ${pr.batasPagi}). JENIS RUANG KHUSUS PER MAPEL (selain itu mengikuti bawaan teori>praktik>lab): ${jenis.length ? jenis.join(', ') : 'tidak ada'}.`;
 }

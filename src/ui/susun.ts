@@ -99,6 +99,7 @@ export function renderSusun(k: Konteks): string {
       <div class="mt-3 grid gap-3 sm:grid-cols-2">
         ${pilih('lubangGuru', 'Jam kosong guru seminim mungkin', 'Guru tidak menunggu lama di antara dua jam mengajar pada hari yang sama.')}
         ${pilih('lubangRombel', 'Jam kosong kelas seminim mungkin', 'Kelas tidak punya jam kosong di tengah hari.')}
+        ${pilih('ruangTetap', 'Satu kelas satu ruang seharian', 'Bawaan Tinggi: kelas memakai satu ruang sepanjang hari dan baru berpindah bila terpaksa. Mapel yang terikat ruang tertentu (ruang prioritas, mis. PMM di B3 atau PSRT di D1) dikecualikan; kelas yang punya mapel seperti itu memakai ruangnya untuk mapel lain pada hari itu.')}
         ${pilih('gantiRuang', 'Kelas tidak sering pindah ruang', 'Kelas diusahakan tetap di ruang yang sama pada jam-jam berurutan; berpindah ruang antara dua pelajaran dihitung kurang rapi.')}
         ${pilih('mapelSamaSehari', 'Mapel yang sama tidak dua kali sehari', 'Mapel yang sama di satu kelas diusahakan tersebar di hari berbeda (kecuali satu pertemuan berurutan).')}
         ${pilih('mapelPagi', 'Mapel pagi diselesaikan sebelum batas jam', 'Mapel di bawah ini diusahakan selesai sebelum batas jam; jam yang melewati batas dihitung kurang rapi.')}

@@ -138,6 +138,8 @@ interface Unit {
   kunciMapel: string;
   /** mapel yang diusahakan pagi (preferensi `mapelPagi`) */
   pagi: boolean;
+  /** mapel terikat ruang tertentu (ruang prioritas atau tanpa ruang teori): tidak ikut aturan satu ruang seharian */
+  terikat: boolean;
 }
 interface Chunk {
   id: number;
@@ -168,6 +170,8 @@ class Mesin {
   readonly rombelOcc: Int32Array[];
   /** ruang (indeks) tempat tiap kelas berada pada tiap jam; -1 = kosong atau tanpa ruang */
   readonly rombelRuang: Int32Array[];
+  /** 1 bila jam itu diisi mapel yang terikat ruang tertentu (lihat Unit.terikat) */
+  readonly rombelTerikat: Uint8Array[];
   readonly ruangOcc: Int32Array[];
   readonly guruTutup: Uint8Array[];
   /** subset guruTutup yang berasal dari tugas mengawas (untuk alasan sisa) */
@@ -235,6 +239,7 @@ class Mesin {
     this.guruOcc = baru(p.master.guru.length);
     this.rombelOcc = baru(p.master.rombel.length);
     this.rombelRuang = baru(p.master.rombel.length);
+    this.rombelTerikat = p.master.rombel.map(() => new Uint8Array(HARI * LEBAR));
     this.ruangOcc = baru(p.master.ruang.length);
     this.guruTutup = p.master.guru.map(() => new Uint8Array(HARI * LEBAR));
     this.guruMengawas = p.master.guru.map(() => new Uint8Array(HARI * LEBAR));
@@ -353,7 +358,12 @@ class Mesin {
       };
       const kodePagi = new Set(this.pref.kodeMapelPagi);
       const pagi = this.pref.mapelPagi > 0 && anggotaB.some((b) => kodePagi.has(mapelDari(b)?.kode ?? '') || kodePagi.has(indukDari(b)?.kode ?? ''));
-      const unit: Unit = { id: this.units.length, anggota, rombel: rb, guru, jp: sisaJp, bebanIds: anggotaB.map((b) => b.id), kunciMapel: `${rb}|${indukDari(anggotaB[0] as Beban)?.id ?? (anggotaB[0] as Beban).mapelId}`, pagi };
+      const terikat = anggotaB.some((b) => {
+        if (b.ruangPrioritas.length > 0) return true;
+        const urutB = mapelDari(b)?.jenisRuang?.length ? (mapelDari(b)?.jenisRuang ?? []) : JENIS_RUANG_BAWAAN;
+        return !urutB.includes('teori');
+      });
+      const unit: Unit = { id: this.units.length, anggota, rombel: rb, guru, jp: sisaJp, bebanIds: anggotaB.map((b) => b.id), kunciMapel: `${rb}|${indukDari(anggotaB[0] as Beban)?.id ?? (anggotaB[0] as Beban).mapelId}`, pagi, terikat };
       this.units.push(unit);
       this.total += anggotaB.reduce((a, b) => a + b.jp, 0);
       if (sisaJp > 0) {
@@ -437,6 +447,10 @@ class Mesin {
       // ruang semula lebih dulu (jadwal awal): perpindahan ruang diminimalkan
       const pref: number[] = [];
       if (ia === 0 && c.awal?.r !== undefined && c.awal.r >= 0 && a.calon.includes(c.awal.r)) pref.push(c.awal.r);
+      // ruang yang sudah dipakai kelas ini hari itu (satu kelas satu ruang seharian) dicoba lebih dulu untuk mapel yang tidak terikat ruang
+      if (ia === 0 && this.pref.ruangTetap > 0 && !u.terikat) {
+        for (const r of this.ruangHariKelas(u.rombel, hari)) if (a.calon.includes(r) && !pref.includes(r)) pref.push(r);
+      }
       // ruang yang sama dengan jam sebelum/sesudahnya (kelas tidak berpindah ruang) lebih dulu dicoba
       if (ia === 0 && this.pref.gantiRuang > 0) {
         const rr = this.rombelRuang[u.rombel] as Int32Array;
@@ -475,6 +489,7 @@ class Mesin {
     for (let j = 0; j < c.size; j++) {
       (this.rombelOcc[c.unit.rombel] as Int32Array)[k0 + j] = c.id;
       (this.rombelRuang[c.unit.rombel] as Int32Array)[k0 + j] = ruang[0] ?? -1;
+      (this.rombelTerikat[c.unit.rombel] as Uint8Array)[k0 + j] = c.unit.terikat ? 1 : 0;
       for (const g of c.unit.guru) (this.guruOcc[g] as Int32Array)[k0 + j] = c.id;
       for (const r of ruang) if (r >= 0 && !this.bersama[r]) (this.ruangOcc[r] as Int32Array)[k0 + j] = c.id;
     }
@@ -486,6 +501,7 @@ class Mesin {
     for (let j = 0; j < c.size; j++) {
       (this.rombelOcc[c.unit.rombel] as Int32Array)[k0 + j] = -1;
       (this.rombelRuang[c.unit.rombel] as Int32Array)[k0 + j] = -1;
+      (this.rombelTerikat[c.unit.rombel] as Uint8Array)[k0 + j] = 0;
       for (const g of c.unit.guru) (this.guruOcc[g] as Int32Array)[k0 + j] = -1;
       for (const r of c.ruang) if (r >= 0 && !this.bersama[r]) (this.ruangOcc[r] as Int32Array)[k0 + j] = -1;
     }
@@ -520,7 +536,98 @@ class Mesin {
   }
   private biayaRombelHari(ri: number, hari: number): number {
     const ro = this.rombelOcc[ri] as Int32Array;
-    return this.lubang(ro, hari) * this.pref.lubangRombel + this.awal(ro, hari) * 1.5 + this.gantiRuangHari(ri, hari) * this.pref.gantiRuang;
+    return this.lubang(ro, hari) * this.pref.lubangRombel + this.awal(ro, hari) * 1.5 + this.gantiRuangHari(ri, hari) * this.pref.gantiRuang + this.ruangTambahanHari(ri, hari) * this.pref.ruangTetap;
+  }
+  /**
+   * Ruang tambahan yang dipakai kelas pada hari itu: jumlah ruang berbeda dikurangi ruang yang memang tak terhindarkan
+   * (ruang mapel terikat; minimal satu). Mapel terikat tidak dihukum, mapel biasa diusahakan di ruang yang sama sepanjang hari.
+   */
+  private ruangTambahanHari(ri: number, hari: number): number {
+    if (this.pref.ruangTetap <= 0) return 0;
+    const rr = this.rombelRuang[ri] as Int32Array;
+    const tk = this.rombelTerikat[ri] as Uint8Array;
+    const semua = new Set<number>();
+    const terikat = new Set<number>();
+    for (let j = 1; j < LEBAR; j++) {
+      const r = rr[hari * LEBAR + j] as number;
+      if (r < 0) continue;
+      semua.add(r);
+      if (tk[hari * LEBAR + j]) terikat.add(r);
+    }
+    return Math.max(0, semua.size - Math.max(1, terikat.size));
+  }
+  /** Ruang yang sudah dipakai kelas pada hari itu, ruang mapel terikat lebih dulu lalu yang paling sering. */
+  private ruangHariKelas(ri: number, hari: number): number[] {
+    const rr = this.rombelRuang[ri] as Int32Array;
+    const tk = this.rombelTerikat[ri] as Uint8Array;
+    const hitung = new Map<number, number>();
+    for (let j = 1; j < LEBAR; j++) {
+      const r = rr[hari * LEBAR + j] as number;
+      if (r < 0) continue;
+      hitung.set(r, (hitung.get(r) ?? 0) + (tk[hari * LEBAR + j] ? 1000 : 1));
+    }
+    return [...hitung.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+  }
+  /**
+   * Merapikan ruang tanpa mengubah waktu: untuk tiap kelas dan hari yang memakai ruang tambahan, mapel biasa dipindahkan ke satu ruang
+   * yang kosong pada jam-jam itu (ruang mapel terikat lebih dulu). Tidak pernah melanggar aturan; hanya ruang pilihan utama yang dipakai.
+   */
+  rapikanRuang(): void {
+    if (this.pref.ruangTetap <= 0) return;
+    for (let putaran = 0; putaran < 3; putaran++) {
+      let berubah = false;
+      for (let ri = 0; ri < this.rombelOcc.length; ri++) {
+        for (let hari = 0; hari < this.hari; hari++) {
+          if (this.ruangTambahanHari(ri, hari) <= 0) continue;
+          const bebas = this.chunks.filter((c) => c.hari === hari && c.unit.rombel === ri && !c.unit.terikat && !c.awal && c.unit.anggota.length === 1 && (c.ruang[0] ?? -1) >= 0);
+          if (!bebas.length) continue;
+          const kandidat = new Set<number>(this.ruangHariKelas(ri, hari));
+          for (const c of bebas) (c.unit.anggota[0] as Anggota).calon.slice(0, (c.unit.anggota[0] as Anggota).prio).forEach((r) => r >= 0 && kandidat.add(r));
+          const awalRuang = bebas.map((c) => c.ruang[0] as number);
+          const pindahKe = (r: number): number => {
+            let n = 0;
+            for (const c of bebas) {
+              const a = c.unit.anggota[0] as Anggota;
+              if ((c.ruang[0] as number) === r) continue;
+              const idx = a.calon.indexOf(r);
+              if (idx < 0 || idx >= a.prio) continue;
+              const k0 = c.hari * LEBAR + c.mulai;
+              if (!this.bersama[r]) {
+                const oc = this.ruangOcc[r] as Int32Array;
+                let ok = true;
+                for (let j = 0; j < c.size; j++) if ((oc[k0 + j] as number) !== -1) { ok = false; break; }
+                if (!ok) continue;
+              }
+              const mulai = c.mulai;
+              this.lepas(c);
+              this.pasang(c, hari, mulai, [r]);
+              n += 1;
+            }
+            return n;
+          };
+          const pulihkan = () => {
+            bebas.forEach((c, i) => {
+              if ((c.ruang[0] as number) === awalRuang[i]) return;
+              const mulai = c.mulai;
+              this.lepas(c);
+              this.pasang(c, hari, mulai, [awalRuang[i] as number]);
+            });
+          };
+          let terbaik = { r: -1, nilai: this.ruangTambahanHari(ri, hari) };
+          for (const r of [...kandidat].slice(0, 14)) {
+            pindahKe(r);
+            const nilai = this.ruangTambahanHari(ri, hari);
+            if (nilai < terbaik.nilai) terbaik = { r, nilai };
+            pulihkan();
+          }
+          if (terbaik.r >= 0) {
+            pindahKe(terbaik.r);
+            berubah = true;
+          }
+        }
+      }
+      if (!berubah) break;
+    }
   }
   /** Berapa kali kelas berpindah ruang antara dua jam yang bersebelahan (keduanya berisi pelajaran dengan ruang) pada hari itu. */
   private gantiRuangHari(ri: number, hari: number): number {
@@ -948,6 +1055,7 @@ function susunSekali(p: Proyek, opsi: OpsiSusun & { prioritasLunak?: boolean }):
     }
     if (langkah > 400000) break;
   }
+  m.rapikanRuang();
   laporan('selesai', m);
 
   const sisaMap = new Map<string, { jp: number; alasan: string }>();
