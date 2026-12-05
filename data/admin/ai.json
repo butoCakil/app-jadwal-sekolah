@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-05T12:14:31.719Z",
+ "disimpan": "2026-12-05T12:15:38.784Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmxa83pk9arp",
    "judul": "",
    "dibuat": 1796463698985,
-   "diubah": 1796472825068,
+   "diubah": 1796472892141,
    "sasaran": {
     "mode": "ikut"
    },
@@ -73,7 +73,10 @@
        }
       },
       "status": "diterapkan",
-      "diputuskan": 1796472825066
+      "diputuskan": 1796472825066,
+      "susunRingkas": "1127 dari 1200 JP tertempatkan, 32 beban belum penuh",
+      "susunStatus": "diterapkan",
+      "susunDiputuskan": 1796472892141
      },
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 70,
@@ -82,7 +85,9 @@
    ],
    "urut": 70,
    "catatan": [
-    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: (tidak ada perubahan data) | Penyusunan jadwal dijalankan."
+    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: (tidak ada perubahan data) | Penyusunan jadwal dijalankan.",
+    "[Catatan sistem] Hasil penyusunan otomatis: 1127 dari 1200 JP tertempatkan, 32 beban belum penuh. SISA PER KELAS: XII DKV 3: BK(MIF) kurang 1, PP(YNH) kurang 2, DKV(MAP) kurang 2 | XII TE 1: BK(MIF) kurang 1, ENG(IKA) kurang 3, JAW(AHM) kurang 2, P4E(HRZ) kurang 2 | XII TE 2: JAW(AHM) kurang 1, BK(MIF) kurang 1, ENG(IKA) kurang 4, PP(YNH) kurang 2, KIK(EFI) kurang 2, P4E(HRZ) kurang 2 | XII TE 3: BK(MIF) kurang 1, P4E(AZZ) kurang 3, BI(APR) kurang 3, KIK(EFI) kurang 5, JAW(SOF) kurang 2, ENG(IKA) kurang 4, PP(YNH) kurang 2, MTK(WOR) kurang 2, P4E(HRZ) kurang 2 | XII TE 4: BK(MIF) kurang 1, JAW(SOF) kurang 2, ENG(IKA) kurang 4, BI(APR) kurang 2, PP(YNH) kurang 2, KIK(EFI) kurang 2, P4E(HRZ) kurang 2 | XI TE 2: PISS(DRJ) kurang 3, P4E(AZZ) kurang 4 | XI TE 3: PMM(AZZ) kurang 2. ALASAN TERBANYAK: Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): ruang (G3) terpakai pada 48; jam XII DKV 3 sudah terisi pada 43; guru MIF sudah mengajar pada 5. (1 beban) ; Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): ruang (D1) terpakai pada 48; jam XII TE 1 sudah terisi pada 40; guru MIF sudah mengajar pada 5.  (1 beban) ; Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): ruang (B3) terpakai pada 48; jam XII TE 2 sudah terisi pada 36; guru AHM sudah mengajar pada 17. (1 beban). Dibanding jadwal sebelumnya: 929 JP tetap, 154 JP bergeser jam/hari, 5 JP hanya berganti ruang, 193 JP baru ditempatkan. YANG BERUBAH (maks. 25 beban): X AT 1 DAT 10 JP bergeser | X AT 2 IPA 5 JP bergeser | X TE 1 IPA 5 JP bergeser | X TE 3 IPA 5 JP bergeser | XI DKV 3 DKV 5 JP bergeser | XI DKV 3 DKV 5 JP bergeser | XI DKV 3 KIK 5 JP ganti ruang | XII DKV 1 DKV 5 JP bergeser | XII DKV 2 DKV 5 JP bergeser | XII DKV 2 DKV 5 JP bergeser | XII DKV 3 DKV 5 JP bergeser | XII DKV 3 DKV 5 JP bergeser | XII DKV 3 MPD 5 JP bergeser | XII DKV 3 MPD 5 JP bergeser | XII DKV 1 ENG 4 JP bergeser | X AT 1 PA 3 JP bergeser | X AT 1 BI 3 JP bergeser | X AT 2 MTK 3 JP bergeser | X AT 3 PJO 3 JP bergeser | X TE 3 PJO 3 JP bergeser | XI DKV 3 MPD 3 JP bergeser | XI DKV 3 PA 3 JP bergeser | X AT 1 MTK 2 JP bergeser | X AT 1 PP 2 JP bergeser | X AT 1 SJR 2 JP bergeser | ...dan 31 beban lain",
+    "[Catatan sistem] Admin MENERAPKAN hasil penyusunan otomatis: 1127 dari 1200 JP tertempatkan, 32 beban belum penuh."
    ]
   },
   {
