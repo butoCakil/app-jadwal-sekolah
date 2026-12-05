@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-05T06:12:15.880Z",
+ "disimpan": "2026-12-05T06:17:33.076Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmxa07y6vrv",
    "judul": "",
    "dibuat": 1796450459863,
-   "diubah": 1796451122290,
+   "diubah": 1796451406313,
    "sasaran": {
     "mode": "ikut"
    },
@@ -35,6 +35,22 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Permintaan Anda untuk menempatkan kelas XII di bengkel jurusan masing-masing selama remedial belum dapat diproses secara otomatis karena keterbatasan aturan penugasan ruang spesifik per tingkat kelas tanpa memindahkan seluruh alokasi ruang secara manual atau menyusun ulang dengan preferensi ruang yang sesuai.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"Apakah Anda ingin saya menyusun ulang jadwal remedial dengan preferensi ruang tetap diaktifkan, atau ada bengkel jurusan tertentu yang ingin dipetakan secara khusus untuk kelas XII?\",\n  \"tidakBisa\": [\n    \"Menempatkan otomatis kelas XII di bengkel jurusan masing-masing tanpa mengubah atau menyusun ulang jadwal ruang secara manual.\"\n  ]\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Ya, untuk kelas XII berada di bengkel semua. Sebisa mungkin"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Untuk menempatkan seluruh kelas XII di bengkel jurusan masing-masing (AT di ruang M, DKV di ruang Q/G3/I3, TE di ruang D1/B3/I1), kita perlu menyusun ulang jadwal kegiatan Remedial dengan menetapkan prioritas ruang bengkel bagi kelas XII.\",\n  \"instruksi\": [\n    {\n      \"op\": \"ruangBeban\",\n      \"sasaran\": {\n        \"rombel\": [\"XII AT 1\", \"XII AT 2\", \"XII AT 3\"]\n      },\n      \"prioritas\": [\"M1\", \"M2\", \"M3\"]\n    },\n    {\n      \"op\": \"ruangBeban\",\n      \"sasaran\": {\n        \"rombel\": [\"XII DKV 1\", \"XII DKV 2\", \"XII DKV 3\"]\n      },\n      \"prioritas\": [\"Q\", \"G3\", \"I3\"]\n    },\n    {\n      \"op\": \"ruangBeban\",\n      \"sasaran\": {\n        \"rombel\": [\"XII TE 1\", \"XII TE 2\", \"XII TE 3\", \"XII TE 4\"]\n      },\n      \"prioritas\": [\"D1\", \"B3\", \"I1\"]\n    },\n    {\n      \"op\": \"susun\",\n      \"cara\": \"induk\"\n    }\n  ],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: XII AT 1 · AT (BEL): prioritas — → M1, M2, M3 | XII AT 1 · PP (YNH): prioritas — → M1, M2, M3 | XII AT 1 · BI (CHN): prioritas — → M1, M2, M3 | XII AT 1 · KIK (DRY): prioritas M3, M1 → M1, M2, M3 | XII AT 1 · JAW (SOF): prioritas — → M1, M2, M3 | XII AT 1 · ENG (WIW): prioritas — → M1, M2, M3 | XII AT 1 · MTK (WID): prioritas — → M1, M2, M3 | XII AT 1 · PA (NJT): prioritas — → M1, M2, M3 | XII AT 1 · MPA (MUC): prioritas M1, M3, M2 → M1, M2, M3 | XII AT 1 · BK (MIF): prioritas — → M1, M2, M3 | XII AT 2 · AT (VER): prioritas — → M1, M2, M3 | XII AT 2 · MPA (MUC): prioritas M1, M3, M2 → M1, M2, M3 | XII AT 2 · KIK (BEL): prioritas M3, M1 → M1, M2, M3 | XII AT 2 · PP (YNH): prioritas — → M1, M2, M3 | XII AT 2 · ENG (WIW): prioritas — → M1, M2, M3 | XII AT 2 · BK (MIF): prioritas — → M1, M2, M3 | XII AT 2 · JAW (SOF): prioritas — → M1, M2, M3 | XII AT 2 · BI (CHN): prioritas — → M1, M2, M3 | XII AT 2 · PA (NJT): prioritas — → M1, M2, M3 | XII AT 2 · MTK (WID): prioritas — → M1, M2, M3 | XII AT 3 · PA (NJT): prioritas — → M1, M2, M3 | XII AT 3 · BI (CHN): prioritas — → M1, M2, M3 | XII AT 3 · ENG (WIW): prioritas — → M1, M2, M3 | XII AT 3 · PP (YNH): prioritas — → M1, M2, M3 | XII AT 3 · JAW (SOF): prioritas — → M1, M2, M3 | XII AT 3 · BK (MIF): prioritas — → M1, M2, M3 | XII AT 3 · AT (MUC): prioritas — → M1, M2, M3 | XII AT 3 · MPA (MUC): prioritas M1, M3, M2 → M1, M2, M3 | XII AT 3 · KIK (DRY): prioritas M3, M1 → M1, M2, M3 | XII AT 3 · MTK (WID): prioritas — → M1, M2, M3 | XII DKV 1 · DKV (STY): prioritas Q, G3, I3 → Q, G3, I3 | XII DKV 1 · DKV (BWJ): prioritas Q, G3, I3 → Q, G3, I3 | XII DKV 1 · ENG (WIW): prioritas — → Q, G3, I3 | XII DKV 1 · PA (ANT): prioritas — → Q, G3, I3 | XII DKV 1 · JAW (SOF): prioritas — → Q, G3, I3 | XII DKV 1 · BI (LIN): prioritas — → Q, G3, I3 | XII DKV 1 · DKV (MAP): prioritas Q, G3, I3 → Q, G3, I3 | XII DKV 1 · MPD (OWN): prioritas Q, G3, G2 → Q, G3, I3 | XII DKV 1 · BK (MIF): prioritas — → Q, G3, I3 | XII DKV 1 · PP (YNH): prioritas — → Q, G3, I3 | XII DKV 1 · MPD (TFK): prioritas Q, G3, G2 → Q, G3, I3 | XII DKV 1 · KIK (DSN): prioritas I3 → Q, G3, I3 | XII DKV 1 · MTK (TET): prioritas — → Q, G3, I3 | XII DKV 2 · PP (YNH): prioritas — → Q, G3, I3 | XII DKV 2 · BK (MIF): prioritas — → Q, G3, I3 | XII DKV 2 · ENG (WIW): prioritas — → Q, G3, I3 | XII DKV 2 · PA (ANT): prioritas — → Q, G3, I3 | XII DKV 2 · JAW (SOF): prioritas — → Q, G3, I3 | XII DKV 2 · MPD (OWN): prioritas Q, G3, G2 → Q, G3, I3 | XII DKV 2 · MPD (TFK): prioritas Q, G3, G2 → Q, G3, I3 | XII DKV 2 · KIK (DSN): prioritas I3 → Q, G3, I3 | XII DKV 2 · DKV (MAP): prioritas Q, G3, I3 → Q, G3, I3 | XII DKV 2 · DKV (BWJ): prioritas Q, G3, I3 → Q, G3, I3 | XII DKV 2 · DKV (STY): prioritas Q, G3, I3 → Q, G3, I3 | XII DKV 2 · MTK (TET): prioritas — → Q, G3, I3 | XII DKV 2 · BI (LIN): prioritas — → Q, G3, I3 | XII DKV 3 · ENG (WIW): prioritas — → Q, G3, I3 | XII DKV 3 · PP (YNH): prioritas — → Q, G3, I3 | XII DKV 3 · BK (MIF): prioritas — → Q, G3, I3 | XII DKV 3 · KIK (DSN): prioritas I3 → Q, G3, I3 | XII DKV 3 · BI (LIN): prioritas — → Q, G3, I3 | XII DKV 3 · JAW (SOF): prioritas — → Q, G3, I3 | XII DKV 3 · MTK (TET): prioritas — → Q, G3, I3 | XII DKV 3 · DKV (BWJ): prioritas Q, G3, I3 → Q, G3, I3 | XII DKV 3 · DKV (STY): prioritas Q, G3, I3 → Q, G3, I3 | XII DKV 3 · MPD (TFK): prioritas Q, G3, G2 → Q, G3, I3 | XII DKV 3 · DKV (MAP): prioritas Q, G3, I3 → Q, G3, I3 | XII DKV 3 · MPD (OWN): prioritas Q, G3, G2 → Q, G3, I3 | XII DKV 3 · PA (ANT): prioritas — → Q, G3, I3 | XII TE 1 · PISAV (ADN): prioritas B3 → D1, B3, I1 | XII TE 1 · PSRT (EDW): prioritas D1 → D1, B3, I1 | XII TE 1 · P4E (HRZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1 | XII TE 1 · JAW (AHM): prioritas — → D1, B3, I1 | XII TE 1 · ENG (IKA): prioritas — → D1, B3, I1 | XII TE 1 · MTK (WOR): prioritas — → D1, B3, I1 | XII TE 1 · BI (APR): prioritas — → D1, B3, I1 | XII TE 1 · KIK (EFI): prioritas — → D1, B3, I1 | XII TE 1 · P4E (AZZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1 | XII TE 1 · PMM (DNI): prioritas B3, G3 → D1, B3, I1 | XII TE 1 · PA (AFN): prioritas — → D1, B3, I1 | XII TE 1 · BK (MIF): prioritas — → D1, B3, I1 | XII TE 1 · PP (YNH): prioritas — → D1, B3, I1 | XII TE 1 · PRE (BEN): prioritas I1, C1, I3 → D1, B3, I1 | XII TE 1 · PISS (DRJ): prioritas — → D1, B3, I1 | XII TE 2 · PRE (BEN): prioritas I1, C1, I3 → D1, B3, I1 | XII TE 2 · PMM (DNI): prioritas B3, G3 → D1, B3, I1 | XII TE 2 · KIK (EFI): prioritas — → D1, B3, I1 | XII TE 2 · PISAV (ADN): prioritas B3 → D1, B3, I1 | XII TE 2 · PSRT (EDW): prioritas D1 → D1, B3, I1 | XII TE 2 · P4E (HRZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1 | XII TE 2 · ENG (IKA): prioritas — → D1, B3, I1 | XII TE 2 · PP (YNH): prioritas — → D1, B3, I1 | XII TE 2 · PA (AFN): prioritas — → D1, B3, I1 | XII TE 2 · MTK (WOR): prioritas — → D1, B3, I1 | XII TE 2 · P4E (AZZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1 | XII TE 2 · BI (APR): prioritas — → D1, B3, I1 | XII TE 2 · JAW (AHM): prioritas — → D1, B3, I1 | XII TE 2 · PISS (DRJ): prioritas — → D1, B3, I1 | XII TE 2 · BK (MIF): prioritas — → D1, B3, I1 | XII TE 3 · ENG (IKA): prioritas — → D1, B3, I1 | XII TE 3 · JAW (SOF): prioritas — → D1, B3, I1 | XII TE 3 · BI (APR): prioritas — → D1, B3, I1 | XII TE 3 · MTK (WOR): prioritas — → D1, B3, I1 | XII TE 3 · P4E (AZZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1 | XII TE 3 · PA (AFN): prioritas — → D1, B3, I1 | XII TE 3 · PP (YNH): prioritas — → D1, B3, I1 | XII TE 3 · PMM (DNI): prioritas B3, G3 → D1, B3, I1 | XII TE 3 · KIK (EFI): prioritas — → D1, B3, I1 | XII TE 3 · PISS (DRJ): prioritas — → D1, B3, I1 | XII TE 3 · PSRT (EDW): prioritas D1 → D1, B3, I1 | XII TE 3 · PRE (BEN): prioritas I1, C1, I3 → D1, B3, I1 | XII TE 3 · P4E (HRZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1 | XII TE 3 · BK (MIF): prioritas — → D1, B3, I1 | XII TE 3 · PISAV (ADN): prioritas B3 → D1, B3, I1 | XII TE 4 · JAW (SOF): prioritas — → D1, B3, I1 | XII TE 4 · ENG (IKA): prioritas — → D1, B3, I1 | XII TE 4 · KIK (EFI): prioritas — → D1, B3, I1 | XII TE 4 · PA (AFN): prioritas — → D1, B3, I1 | XII TE 4 · MTK (WOR): prioritas — → D1, B3, I1 | XII TE 4 · BI (APR): prioritas — → D1, B3, I1 | XII TE 4 · PRE (BEN): prioritas I1, C1, I3 → D1, B3, I1 | XII TE 4 · PISS (DRJ): prioritas — → D1, B3, I1 | XII TE 4 · P4E (HRZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1 | XII TE 4 · PP (YNH): prioritas — → D1, B3, I1 | XII TE 4 · PISAV (ADN): prioritas B3 → D1, B3, I1 | XII TE 4 · PSRT (EDW): prioritas D1 → D1, B3, I1 | XII TE 4 · BK (MIF): prioritas — → D1, B3, I1 | XII TE 4 · P4E (AZZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1 | XII TE 4 · PMM (DNI): prioritas B3, G3 → D1, B3, I1 | Penyusunan jadwal dijalankan.\n[Catatan sistem] Hasil penyusunan otomatis: 1199 dari 1200 JP tertempatkan, 1 beban belum penuh. SISA PER KELAS: XII TE 3: P4E(AZZ) kurang 1. ALASAN TERBANYAK: Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): jam XII TE 3 sudah terisi pada 47; ruang (D1, B3, I1, C1) terpakai pada 46; guru AZZ sudah menga (1 beban). Dibanding jadwal sebelumnya: 68 JP tetap, 1024 JP bergeser jam/hari, 108 JP hanya berganti ruang, 1023 JP baru ditempatkan. YANG BERUBAH (maks. 25 beban): XII AT 2 AT 13 JP bergeser 8 JP ganti ruang | XII AT 1 AT 9 JP bergeser 11 JP ganti ruang | XI AT 2 AT 17 JP bergeser | XII AT 3 AT 9 JP bergeser 7 JP ganti ruang | X AT 1 DAT 10 JP bergeser | X AT 3 DAT 10 JP bergeser | XI AT 1 AT 10 JP bergeser | X DKV 1 DDK 7 JP bergeser | X DKV 2 DDK 7 JP bergeser | X DKV 3 DDK 7 JP bergeser | X DKV 4 DDK 2 JP bergeser 5 JP ganti ruang | X AT 1 IPA 5 JP bergeser | X AT 2 DAT 5 JP bergeser | X AT 2 IPA 5 JP bergeser | X AT 3 IPA 5 JP ganti ruang | X DKV 1 DDK 5 JP bergeser | X DKV 1 IPA 5 JP bergeser | X DKV 2 IPA 5 JP bergeser | X DKV 2 DDK 5 JP bergeser | X DKV 3 DDK 5 JP bergeser | X DKV 3 IPA 5 JP bergeser | X DKV 4 DDK 5 JP bergeser | X DKV 4 IPA 5 JP bergeser | X TE 1 IPA 5 JP bergeser | X TE 2 IPA 5 JP ganti ruang | ...dan 310 beban lain\n[Catatan sistem] Admin MENERAPKAN hasil penyusunan otomatis: 1199 dari 1200 JP tertempatkan, 1 beban belum penuh.\n\nRevisi lagi, usahakan dalam 1 hari dominan atau semua mapel kejuruan, dan pastikan 1 hari 1 ruangan tidak ada moving kecuali terpaksa. Lepas ketergantungan guru yang harus diruang tersebut. Yang penting di bengkel atau lab jurusan semua berisi kelas XII"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Untuk memastikan kelas XII berada di bengkel atau lab jurusan masing-masing dengan penempatan yang stabil (minim pindah ruang) dan terpusat dalam satu hari untuk mapel kejuruan, kita perlu memperbarui preferensi penyusun dengan memaksimalkan bobot `ruangTetap` dan `gantiRuang`, serta menyusun ulang jadwal kegiatan Remedial.\",\n  \"instruksi\": [\n    {\n      \"op\": \"aturPreferensi\",\n      \"gantiRuang\": \"tinggi\",\n      \"ruangTetap\": \"tinggi\"\n    },\n    {\n      \"op\": \"susun\",\n      \"cara\": \"induk\"\n    }\n  ],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
     }
    ],
    "tampil": [
@@ -56,10 +72,795 @@
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 62,
      "waktu": 1796451122289
+    },
+    {
+     "peran": "admin",
+     "teks": "Ya, untuk kelas XII berada di bengkel semua. Sebisa mungkin",
+     "galat": [],
+     "id": 63,
+     "waktu": 1796451171125
+    },
+    {
+     "peran": "ai",
+     "teks": "Untuk menempatkan seluruh kelas XII di bengkel jurusan masing-masing (AT di ruang M, DKV di ruang Q/G3/I3, TE di ruang D1/B3/I1), kita perlu menyusun ulang jadwal kegiatan Remedial dengan menetapkan prioritas ruang bengkel bagi kelas XII.",
+     "galat": [],
+     "rencana": {
+      "balasan": {
+       "jawaban": "Untuk menempatkan seluruh kelas XII di bengkel jurusan masing-masing (AT di ruang M, DKV di ruang Q/G3/I3, TE di ruang D1/B3/I1), kita perlu menyusun ulang jadwal kegiatan Remedial dengan menetapkan prioritas ruang bengkel bagi kelas XII.",
+       "instruksi": [
+        {
+         "op": "ruangBeban",
+         "sasaran": {
+          "rombel": [
+           "XII AT 1",
+           "XII AT 2",
+           "XII AT 3"
+          ]
+         },
+         "prioritas": [
+          "M1",
+          "M2",
+          "M3"
+         ]
+        },
+        {
+         "op": "ruangBeban",
+         "sasaran": {
+          "rombel": [
+           "XII DKV 1",
+           "XII DKV 2",
+           "XII DKV 3"
+          ]
+         },
+         "prioritas": [
+          "Q",
+          "G3",
+          "I3"
+         ]
+        },
+        {
+         "op": "ruangBeban",
+         "sasaran": {
+          "rombel": [
+           "XII TE 1",
+           "XII TE 2",
+           "XII TE 3",
+           "XII TE 4"
+          ]
+         },
+         "prioritas": [
+          "D1",
+          "B3",
+          "I1"
+         ]
+        },
+        {
+         "op": "susun",
+         "cara": "induk"
+        }
+       ],
+       "tidakBisa": [],
+       "galat": []
+      },
+      "hasil": {
+       "ok": true,
+       "galat": [],
+       "peringatan": [],
+       "perubahan": [
+        {
+         "teks": "XII AT 1 · AT (BEL): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 1 · PP (YNH): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 1 · BI (CHN): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 1 · KIK (DRY): prioritas M3, M1 → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 1 · JAW (SOF): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 1 · ENG (WIW): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 1 · MTK (WID): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 1 · PA (NJT): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 1 · MPA (MUC): prioritas M1, M3, M2 → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 1 · BK (MIF): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 2 · AT (VER): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 2 · MPA (MUC): prioritas M1, M3, M2 → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 2 · KIK (BEL): prioritas M3, M1 → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 2 · PP (YNH): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 2 · ENG (WIW): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 2 · BK (MIF): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 2 · JAW (SOF): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 2 · BI (CHN): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 2 · PA (NJT): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 2 · MTK (WID): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 3 · PA (NJT): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 3 · BI (CHN): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 3 · ENG (WIW): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 3 · PP (YNH): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 3 · JAW (SOF): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 3 · BK (MIF): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 3 · AT (MUC): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 3 · MPA (MUC): prioritas M1, M3, M2 → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 3 · KIK (DRY): prioritas M3, M1 → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII AT 3 · MTK (WID): prioritas — → M1, M2, M3",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 1 · DKV (STY): prioritas Q, G3, I3 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 1 · DKV (BWJ): prioritas Q, G3, I3 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 1 · ENG (WIW): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 1 · PA (ANT): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 1 · JAW (SOF): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 1 · BI (LIN): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 1 · DKV (MAP): prioritas Q, G3, I3 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 1 · MPD (OWN): prioritas Q, G3, G2 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 1 · BK (MIF): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 1 · PP (YNH): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 1 · MPD (TFK): prioritas Q, G3, G2 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 1 · KIK (DSN): prioritas I3 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 1 · MTK (TET): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 2 · PP (YNH): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 2 · BK (MIF): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 2 · ENG (WIW): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 2 · PA (ANT): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 2 · JAW (SOF): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 2 · MPD (OWN): prioritas Q, G3, G2 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 2 · MPD (TFK): prioritas Q, G3, G2 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 2 · KIK (DSN): prioritas I3 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 2 · DKV (MAP): prioritas Q, G3, I3 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 2 · DKV (BWJ): prioritas Q, G3, I3 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 2 · DKV (STY): prioritas Q, G3, I3 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 2 · MTK (TET): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 2 · BI (LIN): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 3 · ENG (WIW): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 3 · PP (YNH): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 3 · BK (MIF): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 3 · KIK (DSN): prioritas I3 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 3 · BI (LIN): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 3 · JAW (SOF): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 3 · MTK (TET): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 3 · DKV (BWJ): prioritas Q, G3, I3 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 3 · DKV (STY): prioritas Q, G3, I3 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 3 · MPD (TFK): prioritas Q, G3, G2 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 3 · DKV (MAP): prioritas Q, G3, I3 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 3 · MPD (OWN): prioritas Q, G3, G2 → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII DKV 3 · PA (ANT): prioritas — → Q, G3, I3",
+         "instruksi": 1,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · PISAV (ADN): prioritas B3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · PSRT (EDW): prioritas D1 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · P4E (HRZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · JAW (AHM): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · ENG (IKA): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · MTK (WOR): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · BI (APR): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · KIK (EFI): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · P4E (AZZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · PMM (DNI): prioritas B3, G3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · PA (AFN): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · BK (MIF): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · PP (YNH): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · PRE (BEN): prioritas I1, C1, I3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 1 · PISS (DRJ): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · PRE (BEN): prioritas I1, C1, I3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · PMM (DNI): prioritas B3, G3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · KIK (EFI): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · PISAV (ADN): prioritas B3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · PSRT (EDW): prioritas D1 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · P4E (HRZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · ENG (IKA): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · PP (YNH): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · PA (AFN): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · MTK (WOR): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · P4E (AZZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · BI (APR): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · JAW (AHM): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · PISS (DRJ): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 2 · BK (MIF): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · ENG (IKA): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · JAW (SOF): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · BI (APR): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · MTK (WOR): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · P4E (AZZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · PA (AFN): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · PP (YNH): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · PMM (DNI): prioritas B3, G3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · KIK (EFI): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · PISS (DRJ): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · PSRT (EDW): prioritas D1 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · PRE (BEN): prioritas I1, C1, I3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · P4E (HRZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · BK (MIF): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 3 · PISAV (ADN): prioritas B3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · JAW (SOF): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · ENG (IKA): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · KIK (EFI): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · PA (AFN): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · MTK (WOR): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · BI (APR): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · PRE (BEN): prioritas I1, C1, I3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · PISS (DRJ): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · P4E (HRZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · PP (YNH): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · PISAV (ADN): prioritas B3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · PSRT (EDW): prioritas D1 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · BK (MIF): prioritas — → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · P4E (AZZ): prioritas D1, I1, C1, I3, B3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "XII TE 4 · PMM (DNI): prioritas B3, G3 → D1, B3, I1",
+         "instruksi": 2,
+         "jenis": "ubah"
+        }
+       ],
+       "susun": {
+        "cara": "induk"
+       }
+      },
+      "status": "diterapkan",
+      "diputuskan": 1796451209700,
+      "susunRingkas": "1199 dari 1200 JP tertempatkan, 1 beban belum penuh",
+      "susunStatus": "diterapkan",
+      "susunDiputuskan": 1796451241438
+     },
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 64,
+     "waktu": 1796451180543
+    },
+    {
+     "peran": "admin",
+     "teks": "Revisi lagi, usahakan dalam 1 hari dominan atau semua mapel kejuruan, dan pastikan 1 hari 1 ruangan tidak ada moving kecuali terpaksa. Lepas ketergantungan guru yang harus diruang tersebut. Yang penting di bengkel atau lab jurusan semua berisi kelas XII",
+     "galat": [],
+     "id": 65,
+     "waktu": 1796451362997
+    },
+    {
+     "peran": "ai",
+     "teks": "Untuk memastikan kelas XII berada di bengkel atau lab jurusan masing-masing dengan penempatan yang stabil (minim pindah ruang) dan terpusat dalam satu hari untuk mapel kejuruan, kita perlu memperbarui preferensi penyusun dengan memaksimalkan bobot `ruangTetap` dan `gantiRuang`, serta menyusun ulang jadwal kegiatan Remedial.",
+     "galat": [],
+     "rencana": {
+      "balasan": {
+       "jawaban": "Untuk memastikan kelas XII berada di bengkel atau lab jurusan masing-masing dengan penempatan yang stabil (minim pindah ruang) dan terpusat dalam satu hari untuk mapel kejuruan, kita perlu memperbarui preferensi penyusun dengan memaksimalkan bobot `ruangTetap` dan `gantiRuang`, serta menyusun ulang jadwal kegiatan Remedial.",
+       "instruksi": [
+        {
+         "op": "aturPreferensi",
+         "gantiRuang": "tinggi",
+         "ruangTetap": "tinggi"
+        },
+        {
+         "op": "susun",
+         "cara": "induk"
+        }
+       ],
+       "tidakBisa": [],
+       "galat": []
+      },
+      "hasil": {
+       "ok": true,
+       "galat": [],
+       "peringatan": [],
+       "perubahan": [],
+       "susun": {
+        "cara": "induk"
+       }
+      },
+      "status": "diterapkan",
+      "diputuskan": 1796451385166,
+      "susunRingkas": "1200 dari 1200 JP tertempatkan, 0 beban belum penuh",
+      "susunStatus": "diterapkan",
+      "susunDiputuskan": 1796451406313
+     },
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 66,
+     "waktu": 1796451371589
     }
    ],
-   "urut": 62,
-   "catatan": []
+   "urut": 66,
+   "catatan": [
+    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: (tidak ada perubahan data) | Penyusunan jadwal dijalankan.",
+    "[Catatan sistem] Hasil penyusunan otomatis: 1200 dari 1200 JP tertempatkan, 0 beban belum penuh. Dibanding jadwal sebelumnya: 1168 JP tetap, 20 JP bergeser jam/hari, 11 JP hanya berganti ruang, 21 JP baru ditempatkan. YANG BERUBAH (maks. 25 beban): XII TE 4 PSRT 4 JP bergeser | XII TE 3 PA 3 JP bergeser | XII TE 4 P4E 3 JP bergeser | X TE 2 SEN 2 JP ganti ruang | X TE 3 JAW 2 JP ganti ruang | XII TE 1 ENG 2 JP ganti ruang | XII TE 1 KIK 2 JP ganti ruang | XII TE 3 PP 2 JP bergeser | XII TE 3 KIK 2 JP bergeser | XII TE 4 ENG 2 JP ganti ruang | XII TE 4 KIK 2 JP bergeser | XII TE 3 P4E 1 JP bergeser 1 JP ganti ruang | XII TE 3 ENG 1 JP bergeser | XII TE 3 BK 1 JP bergeser | XII TE 4 BK 1 JP bergeser",
+    "[Catatan sistem] Admin MENERAPKAN hasil penyusunan otomatis: 1200 dari 1200 JP tertempatkan, 0 beban belum penuh."
+   ]
   },
   {
    "id": "pmx9qnt7ql6w",
