@@ -94,6 +94,8 @@ export interface Kegiatan {
   ruangKelas?: Record<string, string>;
   /** true (bawaan bila ruang tetap diisi) = ruang tetap kelas mengalahkan ruang prioritas mapel; false = mapel terikat ruang prioritas tetap di ruangnya. */
   ruangKelasMutlak?: boolean;
+  /** true = ruang prioritas yang menempel di tiap beban (dari jadwal aSc atau diatur manual) diabaikan penyusun pada periode ini; ruang ditentukan jenis ruang mapel, larangan, dan ruang tetap kelas. Kegiatan menimpa induk. */
+  abaikanPrioritas?: boolean;
   /** Kegiatan ini memakai tugas mengawas (tampilkan bagian pengawas di tab Info). Otomatis aktif bila sudah ada tugas. */
   pakaiPengawas?: boolean;
   /** Tugas mengawas: guru yang bertugas pada tanggal dan jam tertentu tidak boleh mengajar pada jam itu. */
@@ -148,6 +150,8 @@ export interface Semester {
   ruangKelas?: Record<string, string>;
   /** true (bawaan bila ruang tetap diisi) = ruang tetap kelas mengalahkan ruang prioritas mapel; false = mapel terikat ruang prioritas tetap di ruangnya. */
   ruangKelasMutlak?: boolean;
+  /** true = ruang prioritas yang menempel di tiap beban (dari jadwal aSc atau diatur manual) diabaikan penyusun pada periode ini; ruang ditentukan jenis ruang mapel, larangan, dan ruang tetap kelas. Kegiatan menimpa induk. */
+  abaikanPrioritas?: boolean;
 }
 
 /** Penyesuaian aturan jurusan × ruang: jurusan → ruang → 'boleh' (meski Master melarang) atau 'tidak' (meski Master mengizinkan). Ruang tanpa entri mengikuti lapisan di atasnya. */

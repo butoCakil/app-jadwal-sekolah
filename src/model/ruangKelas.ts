@@ -62,3 +62,8 @@ export function usulRuangKelas(p: Proyek, slots: Slot[], rombelIds: string[]): R
   }
   return hasil;
 }
+
+/** Apakah ruang prioritas beban diabaikan pada periode ini (kegiatan menimpa induk). */
+export function abaikanPrioritasEfektif(sem: Pick<Semester, 'abaikanPrioritas'> | undefined, g: Pick<Kegiatan, 'abaikanPrioritas'> | undefined): boolean {
+  return g?.abaikanPrioritas ?? sem?.abaikanPrioritas ?? false;
+}

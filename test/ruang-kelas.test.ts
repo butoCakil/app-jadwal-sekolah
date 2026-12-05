@@ -5,6 +5,7 @@ import { siapkanSusun } from '../src/ui/susun';
 import { susun } from '../src/mesin/solver';
 import { terapkanInstruksi, uraiInstruksi } from '../src/ai/instruksi';
 import { daftarSemester } from '../src/model/simpul';
+import { uraiPembatas } from '../src/model/ruangAturan';
 import { ruangKelasEfektif, setRuangKelas } from '../src/model/ruangKelas';
 
 const KELAS: Record<string, string> = { 'XII TE 1': 'D1', 'XII TE 2': 'B3', 'XII TE 3': 'C1', 'XII TE 4': 'I1' };
@@ -74,4 +75,23 @@ describe('ruang tetap kelas', () => {
     };
     expect(jalan(3)).toBeGreaterThanOrEqual(jalan(40));
   }, 120_000);
+
+  it('abaikanPrioritas mengosongkan ruang prioritas beban untuk penyusun, dan uraiPembatas menampilkannya', () => {
+    const q = structuredClone(proyekSekolah('tahun'));
+    const sem = daftarSemester(q)[0] as NonNullable<ReturnType<typeof daftarSemester>[0]>;
+    const tgl = '2026-09-14';
+    const ada = (pp: typeof q) => pp.beban.filter((b) => b.ruangPrioritas.length > 0).length;
+    const t0 = hitungTurunan(q, tgl, 'auto');
+    const s0 = siapkanSusun(q, t0, 'auto', tgl, { mode: 'nol', detik: 1, lunak: true });
+    expect(ada(s0.pesan.p)).toBeGreaterThan(0);
+    const bPrio = t0.beban.find((b) => b.ruangPrioritas.length > 0) as NonNullable<(typeof t0.beban)[0]>;
+    const uraian = uraiPembatas(q, undefined, sem, bPrio);
+    expect(uraian.some((x) => x.sumber === 'prioritas' && x.ruang.length > 0)).toBe(true);
+    expect(uraian.some((x) => x.sumber === 'jenisMapel')).toBe(true);
+    sem.abaikanPrioritas = true;
+    const t1 = hitungTurunan(q, tgl, 'auto');
+    const s1 = siapkanSusun(q, t1, 'auto', tgl, { mode: 'nol', detik: 1, lunak: true });
+    expect(ada(s1.pesan.p)).toBe(0);
+    expect(uraiPembatas(q, undefined, sem, bPrio).find((x) => x.sumber === 'prioritas')?.teks).toMatch(/DIABAIKAN/);
+  });
 });

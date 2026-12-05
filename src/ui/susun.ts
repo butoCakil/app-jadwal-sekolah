@@ -10,7 +10,7 @@ import { kalenderFokus, modelWarisan, terdampak, versiSemester } from '../model/
 import type { Konteks, Turunan } from './konteks';
 import { laporanRuang, type LaporanJenis } from '../mesin/laporanRuang';
 import { NAMA_HARI } from '../model/tipe';
-import { ruangKelasEfektif } from '../model/ruangKelas';
+import { abaikanPrioritasEfektif, ruangKelasEfektif } from '../model/ruangKelas';
 import { NAMA_TINGKAT, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot } from '../mesin/preferensi';
 
 /** Biaya menggeser pertemuan dari jadwal awal menurut tingkat keberanian (0 hati-hati … 2 berani). */
@@ -230,6 +230,8 @@ export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: strin
   const ikutInduk = (sl: Slot) => !!g && kegiatan && !terdampak(g, rombelBeban.get(sl.bebanId) ?? '');
   // rombel tidak aktif (PKL) tidak ikut disusun
   kloning.beban = structuredClone(t.beban).filter((b) => !tdk.has(b.rombelId));
+  // sakelar periode: ruang prioritas beban diabaikan (ruang ditentukan jenis mapel, larangan, dan ruang tetap kelas)
+  if (abaikanPrioritasEfektif(t.semester, g)) for (const b of kloning.beban) b.ruangPrioritas = [];
   // aturan guru/ruang khusus kegiatan (dan aturan global yang diabaikannya) berlaku bagi penyusun
   kloning.aturan = structuredClone(aturanEfektif(p, g, t.semester));
   const tetap: Slot[] = mode === 'lengkapi' ? t.slots : t.slots.filter(ikutInduk);

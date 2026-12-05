@@ -136,6 +136,8 @@ interface Anggota {
   calon: number[];
   /** banyaknya ruang pertama di `calon` yang termasuk pilihan utama; ruang sesudahnya hanya cadangan (berbiaya) */
   prio: number;
+  /** ruang tetap kelas: satu-satunya calon; ditempatkan lebih dulu */
+  rumah?: boolean;
 }
 interface Unit {
   id: number;
@@ -349,10 +351,12 @@ class Mesin {
       if (l.length > 1 && l.some((b) => sudah.has(b.id))) for (const b of l) daftarKelompok.push([b]);
       else daftarKelompok.push(l);
     }
+    const homeLain = new Set<number>();
+    for (const rid of Object.values(opsi.ruangKelas ?? {})) { const ix = ruangIdx.get(rid); if (ix !== undefined) homeLain.add(ix); }
     for (const anggotaB of daftarKelompok) {
       const rb = rombelIdx.get((anggotaB[0] as Beban).rombelId);
       if (rb === undefined) continue;
-      const anggota: Anggota[] = anggotaB.map((beban) => {
+      const anggota: Anggota[] = anggotaB.map((beban, ia) => {
         const dilarang = ruangDilarang(p, beban);
         const mapel = p.master.mapel.find((m) => m.id === beban.mapelId);
         const urut = mapel?.jenisRuang?.length ? mapel.jenisRuang : JENIS_RUANG_BAWAAN;
@@ -365,11 +369,23 @@ class Mesin {
         // ruang tetap kelas: semua mapel kelas ini di satu ruang (mapel lapangan dikecualikan; ruang yang dilarang bagi beban ini diabaikan)
         const rumah = opsi.ruangKelas?.[beban.rombelId];
         const rumahIdx = rumah && !dilarang.has(rumah) ? ruangIdx.get(rumah) : undefined;
-        if (rumahIdx !== undefined && p.master.ruang.length > 0 && urut[0] !== 'lapangan') {
+        if (rumahIdx !== undefined && ia === 0 && p.master.ruang.length > 0 && urut[0] !== 'lapangan') {
           const terikatB = beban.ruangPrioritas.length > 0 || !urut.includes('teori');
-          if ((opsi.ruangKelasMutlak ?? true) || !terikatB) return { beban, calon: [rumahIdx], prio: 1 };
+          if ((opsi.ruangKelasMutlak ?? true) || !terikatB) return { beban, calon: [rumahIdx], prio: 1, rumah: true };
         }
-        return { beban, calon: p.master.ruang.length === 0 ? [-1] : calon, prio: p.master.ruang.length === 0 ? 1 : calonUtama.length };
+        // ruang tetap kelas lain dicadangkan: kelas yang bukan pemiliknya baru memakainya sebagai pilihan terakhir (sisa setelah pemilik terpenuhi)
+        let utamaAkhir = calonUtama;
+        let calonAkhir = calon;
+        if (homeLain.size) {
+          const milikLain = (r: number) => homeLain.has(r) && !(rumah && ruangIdx.get(rumah) === r);
+          const bebas = calonUtama.filter((r) => !milikLain(r));
+          if (bebas.length) {
+            const geser = calonUtama.filter(milikLain);
+            utamaAkhir = bebas;
+            calonAkhir = [...bebas, ...calon.filter((r) => !calonUtama.includes(r) && !milikLain(r)), ...geser, ...calon.filter((r) => !calonUtama.includes(r) && milikLain(r))];
+          }
+        }
+        return { beban, calon: p.master.ruang.length === 0 ? [-1] : calonAkhir, prio: p.master.ruang.length === 0 ? 1 : utamaAkhir.length };
       });
       const guru = [...new Set(anggotaB.flatMap((b) => [b.guruId, ...b.timGuruIds]).map((x) => guruIdx.get(x)).filter((x): x is number => x !== undefined))];
       const sisaJp = Math.max(0, Math.max(...anggotaB.map((b) => b.jp - (sudah.get(b.id) ?? 0))));
@@ -1004,7 +1020,7 @@ function susunSekali(p: Proyek, opsi: OpsiSusun & { prioritasLunak?: boolean }):
   const beban = new Map<string, number>();
   for (const u of dasar.units) for (const g of u.guru) beban.set(String(g), (beban.get(String(g)) ?? 0) + u.jp);
   const sulit = (c: Chunk) =>
-    c.size * 100 + Math.max(...c.unit.guru.map((g) => beban.get(String(g)) ?? 0), 0) * 2 + (30 - Math.min(30, Math.min(...c.unit.anggota.map((a) => a.calon.length)))) * 3;
+    c.size * 100 + (c.unit.anggota.length === 1 && (c.unit.anggota[0] as Anggota).rumah ? 500 : 0) + Math.max(...c.unit.guru.map((g) => beban.get(String(g)) ?? 0), 0) * 2 + (30 - Math.min(30, Math.min(...c.unit.anggota.map((a) => a.calon.length)))) * 3;
 
   let terbaik: Potret[] | null = null;
   let nilaiTerbaik = Infinity;

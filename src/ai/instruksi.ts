@@ -49,7 +49,7 @@ export type Instruksi =
   | { op: 'ruangTerlarang'; rombel?: string; jurusan?: string; ruang: string[] }
   | ({ op: 'kunciRuang'; ruang: string[]; hari?: string[]; mulai?: string; selesai?: string } & DenganPeriode)
   | { op: 'susun'; cara?: 'nol' | 'lengkapi' | 'induk' | 'pertahankan'; detik?: number; lunak?: boolean; berani?: number }
-  | { op: 'ruangKelas'; kelas: Record<string, string>; mutlak?: boolean }
+  | { op: 'ruangKelas'; kelas?: Record<string, string>; mutlak?: boolean; abaikanPrioritas?: boolean }
   | OpKalender
   | OpSlot
   | OpPengaturan;
@@ -242,12 +242,13 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         break;
       }
       case 'ruangKelas': {
-        tolakBidang(['kelas', 'mutlak']);
+        tolakBidang(['kelas', 'mutlak', 'abaikanPrioritas']);
         const kl = x.kelas;
-        const ok = adaObjek(kl) && Object.keys(kl).length > 0 && Object.values(kl).every((v) => typeof v === 'string');
+        const ok = kl === undefined || (adaObjek(kl) && Object.keys(kl).length > 0 && Object.values(kl).every((v) => typeof v === 'string'));
         if (!ok) galat.push(`${t} (ruangKelas): kelas harus objek kode kelas → kode ruang (teks kosong = hapus ruang tetap), minimal satu.`);
-        else if (x.mutlak !== undefined && typeof x.mutlak !== 'boolean') galat.push(`${t} (ruangKelas): mutlak harus true atau false.`);
-        else hasil.push({ op: 'ruangKelas', kelas: kl as Record<string, string>, ...(typeof x.mutlak === 'boolean' ? { mutlak: x.mutlak } : {}) });
+        else if ((x.mutlak !== undefined && typeof x.mutlak !== 'boolean') || (x.abaikanPrioritas !== undefined && typeof x.abaikanPrioritas !== 'boolean')) galat.push(`${t} (ruangKelas): mutlak dan abaikanPrioritas harus true atau false.`);
+        else if (kl === undefined && x.mutlak === undefined && x.abaikanPrioritas === undefined) galat.push(`${t} (ruangKelas): isi kelas, mutlak, atau abaikanPrioritas.`);
+        else hasil.push({ op: 'ruangKelas', ...(kl ? { kelas: kl as Record<string, string> } : {}), ...(typeof x.mutlak === 'boolean' ? { mutlak: x.mutlak } : {}), ...(typeof x.abaikanPrioritas === 'boolean' ? { abaikanPrioritas: x.abaikanPrioritas } : {}) });
         break;
       }
       case 'pindahRuang':
@@ -787,7 +788,7 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         if (!t2) return void hasil.galat.push(`${t}: tidak ada semester atau kegiatan sasaran.`);
         const gl: string[] = [];
         const baru: [string, string, string, string][] = [];
-        for (const [kodeKelas, kodeRuang] of Object.entries(ins.kelas)) {
+        for (const [kodeKelas, kodeRuang] of Object.entries(ins.kelas ?? {})) {
           const rid = idDari(peta.rombel, kodeKelas, 'rombel', gl);
           const uid = kodeRuang.trim() === '' ? '' : idDari(peta.ruang, kodeRuang, 'ruang', gl);
           if (rid !== undefined && uid !== undefined) baru.push([rid, uid, kodeKelas, kodeRuang.trim()]);
@@ -800,6 +801,12 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         if (ins.mutlak !== undefined) {
           setRuangKelasMutlak(t2, g ? ins.mutlak : ins.mutlak ? undefined : false);
           hasil.perubahan.push({ teks: `Ruang tetap kelas ${ins.mutlak ? 'mengalahkan' : 'tidak mengalahkan'} ruang prioritas mapel` });
+        }
+        if (ins.abaikanPrioritas !== undefined) {
+          if (g) g.abaikanPrioritas = ins.abaikanPrioritas;
+          else if (ins.abaikanPrioritas) t2.abaikanPrioritas = true;
+          else delete t2.abaikanPrioritas;
+          hasil.perubahan.push({ teks: `Ruang prioritas beban ${ins.abaikanPrioritas ? 'diabaikan' : 'dipakai lagi'}${g ? ` (hanya kegiatan ${g.nama})` : ''}` });
         }
         break;
       }
