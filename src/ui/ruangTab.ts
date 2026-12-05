@@ -13,6 +13,7 @@ import { uraiPembatas } from '../model/ruangAturan';
 import { bebanUntukDiubah, ubahBebanWaris, fokusInduk } from '../model/simpul';
 import { abaikanPrioritasEfektif, kembalikanRuangKelas, ruangKelasEfektif, setRuangKelas, setRuangKelasMutlak, usulRuangKelas } from '../model/ruangKelas';
 import type { Konteks } from './konteks';
+import { kartuAkses, klikAkses, ubahAksesInput } from './aksesRuang';
 import { esc } from './util';
 
 const HARI_PENDEK = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
@@ -114,7 +115,7 @@ function matriksJurusan(p: Proyek, sem: Semester | undefined, g: Kegiatan | unde
 /** Kartu "Ruang tetap kelas": satu kelas satu ruang sepanjang hari, apa pun mapelnya (mis. XII TE 1 selalu di D1). */
 function kartuRuangKelas(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
   const p = k.p;
-  const { peta, mutlak } = ruangKelasEfektif(sem, g);
+  const { peta, mutlak } = ruangKelasEfektif(sem, g, k.p);
   const t = g ?? sem;
   const ruang = p.master.ruang.filter((r) => r.dijadwalkan !== false);
   const tdk = k.turunan.rombelTidakAktif;
@@ -209,7 +210,7 @@ export function ruangTab(k: Konteks, g: Kegiatan | undefined, sem: Semester | un
   const intro = g
     ? 'Centang = ruang dipakai pelajaran kelas selama kegiatan ini. Hilangkan centang untuk ruang yang dipakai kegiatan (mis. ruang ujian) atau tidak dipakai kelas; atur hari dan jam bila hanya sebagian waktu. Pengaturan mengikuti jadwal induk sampai Anda mengubahnya di sini.'
     : 'Centang = ruang dipakai pelajaran kelas pada jadwal reguler. Hilangkan centang untuk ruang yang tidak dipakai kelas; atur hari dan jam bila hanya sebagian waktu. Kegiatan di bawah semester ini mengikuti pengaturan ini kecuali diubah sendiri.';
-  return `<div class="grid content-start gap-3"><div class="kartu p-4"><div class="text-base font-bold">Ruang yang dipakai${g ? ' selama kegiatan ini' : ''}</div>
+  return `<div class="grid content-start gap-3">${kartuAkses(k, sem, g)}<div class="kartu p-4"><div class="text-base font-bold">Ruang yang dipakai${g ? ' selama kegiatan ini' : ''}</div>
       <div class="mt-0.5 text-xs text-slate-500">${intro}</div><div class="mt-2 flex flex-wrap gap-1.5">${ringkas}</div>
       <div class="mt-3 grid gap-2">${daftar || '<div class="text-xs text-slate-400">Belum ada ruang di Master Data.</div>'}</div></div>
     ${kartuRuangKelas(k, sem, g)}
@@ -237,6 +238,7 @@ function ubahPeriode(k: Konteks, isi: (sem: Semester | undefined, g: Kegiatan | 
 }
 
 export function klikRuang(k: Konteks, el: HTMLElement): boolean {
+  if (klikAkses(k, el)) return true;
   const d = el.dataset;
   const n = jumlahHariKerja(k.p);
   switch (d.aksi) {
@@ -347,6 +349,7 @@ export function klikRuang(k: Konteks, el: HTMLElement): boolean {
 }
 
 export function ubahRuang(k: Konteks, el: HTMLInputElement): boolean {
+  if (ubahAksesInput(k, el)) return true;
   const d = el.dataset;
   switch (d.aksi) {
     case 'ruangPakai':

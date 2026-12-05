@@ -1,3 +1,4 @@
+import { cariAkses } from '../model/akses';
 import { cariAturan } from '../model/aturanKegiatan';
 import { rombelAturan } from '../model/aturanKegiatan';
 import { bebanUntukDiubah, fokusInduk, rambatkanBeban } from '../model/simpul';
@@ -103,6 +104,18 @@ function isi(k: Konteks, pm: Pemilih): Isi | null {
         item: p.master.rombel.map((r) => ({ id: r.id, label: r.kode, grup: `Kelas ${r.tingkat}`, sub: r.jurusan, kunci: r.kode })),
       };
     }
+    case 'aksesKelas': {
+      if (!cariAkses(p, pm.id)) return null;
+      return {
+        judul: 'Kelas yang diatur',
+        petunjuk: 'Centang kelas tertentu. Tombol angkatan atau jurusan memilih banyak kelas sekaligus. Bila ada kelas yang dicentang, pilihan angkatan dan jurusan di editor tidak dipakai.',
+        item: p.master.rombel.map((r) => ({ id: r.id, label: r.kode, grup: `Kelas ${r.tingkat}`, sub: r.jurusan, kunci: r.kode })),
+      };
+    }
+    case 'aksesRuang': {
+      if (!cariAkses(p, pm.id)) return null;
+      return { judul: 'Ruang yang diatur', petunjuk: 'Centang ruang yang berlaku untuk aturan ini. Pilih satu kategori sekaligus dengan tombol di bawah.', item: itemRuang(p) };
+    }
     case 'kegiatanRombel': {
       const g = p.kalender.find((x) => x.id === pm.id);
       if (!g) return null;
@@ -151,6 +164,8 @@ function awal(p: Proyek, sasaran: Pemilih['sasaran'], id: string): string[] {
       const a = aturanDariId(p, id);
       return a && a.jenis === 'ruangTerlarang' ? rombelAturan(a) : [];
     }
+    case 'aksesKelas': return cariAkses(p, id)?.aturan.subjek.rombelIds ?? [];
+    case 'aksesRuang': return cariAkses(p, id)?.aturan.ruangIds ?? [];
     case 'kegiatanRombel': return p.kalender.find((x) => x.id === id)?.rombelTidakAktif ?? [];
     case 'kegiatanKunci': {
       const [gid, kid] = id.split('|');
@@ -381,6 +396,19 @@ function terapkanPemilih(p: Proyek, sasaran: Pemilih['sasaran'], id: string, ids
         delete a.jurusan;
         a.rombelIds = ids;
       }
+      return;
+    }
+    case 'aksesKelas': {
+      const a = cariAkses(p, id)?.aturan;
+      if (a) {
+        if (ids.length) a.subjek = { rombelIds: ids };
+        else delete a.subjek.rombelIds;
+      }
+      return;
+    }
+    case 'aksesRuang': {
+      const a = cariAkses(p, id)?.aturan;
+      if (a) a.ruangIds = ids;
       return;
     }
     case 'kegiatanRombel': {

@@ -61,6 +61,9 @@ export interface OpsiSusun {
    */
   ruangKelas?: Record<string, string>;
   ruangKelasMutlak?: boolean;
+  /** Akses ruang: ruang yang boleh dipakai kelas walau di luar jenis ruang mapel (ikut pilihan utama), dan ruang cadangan (pilihan terakhir). */
+  aksesBoleh?: Record<string, string[]>;
+  aksesCadangan?: Record<string, string[]>;
   /** Kedalaman rantai geser saat menempatkan pertemuan yang buntu (1 = menggeser penghalang langsung). Bawaan 1. */
   kedalaman?: number;
   /** Batas waktu total (milidetik), keras: tidak dilewati (kecuali satu langkah terakhir). Bawaan 8000. */
@@ -361,11 +364,13 @@ class Mesin {
         const mapel = p.master.mapel.find((m) => m.id === beban.mapelId);
         const urut = mapel?.jenisRuang?.length ? mapel.jenisRuang : JENIS_RUANG_BAWAAN;
         const jenisIds = urut.flatMap((j) => aktif.filter((x) => x.r.jenis === j).map((x) => x.r.id));
-        const utama = beban.ruangPrioritas.length ? beban.ruangPrioritas : jenisIds;
+        const utama = [...(beban.ruangPrioritas.length ? beban.ruangPrioritas : jenisIds), ...(opsi.aksesBoleh?.[beban.rombelId] ?? [])];
         const lunak = !!opsi.prioritasLunak && beban.ruangPrioritas.length > 0;
         const ambil = (ids: string[]) => [...new Set(ids)].filter((id) => ruangIdx.has(id) && !dilarang.has(id)).map((id) => ruangIdx.get(id) as number);
         const calonUtama = ambil(utama);
-        const calon = lunak ? [...calonUtama, ...ambil(jenisIds).filter((r) => !calonUtama.includes(r))] : calonUtama;
+        const cadanganAkses = ambil(opsi.aksesCadangan?.[beban.rombelId] ?? []).filter((r) => !calonUtama.includes(r));
+        const calonDasar = lunak ? [...calonUtama, ...ambil(jenisIds).filter((r) => !calonUtama.includes(r))] : calonUtama;
+        const calon = [...calonDasar, ...cadanganAkses.filter((r) => !calonDasar.includes(r))];
         // ruang tetap kelas: semua mapel kelas ini di satu ruang (mapel lapangan dikecualikan; ruang yang dilarang bagi beban ini diabaikan)
         const rumah = opsi.ruangKelas?.[beban.rombelId];
         const rumahIdx = rumah && !dilarang.has(rumah) ? ruangIdx.get(rumah) : undefined;

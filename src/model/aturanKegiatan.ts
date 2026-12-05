@@ -1,5 +1,6 @@
 import type { Aturan, JurusanRuang, Kegiatan, KunciRuang, Proyek, Semester } from './tipe';
 import { hitungSkema, keMenit } from './skema';
+import { adaAkses, kompilasiAkses } from './akses';
 
 /**
  * Aturan kegiatan yang berlaku pada satu pekan, sudah dipecah per hari kerja (0 = Senin). Dipakai bersama oleh validator,
@@ -14,7 +15,8 @@ export interface AturanPekan {
   tanpaRuang: { hari: number; rombelId: string; kegiatan: string }[];
 }
 
-type PeriodeAturan = Pick<Kegiatan, 'aturan' | 'aturanDiabaikan'> & { jurusanRuang?: JurusanRuang };
+type PeriodeAturan = Pick<Kegiatan, 'aturan' | 'aturanDiabaikan' | 'akses'> & { jurusanRuang?: JurusanRuang };
+type DasarAturan = Pick<Proyek, 'aturan'> & Partial<Pick<Proyek, 'master' | 'akses'>>;
 
 /** Penyesuaian jurusan × ruang yang berlaku: lapisan semester ditimpa lapisan kegiatan, ruang demi ruang. */
 export function jurusanRuangEfektif(sem?: Pick<Semester, 'jurusanRuang'>, g?: Pick<Kegiatan, 'jurusanRuang'>): JurusanRuang {
@@ -28,10 +30,11 @@ export function jurusanRuangEfektif(sem?: Pick<Semester, 'jurusanRuang'>, g?: Pi
  * penyesuaian jurusan × ruang semester dan kegiatan (tab Ruang) diterapkan pada aturan "ruang terlarang" per jurusan.
  * Tanpa kegiatan dan semester = aturan global.
  */
-export function aturanEfektif(p: Pick<Proyek, 'aturan'>, g?: PeriodeAturan, sem?: Pick<Semester, 'jurusanRuang'>): Aturan[] {
+export function aturanEfektif(p: DasarAturan, g?: PeriodeAturan, sem?: Pick<Semester, 'jurusanRuang' | 'akses'>): Aturan[] {
   const ov = jurusanRuangEfektif(sem, g);
   const adaOv = Object.values(ov).some((m) => Object.keys(m).length);
-  if (!adaOv && (!g || (!g.aturan?.length && !g.aturanDiabaikan?.length))) return p.aturan;
+  const akses = p.master && adaAkses({ akses: p.akses }, sem, g) ? kompilasiAkses({ master: p.master, akses: p.akses }, sem, g) : undefined;
+  if (!adaOv && !akses && (!g || (!g.aturan?.length && !g.aturanDiabaikan?.length))) return p.aturan;
   const abaikan = new Set(g?.aturanDiabaikan ?? []);
   let hasil: Aturan[] = [...p.aturan.filter((a) => !abaikan.has(a.id)), ...(g?.aturan ?? [])];
   if (adaOv) {
@@ -45,13 +48,16 @@ export function aturanEfektif(p: Pick<Proyek, 'aturan'>, g?: PeriodeAturan, sem?
       if (tidak.length) hasil.push({ id: `ovr:${j}`, jenis: 'ruangTerlarang', jurusan: j, ruangIds: tidak, catatan: 'penyesuaian tab Ruang' });
     }
   }
+  if (akses) hasil.push(...akses.aturan);
   return hasil;
 }
 
 /** Proyek yang aturannya sudah disesuaikan dengan periode (kegiatan dan/atau semester); objek yang sama bila tidak ada penyesuaian. Hanya untuk dibaca mesin. */
-export function denganAturan<T extends Pick<Proyek, 'aturan'>>(p: T, g?: PeriodeAturan, sem?: Pick<Semester, 'jurusanRuang'>): T {
+export function denganAturan<T extends DasarAturan>(p: T, g?: PeriodeAturan, sem?: Pick<Semester, 'jurusanRuang' | 'akses'>): T {
   const a = aturanEfektif(p, g, sem);
-  return a === p.aturan ? p : { ...p, aturan: a };
+  const izin = p.master && adaAkses({ akses: p.akses }, sem, g) ? kompilasiAkses({ master: p.master, akses: p.akses }, sem, g).izin : [];
+  if (a === p.aturan && !izin.length) return p;
+  return { ...p, aturan: a, ...(izin.length ? { izinRuang: izin } : {}) };
 }
 
 /**

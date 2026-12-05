@@ -24,7 +24,7 @@ export function uraiPembatas(p: Proyek, g: Kegiatan | undefined, sem: Semester |
   const hasil: Pembatas[] = [];
   const rombel = p.master.rombel.find((r) => r.id === b.rombelId);
   const mapel = p.master.mapel.find((m) => m.id === b.mapelId);
-  const rk = ruangKelasEfektif(sem, g);
+  const rk = ruangKelasEfektif(sem, g, p);
   const rumah = rk.peta[b.rombelId];
   if (rumah) hasil.push({ sumber: 'ruangTetap', teks: rk.mutlak ? 'Ruang tetap kelas (mengalahkan ruang prioritas)' : 'Ruang tetap kelas (kecuali mapel terikat ruang)', ruang: kode([rumah]) });
   if (b.ruangPrioritas.length) {

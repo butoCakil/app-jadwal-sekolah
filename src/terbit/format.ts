@@ -24,6 +24,7 @@ export function bangunTerbit(p: Proyek, waktu: Date = new Date()): Terbit {
   const proyek: Proyek = {
     ...s,
     penggantiManual: null,
+    akses: undefined,
     aturan: [],
     diterima: [],
     periodeAktifId: undefined,
@@ -31,10 +32,10 @@ export function bangunTerbit(p: Proyek, waktu: Date = new Date()): Terbit {
     identitas: bersihkanIdentitas(s.identitas),
     versi: s.versi.map(({ kantong: _k, ...v }) => v),
     // pengaturan ruang induk adalah data admin: tidak ikut terbit
-    ...(s.semesters ? { semesters: s.semesters.map(({ ruangKunci: _r, jurusanRuang: _j, ruangKelas: _rk, ruangKelasMutlak: _rm, abaikanPrioritas: _ap, ...sem }) => sem) } : {}),
+    ...(s.semesters ? { semesters: s.semesters.map(({ ruangKunci: _r, jurusanRuang: _j, ruangKelas: _rk, ruangKelasMutlak: _rm, abaikanPrioritas: _ap, akses: _ak, ...sem }) => sem) } : {}),
     kalender: s.kalender.map((k) => {
       // catatan kegiatan adalah catatan admin (sumber data, keputusan lapangan): tidak ikut terbit
-      const { ruangKunci: _a, pengawas: _b, rombelTanpaRuang: _c, catatan: _d, ruangBuka: _e, jurusanRuang: _f, pakaiPengawas: _g, ruangKelas: _h, ruangKelasMutlak: _i, abaikanPrioritas: _j2, ...sisa } = k;
+      const { ruangKunci: _a, pengawas: _b, rombelTanpaRuang: _c, catatan: _d, ruangBuka: _e, jurusanRuang: _f, pakaiPengawas: _g, ruangKelas: _h, ruangKelasMutlak: _i, abaikanPrioritas: _j2, akses: _ak2, ...sisa } = k;
       return sisa;
     }),
     master: {

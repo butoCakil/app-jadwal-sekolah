@@ -3,15 +3,18 @@
 // Bukan aturan tetap: bisa dikosongkan atau diganti kapan saja, dan bisa dilepas dari ruang prioritas mapel (`ruangKelasMutlak`).
 
 import type { Kegiatan, Proyek, Semester, Slot } from './tipe';
+import { kompilasiAkses } from './akses';
 
 /** Ruang tetap yang berlaku untuk tiap kelas pada periode ini, dan apakah ia mengalahkan ruang prioritas mapel. */
-export function ruangKelasEfektif(sem: Semester | undefined, g: Kegiatan | undefined): { peta: Record<string, string>; mutlak: boolean } {
+export function ruangKelasEfektif(sem: Semester | undefined, g: Kegiatan | undefined, p?: Pick<Proyek, 'master' | 'akses'>): { peta: Record<string, string>; mutlak: boolean } {
   const peta: Record<string, string> = { ...(sem?.ruangKelas ?? {}) };
   for (const [r, v] of Object.entries(g?.ruangKelas ?? {})) {
     if (v) peta[r] = v;
     else delete peta[r];
   }
   for (const r of Object.keys(peta)) if (!peta[r]) delete peta[r];
+  // Akses ruang berstatus Utama (lapisan yang lebih baru) menimpa ruang tetap lama
+  if (p) Object.assign(peta, kompilasiAkses(p, sem, g).utama);
   return { peta, mutlak: g?.ruangKelasMutlak ?? sem?.ruangKelasMutlak ?? true };
 }
 

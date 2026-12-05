@@ -11,6 +11,7 @@ import type { Konteks, Turunan } from './konteks';
 import { laporanRuang, type LaporanJenis } from '../mesin/laporanRuang';
 import { NAMA_HARI } from '../model/tipe';
 import { abaikanPrioritasEfektif, ruangKelasEfektif } from '../model/ruangKelas';
+import { kompilasiAkses } from '../model/akses';
 import { NAMA_TINGKAT, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot } from '../mesin/preferensi';
 
 /** Biaya menggeser pertemuan dari jadwal awal menurut tingkat keberanian (0 hati-hati … 2 berani). */
@@ -202,6 +203,9 @@ export interface PesanSusun {
   biayaGeser?: number;
   ruangKelas?: Record<string, string>;
   ruangKelasMutlak?: boolean;
+  /** Akses ruang: ruang di luar jenis mapel yang boleh dipakai kelas, dan ruang cadangan (rombelId → ruangId[]). */
+  aksesBoleh?: Record<string, string[]>;
+  aksesCadangan?: Record<string, string[]>;
 }
 
 export interface PilihanSusun {
@@ -222,7 +226,7 @@ export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: strin
   const kloning = structuredClone(p);
   const tdk = t.rombelTidakAktif;
   const g = t.periode;
-  const ruangKelas = ruangKelasEfektif(t.semester, g);
+  const ruangKelas = ruangKelasEfektif(t.semester, g, p);
   const kegiatan = !!g && modelWarisan(g);
   const mode: Mode = o.mode === 'induk' && !kegiatan ? 'nol' : o.mode;
   const rombelBeban = new Map(p.beban.map((b) => [b.id, b.rombelId]));
@@ -234,6 +238,8 @@ export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: strin
   if (abaikanPrioritasEfektif(t.semester, g)) for (const b of kloning.beban) b.ruangPrioritas = [];
   // aturan guru/ruang khusus kegiatan (dan aturan global yang diabaikannya) berlaku bagi penyusun
   kloning.aturan = structuredClone(aturanEfektif(p, g, t.semester));
+  const ak = kompilasiAkses(p, t.semester, g);
+  if (ak.izin.length) kloning.izinRuang = structuredClone(ak.izin);
   const tetap: Slot[] = mode === 'lengkapi' ? t.slots : t.slots.filter(ikutInduk);
   // mulai dari jadwal induk: beban kegiatan yang menggantikan beban induk memakai slot induknya; hanya kelas terdampak
   let awal: Slot[] | undefined;
@@ -263,6 +269,8 @@ export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: strin
     ...(o.detik ? {} : { sabarMs: 15_000 }),
     ...(o.sertakanSlot ? { sertakanSlot: true } : {}),
     ...(awal && o.berani ? { biayaGeser: BIAYA_BERANI[o.berani] ?? BIAYA_BERANI[0] } : {}),
+    ...(Object.keys(ak.boleh).length ? { aksesBoleh: ak.boleh } : {}),
+    ...(Object.keys(ak.cadangan).length ? { aksesCadangan: ak.cadangan } : {}),
     ...(Object.keys(ruangKelas.peta).length ? { ruangKelas: ruangKelas.peta, ruangKelasMutlak: ruangKelas.mutlak } : {}),
   };
   const adaBeban = new Set(kloning.beban.map((b) => b.id));

@@ -1,0 +1,226 @@
+// Kartu "Akses ruang" (tab Ruang): kelas mana boleh memakai ruang mana pada periode ini. Disusun sebagai kalimat yang bisa
+// dibaca siapa saja ("Kelas XII jurusan TE → Utama di D1"), bukan tabel istilah teknis. Aturan berlapis Master → induk → kegiatan.
+
+import type { AturanAkses, Kegiatan, Proyek, Semester, StatusAkses } from '../model/tipe';
+import { KETERANGAN_STATUS, NAMA_STATUS, cariAkses, idAkses, ringkasSubjek, selesaikanAkses, subjekCocok, usulAkses } from '../model/akses';
+import { daftarSemester, kegiatanFokus, pastikanSemester, semesterFokus, semesterKegiatan } from '../model/simpul';
+import { tombolPemilih, ringkasKode } from './pemilih';
+import type { Konteks } from './konteks';
+import { esc } from './util';
+
+const STATUS: StatusAkses[] = ['utama', 'boleh', 'cadangan', 'tidak'];
+const WARNA: Record<StatusAkses, string> = {
+  utama: 'bg-sky-100 text-sky-800 border-sky-300',
+  boleh: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+  cadangan: 'bg-amber-100 text-amber-800 border-amber-300',
+  tidak: 'bg-red-100 text-red-700 border-red-300',
+};
+const AKTIF: Record<StatusAkses, string> = {
+  utama: 'border-sky-600 bg-sky-50 ring-2 ring-sky-200',
+  boleh: 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-200',
+  cadangan: 'border-amber-500 bg-amber-50 ring-2 ring-amber-200',
+  tidak: 'border-red-500 bg-red-50 ring-2 ring-red-200',
+};
+
+/** Aturan yang sedang dibuka untuk diubah, dan kelas yang sedang diperiksa (keadaan tampilan, tidak disimpan). */
+let sedangUbah: string | null = null;
+let kelasPeriksa = '';
+
+const kodeRuang = (p: Proyek, ids: string[]) => ids.map((id) => p.master.ruang.find((r) => r.id === id)?.kode ?? '?');
+
+function lencanaStatus(s: StatusAkses): string {
+  return `<span class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-bold ${WARNA[s]}">${NAMA_STATUS[s]}</span>`;
+}
+
+function kalimat(p: Proyek, a: AturanAkses): string {
+  const ruang = ringkasKode(kodeRuang(p, a.ruangIds), 'ruang', 6) || '<i class="text-slate-400">belum ada ruang</i>';
+  const lain = a.lainnya === 'tidak' ? ' · <b>ruang lain tidak boleh</b>' : a.lainnya === 'cadangan' ? ' · ruang lain hanya cadangan' : '';
+  return `<b>${esc(ringkasSubjek(p, a.subjek))}</b> <span class="text-slate-400">→</span> ${lencanaStatus(a.status)} <span class="font-mono text-xs">${esc(ruang)}</span>${lain}${a.catatan ? ` <span class="text-xs text-slate-400">(${esc(a.catatan)})</span>` : ''}`;
+}
+
+function chipPilih(aksi: string, id: string, f: string, nilai: string, aktif: boolean, nonaktif: boolean): string {
+  return `<button class="rounded-md border px-2 py-0.5 text-xs font-semibold ${aktif ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-600'} ${nonaktif ? 'opacity-40' : ''}" data-aksi="${aksi}" data-id="${esc(id)}" data-f="${f}" data-v="${esc(nilai)}" ${nonaktif ? 'disabled' : ''} aria-pressed="${aktif}">${esc(nilai)}</button>`;
+}
+
+function editor(p: Proyek, a: AturanAkses): string {
+  const tingkat = [...new Set(p.master.rombel.map((r) => r.tingkat))];
+  const jurusan = [...new Set(p.master.rombel.map((r) => r.jurusan))];
+  const khusus = !!a.subjek.rombelIds?.length;
+  const nKelas = p.master.rombel.filter((r) => subjekCocok(a.subjek, r)).length;
+  const kelas = a.subjek.rombelIds ?? [];
+  const tanpaRuang = a.ruangIds.length === 0 && !a.lainnya;
+  return `<div class="mt-2 grid gap-3 rounded-xl border border-slate-300 bg-white p-3">
+    <div><div class="text-xs font-bold text-slate-700">1. Siapa yang diatur?</div>
+      <div class="mt-1 flex flex-wrap items-center gap-1.5"><span class="text-xs text-slate-500">Angkatan</span>${tingkat.map((t) => chipPilih('aksesSubjek', a.id, 'tingkat', t, !!a.subjek.tingkat?.includes(t), khusus)).join('')}
+        <span class="ml-2 text-xs text-slate-500">Jurusan</span>${jurusan.map((j) => chipPilih('aksesSubjek', a.id, 'jurusan', j, !!a.subjek.jurusan?.includes(j), khusus)).join('')}</div>
+      <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">atau kelas tertentu: ${tombolPemilih('aksesKelas', a.id, ringkasKode(kelas.map((id) => p.master.rombel.find((r) => r.id === id)?.kode ?? '?'), 'kelas', 3), 'Pilih kelas…')}
+        ${khusus ? `<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="aksesLepasKelas" data-id="${esc(a.id)}">Pakai angkatan/jurusan lagi</button>` : '<span>Tidak ada chip dipilih = semua.</span>'}</div>
+      <div class="mt-1 text-xs ${nKelas ? 'text-slate-600' : 'font-semibold text-red-600'}">Berlaku untuk <b>${nKelas}</b> kelas.</div></div>
+    <div><div class="text-xs font-bold text-slate-700">2. Ruang yang mana?</div>
+      <div class="mt-1 flex flex-wrap items-center gap-2">${tombolPemilih('aksesRuang', a.id, ringkasKode(kodeRuang(p, a.ruangIds), 'ruang', 6), 'Pilih ruang…')}</div></div>
+    <div><div class="text-xs font-bold text-slate-700">3. Statusnya?</div>
+      <div class="mt-1 grid gap-1.5 sm:grid-cols-2">${STATUS.map((s) => `<button class="rounded-lg border p-2 text-left ${a.status === s ? AKTIF[s] : 'border-slate-200 bg-white hover:bg-slate-50'}" data-aksi="aksesStatus" data-id="${esc(a.id)}" data-v="${s}" aria-pressed="${a.status === s}">${lencanaStatus(s)}<div class="mt-0.5 text-xs text-slate-600">${KETERANGAN_STATUS[s]}</div></button>`).join('')}</div>
+      ${a.status === 'utama' ? `<div class="mt-1 rounded-md px-2 py-1 text-xs ${nKelas > 1 ? 'bg-amber-50 font-semibold text-amber-800' : 'text-slate-500'}">${nKelas > 1 ? `Perhatian: ${nKelas} kelas akan memakai satu ruang Utama yang sama dan saling berebut. Ruang Utama paling tepat untuk satu kelas (pilih "kelas tertentu"); untuk satu angkatan gunakan status Boleh.` : 'Satu kelas hanya punya satu ruang Utama; pilih satu ruang saja.'}</div>` : ''}</div>
+    <div><div class="text-xs font-bold text-slate-700">4. Ruang lainnya (yang tidak Anda pilih)</div>
+      <select class="isian mt-1 max-w-sm" data-aksi="aksesLain" data-id="${esc(a.id)}"><option value="" ${!a.lainnya ? 'selected' : ''}>Tidak diatur (ikut aturan yang sudah ada)</option><option value="tidak" ${a.lainnya === 'tidak' ? 'selected' : ''}>Tidak boleh dipakai ("hanya ruang ini")</option><option value="cadangan" ${a.lainnya === 'cadangan' ? 'selected' : ''}>Hanya cadangan</option></select></div>
+    ${tanpaRuang ? '<div class="text-xs font-semibold text-red-600">Pilih setidaknya satu ruang, atau isi "ruang lainnya", agar aturan ini berlaku.</div>' : ''}
+    <div class="flex justify-end gap-2"><button class="tombol" data-aksi="aksesHapus" data-id="${esc(a.id)}">Hapus aturan</button><button class="tombol-utama" data-aksi="aksesSelesai">Selesai</button></div></div>`;
+}
+
+function barisAturan(p: Proyek, a: AturanAkses, boleh: boolean, asal?: string): string {
+  const buka = sedangUbah === a.id;
+  return `<div class="rounded-lg border ${buka ? 'border-slate-400' : 'border-slate-200'} bg-slate-50 px-2.5 py-2 text-sm">
+    <div class="flex flex-wrap items-center gap-2"><div class="min-w-0 flex-1">${kalimat(p, a)}</div>
+      ${boleh ? `<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="aksesUbah" data-id="${esc(a.id)}">${buka ? 'Tutup' : 'Ubah'}</button>` : `<span class="text-[11px] text-slate-400">${esc(asal ?? '')}</span>`}</div>
+    ${boleh && buka ? editor(p, a) : ''}</div>`;
+}
+
+/** Hasil akhir untuk satu kelas: ruang per status beserta ruang yang tidak diatur. */
+function periksaKelas(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
+  const p = k.p;
+  const aktif = p.master.rombel.filter((r) => !k.turunan.rombelTidakAktif.has(r.id));
+  const kelas = aktif.find((r) => r.id === kelasPeriksa) ?? aktif[0];
+  if (!kelas) return '';
+  const { sel, asal } = selesaikanAkses(p, sem, g);
+  const m = sel.get(kelas.id) ?? new Map<string, StatusAkses>();
+  const per = (s: StatusAkses) => [...m].filter(([, v]) => v === s).map(([u]) => u);
+  const baris = STATUS.map((s) => {
+    const ids = per(s);
+    return ids.length ? `<div class="flex flex-wrap items-baseline gap-2">${lencanaStatus(s)}<span class="font-mono text-xs">${esc(kodeRuang(p, ids).join(', '))}</span></div>` : '';
+  }).join('');
+  const sumber = new Set([...(asal.get(kelas.id)?.values() ?? [])].map((id) => cariAkses(p, id)?.lapis).filter(Boolean));
+  return `<div class="mt-3 rounded-xl border border-slate-200 p-3"><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-bold">Periksa satu kelas</span>
+      <select class="isian !w-auto" data-aksi="aksesPeriksa">${aktif.map((r) => `<option value="${esc(r.id)}" ${r.id === kelas.id ? 'selected' : ''}>${esc(r.kode)}</option>`).join('')}</select></div>
+    <div class="mt-2 grid gap-1">${baris || '<div class="text-xs text-slate-500">Belum ada aturan akses untuk kelas ini. Ruang ditentukan jenis ruang mapel dan aturan yang sudah ada (lihat "Aturan ruang yang berlaku" di bawah).</div>'}</div>
+    ${baris ? `<div class="mt-2 text-xs text-slate-500">Ruang yang tidak tampil di atas tidak diatur di sini: ikut jenis ruang mapel dan aturan ruang yang sudah ada.${sumber.size > 1 ? ' Aturan berasal dari beberapa lapisan.' : ''}</div>` : ''}</div>`;
+}
+
+export function kartuAkses(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
+  const p = k.p;
+  const sendiri = (g ?? sem)?.akses ?? [];
+  const warisan: { a: AturanAkses; asal: string }[] = [
+    ...(p.akses ?? []).map((a) => ({ a, asal: 'dari Master' })),
+    ...(g ? (sem?.akses ?? []).map((a) => ({ a, asal: 'dari induk' })) : []),
+  ];
+  const intro = g
+    ? 'Atur kelas mana boleh memakai ruang mana selama kegiatan ini. Aturan di sini menimpa induk; yang tidak Anda ubah mengikuti induk.'
+    : 'Atur kelas mana boleh memakai ruang mana pada jadwal reguler. Kegiatan di bawah semester ini mengikuti aturan ini kecuali diubah sendiri.';
+  const legenda = STATUS.map((s) => `<span class="flex items-center gap-1">${lencanaStatus(s)}<span class="text-[11px] text-slate-500">${KETERANGAN_STATUS[s]}</span></span>`).join('');
+  return `<div class="kartu p-4"><div class="flex flex-wrap items-center gap-2"><div class="text-base font-bold">Akses ruang</div><span class="lencana bg-slate-100 text-slate-700">${sendiri.length} aturan di sini</span></div>
+    <div class="mt-0.5 text-xs text-slate-500">${intro}</div>
+    <div class="mt-2 grid gap-1 sm:grid-cols-2">${legenda}</div>
+    <div class="mt-2 text-xs text-slate-500">Aturan yang lebih khusus (kelas tertentu) menimpa yang umum (angkatan atau jurusan); aturan periode ini menimpa induk dan Master.</div>
+    <div class="mt-3 grid gap-1.5">${sendiri.map((a) => barisAturan(p, a, true)).join('') || '<div class="rounded-lg border border-dashed border-slate-300 p-3 text-center text-xs text-slate-500">Belum ada aturan. Tekan "Tambah aturan", atau "Usulkan dari jadwal" untuk mengisi dari jadwal yang sedang tampil.</div>'}
+      ${warisan.map((w) => barisAturan(p, w.a, false, w.asal)).join('')}</div>
+    <div class="mt-3 flex flex-wrap gap-2"><button class="tombol-utama" data-aksi="aksesTambah">+ Tambah aturan</button>
+      <button class="tombol" data-aksi="aksesUsul" title="Mengisi Utama dan Boleh tiap kelas dari ruang yang dipakai pada jadwal yang tampil">Usulkan dari jadwal</button>
+      ${sendiri.length ? '<button class="tombol" data-aksi="aksesKosong" >Hapus semua aturan di sini</button>' : ''}</div>
+    ${periksaKelas(k, sem, g)}</div>`;
+}
+
+// ------------------------------------------------------------------ aksi
+
+function periodeAktif(k: Konteks): { gId?: string; semId?: string } {
+  const g = kegiatanFokus(k.p, k.ui.fokus);
+  if (g) return { gId: g.id, semId: semesterKegiatan(k.p, g)?.id };
+  return { semId: semesterFokus(k.p, k.ui.fokus)?.id ?? daftarSemester(k.p)[0]?.id };
+}
+
+function ubahLapis(k: Konteks, isi: (daftar: AturanAkses[], simpan: (d: AturanAkses[]) => void) => void): void {
+  const { gId, semId } = periodeAktif(k);
+  k.ubah((x) => {
+    const g = gId ? x.kalender.find((y) => y.id === gId) : undefined;
+    const sem = g ? daftarSemester(x).find((y) => y.id === semId) : pastikanSemester(x, semId);
+    const t = g ?? sem;
+    if (!t) return;
+    isi(t.akses ?? [], (d) => {
+      if (d.length) t.akses = d;
+      else delete t.akses;
+    });
+  });
+}
+
+function ubahAturan(k: Konteks, id: string, isi: (a: AturanAkses) => void): void {
+  k.ubah((x) => {
+    const a = cariAkses(x, id)?.aturan;
+    if (a) isi(a);
+  });
+}
+
+export function klikAkses(k: Konteks, el: HTMLElement): boolean {
+  const d = el.dataset;
+  switch (d.aksi) {
+    case 'aksesTambah': {
+      const baru: AturanAkses = { id: idAkses(), subjek: {}, ruangIds: [], status: 'boleh' };
+      sedangUbah = baru.id;
+      ubahLapis(k, (daftar, simpan) => simpan([...daftar, baru]));
+      return true;
+    }
+    case 'aksesUbah':
+      sedangUbah = sedangUbah === d.id ? null : (d.id ?? null);
+      k.gambar();
+      return true;
+    case 'aksesSelesai':
+      sedangUbah = null;
+      k.gambar();
+      return true;
+    case 'aksesHapus':
+      ubahLapis(k, (daftar, simpan) => simpan(daftar.filter((a) => a.id !== d.id)));
+      sedangUbah = null;
+      return true;
+    case 'aksesKosong':
+      if (typeof window !== 'undefined' && typeof window.confirm === 'function' && !window.confirm('Hapus semua aturan akses ruang di periode ini?')) return true;
+      ubahLapis(k, (_d, simpan) => simpan([]));
+      sedangUbah = null;
+      return true;
+    case 'aksesSubjek': {
+      const f = d.f as 'tingkat' | 'jurusan';
+      ubahAturan(k, d.id ?? '', (a) => {
+        const sekarang = new Set(a.subjek[f] ?? []);
+        if (sekarang.has(d.v ?? '')) sekarang.delete(d.v ?? '');
+        else sekarang.add(d.v ?? '');
+        if (sekarang.size) a.subjek[f] = [...sekarang];
+        else delete a.subjek[f];
+      });
+      return true;
+    }
+    case 'aksesLepasKelas':
+      ubahAturan(k, d.id ?? '', (a) => delete a.subjek.rombelIds);
+      return true;
+    case 'aksesStatus':
+      ubahAturan(k, d.id ?? '', (a) => {
+        a.status = d.v as StatusAkses;
+        if (a.status === 'utama' && a.ruangIds.length > 1) a.ruangIds = [a.ruangIds[0] as string];
+      });
+      return true;
+    case 'aksesUsul': {
+      const aktif = k.p.master.rombel.filter((r) => !k.turunan.rombelTidakAktif.has(r.id)).map((r) => r.id);
+      const usul = usulAkses(k.p, k.turunan.slots, aktif);
+      if (!usul.length) {
+        k.lapor('Jadwal yang tampil belum punya ruang terisi, jadi tidak ada yang bisa diusulkan.');
+        return true;
+      }
+      ubahLapis(k, (daftar, simpan) => simpan([...daftar.filter((a) => a.catatan !== 'Usulan dari jadwal'), ...usul]));
+      k.lapor(`Aturan diisi untuk ${aktif.filter((id) => usul.some((u) => u.subjek.rombelIds?.[0] === id)).length} kelas dari ruang yang dipakai jadwal yang tampil. Periksa, ubah, atau hapus bila perlu.`);
+      return true;
+    }
+  }
+  return false;
+}
+
+export function ubahAksesInput(k: Konteks, el: HTMLInputElement): boolean {
+  const d = el.dataset;
+  switch (d.aksi) {
+    case 'aksesLain':
+      ubahAturan(k, d.id ?? '', (a) => {
+        if (el.value === 'tidak' || el.value === 'cadangan') a.lainnya = el.value;
+        else delete a.lainnya;
+      });
+      return true;
+    case 'aksesPeriksa':
+      kelasPeriksa = el.value;
+      k.gambar();
+      return true;
+  }
+  return false;
+}

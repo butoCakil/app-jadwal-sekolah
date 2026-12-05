@@ -96,6 +96,8 @@ export interface Kegiatan {
   ruangKelasMutlak?: boolean;
   /** true = ruang prioritas yang menempel di tiap beban (dari jadwal aSc atau diatur manual) diabaikan penyusun pada periode ini; ruang ditentukan jenis ruang mapel, larangan, dan ruang tetap kelas. Tiap kegiatan punya sakelar sendiri (tidak mewarisi induk). */
   abaikanPrioritas?: boolean;
+  /** Akses ruang untuk kegiatan ini (menimpa induk dan Master, ruang demi ruang). */
+  akses?: AturanAkses[];
   /** Kegiatan ini memakai tugas mengawas (tampilkan bagian pengawas di tab Info). Otomatis aktif bila sudah ada tugas. */
   pakaiPengawas?: boolean;
   /** Tugas mengawas: guru yang bertugas pada tanggal dan jam tertentu tidak boleh mengajar pada jam itu. */
@@ -152,6 +154,8 @@ export interface Semester {
   ruangKelasMutlak?: boolean;
   /** true = ruang prioritas yang menempel di tiap beban (dari jadwal aSc atau diatur manual) diabaikan penyusun pada periode ini; ruang ditentukan jenis ruang mapel, larangan, dan ruang tetap kelas. Tiap kegiatan punya sakelar sendiri (tidak mewarisi induk). */
   abaikanPrioritas?: boolean;
+  /** Akses ruang untuk periode ini (menimpa lapisan di atasnya, ruang demi ruang). */
+  akses?: AturanAkses[];
 }
 
 /** Penyesuaian aturan jurusan × ruang: jurusan → ruang → 'boleh' (meski Master melarang) atau 'tidak' (meski Master mengizinkan). Ruang tanpa entri mengikuti lapisan di atasnya. */
@@ -234,10 +238,41 @@ export interface Beban {
   dihapus?: boolean;
 }
 
+/** Akses kelas ke ruang: Utama = ruang induk kelas (diutamakan), Boleh = boleh dipakai, Cadangan = hanya bila ruang lain penuh, Tidak = dilarang. */
+export type StatusAkses = 'utama' | 'boleh' | 'cadangan' | 'tidak';
+
+/** Siapa yang diatur: kosong di satu bidang = semua pada bidang itu (tingkat kosong = semua tingkat). Bidang terisi digabung dengan DAN; `rombelIds` menambah kelas tertentu. */
+export interface SubjekAkses {
+  tingkat?: string[];
+  jurusan?: string[];
+  /** Bila terisi, hanya kelas-kelas ini (mengabaikan tingkat dan jurusan). */
+  rombelIds?: string[];
+}
+
+/**
+ * Satu aturan akses ruang. Tiap lapisan (Master → semester → kegiatan) menyimpan daftar aturan; aturan yang lebih khusus
+ * (kelas > tingkat + jurusan > jurusan atau tingkat > semua) dan lapisan yang lebih dalam menimpa yang umum, ruang demi ruang.
+ */
+export interface AturanAkses {
+  id: string;
+  subjek: SubjekAkses;
+  ruangIds: string[];
+  status: StatusAkses;
+  /** Status untuk SEMUA ruang lain yang tidak disebut (mis. "hanya ruang ini": status Boleh + sisanya Tidak). Kosong = ruang lain tidak diatur. */
+  lainnya?: 'tidak' | 'cadangan';
+  catatan?: string;
+}
+
 export type Aturan =
   | { id: string; jenis: 'guruTidakTersedia'; guruId: string; hari: number; /** nomor KBM; kosong = sehari penuh */ jam: number[]; catatan?: string }
   | { id: string; jenis: 'guruRuang'; guruId: string; /** guru ini hanya boleh memakai ruang-ruang ini */ ruangIds: string[]; catatan?: string }
   | { id: string; jenis: 'ruangTerlarang'; /** salah satu terisi */ rombelId?: string; /** beberapa kelas sekaligus (bersama `rombelId` lama) */ rombelIds?: string[]; jurusan?: string; ruangIds: string[]; catatan?: string };
+
+/** Ruang yang diizinkan bagi kelas-kelas tertentu; hasil kompilasi Akses ruang untuk mesin (tidak pernah disimpan). Mengalahkan larangan dan daftar putih lama. */
+export interface IzinRuang {
+  rombelIds: string[];
+  ruangIds: string[];
+}
 
 /** Satu sel jadwal. `jam` = nomor KBM internal (1 = pelajaran pertama; jam 0 = non-KBM tidak dijadwalkan). */
 export interface Slot {
@@ -287,6 +322,10 @@ export interface Proyek {
   polaLain?: PolaBernama[];
   penggantiManual: PenggantiManual | null;
   kalender: Kegiatan[];
+  /** Turunan untuk mesin (dibuat `denganAturan`, tidak pernah disimpan): izin ruang hasil kompilasi Akses ruang. */
+  izinRuang?: IzinRuang[];
+  /** Akses ruang tingkat Master (berlaku di semua periode kecuali ditimpa semester atau kegiatan). */
+  akses?: AturanAkses[];
   master: { guru: Guru[]; mapel: Mapel[]; rombel: Rombel[]; ruang: Ruang[] };
   beban: Beban[];
   aturan: Aturan[];
