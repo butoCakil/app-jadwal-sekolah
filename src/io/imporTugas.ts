@@ -1,3 +1,4 @@
+import { aturanPerKelas } from '../model/aturanKegiatan';
 import type { Beban, Guru, Mapel, Proyek, Rombel } from '../model/tipe';
 import { jpRombel } from '../model/jp';
 import { kodeGuruBerikut, usulKodeMapel } from '../model/kode';
@@ -251,6 +252,6 @@ export function terapkanImpor(p: Proyek, h: HasilImpor): void {
   p.master.rombel = h.rombel;
   p.beban = h.beban;
   // aturan yang menunjuk guru atau rombel lama tidak lagi berlaku; aturan per jurusan dipertahankan
-  p.aturan = p.aturan.filter((a) => (a.jenis === 'ruangTerlarang' ? !a.rombelId : false));
+  p.aturan = p.aturan.filter((a) => (a.jenis === 'ruangTerlarang' ? !aturanPerKelas(a) : false));
   for (const v of p.versi) v.slots = [];
 }

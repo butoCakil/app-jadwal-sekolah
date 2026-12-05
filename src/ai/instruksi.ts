@@ -46,7 +46,7 @@ export type Instruksi =
   | ({ op: 'tambahBeban'; rombel: string[]; mapel: string; guru: string; jp: number } & DenganPeriode)
   | ({ op: 'ruangBeban'; sasaran: Sasaran; prioritas?: string[]; terlarang?: string[] } & DenganPeriode)
   | { op: 'guruTidakTersedia'; guru: string; hari: string[]; jam?: number[] }
-  | { op: 'ruangTerlarang'; rombel?: string; jurusan?: string; ruang: string[] }
+  | { op: 'ruangTerlarang'; rombel?: string | string[]; jurusan?: string; ruang: string[] }
   | ({ op: 'kunciRuang'; ruang: string[]; hari?: string[]; mulai?: string; selesai?: string } & DenganPeriode)
   | { op: 'susun'; cara?: 'nol' | 'lengkapi' | 'induk' | 'pertahankan'; detik?: number; lunak?: boolean; berani?: number }
   | { op: 'ruangKelas'; kelas?: Record<string, string>; mutlak?: boolean; abaikanPrioritas?: boolean }
@@ -216,8 +216,9 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         const ruang = daftarTeks(x.ruang);
         if (!ruang?.length) galat.push(`${t} (ruangTerlarang): ruang harus daftar kode, minimal satu.`);
         const ada = [x.rombel, x.jurusan].filter((v) => v !== undefined);
-        if (ada.length !== 1 || typeof ada[0] !== 'string' || !(ada[0] as string).trim()) galat.push(`${t} (ruangTerlarang): isi tepat satu dari rombel atau jurusan (kode).`);
-        else if (ruang?.length) hasil.push({ op: 'ruangTerlarang', ...(typeof x.rombel === 'string' ? { rombel: x.rombel.trim() } : { jurusan: (x.jurusan as string).trim() }), ruang });
+        const rombelDaftar = Array.isArray(x.rombel) && x.rombel.length > 0 && x.rombel.every((v) => typeof v === 'string' && v.trim() !== '') ? (x.rombel as string[]).map((v) => v.trim()) : null;
+        if (ada.length !== 1 || !((typeof ada[0] === 'string' && (ada[0] as string).trim()) || rombelDaftar)) galat.push(`${t} (ruangTerlarang): isi tepat satu dari rombel (satu kode atau daftar kode) atau jurusan (kode).`);
+        else if (ruang?.length) hasil.push({ op: 'ruangTerlarang', ...(rombelDaftar ? { rombel: rombelDaftar } : typeof x.rombel === 'string' ? { rombel: x.rombel.trim() } : { jurusan: (x.jurusan as string).trim() }), ruang });
         break;
       }
       case 'kunciRuang': {
@@ -740,13 +741,13 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
       case 'ruangTerlarang': {
         const gl: string[] = [];
         const ruangIds = ins.ruang.map((k) => idDari(peta.ruang, k, 'ruang', gl)).filter((x): x is string => !!x);
-        let rombelId: string | undefined;
-        if (ins.rombel) rombelId = idDari(peta.rombel, ins.rombel, 'rombel', gl);
+        const rombelKode = ins.rombel === undefined ? [] : Array.isArray(ins.rombel) ? ins.rombel : [ins.rombel];
+        const rombelIds = rombelKode.map((k) => idDari(peta.rombel, k, 'rombel', gl)).filter((x): x is string => !!x);
         if (ins.jurusan && !p.master.rombel.some((r) => norm(r.jurusan) === norm(ins.jurusan as string))) gl.push(`Jurusan tidak dikenal: "${ins.jurusan}".`);
         if (gl.length) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
         const jur = ins.jurusan ? (p.master.rombel.find((r) => norm(r.jurusan) === norm(ins.jurusan as string))?.jurusan as string) : undefined;
-        (g ? (g.aturan ??= []) : p.aturan).push({ id: idAturan(), jenis: 'ruangTerlarang', ...(rombelId ? { rombelId } : { jurusan: jur as string }), ruangIds });
-        hasil.perubahan.push({ teks: `Ruang terlarang untuk ${ins.rombel ?? `jurusan ${ins.jurusan}`}: ${ins.ruang.join(', ')}${g ? ` (hanya kegiatan ${g.nama})` : ''}` });
+        (g ? (g.aturan ??= []) : p.aturan).push({ id: idAturan(), jenis: 'ruangTerlarang', ...(rombelKode.length ? { rombelIds } : { jurusan: jur as string }), ruangIds });
+        hasil.perubahan.push({ teks: `Ruang terlarang untuk ${rombelKode.length ? rombelKode.join(', ') : `jurusan ${ins.jurusan}`}: ${ins.ruang.join(', ')}${g ? ` (hanya kegiatan ${g.nama})` : ''}` });
         break;
       }
       case 'kunciRuang': {

@@ -63,7 +63,8 @@ export function usulRuangKelas(p: Proyek, slots: Slot[], rombelIds: string[]): R
   return hasil;
 }
 
-/** Apakah ruang prioritas beban diabaikan pada periode ini (kegiatan menimpa induk). */
+/** Apakah ruang prioritas beban diabaikan pada periode ini (induk dan tiap kegiatan punya sakelar sendiri; kegiatan tidak mewarisi). */
 export function abaikanPrioritasEfektif(sem: Pick<Semester, 'abaikanPrioritas'> | undefined, g: Pick<Kegiatan, 'abaikanPrioritas'> | undefined): boolean {
-  return g?.abaikanPrioritas ?? sem?.abaikanPrioritas ?? false;
+  // kegiatan TIDAK mewarisi dari induk: kegiatan yang sudah berjalan tetap memakai pengaturannya sendiri
+  return g ? (g.abaikanPrioritas ?? false) : (sem?.abaikanPrioritas ?? false);
 }

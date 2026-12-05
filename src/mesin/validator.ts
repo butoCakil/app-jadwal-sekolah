@@ -1,7 +1,7 @@
 import type { Aturan, Beban, Proyek, Slot } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { petakanSlot } from '../model/jadwal';
-import { pengunciRuang, ruangTerkunciPada, tanpaRuangPada, type AturanPekan } from '../model/aturanKegiatan';
+import { pengunciRuang, rombelAturan, ruangTerkunciPada, tanpaRuangPada, type AturanPekan } from '../model/aturanKegiatan';
 
 export type Kategori = 'bentrok' | 'aturan' | 'gap' | 'kapasitas';
 export type JenisMasalah =
@@ -53,7 +53,7 @@ export function ruangDilarang(p: Pick<Proyek, 'aturan' | 'master'>, beban: Beban
   const rombel = p.master.rombel.find((x) => x.id === beban.rombelId);
   for (const a of p.aturan) {
     if (a.jenis !== 'ruangTerlarang') continue;
-    if ((a.rombelId && a.rombelId === beban.rombelId) || (a.jurusan && rombel && a.jurusan === rombel.jurusan)) a.ruangIds.forEach((x) => r.add(x));
+    if ((rombelAturan(a).includes(beban.rombelId)) || (a.jurusan && rombel && a.jurusan === rombel.jurusan)) a.ruangIds.forEach((x) => r.add(x));
   }
   const putih: Set<string>[] = [];
   if (rombel?.ruangIds?.length) putih.push(new Set(rombel.ruangIds));

@@ -3,6 +3,8 @@ import { proyekSekolah } from '../src/model/sekolahData';
 import { hitungTurunan } from '../src/ui/turunan';
 import { siapkanSusun } from '../src/ui/susun';
 import { susun } from '../src/mesin/solver';
+import { ruangDilarang } from '../src/mesin/validator';
+import { abaikanPrioritasEfektif } from '../src/model/ruangKelas';
 import { terapkanInstruksi, uraiInstruksi } from '../src/ai/instruksi';
 import { daftarSemester } from '../src/model/simpul';
 import { uraiPembatas } from '../src/model/ruangAturan';
@@ -93,5 +95,26 @@ describe('ruang tetap kelas', () => {
     const s1 = siapkanSusun(q, t1, 'auto', tgl, { mode: 'nol', detik: 1, lunak: true });
     expect(ada(s1.pesan.p)).toBe(0);
     expect(uraiPembatas(q, undefined, sem, bPrio).find((x) => x.sumber === 'prioritas')?.teks).toMatch(/DIABAIKAN/);
+  });
+
+  it('aturan ruang terlarang untuk beberapa kelas sekaligus (satu aturan), lewat AI maupun model', () => {
+    const p = proyekSekolah('tahun');
+    const { instruksi, galat } = uraiInstruksi([{ op: 'ruangTerlarang', rombel: ['XII TE 1', 'XII TE 2'], ruang: ['B1'] }]);
+    expect(galat).toEqual([]);
+    const r = terapkanInstruksi(p, {}, instruksi);
+    expect(r.galat).toEqual([]);
+    const a = p.aturan.filter((x) => x.jenis === 'ruangTerlarang' && 'rombelIds' in x && x.rombelIds);
+    expect(a).toHaveLength(1);
+    const b1 = p.beban.find((b) => p.master.rombel.find((x) => x.id === b.rombelId)?.kode === 'XII TE 2') as NonNullable<(typeof p.beban)[0]>;
+    const b3 = p.beban.find((b) => p.master.rombel.find((x) => x.id === b.rombelId)?.kode === 'XII TE 3') as NonNullable<(typeof p.beban)[0]>;
+    const b1id = p.master.ruang.find((x) => x.kode === 'B1')?.id as string;
+    expect(ruangDilarang(p, b1).has(b1id)).toBe(true);
+    expect(ruangDilarang(p, { ...b3, ruangTerlarang: [] }).has(b1id)).toBe(false);
+  });
+
+  it('sakelar abaikanPrioritas tidak diwarisi kegiatan', () => {
+    expect(abaikanPrioritasEfektif({ abaikanPrioritas: true }, {})).toBe(false);
+    expect(abaikanPrioritasEfektif({ abaikanPrioritas: true }, undefined)).toBe(true);
+    expect(abaikanPrioritasEfektif({}, { abaikanPrioritas: true })).toBe(true);
   });
 });

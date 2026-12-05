@@ -2,7 +2,7 @@
 // Hanya membaca data; satu baris per sumber pembatas beserta cara mengubahnya.
 
 import type { Aturan, Beban, Kegiatan, Proyek, Semester } from './tipe';
-import { aturanEfektif } from './aturanKegiatan';
+import { aturanEfektif, aturanPerKelas, rombelAturan } from './aturanKegiatan';
 import { abaikanPrioritasEfektif, ruangKelasEfektif } from './ruangKelas';
 import { JENIS_RUANG_BAWAAN } from '../mesin/penempatan';
 
@@ -37,10 +37,10 @@ export function uraiPembatas(p: Proyek, g: Kegiatan | undefined, sem: Semester |
   const global = new Set(p.aturan.map((a) => a.id));
   for (const a of efektif) {
     if (a.jenis !== 'ruangTerlarang' || !a.ruangIds.length) continue;
-    const kena = (a.rombelId && a.rombelId === b.rombelId) || (a.jurusan && rombel && a.jurusan === rombel.jurusan);
+    const kena = rombelAturan(a).includes(b.rombelId) || (a.jurusan && rombel && a.jurusan === rombel.jurusan);
     if (!kena) continue;
     const asal = khusus.has(a.id) ? `kegiatan ${g?.nama ?? ''}`.trim() : global.has(a.id) ? 'Master Data > Aturan' : 'penyesuaian tab Ruang';
-    hasil.push({ sumber: a.rombelId ? 'aturanKelas' : 'aturanJurusan', teks: `Ruang terlarang ${a.rombelId ? 'untuk kelas ini' : `untuk jurusan ${a.jurusan}`}`, ruang: kode(a.ruangIds), aturanId: global.has(a.id) || khusus.has(a.id) ? a.id : undefined, asal });
+    hasil.push({ sumber: aturanPerKelas(a) ? 'aturanKelas' : 'aturanJurusan', teks: `Ruang terlarang ${aturanPerKelas(a) ? 'untuk kelas ini' : `untuk jurusan ${a.jurusan}`}`, ruang: kode(a.ruangIds), aturanId: global.has(a.id) || khusus.has(a.id) ? a.id : undefined, asal });
   }
   if (rombel?.ruangIds?.length) hasil.push({ sumber: 'daftarPutih', teks: 'Daftar putih ruang kelas (Master Data > Kelas): hanya ruang ini', ruang: kode(rombel.ruangIds) });
   if (mapel?.ruangIds?.length) hasil.push({ sumber: 'daftarPutih', teks: 'Daftar putih ruang mapel (Master Data > Mapel): hanya ruang ini', ruang: kode(mapel.ruangIds) });

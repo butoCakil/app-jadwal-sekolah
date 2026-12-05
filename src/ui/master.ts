@@ -1,3 +1,4 @@
+import { rombelAturan } from '../model/aturanKegiatan';
 import { terapkanRuangSekolah } from '../model/ruangSekolah';
 import { KATEGORI_BAWAAN, kategoriRuang } from '../model/ruang';
 import { denahHtml } from './denahHtml';
@@ -164,7 +165,7 @@ function pemakai(p: Proyek, t: Tabel, id: string): string[] {
   } else if (t === 'rombel') {
     hitung(p.beban.filter((b) => b.rombelId === id).length, 'beban');
     hitung(p.kalender.filter((x) => x.rombelTidakAktif.includes(id)).length, 'kegiatan kalender');
-    hitung(p.aturan.filter((a) => a.jenis === 'ruangTerlarang' && a.rombelId === id).length, 'aturan');
+    hitung(p.aturan.filter((a) => a.jenis === 'ruangTerlarang' && rombelAturan(a).includes(id)).length, 'aturan');
   } else {
     hitung(p.versi.reduce((n, v) => n + v.slots.filter((s) => s.ruangId === id).length, 0), 'slot jadwal');
     hitung(p.beban.filter((b) => b.ruangPrioritas.includes(id) || b.ruangTerlarang.includes(id)).length, 'beban');

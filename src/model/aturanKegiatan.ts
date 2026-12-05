@@ -133,3 +133,11 @@ export function pengunciRuang(a: AturanPekan | undefined, hari: number, jam: num
 export function tanpaRuangPada(a: AturanPekan | undefined, hari: number, rombelId: string): boolean {
   return !!a?.tanpaRuang.some((x) => x.hari === hari && x.rombelId === rombelId);
 }
+
+/** Kelas yang dituju aturan ruang terlarang (bentuk lama satu `rombelId` dan bentuk baru `rombelIds`); kosong bila aturan per jurusan atau belum ada kelas dipilih. */
+export function rombelAturan(a: { rombelId?: string; rombelIds?: string[] }): string[] {
+  return [...new Set([...(a.rombelId ? [a.rombelId] : []), ...(a.rombelIds ?? [])])];
+}
+
+/** Aturan ruang terlarang ini ditujukan ke kelas (bukan jurusan). */
+export const aturanPerKelas = (a: { rombelId?: string; rombelIds?: string[] }): boolean => a.rombelId !== undefined || a.rombelIds !== undefined;

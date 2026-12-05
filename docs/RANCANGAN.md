@@ -716,3 +716,10 @@ Ditinjau 29 Nov 2026 terhadap data dan PDF di proyek.
 - **AI:** op `ruangKelas` menerima `abaikanPrioritas`; `kelas` kini opsional.
 - **Uji pada data Benny (Remedial, 10 kelas XII diberi ruang tetap, prioritas diabaikan, aturan per kelas dihapus, 40 detik):** 480 dari 480 slot XII di ruang tetapnya; 1132 dari 1200 JP tertempatkan. **Sisa 68 JP = kapasitas:** XII TE memakai D1, B3, C1, I1 sepanjang pekan, padahal itu satu-satunya ruang praktik yang boleh bagi TE (aturan jurusan), sehingga praktik X TE (8 JP per kelas) dan XI TE (22 JP per kelas) tidak kebagian. Perlu keputusan: izinkan X dan XI TE memakai ruang lain (mis. N2 lewat tab Ruang, atau teori) atau kurangi pemakaian XII TE. Pada waktu 10 detik penyusunan belum selesai (mode Otomatis berjalan lebih lama).
 - **Tes:** `ruang-kelas.test.ts` bertambah (abaikanPrioritas, uraiPembatas).
+
+### 11.5aj Aturan ruang terlarang untuk banyak kelas, sakelar tidak diwarisi, tombol kosongkan (5 Des 2026, malam)
+- **Satu aturan untuk banyak kelas:** `Aturan.ruangTerlarang` kini punya `rombelIds` (selain `rombelId` lama, tetap terbaca). Editor aturan: pilihan sasaran "Kelas pilihan…" membuka pemilih kelas (tombol "Pilih Kelas XII" per angkatan, tombol per jurusan). Pembantu `rombelAturan`/`aturanPerKelas` dipakai validator, panel ruang, master, impor, dan prompt AI.
+- **AI:** op `ruangTerlarang.rombel` boleh berupa satu kode atau daftar kode (satu aturan, bukan satu per kelas).
+- **`abaikanPrioritas` tidak diwarisi kegiatan:** induk dan tiap kegiatan punya sakelar sendiri, sehingga kegiatan yang sudah berjalan tidak berubah saat induk diubah.
+- **Tombol "Kosongkan ruang prioritas N beban"** (tab Ruang, induk atau kegiatan): mengosongkan langsung pada periode itu saja, tanpa merambat ke kegiatan lain; bisa diurungkan.
+- **Tes:** 471 lolos.

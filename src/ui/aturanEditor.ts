@@ -1,6 +1,6 @@
 import type { Aturan, Proyek } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
-import { cariAturan } from '../model/aturanKegiatan';
+import { aturanPerKelas, cariAturan, rombelAturan } from '../model/aturanKegiatan';
 import type { Konteks } from './konteks';
 import { ringkasKode, tombolPemilih } from './pemilih';
 import { esc, idBaru, opsi } from './util';
@@ -44,10 +44,13 @@ export function barisAturan(k: Konteks, daftar: Aturan[], scope: string): string
           ${guruPilih(a.guruId)}<span class="text-xs text-slate-500">hanya boleh memakai</span>
           ${tombolPemilih('aturanRuang', a.id, chipRuang(p, a.ruangIds), 'Pilih ruang…')}${a.ruangIds.length === 0 ? '<span class="text-xs text-amber-700">belum ada ruang dipilih, aturan belum berlaku</span>' : ''}${ket}${hapus}</div>`;
       }
-      const sasaran = a.rombelId ? `r:${a.rombelId}` : `j:${a.jurusan ?? ''}`;
-      const pil = [...jurusan.map((j) => ({ id: `j:${j}`, label: `Jurusan ${j}` })), ...p.master.rombel.map((r) => ({ id: `r:${r.id}`, label: `Rombel ${r.kode}` }))];
+      const perKelas = aturanPerKelas(a);
+      const sasaran = perKelas ? 'k:' : `j:${a.jurusan ?? ''}`;
+      const pil = [...jurusan.map((j) => ({ id: `j:${j}`, label: `Jurusan ${j}` })), { id: 'k:', label: 'Kelas pilihan…' }];
+      const kelas = rombelAturan(a).map((id) => p.master.rombel.find((r) => r.id === id)?.kode ?? '?');
+      const pilihKelas = perKelas ? `${tombolPemilih('aturanRombel', a.id, ringkasKode(kelas, 'kelas', 4), 'Pilih kelas…')}${kelas.length === 0 ? '<span class="text-xs text-amber-700">belum ada kelas dipilih, aturan belum berlaku</span>' : ''}` : '';
       return `<div class="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2"><span class="lencana bg-rose-100 text-rose-800">Ruang terlarang</span>
-        <select class="isian" data-aksi="af" data-f="sasaran" data-id="${esc(a.id)}">${opsi(pil, sasaran, (x) => x.id, (x) => x.label)}</select>
+        <select class="isian" data-aksi="af" data-f="sasaran" data-id="${esc(a.id)}">${opsi(pil, sasaran, (x) => x.id, (x) => x.label)}</select>${pilihKelas}
         <span class="text-xs text-slate-500">tidak boleh memakai</span>${tombolPemilih('aturanRuang', a.id, chipRuang(p, a.ruangIds), 'Pilih ruang…')}${ket}${hapus}</div>`;
     })
     .join('');
@@ -109,9 +112,11 @@ export function ubahAturan(k: Konteks, el: HTMLInputElement & HTMLSelectElement)
     } else if (a.jenis === 'ruangTerlarang' && f === 'sasaran') {
       const [jenis, nilai] = el.value.split(/:(.*)/s) as [string, string];
       k.ubah(() => {
+        const kelasLama = rombelAturan(a);
         delete a.rombelId;
         delete a.jurusan;
-        if (jenis === 'r') a.rombelId = nilai;
+        delete a.rombelIds;
+        if (jenis === 'k') a.rombelIds = kelasLama;
         else a.jurusan = nilai;
       });
     }

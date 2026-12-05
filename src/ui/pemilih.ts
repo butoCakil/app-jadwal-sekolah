@@ -1,4 +1,5 @@
 import { cariAturan } from '../model/aturanKegiatan';
+import { rombelAturan } from '../model/aturanKegiatan';
 import { bebanUntukDiubah, fokusInduk, rambatkanBeban } from '../model/simpul';
 import { kategoriRuang } from '../model/ruang';
 import { kategoriMapel, urutKategori } from '../model/kategoriMapel';
@@ -93,6 +94,15 @@ function isi(k: Konteks, pm: Pemilih): Isi | null {
         item: nama.flatMap((n) => item.filter((i) => i.grup === n)),
       };
     }
+    case 'aturanRombel': {
+      const a = aturanDariId(p, pm.id);
+      if (!a || a.jenis !== 'ruangTerlarang') return null;
+      return {
+        judul: 'Kelas yang terkena aturan ruang terlarang',
+        petunjuk: 'Centang satu atau beberapa kelas (satu angkatan: tombol "Pilih Kelas XII" memilih satu angkatan, tombol jurusan memilih satu jurusan di semua tingkat). Satu aturan berlaku untuk semuanya.',
+        item: p.master.rombel.map((r) => ({ id: r.id, label: r.kode, grup: `Kelas ${r.tingkat}`, sub: r.jurusan, kunci: r.kode })),
+      };
+    }
     case 'kegiatanRombel': {
       const g = p.kalender.find((x) => x.id === pm.id);
       if (!g) return null;
@@ -137,6 +147,10 @@ function awal(p: Proyek, sasaran: Pemilih['sasaran'], id: string): string[] {
     case 'bebanLarang': return p.beban.find((x) => x.id === id)?.ruangTerlarang ?? [];
     case 'bebanTim': return p.beban.find((x) => x.id === id)?.timGuruIds ?? [];
     case 'guruMapel': return p.master.guru.find((x) => x.id === id)?.mapelIds ?? [];
+    case 'aturanRombel': {
+      const a = aturanDariId(p, id);
+      return a && a.jenis === 'ruangTerlarang' ? rombelAturan(a) : [];
+    }
     case 'kegiatanRombel': return p.kalender.find((x) => x.id === id)?.rombelTidakAktif ?? [];
     case 'kegiatanKunci': {
       const [gid, kid] = id.split('|');
@@ -358,6 +372,15 @@ function terapkanPemilih(p: Proyek, sasaran: Pemilih['sasaran'], id: string, ids
     case 'bebanTim': {
       const b = p.beban.find((x) => x.id === id);
       if (b) b.timGuruIds = ids;
+      return;
+    }
+    case 'aturanRombel': {
+      const a = aturanDariId(p, id);
+      if (a && a.jenis === 'ruangTerlarang') {
+        delete a.rombelId;
+        delete a.jurusan;
+        a.rombelIds = ids;
+      }
       return;
     }
     case 'kegiatanRombel': {

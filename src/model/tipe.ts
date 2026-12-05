@@ -94,7 +94,7 @@ export interface Kegiatan {
   ruangKelas?: Record<string, string>;
   /** true (bawaan bila ruang tetap diisi) = ruang tetap kelas mengalahkan ruang prioritas mapel; false = mapel terikat ruang prioritas tetap di ruangnya. */
   ruangKelasMutlak?: boolean;
-  /** true = ruang prioritas yang menempel di tiap beban (dari jadwal aSc atau diatur manual) diabaikan penyusun pada periode ini; ruang ditentukan jenis ruang mapel, larangan, dan ruang tetap kelas. Kegiatan menimpa induk. */
+  /** true = ruang prioritas yang menempel di tiap beban (dari jadwal aSc atau diatur manual) diabaikan penyusun pada periode ini; ruang ditentukan jenis ruang mapel, larangan, dan ruang tetap kelas. Tiap kegiatan punya sakelar sendiri (tidak mewarisi induk). */
   abaikanPrioritas?: boolean;
   /** Kegiatan ini memakai tugas mengawas (tampilkan bagian pengawas di tab Info). Otomatis aktif bila sudah ada tugas. */
   pakaiPengawas?: boolean;
@@ -150,7 +150,7 @@ export interface Semester {
   ruangKelas?: Record<string, string>;
   /** true (bawaan bila ruang tetap diisi) = ruang tetap kelas mengalahkan ruang prioritas mapel; false = mapel terikat ruang prioritas tetap di ruangnya. */
   ruangKelasMutlak?: boolean;
-  /** true = ruang prioritas yang menempel di tiap beban (dari jadwal aSc atau diatur manual) diabaikan penyusun pada periode ini; ruang ditentukan jenis ruang mapel, larangan, dan ruang tetap kelas. Kegiatan menimpa induk. */
+  /** true = ruang prioritas yang menempel di tiap beban (dari jadwal aSc atau diatur manual) diabaikan penyusun pada periode ini; ruang ditentukan jenis ruang mapel, larangan, dan ruang tetap kelas. Tiap kegiatan punya sakelar sendiri (tidak mewarisi induk). */
   abaikanPrioritas?: boolean;
 }
 
@@ -237,7 +237,7 @@ export interface Beban {
 export type Aturan =
   | { id: string; jenis: 'guruTidakTersedia'; guruId: string; hari: number; /** nomor KBM; kosong = sehari penuh */ jam: number[]; catatan?: string }
   | { id: string; jenis: 'guruRuang'; guruId: string; /** guru ini hanya boleh memakai ruang-ruang ini */ ruangIds: string[]; catatan?: string }
-  | { id: string; jenis: 'ruangTerlarang'; /** salah satu terisi */ rombelId?: string; jurusan?: string; ruangIds: string[]; catatan?: string };
+  | { id: string; jenis: 'ruangTerlarang'; /** salah satu terisi */ rombelId?: string; /** beberapa kelas sekaligus (bersama `rombelId` lama) */ rombelIds?: string[]; jurusan?: string; ruangIds: string[]; catatan?: string };
 
 /** Satu sel jadwal. `jam` = nomor KBM internal (1 = pelajaran pertama; jam 0 = non-KBM tidak dijadwalkan). */
 export interface Slot {

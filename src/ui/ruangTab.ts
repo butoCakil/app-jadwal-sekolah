@@ -8,6 +8,7 @@ import { jumlahHariKerja } from '../model/kalender';
 import { kategoriRuang } from '../model/ruang';
 import { daftarSemester, kegiatanFokus, pastikanSemester, semesterFokus, semesterKegiatan } from '../model/simpul';
 import { dilarangMaster, hapusJendela, jumlahPenyesuaian, kembalikanRuang, kunciBerlaku, menimpaInduk, setJurusanRuang, setPakai, sesuaikanRuang, tambahJendela, ubahHariJendela, ubahJendela } from '../model/ruangPeriode';
+import { aturanPerKelas } from '../model/aturanKegiatan';
 import { uraiPembatas } from '../model/ruangAturan';
 import { bebanUntukDiubah, ubahBebanWaris, fokusInduk } from '../model/simpul';
 import { abaikanPrioritasEfektif, kembalikanRuangKelas, ruangKelasEfektif, setRuangKelas, setRuangKelasMutlak, usulRuangKelas } from '../model/ruangKelas';
@@ -151,7 +152,7 @@ function kartuAturanRuang(k: Konteks, sem: Semester | undefined, g: Kegiatan | u
   const lepas = abaikanPrioritasEfektif(sem, g);
   const rombel = p.master.rombel.filter((r) => !k.turunan.rombelTidakAktif.has(r.id));
   if (!rombel.some((r) => r.id === kelasInspektur)) kelasInspektur = rombel[0]?.id ?? '';
-  const aturanKelas = (g?.aturan ?? []).filter((a) => a.jenis === 'ruangTerlarang' && a.rombelId);
+  const aturanKelas = (g?.aturan ?? []).filter((a) => a.jenis === 'ruangTerlarang' && aturanPerKelas(a));
   const baris = beban
     .filter((b) => b.rombelId === kelasInspektur)
     .sort((a, b) => (p.master.mapel.find((m) => m.id === a.mapelId)?.kode ?? '').localeCompare(p.master.mapel.find((m) => m.id === b.mapelId)?.kode ?? ''))
@@ -178,7 +179,8 @@ function kartuAturanRuang(k: Konteks, sem: Semester | undefined, g: Kegiatan | u
   const adaSemua = beban.filter((b) => b.rombelId === kelasInspektur && b.ruangPrioritas.length).length;
   return `<div class="kartu p-4"><div class="text-base font-bold">Aturan ruang yang berlaku</div>
     <div class="mt-0.5 text-xs text-slate-500">Semua yang membatasi ruang pada periode ini, termasuk yang berasal dari jadwal aSc. Pilih kelas untuk melihat tiap mapelnya, lalu lepas atau ubah.</div>
-    <label class="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" data-aksi="ruangAbaikanPrio" ${lepas ? 'checked' : ''}><span><b>Abaikan ruang prioritas semua beban pada periode ini</b><br><span class="text-xs text-slate-500">${nPrio} dari ${beban.length} beban punya ruang prioritas (mis. PSRT di D1, PMM di B3; berasal dari jadwal aSc). Bila dicentang, ruang ditentukan jenis ruang mapel, larangan jurusan, dan ruang tetap kelas. ${g ? 'Kegiatan menimpa induk.' : 'Kegiatan mengikuti induk kecuali diubah.'}</span></span></label>
+    <label class="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" data-aksi="ruangAbaikanPrio" ${lepas ? 'checked' : ''}><span><b>Abaikan ruang prioritas semua beban pada periode ini</b><br><span class="text-xs text-slate-500">${nPrio} dari ${beban.length} beban punya ruang prioritas (mis. PSRT di D1, PMM di B3; berasal dari jadwal aSc). Bila dicentang, ruang ditentukan jenis ruang mapel, larangan jurusan, dan ruang tetap kelas. ${g ? 'Sakelar ini hanya untuk kegiatan ini.' : 'Tidak mengubah kegiatan yang sudah berjalan: tiap kegiatan punya sakelar sendiri.'}</span></span></label>
+    ${nPrio ? `<div class="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-600">Ingin benar-benar mengosongkan daftarnya? <button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="ruangLepasPrioSemua" data-konfirmasi="1">Kosongkan ruang prioritas ${nPrio} beban${g ? ' kegiatan ini' : ' induk ini'}</button><span>Kegiatan lain tidak berubah. Bisa diurungkan dengan Urungkan.</span></div>` : ''}
     ${aturanKelas.length ? `<div class="mt-2 flex items-center gap-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">Kegiatan ini punya ${aturanKelas.length} aturan "ruang terlarang" per kelas (biasanya dari asisten AI). <button class="tombol !px-2 !py-0 !text-[11px] !text-red-600" data-aksi="ruangAturanKelasHapus">Hapus semuanya</button></div>` : ''}
     <div class="mt-3 flex flex-wrap items-center gap-2 text-sm"><label class="font-medium">Kelas</label><select class="isian !w-auto !py-0.5" data-aksi="ruangInspektur">${rombel.map((r) => `<option value="${esc(r.id)}" ${r.id === kelasInspektur ? 'selected' : ''}>${esc(r.kode)}</option>`).join('')}</select>
       ${adaSemua ? `<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="ruangLepasPrioKelas">Lepas semua ruang prioritas kelas ini (${adaSemua})</button>` : ''}</div>
@@ -266,6 +268,20 @@ export function klikRuang(k: Konteks, el: HTMLElement): boolean {
       });
       return true;
     }
+    case 'ruangLepasPrioSemua': {
+      if (typeof window !== 'undefined' && typeof window.confirm === 'function' && !window.confirm('Kosongkan ruang prioritas semua beban pada periode ini? Kegiatan lain tidak berubah.')) return true;
+      const gId = fokusInduk(k.ui.fokus) ? undefined : k.turunan.periode?.id;
+      const ids = new Set(k.turunan.beban.map((b) => b.id));
+      k.ubah((p) => {
+        const g = gId ? p.kalender.find((x) => x.id === gId) : undefined;
+        for (const b of p.beban) {
+          if (!ids.has(b.id) || !b.ruangPrioritas.length) continue;
+          if (g && b.versiId !== g.versiId) continue;
+          b.ruangPrioritas = [];
+        }
+      });
+      return true;
+    }
     case 'ruangAturanHapus':
       ubahPeriode(k, (_s, g) => {
         if (g) g.aturan = (g.aturan ?? []).filter((a) => a.id !== d.id);
@@ -280,7 +296,7 @@ export function klikRuang(k: Konteks, el: HTMLElement): boolean {
     case 'ruangAturanKelasHapus':
       ubahPeriode(k, (_s, g) => {
         if (!g) return;
-        g.aturan = (g.aturan ?? []).filter((a) => !(a.jenis === 'ruangTerlarang' && a.rombelId));
+        g.aturan = (g.aturan ?? []).filter((a) => !(a.jenis === 'ruangTerlarang' && aturanPerKelas(a)));
         if (!g.aturan.length) delete g.aturan;
       });
       return true;
