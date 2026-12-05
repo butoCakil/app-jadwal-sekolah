@@ -282,6 +282,15 @@ function simpanDlg(k: Konteks): void {
         g.rombelTidakAktif = [...(semesterPada(x, d.mulai)?.rombelTidakAktif ?? [])];
       }
     }
+    if (x.kalender.includes(g) && !libur && !g.versiId) {
+      // agenda kalender akademik yang dijadikan kegiatan: butuh versi jadwal sendiri (tanpa itu perubahan jadwal ditolak
+      // dengan pesan "Hari itu di luar kegiatan ini"); semua kelas mula-mula tetap ikut induk
+      const versiId = `v${Date.now().toString(36)}`;
+      x.versi.push({ id: versiId, nama, jenis: 'varian', slots: [] });
+      g.versiId = versiId;
+      g.rombelTerdampak = [];
+      if (!g.rombelTidakAktif.length) g.rombelTidakAktif = [...(semesterPada(x, d.mulai)?.rombelTidakAktif ?? [])];
+    }
     g.nama = nama;
     g.jenis = d.jenis;
     g.mulai = d.mulai;
