@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-05T02:04:21.129Z",
+ "disimpan": "2026-12-05T06:11:36.304Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmx9qnt7ql6w",
    "judul": "",
    "dibuat": 1796434403750,
-   "diubah": 1796436214332,
+   "diubah": 1796451049602,
    "sasaran": {
     "mode": "ikut"
    },
@@ -106,7 +106,9 @@
    "urut": 60,
    "catatan": [
     "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: (tidak ada perubahan data) | Penyusunan jadwal dijalankan.",
-    "[Catatan sistem] Hasil penyusunan otomatis: 1200 dari 1200 JP tertempatkan, 0 beban belum penuh. Dibanding jadwal sebelumnya: 1168 JP tetap, 8 JP bergeser jam/hari, 24 JP hanya berganti ruang, 8 JP baru ditempatkan. YANG BERUBAH (maks. 25 beban): X AT 2 DAT 5 JP ganti ruang | XII AT 1 AT 5 JP ganti ruang | XII TE 3 PMM 4 JP bergeser | XII TE 4 PISS 4 JP ganti ruang | XII TE 3 KIK 3 JP ganti ruang | X DKV 1 DDK 2 JP ganti ruang | X DKV 3 DDK 2 JP ganti ruang | X DKV 4 DDK 2 JP ganti ruang | XII TE 3 ENG 2 JP bergeser | XII TE 3 PP 2 JP bergeser | XII TE 3 BK 1 JP ganti ruang"
+    "[Catatan sistem] Hasil penyusunan otomatis: 1200 dari 1200 JP tertempatkan, 0 beban belum penuh. Dibanding jadwal sebelumnya: 1168 JP tetap, 8 JP bergeser jam/hari, 24 JP hanya berganti ruang, 8 JP baru ditempatkan. YANG BERUBAH (maks. 25 beban): X AT 2 DAT 5 JP ganti ruang | XII AT 1 AT 5 JP ganti ruang | XII TE 3 PMM 4 JP bergeser | XII TE 4 PISS 4 JP ganti ruang | XII TE 3 KIK 3 JP ganti ruang | X DKV 1 DDK 2 JP ganti ruang | X DKV 3 DDK 2 JP ganti ruang | X DKV 4 DDK 2 JP ganti ruang | XII TE 3 ENG 2 JP bergeser | XII TE 3 PP 2 JP bergeser | XII TE 3 BK 1 JP ganti ruang",
+    "[Catatan sistem] Hasil penyusunan otomatis: 1200 dari 1200 JP tertempatkan, 0 beban belum penuh",
+    "[Catatan sistem] Hasil penyusunan otomatis: 1200 dari 1200 JP tertempatkan, 0 beban belum penuh"
    ]
   },
   {
