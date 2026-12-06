@@ -33,9 +33,10 @@ function lencanaStatus(s: StatusAkses): string {
 }
 
 function kalimat(p: Proyek, a: AturanAkses): string {
-  const ruang = ringkasKode(kodeRuang(p, a.ruangIds), 'ruang', 6) || '<i class="text-slate-400">belum ada ruang</i>';
+  const kodeR = ringkasKode(kodeRuang(p, a.ruangIds), 'ruang', 6);
+  const ruang = kodeR ? `<span class="font-mono text-xs">${esc(kodeR)}</span>` : '<i class="text-slate-400">belum ada ruang</i>';
   const lain = a.lainnya === 'tidak' ? ' · <b>ruang lain tidak boleh</b>' : a.lainnya === 'cadangan' ? ' · ruang lain hanya cadangan' : '';
-  return `<b>${esc(ringkasSubjek(p, a.subjek))}</b> <span class="text-slate-400">→</span> ${lencanaStatus(a.status)} <span class="font-mono text-xs">${esc(ruang)}</span>${lain}${a.catatan ? ` <span class="text-xs text-slate-400">(${esc(a.catatan)})</span>` : ''}`;
+  return `<b>${esc(ringkasSubjek(p, a.subjek))}</b> <span class="text-slate-400">→</span> ${lencanaStatus(a.status)} ${ruang}${lain}${a.catatan ? ` <span class="text-xs text-slate-400">(${esc(a.catatan)})</span>` : ''}`;
 }
 
 function chipPilih(aksi: string, id: string, f: string, nilai: string, aktif: boolean, nonaktif: boolean): string {
@@ -55,6 +56,7 @@ function editor(p: Proyek, a: AturanAkses): string {
         <span class="ml-2 text-xs text-slate-500">Jurusan</span>${jurusan.map((j) => chipPilih('aksesSubjek', a.id, 'jurusan', j, !!a.subjek.jurusan?.includes(j), khusus)).join('')}</div>
       <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">atau kelas tertentu: ${tombolPemilih('aksesKelas', a.id, ringkasKode(kelas.map((id) => p.master.rombel.find((r) => r.id === id)?.kode ?? '?'), 'kelas', 3), 'Pilih kelas…')}
         ${khusus ? `<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="aksesLepasKelas" data-id="${esc(a.id)}">Pakai angkatan/jurusan lagi</button>` : '<span>Tidak ada chip dipilih = semua.</span>'}</div>
+      ${khusus ? `<div class="mt-1 flex flex-wrap gap-1">${kelas.map((id) => `<span class="rounded-md border border-slate-900 bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">${esc(p.master.rombel.find((r) => r.id === id)?.kode ?? '?')}</span>`).join('')}</div>` : ''}
       <div class="mt-1 text-xs ${nKelas ? 'text-slate-600' : 'font-semibold text-red-600'}">Berlaku untuk <b>${nKelas}</b> kelas.</div></div>
     <div><div class="text-xs font-bold text-slate-700">2. Ruang yang mana?</div>
       <div class="mt-1 flex flex-wrap items-center gap-2">${tombolPemilih('aksesRuang', a.id, ringkasKode(kodeRuang(p, a.ruangIds), 'ruang', 6), 'Pilih ruang…')}</div></div>

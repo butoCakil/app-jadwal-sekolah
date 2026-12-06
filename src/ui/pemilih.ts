@@ -1,4 +1,4 @@
-import { cariAkses } from '../model/akses';
+import { cariAkses, subjekCocok } from '../model/akses';
 import { cariAturan } from '../model/aturanKegiatan';
 import { rombelAturan } from '../model/aturanKegiatan';
 import { bebanUntukDiubah, fokusInduk, rambatkanBeban } from '../model/simpul';
@@ -17,6 +17,8 @@ interface Item {
   kunci?: string;
   /** sub-kelompok di dalam grup (mis. elemen satu mapel induk) */
   sub?: string;
+  /** tidak bisa dipilih (mis. kelas yang tidak aktif pada periode ini, seperti PKL); tetap tampil agar jelas kenapa tidak ada */
+  nonaktif?: string;
 }
 interface Isi {
   judul: string;
@@ -35,6 +37,11 @@ function itemRuang(p: Proyek): Item[] {
     grup: kategoriRuang(r),
     kunci: `${r.kode} ${r.nama} ${r.jenis}`,
   }));
+}
+
+/** Daftar kelas untuk pemilih. Kelas yang tidak aktif pada periode yang dikerjakan ditandai dan tidak bisa dicentang. */
+function itemKelas(k: Konteks): Item[] {
+  return k.p.master.rombel.map((r) => ({ id: r.id, label: r.kode, grup: `Kelas ${r.tingkat}`, sub: r.jurusan, kunci: r.kode, nonaktif: k.turunan.rombelTidakAktif.has(r.id) ? 'tidak aktif' : undefined }));
 }
 
 function aturanDariId(p: Proyek, id: string): Aturan | undefined {
@@ -101,7 +108,7 @@ function isi(k: Konteks, pm: Pemilih): Isi | null {
       return {
         judul: 'Kelas yang terkena aturan ruang terlarang',
         petunjuk: 'Centang satu atau beberapa kelas (satu angkatan: tombol "Pilih Kelas XII" memilih satu angkatan, tombol jurusan memilih satu jurusan di semua tingkat). Satu aturan berlaku untuk semuanya.',
-        item: p.master.rombel.map((r) => ({ id: r.id, label: r.kode, grup: `Kelas ${r.tingkat}`, sub: r.jurusan, kunci: r.kode })),
+        item: itemKelas(k),
       };
     }
     case 'aksesKelas': {
@@ -109,7 +116,7 @@ function isi(k: Konteks, pm: Pemilih): Isi | null {
       return {
         judul: 'Kelas yang diatur',
         petunjuk: 'Centang kelas tertentu. Tombol angkatan atau jurusan memilih banyak kelas sekaligus. Bila ada kelas yang dicentang, pilihan angkatan dan jurusan di editor tidak dipakai.',
-        item: p.master.rombel.map((r) => ({ id: r.id, label: r.kode, grup: `Kelas ${r.tingkat}`, sub: r.jurusan, kunci: r.kode })),
+        item: itemKelas(k),
       };
     }
     case 'aksesRuang': {
@@ -176,7 +183,13 @@ function awal(p: Proyek, sasaran: Pemilih['sasaran'], id: string): string[] {
 }
 
 export function bukaPemilih(k: Konteks, sasaran: Pemilih['sasaran'], id: string): void {
-  k.ui.pemilih = { sasaran, id, pilih: new Set(awal(k.p, sasaran, id)), cari: '' };
+  let mula = awal(k.p, sasaran, id);
+  if (sasaran === 'aksesKelas' && !mula.length) {
+    // belum ada kelas tertentu: mulai dari kelas yang sekarang terkena aturan (menurut chip angkatan/jurusan), kecuali yang tidak aktif
+    const a = cariAkses(k.p, id)?.aturan;
+    if (a) mula = k.p.master.rombel.filter((r) => subjekCocok(a.subjek, r) && !k.turunan.rombelTidakAktif.has(r.id)).map((r) => r.id);
+  }
+  k.ui.pemilih = { sasaran, id, pilih: new Set(mula), cari: '' };
   k.gambar();
 }
 
@@ -207,10 +220,13 @@ export function renderPemilih(k: Konteks): string {
     .map(([nama, daftar]) => `<div class="mb-3" data-pm-grup="${esc(nama)}">
       <label class="mb-1 flex cursor-pointer items-center gap-2 rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700"><input type="checkbox" data-aksi="pmGrup" data-grup="${esc(nama)}"> ${esc(nama)} <span class="font-normal text-slate-500" data-pm-hitung="${esc(nama)}"></span></label>
       <div class="grid gap-x-3 gap-y-0.5 sm:grid-cols-2">${daftar
-        .map((it) => `<label class="flex cursor-pointer items-center gap-2 rounded px-2 py-0.5 text-sm hover:bg-sky-50" data-pm-baris data-teks="${esc(`${it.label} ${it.kunci ?? ''} ${it.ket ?? ''}`.toLowerCase())}">
-          <input type="checkbox" data-aksi="pmItem" data-item="${esc(it.id)}" data-grup="${esc(nama)}" data-sub="${esc(it.sub ?? '')}" ${pm.pilih.has(it.id) ? 'checked' : ''}>
-          <span class="min-w-0 flex-1 truncate">${esc(it.label)}</span>${data.berurut ? `<span class="w-5 text-right text-[11px] font-bold text-sky-700" data-pm-no="${esc(it.id)}">${urutan.indexOf(it.id) >= 0 ? urutan.indexOf(it.id) + 1 : ''}</span>` : ''}
-          ${it.ket ? `<span class="shrink-0 text-[10px] text-slate-400">${esc(it.ket)}</span>` : ''}</label>`)
+        .map((it) => {
+          const mati = !!it.nonaktif && !pm.pilih.has(it.id);
+          return `<label class="flex items-center gap-2 rounded px-2 py-0.5 text-sm ${mati ? 'cursor-not-allowed text-slate-400' : 'cursor-pointer hover:bg-sky-50'}" data-pm-baris data-teks="${esc(`${it.label} ${it.kunci ?? ''} ${it.ket ?? ''}`.toLowerCase())}">
+          <input type="checkbox" data-aksi="pmItem" data-item="${esc(it.id)}" data-grup="${esc(nama)}" data-sub="${esc(it.sub ?? '')}" ${pm.pilih.has(it.id) ? 'checked' : ''} ${mati ? 'disabled' : ''}>
+          <span class="min-w-0 flex-1 truncate ${mati ? 'line-through' : ''}">${esc(it.label)}</span>${it.nonaktif ? `<span class="shrink-0 rounded bg-slate-100 px-1 text-[10px] font-semibold text-slate-500">${esc(it.nonaktif)}</span>` : ''}${data.berurut ? `<span class="w-5 text-right text-[11px] font-bold text-sky-700" data-pm-no="${esc(it.id)}">${urutan.indexOf(it.id) >= 0 ? urutan.indexOf(it.id) + 1 : ''}</span>` : ''}
+          ${it.ket ? `<span class="shrink-0 text-[10px] text-slate-400">${esc(it.ket)}</span>` : ''}</label>`;
+        })
         .join('')}</div></div>`)
     .join('');
   const subs = [...new Set(data.item.map((i) => i.sub).filter((x): x is string => !!x))];
@@ -244,7 +260,7 @@ export function segarkanPemilih(k: Konteks): void {
   });
   akar.querySelectorAll<HTMLElement>('[data-pm-grup]').forEach((g) => {
     const nama = g.dataset.pmGrup ?? '';
-    const semua = [...g.querySelectorAll<HTMLInputElement>('input[data-aksi=pmItem]')];
+    const semua = [...g.querySelectorAll<HTMLInputElement>('input[data-aksi=pmItem]')].filter((c) => !c.disabled);
     const dicentang = semua.filter((c) => c.checked).length;
     const kepala = g.querySelector<HTMLInputElement>('input[data-aksi=pmGrup]');
     if (kepala) {
@@ -259,7 +275,7 @@ export function segarkanPemilih(k: Konteks): void {
 }
 
 function barisTampak(): HTMLInputElement[] {
-  return [...document.querySelectorAll<HTMLElement>('#pmDaftar [data-pm-baris]')].filter((b) => !b.hidden).map((b) => b.querySelector('input') as HTMLInputElement);
+  return [...document.querySelectorAll<HTMLElement>('#pmDaftar [data-pm-baris]')].filter((b) => !b.hidden).map((b) => b.querySelector('input') as HTMLInputElement).filter((c) => !c.disabled);
 }
 
 export function klikPemilih(k: Konteks, el: HTMLElement): boolean {
@@ -289,7 +305,7 @@ export function klikPemilih(k: Konteks, el: HTMLElement): boolean {
     case 'pmGrupTombol': {
       if (!pm) return true;
       const sel = d.sub ? `[data-sub="${CSS.escape(d.sub)}"]` : `[data-grup="${CSS.escape(d.grup ?? '')}"]`;
-      const ids = [...document.querySelectorAll<HTMLInputElement>(`#pmDaftar input[data-aksi=pmItem]${sel}`)].map((c) => c.dataset.item ?? '');
+      const ids = [...document.querySelectorAll<HTMLInputElement>(`#pmDaftar input[data-aksi=pmItem]${sel}`)].filter((c) => !c.disabled).map((c) => c.dataset.item ?? '');
       const semua = ids.every((i) => pm.pilih.has(i));
       for (const i of ids) {
         if (semua) pm.pilih.delete(i);
@@ -328,6 +344,7 @@ export function ubahPemilih(k: Konteks, el: HTMLInputElement): boolean {
   }
   if (d.aksi === 'pmGrup' && pm) {
     for (const c of document.querySelectorAll<HTMLInputElement>(`#pmDaftar input[data-aksi=pmItem][data-grup="${CSS.escape(d.grup ?? '')}"]`)) {
+      if (c.disabled) continue;
       const id = c.dataset.item ?? '';
       if (el.checked) pm.pilih.add(id);
       else pm.pilih.delete(id);
