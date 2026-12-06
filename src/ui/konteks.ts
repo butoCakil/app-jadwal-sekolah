@@ -68,6 +68,8 @@ export interface StatusUI {
   modal: Modal | null;
   /** dialog slot: pindah ruang hanya untuk jam yang dipilih, bukan seluruh pertemuan berurutan */
   ruangSatuJam?: boolean;
+  /** Pindah ruang dari dialog slot tetap dijalankan walau bentrok/melanggar aturan (bentroknya muncul di Inspector). */
+  ruangPaksa?: boolean;
   /** tempel paksa: sel merah (bentrok) tetap menerima kartu yang diseret; bentroknya tampil di Inspector */
   tempelPaksa?: boolean;
   masterTab: SubMaster;

@@ -710,6 +710,7 @@ export function renderModal(k: Konteks): string {
     <label class="mb-1 block text-sm">Ruang
       <select class="isian ml-2" data-aksi="ubahRuang" data-slot="${esc(s.id)}">${opsi(k.p.master.ruang, s.ruangId, (r) => r.id, (r) => `${r.kode} · ${r.nama}`, '— belum ada ruang —')}</select></label>
     ${blokSlot(k.turunan.slots, s).length > 1 ? `<label class="mb-3 flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" data-aksi="ruangSatuJam" ${k.ui.ruangSatuJam ? 'checked' : ''}>Hanya jam ini (bukan seluruh ${blokSlot(k.turunan.slots, s).length} jam berurutan)</label>` : '<div class="mb-3"></div>'}
+    <label class="mb-3 flex items-center gap-2 text-xs text-slate-600" title="Ruang tetap dipindah walau dipakai kelas lain atau melanggar aturan. Bentroknya muncul di Inspector dan di kartu ini."><input type="checkbox" data-aksi="ruangPaksa" ${k.ui.ruangPaksa ? 'checked' : ''}>Paksa pindah ruang walau bentrok</label>
     ${ms.length ? `<div class="mb-3 space-y-1">${ms.map((x) => `<div class="flex items-start justify-between gap-2 rounded-lg ${x.kategori === 'bentrok' || x.kategori === 'aturan' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-800'} p-2 text-xs"><span>${esc(x.pesan)}</span>${tombolTerima(x).replace('class="tombol shrink-0"', 'class="tombol shrink-0 !px-2 !py-0.5 !text-xs"')}</div>`).join('')}</div>` : dt.length ? '' : '<div class="mb-3 rounded-lg bg-emerald-50 p-2 text-xs text-emerald-800">Tidak ada masalah pada slot ini.</div>'}
     ${dt.length ? `<div class="mb-3 space-y-1">${dt.map((x) => `<div class="flex items-start justify-between gap-2 rounded-lg bg-sky-50 p-2 text-xs text-sky-900"><span><b>ℹ Diterima:</b> ${esc(x.diterima ?? '')}<br><span class="text-sky-700">${esc(x.pesan)}</span></span>${tombolTerima(x).replace('class="tombol shrink-0"', 'class="tombol shrink-0 !px-2 !py-0.5 !text-xs"')}</div>`).join('')}</div>` : ''}
     <div class="flex items-center justify-between">${k.ui.mode === 'rombel' ? `<span class="flex flex-wrap gap-2"><button class="tombol !border-sky-300 !text-sky-700" data-aksi="parkirSlot" data-slot="${esc(s.id)}" title="Pindahkan seluruh blok (semua JP berurutan) ke kantong sementara">Ke kantong${blokSlot(k.turunan.slots, s).length > 1 ? ` (${blokSlot(k.turunan.slots, s).length} JP)` : ''}</button><button class="tombol !border-red-300 !text-red-700" data-aksi="lepasSlot" data-slot="${esc(s.id)}" title="Hanya jam ini; kembali ke Belum terjadwal">Lepas 1 JP</button></span>` : '<span></span>'}${tutup}</div></div></div>`;
@@ -797,6 +798,10 @@ export function ubahGrid(k: Konteks, el: HTMLInputElement & HTMLSelectElement): 
     }));
     return true;
   }
+  if (el.dataset.aksi === 'ruangPaksa') {
+    k.ui.ruangPaksa = el.checked;
+    return true;
+  }
   if (el.dataset.aksi === 'ruangSatuJam') {
     k.ui.ruangSatuJam = el.checked;
     return true;
@@ -819,12 +824,13 @@ export function ubahGrid(k: Konteks, el: HTMLInputElement & HTMLSelectElement): 
     const id = new Set(blok.map((x) => x.id));
     const baru: Slot[] = blok.map((x) => ({ ...x, ruangId: el.value }));
     const alasan = cekPenempatan(denganAturan(k.p, k.turunan.periode, k.turunan.semester), k.turunan.slots, baru, k.turunan.aturan);
-    if (alasan.length) {
-      k.lapor(alasan[0] ?? 'Ruang ditolak.');
+    if (alasan.length && !k.ui.ruangPaksa) {
+      k.lapor(`${alasan[0] ?? 'Ruang ditolak.'} Centang "Paksa pindah ruang walau bentrok" bila tetap ingin memindahkan.`);
       k.gambar();
     } else {
       k.ubahSlots((slots) => slots.map((x) => (id.has(x.id) ? { ...x, ruangId: el.value } : x)));
-      if (blok.length > 1) k.lapor(`Ruang ${blok.length} jam berurutan dipindahkan bersama.`);
+      if (alasan.length) k.lapor(`Ruang dipindahkan paksa (${blok.length} jam). Masih bermasalah: ${alasan[0] ?? ''}`);
+      else if (blok.length > 1) k.lapor(`Ruang ${blok.length} jam berurutan dipindahkan bersama.`);
     }
     return true;
   }
