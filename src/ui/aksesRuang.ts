@@ -2,7 +2,7 @@
 // dibaca siapa saja ("Kelas XII jurusan TE → Utama di D1"), bukan tabel istilah teknis. Aturan berlapis Master → induk → kegiatan.
 
 import type { AturanAkses, Kegiatan, Proyek, Semester, StatusAkses } from '../model/tipe';
-import { KETERANGAN_STATUS, NAMA_STATUS, aturanGuru, cariAkses, idAkses, konflikAkses, ringkasSubjek, selesaikanAkses, selesaikanAksesGuru, subjekCocok, usulAkses } from '../model/akses';
+import { KETERANGAN_STATUS, NAMA_STATUS, aturanGuru, cariAkses, idAkses, konflikAkses, ringkasSubjek, selesaikanAkses, selesaikanAksesGuru, subjekCocok, usulAkses, usulRuangTetap, utamaKembar } from '../model/akses';
 import { daftarSemester, kegiatanFokus, pastikanSemester, semesterFokus, semesterKegiatan } from '../model/simpul';
 import { tombolPemilih, ringkasKode } from './pemilih';
 import type { Konteks } from './konteks';
@@ -148,6 +148,18 @@ function periksaRuang(k: Konteks, sem: Semester | undefined, g: Kegiatan | undef
 }
 
 /** Pertentangan antara aturan guru dan aturan kelas, ditulis sebagai kalimat yang bisa ditindaklanjuti. */
+/** Kelas yang berbagi satu ruang Utama saling berebut; tawarkan pembagian tanpa kembar. */
+function kartuKembar(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
+  const p = k.p;
+  const aktif = p.master.rombel.filter((r) => !tidakAktif(k).has(r.id)).map((r) => r.id);
+  const kembar = utamaKembar(p, sem, g, aktif);
+  if (!kembar.size) return '';
+  const kelasK = (id: string) => p.master.rombel.find((r) => r.id === id)?.kode ?? '?';
+  const ruangK = (id: string) => p.master.ruang.find((r) => r.id === id)?.kode ?? '?';
+  const baris = [...kembar].slice(0, 6).map(([u, kelas]) => `<li>Ruang <b>${esc(ruangK(u))}</b> jadi Utama untuk ${esc(kelas.map(kelasK).join(', '))}</li>`).join('');
+  return `<div class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"><div class="font-bold">Ruang Utama kembar: kelas-kelas ini saling berebut ruang</div><ul class="mt-1 list-disc pl-4">${baris}</ul><div class="mt-1">Selama ruang Utama kembar, kelas tidak bisa menetap di satu ruang; penyusun hanya menempatkan sebagian JP.${kembar.size > 6 ? ` (${kembar.size - 6} ruang kembar lain tidak ditampilkan)` : ''}</div><button class="tombol-utama mt-2" data-aksi="aksesBagi" title="Kelas yang Utama-nya sudah unik tidak diubah; sisanya dibagi dari ruang yang boleh bagi masing-masing kelas (ruang teori lebih dulu)">Bagi ruang tetap tanpa kembar</button></div>`;
+}
+
 function kartuKonflik(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
   const p = k.p;
   const daftar = konflikAkses(p, sem, g).filter((x) => !tidakAktif(k).has(x.rombelId));
@@ -189,7 +201,7 @@ export function kartuAkses(k: Konteks, sem: Semester | undefined, g: Kegiatan | 
     <div class="mt-2 text-xs text-slate-500">Aturan yang lebih khusus (kelas tertentu) menimpa yang umum (angkatan atau jurusan); ${master ? 'aturan semester dan kegiatan menimpa Master.' : 'aturan periode ini menimpa induk dan Master.'}</div>
     <div class="mt-3 grid gap-1.5">${sendiri.map((a) => barisAturan(p, a, true)).join('') || '<div class="rounded-lg border border-dashed border-slate-300 p-3 text-center text-xs text-slate-500">Belum ada aturan. Tekan "Tambah aturan", atau "Usulkan dari jadwal" untuk mengisi dari jadwal yang sedang tampil.</div>'}
       ${warisan.map((w) => barisAturan(p, w.a, false, w.asal)).join('')}</div>
-    ${kartuKonflik(k, sem, g)}
+    ${kartuKonflik(k, sem, g)}${kartuKembar(k, sem, g)}
     <div class="mt-3 flex flex-wrap gap-2"><button class="tombol-utama" data-aksi="aksesTambah">+ Tambah aturan</button>
       <button class="tombol" data-aksi="aksesTambahGuru" title="Aturan untuk guru tertentu, mis. Pak Adin hanya di B3 untuk kelas XI dan XII">+ Aturan untuk guru</button>
       <button class="tombol" data-aksi="aksesUsul" title="${master ? 'Mengisi Utama dan Boleh tiap kelas dari ruang yang dipakai SEMUA jadwal yang sudah ada (riwayat aSc)' : 'Mengisi Utama dan Boleh tiap kelas dari ruang yang dipakai pada jadwal yang tampil'}">${master ? 'Isi dari riwayat aSc' : 'Usulkan dari jadwal'}</button>
@@ -292,6 +304,22 @@ export function klikAkses(k: Konteks, el: HTMLElement): boolean {
         if (a.status === 'utama' && a.ruangIds.length > 1) a.ruangIds = [a.ruangIds[0] as string];
       });
       return true;
+    case 'aksesBagi': {
+      const { semId, gId } = modeMaster ? ({} as { semId?: string; gId?: string }) : periodeAktif(k);
+      const sem = semId ? daftarSemester(k.p).find((x) => x.id === semId) : undefined;
+      const keg = gId ? k.p.kalender.find((x) => x.id === gId) : undefined;
+      const aktif = k.p.master.rombel.filter((r) => !tidakAktif(k).has(r.id)).map((r) => r.id);
+      const usul = usulRuangTetap(k.p, sem, keg, aktif);
+      const kode = (id: string) => k.p.master.rombel.find((r) => r.id === id)?.kode ?? '?';
+      if (!usul.aturan.length) {
+        k.lapor(usul.gagal.length ? `Tidak ada ruang tersisa untuk ${usul.gagal.map(kode).join(', ')}. Tambahkan ruang Boleh untuk kelas itu.` : 'Tidak ada ruang Utama yang kembar.');
+        return true;
+      }
+      const baru = usul.aturan;
+      ubahLapis(k, (daftar, simpan) => simpan([...daftar, ...baru]));
+      k.lapor(`Ruang tetap dibagi untuk ${usul.diubah.length} kelas.${usul.gagal.length ? ` Belum kebagian ruang: ${usul.gagal.map(kode).join(', ')}.` : ''}`);
+      return true;
+    }
     case 'aksesUsul': {
       const aktif = k.p.master.rombel.filter((r) => !tidakAktif(k).has(r.id)).map((r) => r.id);
       const slotRiwayat = modeMaster ? k.p.versi.flatMap((v) => v.slots) : k.turunan.slots;

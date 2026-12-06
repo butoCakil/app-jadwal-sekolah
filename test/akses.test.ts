@@ -6,7 +6,7 @@ import { siapkanSusun } from '../src/ui/susun';
 import { susun } from '../src/mesin/solver';
 import { ruangDilarang } from '../src/mesin/validator';
 import { denganAturan } from '../src/model/aturanKegiatan';
-import { kompilasiAkses, konflikAkses, selesaikanAkses, usulAkses } from '../src/model/akses';
+import { kompilasiAkses, konflikAkses, selesaikanAkses, usulAkses, usulRuangTetap, utamaKembar } from '../src/model/akses';
 import { ruangKelasEfektif } from '../src/model/ruangKelas';
 import { bangunTerbit } from '../src/terbit/format';
 import type { AturanAkses, Proyek } from '../src/model/tipe';
@@ -224,4 +224,29 @@ describe('akses ruang', () => {
     expect(milik).toBeGreaterThan(0);
     expect(diLuar).toBe(0);
   }, 30000);
+});
+
+describe('ruang tetap tanpa kembar', () => {
+  it('Utama kembar terdeteksi dan dibagi dari ruang yang boleh, yang sudah unik tidak berubah', () => {
+    const p = structuredClone(proyekSekolah('tahun'));
+    const kelas = p.master.rombel.filter((r) => r.tingkat === 'X' && r.jurusan === 'TE').slice(0, 3);
+    const teori = p.master.ruang.filter((u) => u.jenis === 'teori' && u.dijadwalkan !== false).slice(0, 4).map((u) => u.id);
+    const bengkel = p.master.ruang.find((u) => u.jenis !== 'teori' && u.dijadwalkan !== false)!.id;
+    p.akses = [];
+    for (const r of kelas) {
+      p.akses.push({ id: 'b' + r.id, subjek: { rombelIds: [r.id] }, ruangIds: teori, status: 'boleh' });
+      p.akses.push({ id: 'u' + r.id, subjek: { rombelIds: [r.id] }, ruangIds: [bengkel], status: 'utama' });
+    }
+    const ids = kelas.map((r) => r.id);
+    expect(utamaKembar(p, undefined, undefined, ids).get(bengkel)?.length).toBe(3);
+    const u = usulRuangTetap(p, undefined, undefined, ids);
+    expect(u.gagal).toEqual([]);
+    expect(u.diubah.length).toBe(2); // satu kelas tetap memegang ruangnya
+    expect(new Set(u.diubah.map((x) => x.ke)).size).toBe(2);
+    for (const x of u.diubah) expect(teori).toContain(x.ke);
+    p.akses.push(...u.aturan);
+    expect(utamaKembar(p, undefined, undefined, ids).size).toBe(0);
+    // sudah unik: tidak ada yang diubah lagi
+    expect(usulRuangTetap(p, undefined, undefined, ids).aturan).toEqual([]);
+  });
 });

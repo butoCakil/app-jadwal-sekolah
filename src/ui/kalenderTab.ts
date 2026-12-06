@@ -228,7 +228,16 @@ export function bukaDlgKegiatan(k: Konteks, opsi: { id?: string; tgl?: string; j
   if (g) {
     k.ui.dlg = { id: g.id, baru: false, nama: g.nama, jenis: g.jenis, mulai: g.mulai, selesai: g.selesai, tdk: new Set(g.rombelTidakAktif), polaId: g.polaId ?? '', hari: new Set(g.hariBerlaku ?? []), agenda: !!g.agenda, untuk: g.untuk ?? '', catatan: g.catatan ?? '', publik: g.keteranganPublik ?? '', ket: keIsian(g.keteranganTingkat), aktifkan: k.p.periodeAktifId === g.id, galat: '' };
   } else {
-    const d = SIMPAN_DEFAULT(opsi.tgl ?? isoLokal(new Date()));
+    // tanpa tanggal yang dipilih: hari ini, tetapi bila jatuh pada akhir pekan (bukan hari kerja) mundur ke hari kerja berikutnya
+    let awal = opsi.tgl ?? isoLokal(new Date());
+    if (!opsi.tgl) {
+      const n = jumlahHariKerja(k.p);
+      for (let i = 0; i < 7 && hariPekan(awal) >= n; i++) {
+        const [y, m, dd] = awal.split('-').map(Number) as [number, number, number];
+        awal = new Date(Date.UTC(y, m - 1, dd + 1)).toISOString().slice(0, 10);
+      }
+    }
+    const d = SIMPAN_DEFAULT(awal);
     if (opsi.jenis) d.jenis = opsi.jenis;
     if (opsi.jenis === 'PKL') d.nama = 'PKL';
     k.ui.dlg = d;

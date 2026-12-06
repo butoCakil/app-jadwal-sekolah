@@ -268,3 +268,122 @@ export function ringkasSubjek(p: Pick<Proyek, 'master'>, s: SubjekAkses): string
   const j = s.jurusan?.length ? ` jurusan ${s.jurusan.join(' + ')}` : '';
   return `${t}${j} (${cocok.length} kelas)`;
 }
+
+/** Penugasan biaya minimum (Hungarian) untuk matriks persegi panjang n baris <= m kolom; mengembalikan kolom tiap baris. */
+function tugasMinimum(c: number[][], n: number, m: number): number[] {
+  const INF = 1e9;
+  const u = new Array<number>(n + 1).fill(0);
+  const v = new Array<number>(m + 1).fill(0);
+  const pp = new Array<number>(m + 1).fill(0);
+  const way = new Array<number>(m + 1).fill(0);
+  for (let i = 1; i <= n; i++) {
+    pp[0] = i;
+    let j0 = 0;
+    const minv = new Array<number>(m + 1).fill(INF);
+    const dipakai = new Array<boolean>(m + 1).fill(false);
+    do {
+      dipakai[j0] = true;
+      const i0 = pp[j0] as number;
+      let delta = INF;
+      let j1 = 0;
+      for (let j = 1; j <= m; j++) {
+        if (dipakai[j]) continue;
+        const cur = ((c[i0 - 1] as number[])[j - 1] as number) - (u[i0] as number) - (v[j] as number);
+        if (cur < (minv[j] as number)) {
+          minv[j] = cur;
+          way[j] = j0;
+        }
+        if ((minv[j] as number) < delta) {
+          delta = minv[j] as number;
+          j1 = j;
+        }
+      }
+      for (let j = 0; j <= m; j++) {
+        if (dipakai[j]) {
+          u[pp[j] as number] = (u[pp[j] as number] as number) + delta;
+          v[j] = (v[j] as number) - delta;
+        } else minv[j] = (minv[j] as number) - delta;
+      }
+      j0 = j1;
+    } while (pp[j0] !== 0);
+    do {
+      const j1 = way[j0] as number;
+      pp[j0] = pp[j1] as number;
+      j0 = j1;
+    } while (j0 !== 0);
+  }
+  const hasil = new Array<number>(n).fill(-1);
+  for (let j = 1; j <= m; j++) if ((pp[j] as number) > 0) hasil[(pp[j] as number) - 1] = j - 1;
+  return hasil;
+}
+
+export interface UsulRuangTetap {
+  /** Aturan Utama baru (satu per kelas yang dipindahkan), siap ditambahkan ke lapisan yang diedit. */
+  aturan: AturanAkses[];
+  /** Kelas yang Utama-nya kembar dan sudah diberi ruang baru. */
+  diubah: { rombelId: string; dari?: string; ke: string }[];
+  /** Kelas kembar yang tidak kebagian ruang (semua calon ruangnya sudah terpakai kelas lain). */
+  gagal: string[];
+}
+
+/** Kelas aktif yang Utama-nya dipakai kelas lain juga (kelompok kelas per ruang). */
+export function utamaKembar(p: Dasar, sem: Lapis | undefined, g: Lapis | undefined, rombelIds: string[]): Map<string, string[]> {
+  const { sel } = selesaikanAkses(p, sem, g);
+  const per = new Map<string, string[]>();
+  for (const rb of rombelIds) for (const [u, st] of sel.get(rb) ?? []) if (st === 'utama') per.set(u, [...(per.get(u) ?? []), rb]);
+  return new Map([...per].filter(([, kelas]) => kelas.length > 1));
+}
+
+/**
+ * Membagi ruang tetap (Utama) supaya tiap kelas aktif punya ruang sendiri: kelas yang Utama-nya sudah unik dipertahankan; kelas yang
+ * berbagi Utama: satu kelas (tingkat XII lebih dulu) tetap memegang ruangnya, lainnya dibagi lewat penugasan biaya minimum dari
+ * ruang yang boleh baginya (Utama/Boleh/Cadangan, bukan Tidak boleh). Kelas XII lebih suka bengkel/lab, kelas X dan XI ruang teori. Tidak ada yang ditebak di luar akses yang sudah diatur.
+ */
+export function usulRuangTetap(p: Dasar, sem: Lapis | undefined, g: Lapis | undefined, rombelIds: string[]): UsulRuangTetap {
+  const { sel } = selesaikanAkses(p, sem, g);
+  const ruang = new Map(p.master.ruang.map((r) => [r.id, r]));
+  const kembar = utamaKembar(p, sem, g, rombelIds);
+  const tingkatDari = (rb: string): string => p.master.rombel.find((r) => r.id === rb)?.tingkat ?? '';
+  // satu kelas per ruang kembar tetap memegang ruangnya (kelas tingkat XII dulu: mereka menetap di bengkel jurusannya);
+  // kelas lain dalam kelompok itu dibagi ulang
+  const bebas = new Set<string>();
+  const pemegang = new Set<string>();
+  for (const [, kls] of kembar) {
+    const urut = [...kls].sort((x, y) => Number(tingkatDari(y) === 'XII') - Number(tingkatDari(x) === 'XII'));
+    pemegang.add(urut[0] as string);
+    for (const rb of urut.slice(1)) bebas.add(rb);
+  }
+  const utamaDari = (rb: string): string | undefined => [...(sel.get(rb) ?? [])].find(([, st]) => st === 'utama')?.[0];
+  const terpakai = new Set<string>();
+  for (const rb of rombelIds) if (!bebas.has(rb)) { const u = utamaDari(rb); if (u) terpakai.add(u); }
+  const kelas = [...bebas];
+  const calon = [...new Set(kelas.flatMap((rb) => [...(sel.get(rb) ?? [])].filter(([u, st]) => st !== 'tidak' && !terpakai.has(u) && ruang.get(u)?.dijadwalkan !== false).map(([u]) => u)))];
+  const hasil: UsulRuangTetap = { aturan: [], diubah: [], gagal: [] };
+  if (!kelas.length) return hasil;
+  const BESAR = 1e6;
+  const n = kelas.length;
+  const m = Math.max(calon.length, n);
+  const c: number[][] = kelas.map((rb) => Array.from({ length: m }, (_, j) => {
+    const u = calon[j];
+    const st = u ? sel.get(rb)?.get(u) : undefined;
+    if (!u || !st || st === 'tidak') return BESAR;
+    // kelas XII menetap di bengkel/lab, kelas X dan XI di ruang teori (sisanya); jenis lain hanya bila tidak ada pilihan
+    const teori = ruang.get(u)?.jenis === 'teori';
+    const sesuai = tingkatDari(rb) === 'XII' ? !teori : teori;
+    return (sesuai ? 0 : 5) + (st === 'utama' ? -1 : st === 'boleh' ? 0 : 2);
+  }));
+  const pilih = tugasMinimum(c, n, m);
+  kelas.forEach((rb, i) => {
+    const j = pilih[i] as number;
+    if (j < 0 || ((c[i] as number[])[j] as number) >= BESAR) {
+      hasil.gagal.push(rb);
+      return;
+    }
+    const ke = calon[j] as string;
+    const dari = utamaDari(rb);
+    if (ke === dari) return;
+    hasil.aturan.push({ id: idAkses(), subjek: { rombelIds: [rb] }, ruangIds: [ke], status: 'utama', catatan: 'Dibagi tanpa kembar' });
+    hasil.diubah.push({ rombelId: rb, ...(dari ? { dari } : {}), ke });
+  });
+  return hasil;
+}
