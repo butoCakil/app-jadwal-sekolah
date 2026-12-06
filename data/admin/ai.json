@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-06T08:59:29.569Z",
+ "disimpan": "2026-12-06T09:01:53.629Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmxblh8y71v9",
    "judul": "",
    "dibuat": 1796546631823,
-   "diubah": 1796547523366,
+   "diubah": 1796547666869,
    "sasaran": {
     "mode": "ikut"
    },
@@ -83,6 +83,14 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Aturan ruang kelas tetap untuk kelas XII telah ditambahkan pada kegiatan Remidial. Sisa kelas X dan XI akan menggunakan ruang masing-masing sesuai pengaturan akses ruang. Silakan jalankan penyusunan ulang jadwal.\",\n  \"instruksi\": [\n    {\n      \"op\": \"ruangKelas\",\n      \"kelas\": {\n        \"XII TE 1\": \"D1\",\n        \"XII TE 2\": \"B3\",\n        \"XII TE 3\": \"C1\",\n        \"XII TE 4\": \"I1\",\n        \"XII DKV 1\": \"I3\",\n        \"XII DKV 2\": \"G3\",\n        \"XII DKV 3\": \"Q\",\n        \"XII AT 1\": \"M1\",\n        \"XII AT 2\": \"M2\",\n        \"XII AT 3\": \"M3\"\n      },\n      \"mutlak\": true,\n      \"abaikanPrioritas\": true\n    },\n    {\n      \"op\": \"susun\",\n      \"cara\": \"nol\",\n      \"berani\": 1\n    }\n  ],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: Ruang tetap XII TE 1: D1 (hanya kegiatan Remidial) | Ruang tetap XII TE 2: B3 (hanya kegiatan Remidial) | Ruang tetap XII TE 3: C1 (hanya kegiatan Remidial) | Ruang tetap XII TE 4: I1 (hanya kegiatan Remidial) | Ruang tetap XII DKV 1: I3 (hanya kegiatan Remidial) | Ruang tetap XII DKV 2: G3 (hanya kegiatan Remidial) | Ruang tetap XII DKV 3: Q (hanya kegiatan Remidial) | Ruang tetap XII AT 1: M1 (hanya kegiatan Remidial) | Ruang tetap XII AT 2: M2 (hanya kegiatan Remidial) | Ruang tetap XII AT 3: M3 (hanya kegiatan Remidial) | Ruang tetap kelas mengalahkan ruang prioritas mapel | Ruang prioritas beban diabaikan (hanya kegiatan Remidial) | Penyusunan jadwal dijalankan.\n[Catatan sistem] Hasil penyusunan otomatis: 579 dari 1200 JP tertempatkan, 232 beban belum penuh (dihentikan lebih awal). SISA PER KELAS: X AT 1: MTK(WID) kurang 4, SEN(NOV) kurang 2, BI(APR) kurang 4, PP(SGG) kurang 2, SJR(RES) kurang 2, JAW(AHM) kurang 2, ENG(IKA) kurang 4, BK(FIT) kurang 1, TAT(NUR) kurang 2 | X AT 2: BI(APR) kurang 4, SJR(RES) kurang 2, JAW(AHM) kurang 2, BK(FIT) kurang 1, SEN(NOV) kurang 2, TAT(NUR) kurang 2 | X AT 3: PJO(TOM) kurang 2, MTK(WID) kurang 4, ENG(IKA) kurang 4, BI(APR) kurang 4, SEN(NOV) kurang 2, SJR(RES) kurang 2, PP(SGG) kurang 2, BK(FIT) kurang 1, TAT(OKN) kurang 2, JAW(AHM) kurang 2 | X DKV 1: DDK(AGU) kurang 2, SEN(NOV) kurang 2, ENG(DDG) kurang 4, PP(SGG) kurang 2, BI(GAL) kurang 4, MTK(AZT) kurang 4, PJO(BUD) kurang 3, PA(ANT) kurang 3, SJR(RES) kurang 2, IT(GUY) kurang 4, JAW(SOF) kurang 2, BK(FIT) kurang 1 | X DKV 2: PJO(BUD) kurang 3, BI(GAL) kurang 4, IPA(KHA) kurang 2, DDK(AGU) kurang 2, ENG(DDG) kurang 4, SEN(NOV) kurang 2, JAW(SOF) kurang 2, SJR(RES) kurang 2, MTK(AZT) kurang 4, IT(GUY) kurang 4, PA(ANT) kurang 3, BK(FIT) kurang 1, PP(SGG) kurang 2 | X DKV 3: PA(ANT) kurang 3, PJO(BUD) kurang 3, SJR(RES) kurang 2, BI(GAL) kurang 4, PP(SGG) kurang 2, MTK(AZT) kurang 4, IT(GUY) kurang 4, JAW(SOF) kurang 2, DDK(EFR) kurang 2, IPA(KHA) kurang 5, BK(FIT) kurang 1, ENG(DDG) kurang 4, SEN(NOV) kurang 2 | X DKV 4: BI(GAL) kurang 4, ENG(DDG) kurang 4, SJR(RES) kurang 2, JAW(SOF) kurang 2, MTK(AZT) kurang 4, IT(GUY) kurang 4, DDK(EFR) kurang 2, PA(ANT) kurang 3, PJO(BUD) kurang 3, SEN(NOV) kurang 2, PP(SGG) kurang 2, IPA(KHA) kurang 5, BK(FIT) kurang 1 | X TE 1: DLE(ARF) kurang 2, SJR(RES) kurang 2, ENG(YUM) kurang 4, BK(FIT) kurang 1, DLE(HRZ) kurang 2, MTK(TET) kurang 4, PJO(TOM) kurang 3, PA(AFN) kurang 3, BI(GAL) kurang 4, PP(SGG) kurang 2, JAW(AHM) kurang 2, SEN(NOV) kurang 2 | X TE 2: SJR(RES) kurang 2, BK(FIT) kurang 1, PJO(TOM) kurang 3, DLE(ARF) kurang 2, MTK(TET) kurang 4, PA(AFN) kurang 3, ENG(YUM) kurang 4, DLE(HRZ) kurang 2, BI(GAL) kurang 4, PP(SGG) kurang 2, JAW(AHM) kurang 2, SEN(NOV) kurang 2 | X TE 3: IT(PAR) kurang 3, BK(FIT) kurang 1, PA(AFN) kurang 3, PJO(TOM) kurang 3, SEN(NOV) kurang 2, SJR(RES) kurang 2, DLE(HRZ) kurang 2, BI(GAL) kurang 4, MTK(TET) kurang 4, DLE(ARF) kurang 2, PP(SGG) kurang 2, ENG(YUM) kurang 4, JAW(AHM) kurang 2 | XI AT 1: ENG(DDG) kurang 4, JAW(AHM) kurang 2, SJR(YDH) kurang 2, PA(NJT) kurang 3, PP(YNH) kurang 2, MTK(WOR) kurang 3, PJO(TOM) kurang 2, BI(CHN) kurang 3, BK(DWT) kurang 1 | XI AT 2: BI(CHN) kurang 3, MTK(WOR) kurang 3, MPA(APL) kurang 4, ENG(DDG) kurang 4, PA(NJT) kurang 3, PJO(TOM) kurang 2, JAW(AHM) kurang 2, PP(YNH) kurang 2, SJR(YDH) kurang 2, BK(DWT) kurang 1 | XI DKV 3: ENG(YUM) kurang 4, BK(DWT) kurang 1, PJO(BUD) kurang 2, SJR(YDH) kurang 2 | XI TE 2: SJR(YDH) kurang 2, ENG(YUM) kurang 4, BK(DWT) kurang 1, PJO(BUD) kurang 2 | XI TE 3: PA(AFN) kurang 3, ENG(YUM) kurang 4, MTK(WID) kurang 3, PMM(AZZ) kurang 4, SJR(YDH) kurang 2, BI(LIN) kurang 3, BK(DWT) kurang 1, PISAV(ADN) kurang 3, PISS(DRJ) kurang 3, PJO(BUD) kurang 2, PP(SGG) kurang 2, JAW(SOF) kurang 2 | XII AT 1: PP(YNH) kurang 2, ENG(WIW) kurang 4, BK(MIF) kurang 1 | XII AT 2: AT(VER) kurang 4, MPA(MUC) kurang 4, PP(YNH) kurang 2, ENG(WIW) kurang 4, BK(MIF) kurang 1, JAW(SOF) kurang 2, BI(CHN) kurang 3, PA(NJT) kurang 3, MTK(WID) kurang 3 | XII AT 3: PA(NJT) kurang 3, BI(CHN) kurang 3, ENG(WIW) kurang 4, PP(YNH) kurang 2, JAW(SOF) kurang 2, BK(MIF) kurang 1, MPA(MUC) kurang 4, MTK(WID) kurang 3 | XII DKV 1: ENG(WIW) kurang 4, PA(ANT) kurang 3, JAW(SOF) kurang 2, BI(LIN) kurang 3, BK(MIF) kurang 1, PP(YNH) kurang 2, MPD(TFK) kurang 2, MTK(TET) kurang 3 | XII DKV 2: PP(YNH) kurang 2, BK(MIF) kurang 1, ENG(WIW) kurang 4 | XII DKV 3: ENG(WIW) kurang 4, PP(YNH) kurang 2, BK(MIF) kurang 1, BI(LIN) kurang 3, JAW(SOF) kurang 2, MTK(TET) kurang 3, MPD(TFK) kurang 5, MPD(OWN) kurang 5, PA(ANT) kurang 3 | XII TE 1: P4E(HRZ) kurang 2, JAW(AHM) kurang 2, ENG(IKA) kurang 4, MTK(WOR) kurang 3, BI(APR) kurang 3, KIK(EFI) kurang 5, PA(AFN) kurang 1, BK(MIF) kurang 1, PP(YNH) kurang 2 | XII TE 2: KIK(EFI) kurang 5, P4E(HRZ) kurang 2, ENG(IKA) kurang 4, PP(YNH) kurang 2, PA(AFN) kurang 3, MTK(WOR) kurang 3, BI(APR) kurang 3, JAW(AHM) kurang 2, BK(MIF) kurang 1 | XII TE 3: ENG(IKA) kurang 4, JAW(SOF) kurang 2, BI(APR) kurang 3, MTK(WOR) kurang 3, P4E(AZZ) kurang 3, PA(AFN) kurang 3, PP(YNH) kurang 2, PMM(DNI) kurang 4, KIK(EFI) kurang 5, P4E(HRZ) kurang 2, BK(MIF) kurang 1 | XII TE 4: JAW(SOF) kurang 2, ENG(IKA) kurang 4, KIK(EFI) kurang 5, PA(AFN) kurang 3, MTK(WOR) kurang 3, BI(APR) kurang 3, P4E(HRZ) kurang 2, PP(YNH) kurang 2, BK(MIF) kurang 1, P4E(AZZ) kurang 3, PMM(DNI) kurang 4. ALASAN TERBANYAK: Penyusunan dihentikan sebelum selesai; bisa ditempatkan bila dijalankan lebih lama. (232 beban). Dibanding jadwal sebelumnya: 36 JP tetap, 1106 JP bergeser jam/hari, 58 JP hanya berganti ruang, 485 JP baru ditempatkan. YANG BERUBAH (maks. 25 beban): XI AT 2 AT 6 JP bergeser 11 JP ganti ruang | XII AT 3 AT 10 JP bergeser 6 JP ganti ruang | XI AT 1 AT 15 JP bergeser | XII AT 1 AT 10 JP bergeser 5 JP ganti ruang | XII AT 2 AT 13 JP bergeser 2 JP ganti ruang | X AT 1 DAT 10 JP bergeser | X AT 2 DAT 5 JP bergeser 5 JP ganti ruang | X DKV 1 DDK 7 JP bergeser | X DKV 2 DDK 7 JP bergeser | X DKV 4 DDK 5 JP bergeser 2 JP ganti ruang | X AT 1 IPA 5 JP bergeser | X AT 2 IPA 5 JP bergeser | X AT 3 IPA 5 JP bergeser | X AT 3 DAT 5 JP ganti ruang | X DKV 1 DDK 5 JP bergeser | X DKV 1 IPA 5 JP bergeser | X DKV 2 IPA 5 JP bergeser | X DKV 2 DDK 5 JP bergeser | X DKV 3 DDK 5 JP bergeser | X DKV 3 IPA 5 JP bergeser | X DKV 4 DDK 5 JP bergeser | X DKV 4 IPA 5 JP bergeser | X TE 1 IPA 5 JP bergeser | X TE 2 IPA 5 JP bergeser | X TE 3 IPA 5 JP bergeser | ...dan 320 beban lain\n[Catatan sistem] Admin MEMBUANG hasil penyusunan otomatis; jadwal tidak berubah.\n\nulangi susun"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Penyusunan ulang jadwal untuk kegiatan Remidial sedang dijalankan dengan mempertahankan aturan ruang kelas yang telah ditetapkan.\",\n  \"instruksi\": [\n    {\n      \"op\": \"susun\",\n      \"cara\": \"nol\",\n      \"berani\": 1\n    }\n  ],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
     }
    ],
    "tampil": [
@@ -297,16 +305,59 @@
        }
       },
       "status": "diterapkan",
-      "diputuskan": 1796547489695
+      "diputuskan": 1796547489695,
+      "susunRingkas": "579 dari 1200 JP tertempatkan, 232 beban belum penuh (dihentikan lebih awal)",
+      "susunStatus": "dibuang"
      },
      "sumber": "gemini-3.5-flash-lite · bennysurahman",
      "id": 14,
      "waktu": 1796547484217
+    },
+    {
+     "peran": "admin",
+     "teks": "ulangi susun",
+     "galat": [],
+     "id": 15,
+     "waktu": 1796547660676
+    },
+    {
+     "peran": "ai",
+     "teks": "Penyusunan ulang jadwal untuk kegiatan Remidial sedang dijalankan dengan mempertahankan aturan ruang kelas yang telah ditetapkan.",
+     "galat": [],
+     "rencana": {
+      "balasan": {
+       "jawaban": "Penyusunan ulang jadwal untuk kegiatan Remidial sedang dijalankan dengan mempertahankan aturan ruang kelas yang telah ditetapkan.",
+       "instruksi": [
+        {
+         "op": "susun",
+         "cara": "nol",
+         "berani": 1
+        }
+       ],
+       "tidakBisa": [],
+       "galat": []
+      },
+      "hasil": {
+       "ok": true,
+       "galat": [],
+       "peringatan": [],
+       "perubahan": [],
+       "susun": {
+        "cara": "nol",
+        "berani": 1
+       }
+      },
+      "status": "diterapkan",
+      "diputuskan": 1796547666868
+     },
+     "sumber": "gemini-3.5-flash-lite · bennysurahman",
+     "id": 16,
+     "waktu": 1796547661957
     }
    ],
-   "urut": 14,
+   "urut": 16,
    "catatan": [
-    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: Ruang tetap XII TE 1: D1 (hanya kegiatan Remidial) | Ruang tetap XII TE 2: B3 (hanya kegiatan Remidial) | Ruang tetap XII TE 3: C1 (hanya kegiatan Remidial) | Ruang tetap XII TE 4: I1 (hanya kegiatan Remidial) | Ruang tetap XII DKV 1: I3 (hanya kegiatan Remidial) | Ruang tetap XII DKV 2: G3 (hanya kegiatan Remidial) | Ruang tetap XII DKV 3: Q (hanya kegiatan Remidial) | Ruang tetap XII AT 1: M1 (hanya kegiatan Remidial) | Ruang tetap XII AT 2: M2 (hanya kegiatan Remidial) | Ruang tetap XII AT 3: M3 (hanya kegiatan Remidial) | Ruang tetap kelas mengalahkan ruang prioritas mapel | Ruang prioritas beban diabaikan (hanya kegiatan Remidial) | Penyusunan jadwal dijalankan."
+    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: (tidak ada perubahan data) | Penyusunan jadwal dijalankan."
    ]
   },
   {
