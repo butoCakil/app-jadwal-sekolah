@@ -48,7 +48,7 @@ export interface OpsiPeriksa {
  * ditambah semua ruang di luar daftar putih yang berlaku: ruang rombel, ruang mapel, dan aturan "guru hanya boleh memakai ruang tertentu"
  * (guru utama dan tim). Bila ada beberapa daftar putih, ruang harus lolos semuanya.
  */
-export function ruangDilarang(p: Pick<Proyek, 'aturan' | 'master'> & Partial<Pick<Proyek, 'izinRuang'>>, beban: Beban): Set<string> {
+export function ruangDilarang(p: Pick<Proyek, 'aturan' | 'master'> & Partial<Pick<Proyek, 'izinRuang' | 'larangGuru'>>, beban: Beban): Set<string> {
   const r = new Set(beban.ruangTerlarang);
   const rombel = p.master.rombel.find((x) => x.id === beban.rombelId);
   for (const a of p.aturan) {
@@ -64,6 +64,8 @@ export function ruangDilarang(p: Pick<Proyek, 'aturan' | 'master'> & Partial<Pic
   if (putih.length) for (const u of p.master.ruang) if (!putih.every((s) => s.has(u.id))) r.add(u.id);
   // Akses ruang: ruang yang diizinkan bagi kelas ini mengalahkan larangan dan daftar putih lama
   for (const iz of p.izinRuang ?? []) if (iz.rombelIds.includes(beban.rombelId)) for (const u of iz.ruangIds) r.delete(u);
+  // aturan guru pada Akses ruang: dipasang terakhir agar izin kelas tidak menghapus pembatasan khusus guru ini
+  for (const lg of p.larangGuru ?? []) if (lg.rombelIds.includes(beban.rombelId) && lg.guruIds.some((x) => gurus.has(x))) for (const u of lg.ruangIds) r.add(u);
   return r;
 }
 

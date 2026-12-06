@@ -119,6 +119,15 @@ function isi(k: Konteks, pm: Pemilih): Isi | null {
         item: itemKelas(k),
       };
     }
+    case 'aksesGuru': {
+      if (!cariAkses(p, pm.id)) return null;
+      const ajar = new Set(p.beban.flatMap((b) => [b.guruId, ...b.timGuruIds]));
+      return {
+        judul: 'Guru yang diatur',
+        petunjuk: 'Aturan ini hanya berlaku bagi beban guru yang dicentang (guru utama maupun tim), pada kelas yang diatur. Ruang yang diizinkan otomatis tersedia pula bagi kelas itu.',
+        item: p.master.guru.map((g) => ({ id: g.id, label: `${g.kode} · ${g.nama}`, grup: ajar.has(g.id) ? 'Guru yang punya beban' : 'Tanpa beban', kunci: `${g.kode} ${g.nama}` })).sort((a, b) => (a.grup === b.grup ? a.label.localeCompare(b.label) : a.grup.localeCompare(b.grup, 'id') * -1)),
+      };
+    }
     case 'aksesRuang': {
       if (!cariAkses(p, pm.id)) return null;
       return { judul: 'Ruang yang diatur', petunjuk: 'Centang ruang yang berlaku untuk aturan ini. Pilih satu kategori sekaligus dengan tombol di bawah.', item: itemRuang(p) };
@@ -172,6 +181,7 @@ function awal(p: Proyek, sasaran: Pemilih['sasaran'], id: string): string[] {
       return a && a.jenis === 'ruangTerlarang' ? rombelAturan(a) : [];
     }
     case 'aksesKelas': return cariAkses(p, id)?.aturan.subjek.rombelIds ?? [];
+    case 'aksesGuru': return cariAkses(p, id)?.aturan.subjek.guruIds ?? [];
     case 'aksesRuang': return cariAkses(p, id)?.aturan.ruangIds ?? [];
     case 'kegiatanRombel': return p.kalender.find((x) => x.id === id)?.rombelTidakAktif ?? [];
     case 'kegiatanKunci': {
@@ -418,8 +428,19 @@ function terapkanPemilih(p: Proyek, sasaran: Pemilih['sasaran'], id: string, ids
     case 'aksesKelas': {
       const a = cariAkses(p, id)?.aturan;
       if (a) {
-        if (ids.length) a.subjek = { rombelIds: ids };
+        if (ids.length) a.subjek = { rombelIds: ids, ...(a.subjek.guruIds?.length ? { guruIds: a.subjek.guruIds } : {}) };
         else delete a.subjek.rombelIds;
+      }
+      return;
+    }
+    case 'aksesGuru': {
+      const a = cariAkses(p, id)?.aturan;
+      if (a) {
+        if (ids.length) a.subjek.guruIds = ids;
+        else delete a.subjek.guruIds;
+        // aturan guru hanya mengenal Boleh dan Tidak boleh
+        if (ids.length && (a.status === 'utama' || a.status === 'cadangan')) a.status = 'boleh';
+        if (ids.length && a.lainnya === 'cadangan') delete a.lainnya;
       }
       return;
     }

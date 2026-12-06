@@ -16,7 +16,7 @@ export interface AturanPekan {
 }
 
 type PeriodeAturan = Pick<Kegiatan, 'aturan' | 'aturanDiabaikan' | 'akses'> & { jurusanRuang?: JurusanRuang };
-type DasarAturan = Pick<Proyek, 'aturan'> & Partial<Pick<Proyek, 'master' | 'akses'>>;
+type DasarAturan = Pick<Proyek, 'aturan'> & Partial<Pick<Proyek, 'master' | 'akses' | 'beban'>>;
 
 /** Penyesuaian jurusan × ruang yang berlaku: lapisan semester ditimpa lapisan kegiatan, ruang demi ruang. */
 export function jurusanRuangEfektif(sem?: Pick<Semester, 'jurusanRuang'>, g?: Pick<Kegiatan, 'jurusanRuang'>): JurusanRuang {
@@ -33,7 +33,7 @@ export function jurusanRuangEfektif(sem?: Pick<Semester, 'jurusanRuang'>, g?: Pi
 export function aturanEfektif(p: DasarAturan, g?: PeriodeAturan, sem?: Pick<Semester, 'jurusanRuang' | 'akses'>): Aturan[] {
   const ov = jurusanRuangEfektif(sem, g);
   const adaOv = Object.values(ov).some((m) => Object.keys(m).length);
-  const akses = p.master && adaAkses({ akses: p.akses }, sem, g) ? kompilasiAkses({ master: p.master, akses: p.akses }, sem, g) : undefined;
+  const akses = p.master && adaAkses({ akses: p.akses }, sem, g) ? kompilasiAkses({ master: p.master, akses: p.akses, beban: p.beban }, sem, g) : undefined;
   if (!adaOv && !akses && (!g || (!g.aturan?.length && !g.aturanDiabaikan?.length))) return p.aturan;
   const abaikan = new Set(g?.aturanDiabaikan ?? []);
   let hasil: Aturan[] = [...p.aturan.filter((a) => !abaikan.has(a.id)), ...(g?.aturan ?? [])];
@@ -55,9 +55,11 @@ export function aturanEfektif(p: DasarAturan, g?: PeriodeAturan, sem?: Pick<Seme
 /** Proyek yang aturannya sudah disesuaikan dengan periode (kegiatan dan/atau semester); objek yang sama bila tidak ada penyesuaian. Hanya untuk dibaca mesin. */
 export function denganAturan<T extends DasarAturan>(p: T, g?: PeriodeAturan, sem?: Pick<Semester, 'jurusanRuang' | 'akses'>): T {
   const a = aturanEfektif(p, g, sem);
-  const izin = p.master && adaAkses({ akses: p.akses }, sem, g) ? kompilasiAkses({ master: p.master, akses: p.akses }, sem, g).izin : [];
-  if (a === p.aturan && !izin.length) return p;
-  return { ...p, aturan: a, ...(izin.length ? { izinRuang: izin } : {}) };
+  const ak = p.master && adaAkses({ akses: p.akses }, sem, g) ? kompilasiAkses({ master: p.master, akses: p.akses, beban: p.beban }, sem, g) : undefined;
+  const izin = ak?.izin ?? [];
+  const larang = ak?.larangGuru ?? [];
+  if (a === p.aturan && !izin.length && !larang.length) return p;
+  return { ...p, aturan: a, ...(izin.length ? { izinRuang: izin } : {}), ...(larang.length ? { larangGuru: larang } : {}) };
 }
 
 /**

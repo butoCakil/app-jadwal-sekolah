@@ -49,7 +49,7 @@ export type Instruksi =
   | { op: 'guruTidakTersedia'; guru: string; hari: string[]; jam?: number[] }
   | { op: 'ruangTerlarang'; rombel?: string | string[]; jurusan?: string; ruang: string[] }
   /** Aturan akses ruang berlapis (Utama/Boleh/Cadangan/Tidak) pada semester atau kegiatan sasaran; `hapusSemua` mengosongkan aturan akses periode itu. */
-  | { op: 'aksesRuang'; rombel?: string[]; tingkat?: string[]; jurusan?: string[]; ruang?: string[]; status?: StatusAkses; lainnya?: 'tidak' | 'cadangan'; hapusSemua?: boolean }
+  | { op: 'aksesRuang'; guru?: string[]; rombel?: string[]; tingkat?: string[]; jurusan?: string[]; ruang?: string[]; status?: StatusAkses; lainnya?: 'tidak' | 'cadangan'; hapusSemua?: boolean }
   | ({ op: 'kunciRuang'; ruang: string[]; hari?: string[]; mulai?: string; selesai?: string } & DenganPeriode)
   | { op: 'susun'; cara?: 'nol' | 'lengkapi' | 'induk' | 'pertahankan'; detik?: number; lunak?: boolean; berani?: number }
   | { op: 'ruangKelas'; kelas?: Record<string, string>; mutlak?: boolean; abaikanPrioritas?: boolean }
@@ -225,25 +225,27 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         break;
       }
       case 'aksesRuang': {
-        tolakBidang(['rombel', 'tingkat', 'jurusan', 'ruang', 'status', 'lainnya', 'hapusSemua']);
+        tolakBidang(['guru', 'rombel', 'tingkat', 'jurusan', 'ruang', 'status', 'lainnya', 'hapusSemua']);
         if (x.hapusSemua !== undefined) {
           if (x.hapusSemua !== true || Object.keys(x).some((k) => !['op', 'alasan', 'hapusSemua'].includes(k))) galat.push(`${t} (aksesRuang): hapusSemua:true tidak boleh digabung dengan bidang lain.`);
           else hasil.push({ op: 'aksesRuang', hapusSemua: true });
           break;
         }
         const satu = (v: unknown): string[] | null | undefined => (v === undefined ? undefined : typeof v === 'string' && v.trim() ? [v.trim()] : daftarTeks(v) && (v as unknown[]).length ? daftarTeks(v) : null);
+        const gr = satu(x.guru);
         const rb = satu(x.rombel);
         const tg = satu(x.tingkat);
         const jr = satu(x.jurusan);
         const rg = x.ruang === undefined ? [] : daftarTeks(x.ruang);
-        if (rb === null || tg === null || jr === null) galat.push(`${t} (aksesRuang): rombel, tingkat, jurusan harus kode atau daftar kode, tidak kosong.`);
+        if (gr === null || rb === null || tg === null || jr === null) galat.push(`${t} (aksesRuang): guru, rombel, tingkat, jurusan harus kode atau daftar kode, tidak kosong.`);
         else if (rb && (tg || jr)) galat.push(`${t} (aksesRuang): rombel tidak boleh digabung dengan tingkat atau jurusan.`);
         else if (rg === null) galat.push(`${t} (aksesRuang): ruang harus daftar kode.`);
         else if (!['utama', 'boleh', 'cadangan', 'tidak'].includes(x.status as string)) galat.push(`${t} (aksesRuang): status harus utama, boleh, cadangan, atau tidak.`);
         else if (x.lainnya !== undefined && x.lainnya !== 'tidak' && x.lainnya !== 'cadangan') galat.push(`${t} (aksesRuang): lainnya harus "tidak" atau "cadangan".`);
         else if (!rg.length && x.lainnya === undefined) galat.push(`${t} (aksesRuang): isi ruang, atau lainnya.`);
+        else if (gr && (x.status === 'utama' || x.status === 'cadangan' || x.lainnya === 'cadangan')) galat.push(`${t} (aksesRuang): aturan guru hanya mengenal status boleh atau tidak (dan lainnya "tidak").`);
         else if (x.status === 'utama' && rg.length > 1) galat.push(`${t} (aksesRuang): status utama hanya satu ruang per kelas.`);
-        else hasil.push({ op: 'aksesRuang', ...(rb ? { rombel: rb } : {}), ...(tg ? { tingkat: tg } : {}), ...(jr ? { jurusan: jr } : {}), ruang: rg, status: x.status as StatusAkses, ...(x.lainnya ? { lainnya: x.lainnya as 'tidak' | 'cadangan' } : {}) });
+        else hasil.push({ op: 'aksesRuang', ...(gr ? { guru: gr } : {}), ...(rb ? { rombel: rb } : {}), ...(tg ? { tingkat: tg } : {}), ...(jr ? { jurusan: jr } : {}), ruang: rg, status: x.status as StatusAkses, ...(x.lainnya ? { lainnya: x.lainnya as 'tidak' | 'cadangan' } : {}) });
         break;
       }
       case 'kunciRuang': {
@@ -788,11 +790,13 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         const gl: string[] = [];
         const ruangIds = (ins.ruang ?? []).map((k) => idDari(peta.ruang, k, 'ruang', gl)).filter((x): x is string => !!x);
         const rombelIds = (ins.rombel ?? []).map((k) => idDari(peta.rombel, k, 'rombel', gl)).filter((x): x is string => !!x);
+        const guruIds = (ins.guru ?? []).map((k) => idDari(peta.guru, k, 'guru', gl)).filter((x): x is string => !!x);
         const tingkat = (ins.tingkat ?? []).map((v) => p.master.rombel.find((r) => norm(r.tingkat) === norm(v))?.tingkat ?? (gl.push(`Angkatan tidak dikenal: "${v}".`), ''));
         const jurusan = (ins.jurusan ?? []).map((v) => p.master.rombel.find((r) => norm(r.jurusan) === norm(v))?.jurusan ?? (gl.push(`Jurusan tidak dikenal: "${v}".`), ''));
         if (gl.length) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
-        t2.akses = [...(t2.akses ?? []), { id: idAkses(), subjek: { ...(rombelIds.length ? { rombelIds } : {}), ...(tingkat.length ? { tingkat } : {}), ...(jurusan.length ? { jurusan } : {}) }, ruangIds, status: ins.status as StatusAkses, ...(ins.lainnya ? { lainnya: ins.lainnya } : {}) }];
-        const siapa = ins.rombel?.length ? ins.rombel.join(', ') : `${ins.tingkat?.length ? `kelas ${ins.tingkat.join('+')}` : 'semua kelas'}${ins.jurusan?.length ? ` jurusan ${ins.jurusan.join('+')}` : ''}`;
+        t2.akses = [...(t2.akses ?? []), { id: idAkses(), subjek: { ...(guruIds.length ? { guruIds } : {}), ...(rombelIds.length ? { rombelIds } : {}), ...(tingkat.length ? { tingkat } : {}), ...(jurusan.length ? { jurusan } : {}) }, ruangIds, status: ins.status as StatusAkses, ...(ins.lainnya ? { lainnya: ins.lainnya } : {}) }];
+        const siapaKelas = ins.rombel?.length ? ins.rombel.join(', ') : `${ins.tingkat?.length ? `kelas ${ins.tingkat.join('+')}` : 'semua kelas'}${ins.jurusan?.length ? ` jurusan ${ins.jurusan.join('+')}` : ''}`;
+        const siapa = ins.guru?.length ? `guru ${ins.guru.join(', ')} di ${ins.rombel?.length || ins.tingkat?.length || ins.jurusan?.length ? siapaKelas : 'semua kelas yang diajarnya'}` : siapaKelas;
         hasil.perubahan.push({ teks: `Akses ruang ${siapa}: ${ins.status}${ins.ruang?.length ? ` ${ins.ruang.join(', ')}` : ''}${ins.lainnya ? `; ruang lain ${ins.lainnya === 'tidak' ? 'tidak boleh' : 'hanya cadangan'}` : ''} (${tujuan})` });
         break;
       }

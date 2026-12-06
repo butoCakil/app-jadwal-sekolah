@@ -240,6 +240,7 @@ export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: strin
   kloning.aturan = structuredClone(aturanEfektif(p, g, t.semester));
   const ak = kompilasiAkses(p, t.semester, g);
   if (ak.izin.length) kloning.izinRuang = structuredClone(ak.izin);
+  if (ak.larangGuru.length) kloning.larangGuru = structuredClone(ak.larangGuru);
   const tetap: Slot[] = mode === 'lengkapi' ? t.slots : t.slots.filter(ikutInduk);
   // mulai dari jadwal induk: beban kegiatan yang menggantikan beban induk memakai slot induknya; hanya kelas terdampak
   let awal: Slot[] | undefined;

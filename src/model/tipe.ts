@@ -247,6 +247,11 @@ export interface SubjekAkses {
   jurusan?: string[];
   /** Bila terisi, hanya kelas-kelas ini (mengabaikan tingkat dan jurusan). */
   rombelIds?: string[];
+  /**
+   * Bila terisi, aturan ini adalah aturan guru: hanya berlaku bagi beban guru-guru ini (guru utama atau tim) di kelas yang cocok
+   * (kosong = semua kelas yang diajarnya). Ruang yang diizinkan aturan guru otomatis tersedia pula bagi kelas itu.
+   */
+  guruIds?: string[];
 }
 
 /**
@@ -270,6 +275,13 @@ export type Aturan =
 
 /** Ruang yang diizinkan bagi kelas-kelas tertentu; hasil kompilasi Akses ruang untuk mesin (tidak pernah disimpan). Mengalahkan larangan dan daftar putih lama. */
 export interface IzinRuang {
+  rombelIds: string[];
+  ruangIds: string[];
+}
+
+/** Larangan ruang bagi beban guru tertentu di kelas tertentu; hasil kompilasi aturan guru (tidak pernah disimpan). */
+export interface LarangGuru {
+  guruIds: string[];
   rombelIds: string[];
   ruangIds: string[];
 }
@@ -324,6 +336,8 @@ export interface Proyek {
   kalender: Kegiatan[];
   /** Turunan untuk mesin (dibuat `denganAturan`, tidak pernah disimpan): izin ruang hasil kompilasi Akses ruang. */
   izinRuang?: IzinRuang[];
+  /** Turunan untuk mesin (tidak disimpan): ruang yang dilarang bagi beban guru tertentu di kelas tertentu (aturan guru pada Akses ruang). */
+  larangGuru?: LarangGuru[];
   /** Akses ruang tingkat Master (berlaku di semua periode kecuali ditimpa semester atau kegiatan). */
   akses?: AturanAkses[];
   master: { guru: Guru[]; mapel: Mapel[]; rombel: Rombel[]; ruang: Ruang[] };

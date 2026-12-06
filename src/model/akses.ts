@@ -3,7 +3,7 @@
 // otomatis, dan asisten AI (ruang terlarang, ruang diizinkan, ruang tetap kelas, ruang cadangan), sehingga ketiganya memegang
 // aturan yang sama.
 
-import type { AturanAkses, Aturan, IzinRuang, Kegiatan, Proyek, Rombel, Semester, StatusAkses, Slot, SubjekAkses } from './tipe';
+import type { AturanAkses, Aturan, Beban, IzinRuang, Kegiatan, LarangGuru, Proyek, Rombel, Semester, StatusAkses, Slot, SubjekAkses } from './tipe';
 
 export const NAMA_STATUS: Record<StatusAkses, string> = { utama: 'Utama', boleh: 'Boleh', cadangan: 'Cadangan', tidak: 'Tidak boleh' };
 export const KETERANGAN_STATUS: Record<StatusAkses, string> = {
@@ -14,7 +14,17 @@ export const KETERANGAN_STATUS: Record<StatusAkses, string> = {
 };
 
 type Lapis = { akses?: AturanAkses[] } | undefined;
-type Dasar = Pick<Proyek, 'master'> & { akses?: AturanAkses[] };
+type Dasar = Pick<Proyek, 'master'> & { akses?: AturanAkses[]; beban?: Beban[] };
+
+/** Aturan guru (bukan aturan kelas): hanya berlaku bagi beban guru tertentu. */
+export const aturanGuru = (a: AturanAkses): boolean => !!a.subjek.guruIds?.length;
+
+/** Pasangan guru + kelas yang benar-benar ada bebannya (guru utama atau tim). */
+function pasanganGuruKelas(p: Dasar): Map<string, Set<string>> {
+  const m = new Map<string, Set<string>>();
+  for (const b of p.beban ?? []) for (const g of [b.guruId, ...b.timGuruIds]) (m.get(g) ?? m.set(g, new Set()).get(g))!.add(b.rombelId);
+  return m;
+}
 
 /** Apakah kelas ini termasuk subjek aturan. */
 export function subjekCocok(s: SubjekAkses, r: Pick<Rombel, 'id' | 'tingkat' | 'jurusan'>): boolean {
@@ -48,6 +58,7 @@ export function selesaikanAkses(p: Dasar, sem?: Lapis, g?: Lapis): AksesEfektif 
     if (!lapis?.length) continue;
     const urut = lapis.map((a, i) => ({ a, i })).sort((x, y) => kekhususan(x.a.subjek) - kekhususan(y.a.subjek) || x.i - y.i);
     for (const { a } of urut) {
+      if (aturanGuru(a)) continue;
       const dalam = new Set(a.ruangIds);
       for (const r of p.master.rombel) {
         if (!subjekCocok(a.subjek, r)) continue;
@@ -62,7 +73,63 @@ export function selesaikanAkses(p: Dasar, sem?: Lapis, g?: Lapis): AksesEfektif 
       }
     }
   }
+  // Aturan guru yang mengizinkan ruang (Boleh) membuat ruang itu tersedia pula bagi kelas yang diajar guru itu, kecuali kelas
+  // sudah mengaturnya sendiri (aturan kelas yang eksplisit lebih kuat; pertentangannya dilaporkan `konflikAkses`).
+  const ajar = pasanganGuruKelas(p);
+  for (const [gid, rid, a] of barisGuru(p, sem, g, ajar)) {
+    if (a.status !== 'boleh') continue;
+    const m = sel.get(rid) ?? new Map<string, StatusAkses>();
+    const mm = asal.get(rid) ?? new Map<string, string>();
+    for (const u of a.ruangIds) if (!m.has(u)) { m.set(u, 'boleh'); mm.set(u, a.id); }
+    sel.set(rid, m);
+    asal.set(rid, mm);
+    void gid;
+  }
   return { sel, asal };
+}
+
+/** Semua (guru, kelas, aturan guru) yang berlaku, urut dari lapisan dan kekhususan terendah. */
+function* barisGuru(p: Dasar, sem: Lapis, g: Lapis, ajar: Map<string, Set<string>>): Generator<[string, string, AturanAkses]> {
+  for (const lapis of [p.akses, sem?.akses, g?.akses]) {
+    if (!lapis?.length) continue;
+    const urut = lapis.map((a, i) => ({ a, i })).filter((x) => aturanGuru(x.a)).sort((x, y) => kekhususan(x.a.subjek) - kekhususan(y.a.subjek) || x.i - y.i);
+    for (const { a } of urut) for (const gid of a.subjek.guruIds ?? []) for (const r of p.master.rombel) if (subjekCocok(a.subjek, r) && ajar.get(gid)?.has(r.id)) yield [gid, r.id, a];
+  }
+}
+
+/** Status ruang bagi beban satu guru di satu kelas menurut aturan guru (kosong = tidak diatur). Kunci: `guruId|rombelId`. */
+export function selesaikanAksesGuru(p: Dasar, sem?: Lapis, g?: Lapis): Map<string, Map<string, StatusAkses>> {
+  const hasil = new Map<string, Map<string, StatusAkses>>();
+  const semuaRuang = p.master.ruang.filter((u) => u.dijadwalkan !== false).map((u) => u.id);
+  for (const [gid, rid, a] of barisGuru(p, sem, g, pasanganGuruKelas(p))) {
+    const k = `${gid}|${rid}`;
+    const m = hasil.get(k) ?? new Map<string, StatusAkses>();
+    const dalam = new Set(a.ruangIds);
+    for (const u of a.ruangIds) m.set(u, a.status);
+    if (a.lainnya) for (const u of semuaRuang) if (!dalam.has(u)) m.set(u, a.lainnya);
+    hasil.set(k, m);
+  }
+  return hasil;
+}
+
+export interface KonflikAkses {
+  guruId: string;
+  rombelId: string;
+  ruangId: string;
+  /** id aturan kelas yang melarang ruang itu */
+  aturanKelasId?: string;
+}
+
+/** Pertentangan: aturan guru mengizinkan ruang, tetapi aturan kelas melarangnya (jadi beban itu tidak akan bisa ditempatkan). */
+export function konflikAkses(p: Dasar, sem?: Lapis, g?: Lapis): KonflikAkses[] {
+  if (!adaAkses({ akses: p.akses }, sem, g)) return [];
+  const { sel, asal } = selesaikanAkses(p, sem, g);
+  const hasil: KonflikAkses[] = [];
+  for (const [k, m] of selesaikanAksesGuru(p, sem, g)) {
+    const [guruId, rombelId] = k.split('|') as [string, string];
+    for (const [u, st] of m) if (st === 'boleh' && sel.get(rombelId)?.get(u) === 'tidak') hasil.push({ guruId, rombelId, ruangId: u, aturanKelasId: asal.get(rombelId)?.get(u) });
+  }
+  return hasil;
 }
 
 export interface AksesTerkompilasi {
@@ -76,14 +143,16 @@ export interface AksesTerkompilasi {
   boleh: Record<string, string[]>;
   /** Ruang yang hanya dipakai bila ruang lain penuh. */
   cadangan: Record<string, string[]>;
+  /** Ruang yang dilarang bagi beban guru tertentu di kelas tertentu (aturan guru). */
+  larangGuru: LarangGuru[];
 }
 
-const KOSONG: AksesTerkompilasi = { aturan: [], izin: [], utama: {}, boleh: {}, cadangan: {} };
+const KOSONG: AksesTerkompilasi = { aturan: [], izin: [], utama: {}, boleh: {}, cadangan: {}, larangGuru: [] };
 
 export function kompilasiAkses(p: Dasar, sem?: Lapis, g?: Lapis): AksesTerkompilasi {
   if (!adaAkses({ akses: p.akses }, sem, g)) return KOSONG;
   const { sel } = selesaikanAkses(p, sem, g);
-  const hasil: AksesTerkompilasi = { aturan: [], izin: [], utama: {}, boleh: {}, cadangan: {} };
+  const hasil: AksesTerkompilasi = { aturan: [], izin: [], utama: {}, boleh: {}, cadangan: {}, larangGuru: [] };
   const tidak = new Map<string, string[]>();
   const izin = new Map<string, string[]>();
   for (const [rid, m] of sel) {
@@ -104,6 +173,18 @@ export function kompilasiAkses(p: Dasar, sem?: Lapis, g?: Lapis): AksesTerkompil
   let n = 0;
   for (const [k, rombelIds] of tidak) hasil.aturan.push({ id: `akses:t${n++}`, jenis: 'ruangTerlarang', rombelIds, ruangIds: k.split(','), catatan: 'Akses ruang' });
   for (const [k, rombelIds] of izin) hasil.izin.push({ rombelIds, ruangIds: k.split(',') });
+  // aturan guru: ruang yang tidak boleh bagi beban guru itu di kelas itu (dikelompokkan per guru dan kumpulan ruang)
+  const lg = new Map<string, { guruId: string; ruang: string[]; rombelIds: string[] }>();
+  for (const [k, m] of selesaikanAksesGuru(p, sem, g)) {
+    const [guruId, rombelId] = k.split('|') as [string, string];
+    const t = [...m].filter(([, st]) => st === 'tidak').map(([u]) => u).sort();
+    if (!t.length) continue;
+    const kk = `${guruId}|${t.join(',')}`;
+    const e = lg.get(kk) ?? { guruId, ruang: t, rombelIds: [] };
+    e.rombelIds.push(rombelId);
+    lg.set(kk, e);
+  }
+  for (const e of lg.values()) hasil.larangGuru.push({ guruIds: [e.guruId], rombelIds: e.rombelIds, ruangIds: e.ruang });
   return hasil;
 }
 
@@ -160,6 +241,13 @@ export function cariAkses(p: Proyek, id: string): { aturan: AturanAkses; daftar:
 
 /** Kalimat ringkas siapa yang diatur, mis. "Kelas XII jurusan TE (4 kelas)". */
 export function ringkasSubjek(p: Pick<Proyek, 'master'>, s: SubjekAkses): string {
+  if (s.guruIds?.length) {
+    const kode = s.guruIds.map((id) => p.master.guru.find((x) => x.id === id)?.kode ?? '?');
+    const sisa = { ...s };
+    delete sisa.guruIds;
+    const adaKelas = !!(sisa.rombelIds?.length || sisa.tingkat?.length || sisa.jurusan?.length);
+    return `Guru ${kode.length > 3 ? `${kode.slice(0, 3).join(', ')} +${kode.length - 3}` : kode.join(', ')} ${adaKelas ? `di ${ringkasSubjek(p, sisa)}` : 'di semua kelas yang diajarnya'}`;
+  }
   const cocok = p.master.rombel.filter((r) => subjekCocok(s, r));
   if (s.rombelIds?.length) {
     const kode = s.rombelIds.map((id) => p.master.rombel.find((r) => r.id === id)?.kode ?? '?');

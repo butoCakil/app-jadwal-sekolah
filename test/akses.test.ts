@@ -6,7 +6,7 @@ import { siapkanSusun } from '../src/ui/susun';
 import { susun } from '../src/mesin/solver';
 import { ruangDilarang } from '../src/mesin/validator';
 import { denganAturan } from '../src/model/aturanKegiatan';
-import { kompilasiAkses, selesaikanAkses, usulAkses } from '../src/model/akses';
+import { kompilasiAkses, konflikAkses, selesaikanAkses, usulAkses } from '../src/model/akses';
 import { ruangKelasEfektif } from '../src/model/ruangKelas';
 import { bangunTerbit } from '../src/terbit/format';
 import type { AturanAkses, Proyek } from '../src/model/tipe';
@@ -133,4 +133,72 @@ describe('akses ruang', () => {
     expect(h.galat).toEqual([]);
     expect(daftarSemester(p)[0]?.akses).toBeUndefined();
   });
+
+  it('aturan guru terhubung: "Pak X hanya di B3" membatasi bebannya DAN membuat B3 tersedia bagi kelasnya; pertentangan dilaporkan', () => {
+    const p = proyekSekolah('tahun');
+    const te1 = rb(p, 'XII TE 1');
+    // guru yang punya beban di XII TE 1, dan guru lain di kelas yang sama
+    const bTe1 = p.beban.filter((b) => b.rombelId === te1);
+    const guru = bTe1[0]?.guruId as string;
+    const lain = bTe1.find((b) => b.guruId !== guru && !b.timGuruIds.includes(guru)) as NonNullable<(typeof bTe1)[0]>;
+    const B3 = ru(p, 'B3');
+    p.akses = [A({ subjek: { guruIds: [guru], rombelIds: [te1] }, ruangIds: [B3], status: 'boleh', lainnya: 'tidak' })];
+    // sisi kelas ikut berubah: B3 tersedia bagi XII TE 1 padahal tak ada aturan kelas
+    expect(selesaikanAkses(p).sel.get(te1)?.get(B3)).toBe('boleh');
+    // sisi guru: beban guru itu di kelas itu hanya boleh B3; guru lain di kelas yang sama tidak terkena larangan "lainnya"
+    const mesin = denganAturan(p);
+    const b = bTe1.find((x) => x.guruId === guru) as NonNullable<(typeof bTe1)[0]>;
+    const dil = ruangDilarang(mesin, { ...b, ruangPrioritas: [], ruangTerlarang: [] });
+    expect(dil.has(B3)).toBe(false);
+    expect(dil.has(ru(p, 'D1'))).toBe(true);
+    expect(ruangDilarang(mesin, { ...lain, ruangTerlarang: [] }).has(ru(p, 'D1'))).toBe(false);
+    // guru yang sama di kelas lain tidak terpengaruh
+    const bLain = p.beban.find((x) => x.guruId === guru && x.rombelId !== te1);
+    if (bLain) expect(ruangDilarang(mesin, { ...bLain, ruangTerlarang: [] }).has(ru(p, 'D1'))).toBe(ruangDilarang(p, { ...bLain, ruangTerlarang: [] }).has(ru(p, 'D1')));
+    expect(konflikAkses(p)).toEqual([]);
+    // pertentangan: aturan kelas melarang B3 bagi XII TE 1
+    p.akses.push(A({ subjek: { rombelIds: [te1] }, ruangIds: [B3], status: 'tidak' }));
+    expect(selesaikanAkses(p).sel.get(te1)?.get(B3)).toBe('tidak');
+    const k = konflikAkses(p);
+    expect(k).toHaveLength(1);
+    expect(k[0]).toMatchObject({ guruId: guru, rombelId: te1, ruangId: B3 });
+    expect(ringkasData(p, {})).toContain('PERTENTANGAN AKSES');
+  });
+
+  it('asisten AI: aturan guru lewat op aksesRuang (guru), dan status yang tidak berlaku bagi guru ditolak', () => {
+    const p = proyekSekolah('tahun');
+    const b = p.beban.find((x) => p.master.rombel.find((r) => r.id === x.rombelId)?.kode === 'XII TE 1') as NonNullable<(typeof p.beban)[0]>;
+    const kodeGuru = p.master.guru.find((x) => x.id === b.guruId)?.kode as string;
+    const u = uraiInstruksi([{ op: 'aksesRuang', guru: [kodeGuru], rombel: 'XII TE 1', ruang: ['B3'], status: 'boleh', lainnya: 'tidak' }]);
+    expect(u.galat).toEqual([]);
+    expect(terapkanInstruksi(p, {}, u.instruksi).galat).toEqual([]);
+    expect(daftarSemester(p)[0]?.akses?.[0]?.subjek.guruIds).toEqual([b.guruId]);
+    expect(uraiInstruksi([{ op: 'aksesRuang', guru: [kodeGuru], ruang: ['B3'], status: 'utama' }]).galat).toHaveLength(1);
+    expect(terapkanInstruksi(p, {}, uraiInstruksi([{ op: 'aksesRuang', guru: ['ZZZ'], ruang: ['B3'], status: 'boleh' }]).instruksi).galat).toHaveLength(1);
+  });
+
+  it('penyusun menaati aturan guru: beban guru itu di kelas itu hanya jatuh di ruang yang diizinkan', () => {
+    const q = structuredClone(proyekSekolah('tahun'));
+    const sem = daftarSemester(q)[0] as NonNullable<ReturnType<typeof daftarSemester>[0]>;
+    const te1 = rb(q, 'XII TE 1');
+    const guru = (q.beban.find((b) => b.rombelId === te1 && b.jp > 0) as NonNullable<(typeof q.beban)[0]>).guruId;
+    const B3 = ru(q, 'B3');
+    sem.akses = [A({ subjek: { guruIds: [guru], rombelIds: [te1] }, ruangIds: [B3], status: 'boleh', lainnya: 'tidak' })];
+    const tgl = '2026-09-14';
+    const t = hitungTurunan(q, tgl, 'auto');
+    const { pesan, beban } = siapkanSusun(q, t, 'auto', tgl, { mode: 'nol', detik: 8, lunak: true });
+    expect(pesan.p.larangGuru?.length).toBeGreaterThan(0);
+    const h = susun(pesan.p, { skemaPerHari: pesan.skemaPerHari, tetap: pesan.tetap, awal: pesan.awal, aturan: pesan.aturan, kedalaman: pesan.kedalaman, prioritasLunak: pesan.prioritasLunak, batasMs: 8000, ruangKelas: pesan.ruangKelas, ruangKelasMutlak: pesan.ruangKelasMutlak });
+    const bm = new Map(beban.map((b) => [b.id, b]));
+    let milik = 0;
+    let diLuar = 0;
+    for (const s of h.slots) {
+      const b = bm.get(s.bebanId);
+      if (!b || b.rombelId !== te1 || b.guruId !== guru) continue;
+      milik++;
+      if (s.ruangId !== B3) diLuar++;
+    }
+    expect(milik).toBeGreaterThan(0);
+    expect(diLuar).toBe(0);
+  }, 30000);
 });
