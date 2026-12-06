@@ -757,3 +757,8 @@ Ditinjau 29 Nov 2026 terhadap data dan PDF di proyek.
 ### 11.5ao Paksa pindah ruang dari dialog slot (6 Des 2026, sore)
 - **Permintaan Benny (16.05):** memindahkan ruang harus tetap bisa dipaksa walau bentrok (mis. D1 dipakai ganda).
 - **Dikerjakan:** dialog slot di Grid punya kotak centang "Paksa pindah ruang walau bentrok" (`ui.ruangPaksa`). Tanpa centang perilaku lama (ditolak, pesan kini menyebut cara memaksa). Dengan centang, ruang (seluruh blok, atau hanya jam itu bila dipilih) dipindah apa adanya; alasan bentrok tetap dilaporkan dan muncul di Inspector dan di kartu slot. Tempel paksa untuk seret kartu (11.5w) tetap terpisah.
+
+### 11.5ap Terapkan hasil penyusunan pada kegiatan tanpa versi jadwal (6 Des 2026, sore)
+- **Gejala (Benny, 16.07):** hasil Susun Otomatis lewat asisten pada kegiatan Remedial tidak bisa diterapkan: "Hari itu di luar kegiatan ini (mengikuti jadwal induk)". Benny menduga jadwal baru bisa dibuat pada hari H.
+- **Penyebab (direproduksi):** bukan soal tanggal. Kegiatan yang dibuat dari agenda sebelum perbaikan 11.5ae tidak punya versi jadwal sendiri; solver tetap jalan (972 JP), tetapi penerapan menganggap semua hari jatuh ke induk dan menolaknya. Data Benny di GitHub yang diperiksa (Remidial 7–11 Des) sudah benar; keadaan di layarnya (Remedial) kemungkinan masih versi lama.
+- **Perbaikan:** `pastikanKegiatanNyata(p, fokus)` (`model/simpul.ts`): kegiatan yang dikerjakan tetapi belum punya versi diberi versi kosong, kelas pada "untuk" (kosong = semua tingkat) dijadikan berjadwal sendiri, penanda agenda dibuang. Dipanggil otomatis oleh `ubahSlots` dan `terapkanSlotsDi` sebelum perubahan diterapkan, jadi tidak perlu lagi membuka Ubah info lalu Simpan. Tes `kegiatan-tanpa-versi.test.ts`.

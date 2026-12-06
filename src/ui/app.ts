@@ -1,7 +1,7 @@
 import type { Proyek, Slot } from '../model/tipe';
 import { cekSkema } from '../model/skema';
 import { cekKegiatan, cekPola, migrasiPola } from '../model/kalender';
-import { alihkanPerubahan } from '../model/simpul';
+import { alihkanPerubahan, pastikanKegiatanNyata } from '../model/simpul';
 import { proyekContoh } from '../model/contoh';
 import { proyekSekolah, type IdDataSekolah } from '../model/sekolahData';
 import { Riwayat } from '../mesin/riwayat';
@@ -121,7 +121,9 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     ubahSlots(fn: (s: Slot[]) => Slot[]) {
       const sesudah = fn(turunan.slots.map((s) => ({ ...s })));
       const uji = structuredClone(p);
-      const h = alihkanPerubahan(uji, turunan.pekan, sesudah, ui.fokus);
+      // kegiatan tanpa versi jadwal sendiri diberi versi dulu (tanggal kegiatan tidak ikut menentukan)
+      const baru = pastikanKegiatanNyata(uji, ui.fokus);
+      const h = baru ? alihkanPerubahan(uji, hitungTurunan(uji, ui.tanggal, ui.fokus).pekan, sesudah, ui.fokus) : alihkanPerubahan(uji, turunan.pekan, sesudah, ui.fokus);
       if (!h.ok) {
         lapor(h.pesan ?? 'Perubahan ditolak.');
         gambar();
@@ -187,8 +189,9 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     },
     terapkanSlotsDi(fokus, tanggal, slots) {
       // seperti ubahSlots, tetapi pada sasaran tertentu (bukan tampilan yang sedang dibuka); tampilan tidak berpindah
-      const t = hitungTurunan(p, tanggal, fokus);
       const uji = structuredClone(p);
+      pastikanKegiatanNyata(uji, fokus);
+      const t = hitungTurunan(uji, tanggal, fokus);
       const h = alihkanPerubahan(uji, t.pekan, slots, fokus);
       if (!h.ok) return { ok: false, pesan: h.pesan ?? 'Perubahan ditolak.' };
       riwayat.catat(p);

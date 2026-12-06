@@ -106,6 +106,27 @@ export function kegiatanPadaTanggal(p: Proyek, tanggal: string, fokus: Fokus): K
 export const tidakAktifPada = (_p: Proyek, g: Kegiatan | undefined, sem?: Semester): Set<string> => new Set(g ? g.rombelTidakAktif : (sem?.rombelTidakAktif ?? []));
 
 /** Semester yang mengatur satu tanggal pada fokus tertentu. */
+/**
+ * Kegiatan yang sedang dikerjakan tetapi belum punya versi jadwal sendiri (mis. agenda kalender yang dijadikan kegiatan sebelum
+ * perbaikan 11.5ae) diberi versi kosong, dan kelas yang disebut di "untuk" (kosong = semua tingkat) dijadikan berjadwal sendiri.
+ * Tanpa ini setiap perubahan jadwal ditolak ("Hari itu di luar kegiatan ini"), padahal tanggalnya tidak ada hubungannya.
+ * Mengembalikan true bila p diubah.
+ */
+export function pastikanKegiatanNyata(p: Proyek, fokus: Fokus): boolean {
+  if (fokus === 'auto' || fokusInduk(fokus)) return false;
+  const g = p.kalender.find((x) => x.id === fokus && x.jenis !== 'libur');
+  if (!g || g.versiId) return false;
+  const versiId = `v${Date.now().toString(36)}`;
+  p.versi.push({ id: versiId, nama: g.nama, jenis: 'varian', slots: [] });
+  g.versiId = versiId;
+  g.rombelTerdampak = [];
+  if (!g.rombelTidakAktif.length) g.rombelTidakAktif = [...(semesterPada(p, g.mulai)?.rombelTidakAktif ?? [])];
+  const tingkat = new Set((g.untuk ?? '').toUpperCase().match(/\b(XII|XI|X)\b/g) ?? ['X', 'XI', 'XII']);
+  for (const r of p.master.rombel) if (tingkat.has(r.tingkat) && !g.rombelTidakAktif.includes(r.id)) jadikanTerdampak(p, g, r.id, false);
+  delete g.agenda;
+  return true;
+}
+
 export function semesterPadaFokus(p: Proyek, tanggal: string, fokus: Fokus): Semester | undefined {
   const s = semesterFokus(p, fokus);
   if (s) return s;
