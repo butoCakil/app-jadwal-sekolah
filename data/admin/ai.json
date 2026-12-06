@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-06T09:01:53.629Z",
+ "disimpan": "2026-12-06T09:05:24.878Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmxblh8y71v9",
    "judul": "",
    "dibuat": 1796546631823,
-   "diubah": 1796547666869,
+   "diubah": 1796547907134,
    "sasaran": {
     "mode": "ikut"
    },
@@ -348,7 +348,8 @@
        }
       },
       "status": "diterapkan",
-      "diputuskan": 1796547666868
+      "diputuskan": 1796547666868,
+      "susunRingkas": "624 dari 1200 JP tertempatkan, 212 beban belum penuh"
      },
      "sumber": "gemini-3.5-flash-lite · bennysurahman",
      "id": 16,
@@ -357,7 +358,8 @@
    ],
    "urut": 16,
    "catatan": [
-    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: (tidak ada perubahan data) | Penyusunan jadwal dijalankan."
+    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: (tidak ada perubahan data) | Penyusunan jadwal dijalankan.",
+    "[Catatan sistem] Hasil penyusunan otomatis: 624 dari 1200 JP tertempatkan, 212 beban belum penuh. SISA PER KELAS: X AT 1: BK(FIT) kurang 1, ENG(IKA) kurang 4, MTK(WID) kurang 4, PP(SGG) kurang 2, BI(APR) kurang 4, TAT(NUR) kurang 2, SEN(NOV) kurang 2, SJR(RES) kurang 2, JAW(AHM) kurang 2 | X AT 3: BK(FIT) kurang 1, PJO(TOM) kurang 2, TAT(OKN) kurang 2, ENG(IKA) kurang 4, MTK(WID) kurang 4, PP(SGG) kurang 2, BI(APR) kurang 4, SEN(NOV) kurang 2, SJR(RES) kurang 2, JAW(AHM) kurang 2 | X DKV 1: BK(FIT) kurang 1, IT(GUY) kurang 4, PA(ANT) kurang 3, PJO(BUD) kurang 3, JAW(SOF) kurang 2, BI(GAL) kurang 4, PP(SGG) kurang 2, DDK(AGU) kurang 2, ENG(DDG) kurang 4, SEN(NOV) kurang 2, SJR(RES) kurang 2, MTK(AZT) kurang 4 | X DKV 2: BK(FIT) kurang 1, IPA(KHA) kurang 2, IT(GUY) kurang 4, PA(ANT) kurang 3, PJO(BUD) kurang 3, JAW(SOF) kurang 2, BI(GAL) kurang 4, PP(SGG) kurang 2, DDK(AGU) kurang 2, ENG(DDG) kurang 4, SEN(NOV) kurang 2, SJR(RES) kurang 2, MTK(AZT) kurang 4 | X DKV 3: BK(FIT) kurang 1, IPA(KHA) kurang 5, IT(GUY) kurang 4, PA(ANT) kurang 3, PJO(BUD) kurang 3, JAW(SOF) kurang 2, BI(GAL) kurang 4, PP(SGG) kurang 2, DDK(EFR) kurang 2, ENG(DDG) kurang 4, SJR(RES) kurang 2, SEN(NOV) kurang 2, MTK(AZT) kurang 4 | X DKV 4: BK(FIT) kurang 1, IPA(KHA) kurang 5, IT(GUY) kurang 4, PA(ANT) kurang 3, PJO(BUD) kurang 3, JAW(SOF) kurang 2, BI(GAL) kurang 4, PP(SGG) kurang 2, ENG(DDG) kurang 4, DDK(EFR) kurang 2, SJR(RES) kurang 2, SEN(NOV) kurang 2, MTK(AZT) kurang 4 | X TE 1: BK(FIT) kurang 1, PA(AFN) kurang 3, PJO(TOM) kurang 3, BI(GAL) kurang 4, PP(SGG) kurang 2, ENG(YUM) kurang 4, MTK(TET) kurang 4, SJR(RES) kurang 2, JAW(AHM) kurang 2, SEN(NOV) kurang 2, DLE(ARF) kurang 2, DLE(HRZ) kurang 2 | X TE 2: BK(FIT) kurang 1, PA(AFN) kurang 3, PJO(TOM) kurang 3, BI(GAL) kurang 4, PP(SGG) kurang 2, ENG(YUM) kurang 4, MTK(TET) kurang 4, SJR(RES) kurang 2, JAW(AHM) kurang 2, SEN(NOV) kurang 2, DLE(ARF) kurang 2, DLE(HRZ) kurang 2 | X TE 3: BK(FIT) kurang 1, IT(PAR) kurang 3, PA(AFN) kurang 3, PJO(TOM) kurang 3, BI(GAL) kurang 4, PP(SGG) kurang 2, ENG(YUM) kurang 4, MTK(TET) kurang 4, SEN(NOV) kurang 2, SJR(RES) kurang 2, JAW(AHM) kurang 2, DLE(ARF) kurang 2, DLE(HRZ) kurang 2 | XI AT 1: BK(DWT) kurang 1, PA(NJT) kurang 3, MTK(WOR) kurang 3, BI(CHN) kurang 3, ENG(DDG) kurang 4, PP(YNH) kurang 2, PJO(TOM) kurang 2, JAW(AHM) kurang 2, SJR(YDH) kurang 2 | XI AT 2: BK(DWT) kurang 1, MPA(APL) kurang 4, PA(NJT) kurang 3, BI(CHN) kurang 3, MTK(WOR) kurang 3, ENG(DDG) kurang 4, PP(YNH) kurang 2, PJO(TOM) kurang 2, JAW(AHM) kurang 2, SJR(YDH) kurang 2 | XI TE 3: BK(DWT) kurang 1, PA(AFN) kurang 3, MTK(WID) kurang 3, PISAV(ADN) kurang 3, PISS(DRJ) kurang 3, BI(LIN) kurang 3, JAW(SOF) kurang 2, PMM(AZZ) kurang 4, PP(SGG) kurang 2, ENG(YUM) kurang 4, PJO(BUD) kurang 2, SJR(YDH) kurang 2 | XII AT 2: BK(MIF) kurang 1, AT(VER) kurang 4, MPA(MUC) kurang 4, MTK(WID) kurang 3, PA(NJT) kurang 3, BI(CHN) kurang 3, JAW(SOF) kurang 2, PP(YNH) kurang 2, ENG(WIW) kurang 4 | XII AT 3: BK(MIF) kurang 1, MPA(MUC) kurang 4, MTK(WID) kurang 3, PA(NJT) kurang 3, BI(CHN) kurang 3, JAW(SOF) kurang 2, ENG(WIW) kurang 4, PP(YNH) kurang 2 | XII DKV 1: BK(MIF) kurang 1, MPD(TFK) kurang 2, PA(ANT) kurang 3, MTK(TET) kurang 3, BI(LIN) kurang 3, JAW(SOF) kurang 2, ENG(WIW) kurang 4, PP(YNH) kurang 2 | XII DKV 3: BK(MIF) kurang 1, MPD(TFK) kurang 5, MPD(OWN) kurang 5, PA(ANT) kurang 3, MTK(TET) kurang 3, BI(LIN) kurang 3, JAW(SOF) kurang 2, ENG(WIW) kurang 4, PP(YNH) kurang 2 | XII TE 1: BK(MIF) kurang 1, PA(AFN) kurang 1, BI(APR) kurang 3, KIK(EFI) kurang 5, MTK(WOR) kurang 3, ENG(IKA) kurang 4, PP(YNH) kurang 2, JAW(AHM) kurang 2, P4E(HRZ) kurang 2 | XII TE 2: BK(MIF) kurang 1, PA(AFN) kurang 3, BI(APR) kurang 3, KIK(EFI) kurang 5, MTK(WOR) kurang 3, ENG(IKA) kurang 4, PP(YNH) kurang 2, JAW(AHM) kurang 2, P4E(HRZ) kurang 2 | XII TE 3: BK(MIF) kurang 1, PMM(DNI) kurang 4, P4E(AZZ) kurang 3, PA(AFN) kurang 3, BI(APR) kurang 3, KIK(EFI) kurang 5, MTK(WOR) kurang 3, JAW(SOF) kurang 2, ENG(IKA) kurang 4, PP(YNH) kurang 2, P4E(HRZ) kurang 2 | XII TE 4: BK(MIF) kurang 1, PMM(DNI) kurang 4, P4E(AZZ) kurang 3, PA(AFN) kurang 3, BI(APR) kurang 3, KIK(EFI) kurang 5, MTK(WOR) kurang 3, JAW(SOF) kurang 2, ENG(IKA) kurang 4, PP(YNH) kurang 2, P4E(HRZ) kurang 2. ALASAN TERBANYAK: Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): ruang (G2) terpakai pada 48; jam X DKV 1 sudah terisi pada 15. (3 beban) ; Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): ruang (G2) terpakai pada 48; jam X DKV 2 sudah terisi pada 13. (3 beban) ; Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): ruang (G2) terpakai pada 48; jam X DKV 3 sudah terisi pada 10. (3 beban). Dibanding jadwal sebelumnya: 41 JP tetap, 1101 JP bergeser jam/hari, 58 JP hanya berganti ruang, 525 JP baru ditempatkan. YANG BERUBAH (maks. 25 beban): XI AT 2 AT 6 JP bergeser 11 JP ganti ruang | XII AT 3 AT 10 JP bergeser 6 JP ganti ruang | XI AT 1 AT 15 JP bergeser | XII AT 1 AT 10 JP bergeser 5 JP ganti ruang | XII AT 2 AT 13 JP bergeser 2 JP ganti ruang | X AT 1 DAT 10 JP bergeser | X AT 2 DAT 5 JP bergeser 5 JP ganti ruang | X DKV 1 DDK 7 JP bergeser | X DKV 2 DDK 7 JP bergeser | X DKV 4 DDK 5 JP bergeser 2 JP ganti ruang | X AT 1 IPA 5 JP bergeser | X AT 2 IPA 5 JP bergeser | X AT 3 IPA 5 JP bergeser | X AT 3 DAT 5 JP ganti ruang | X DKV 1 DDK 5 JP bergeser | X DKV 1 IPA 5 JP bergeser | X DKV 2 IPA 5 JP bergeser | X DKV 2 DDK 5 JP bergeser | X DKV 3 DDK 5 JP bergeser | X DKV 3 IPA 5 JP bergeser | X DKV 4 DDK 5 JP bergeser | X DKV 4 IPA 5 JP bergeser | X TE 1 IPA 5 JP bergeser | X TE 2 IPA 5 JP bergeser | X TE 3 IPA 5 JP bergeser | ...dan 319 beban lain"
    ]
   },
   {
