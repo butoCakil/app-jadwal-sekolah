@@ -10,6 +10,8 @@ import { kompilasiAkses, selesaikanAkses, usulAkses } from '../src/model/akses';
 import { ruangKelasEfektif } from '../src/model/ruangKelas';
 import { bangunTerbit } from '../src/terbit/format';
 import type { AturanAkses, Proyek } from '../src/model/tipe';
+import { terapkanInstruksi, uraiInstruksi } from '../src/ai/instruksi';
+import { ringkasData } from '../src/ai/prompt';
 
 const rb = (p: Proyek, k: string) => (p.master.rombel.find((x) => x.kode === k) as { id: string }).id;
 const ru = (p: Proyek, k: string) => (p.master.ruang.find((x) => x.kode === k) as { id: string }).id;
@@ -103,5 +105,32 @@ describe('akses ruang', () => {
     (p.kalender[0] as NonNullable<(typeof p.kalender)[0]>).akses = [a];
     const t = JSON.stringify(bangunTerbit(p));
     expect(t).not.toContain('"akses"');
+  });
+
+  it('asisten AI: op aksesRuang menambah aturan di induk atau kegiatan, ditolak bila salah, tampil di DATA', () => {
+    const p = proyekSekolah('tahun');
+    const u = uraiInstruksi([
+      { op: 'aksesRuang', tingkat: ['XII'], jurusan: ['TE'], ruang: ['D1', 'B3'], status: 'boleh', lainnya: 'tidak' },
+      { op: 'aksesRuang', rombel: 'XII TE 1', ruang: ['D1'], status: 'utama' },
+    ]);
+    expect(u.galat).toEqual([]);
+    const r = terapkanInstruksi(p, {}, u.instruksi);
+    expect(r.galat).toEqual([]);
+    const sem = daftarSemester(p)[0] as NonNullable<ReturnType<typeof daftarSemester>[0]>;
+    expect(sem.akses).toHaveLength(2);
+    expect(sem.akses?.[1]?.subjek.rombelIds).toEqual([rb(p, 'XII TE 1')]);
+    expect(ringkasData(p, {})).toContain('AKSES RUANG');
+    expect(ringkasData(p, {})).toContain('XII TE 1');
+    // kesalahan: utama dengan dua ruang, status salah, rombel digabung dengan tingkat, ruang tak dikenal
+    expect(uraiInstruksi([{ op: 'aksesRuang', rombel: 'XII TE 1', ruang: ['D1', 'B3'], status: 'utama' }]).galat).toHaveLength(1);
+    expect(uraiInstruksi([{ op: 'aksesRuang', ruang: ['D1'], status: 'mungkin' }]).galat).toHaveLength(1);
+    expect(uraiInstruksi([{ op: 'aksesRuang', rombel: 'XII TE 1', tingkat: ['XII'], ruang: ['D1'], status: 'boleh' }]).galat).toHaveLength(1);
+    const x = uraiInstruksi([{ op: 'aksesRuang', ruang: ['ZZZ'], status: 'boleh' }]);
+    expect(terapkanInstruksi(p, {}, x.instruksi).galat).toHaveLength(1);
+    expect(daftarSemester(p)[0]?.akses).toHaveLength(2); // gagal = tidak ada yang berubah (data dipulihkan)
+    // hapus semua
+    const h = terapkanInstruksi(p, {}, uraiInstruksi([{ op: 'aksesRuang', hapusSemua: true }]).instruksi);
+    expect(h.galat).toEqual([]);
+    expect(daftarSemester(p)[0]?.akses).toBeUndefined();
   });
 });

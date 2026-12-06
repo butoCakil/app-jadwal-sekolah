@@ -25,6 +25,7 @@ const AKTIF: Record<StatusAkses, string> = {
 /** Aturan yang sedang dibuka untuk diubah, dan kelas yang sedang diperiksa (keadaan tampilan, tidak disimpan). */
 let sedangUbah: string | null = null;
 let kelasPeriksa = '';
+let ruangPeriksa = '';
 
 const kodeRuang = (p: Proyek, ids: string[]) => ids.map((id) => p.master.ruang.find((r) => r.id === id)?.kode ?? '?');
 
@@ -97,6 +98,25 @@ function periksaKelas(k: Konteks, sem: Semester | undefined, g: Kegiatan | undef
     ${baris ? `<div class="mt-2 text-xs text-slate-500">Ruang yang tidak tampil di atas tidak diatur di sini: ikut jenis ruang mapel dan aturan ruang yang sudah ada.${sumber.size > 1 ? ' Aturan berasal dari beberapa lapisan.' : ''}</div>` : ''}</div>`;
 }
 
+/** Kebalikan dari "periksa satu kelas": untuk satu ruang, kelas mana yang Utama, Boleh, Cadangan, atau Tidak boleh memakainya. */
+function periksaRuang(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
+  const p = k.p;
+  const ruang = p.master.ruang.find((r) => r.id === ruangPeriksa) ?? p.master.ruang[0];
+  if (!ruang) return '';
+  const aktif = p.master.rombel.filter((r) => !k.turunan.rombelTidakAktif.has(r.id));
+  const { sel } = selesaikanAkses(p, sem, g);
+  const per = (s: StatusAkses) => aktif.filter((r) => sel.get(r.id)?.get(ruang.id) === s).map((r) => r.kode);
+  const tanpa = aktif.filter((r) => !sel.get(r.id)?.has(ruang.id)).length;
+  const baris = STATUS.map((s) => {
+    const kode = per(s);
+    return kode.length ? `<div class="flex flex-wrap items-baseline gap-2">${lencanaStatus(s)}<span class="font-mono text-xs">${esc(kode.join(', '))}</span></div>` : '';
+  }).join('');
+  return `<div class="mt-3 rounded-xl border border-slate-200 p-3"><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-bold">Periksa satu ruang</span>
+      <select class="isian !w-auto" data-aksi="aksesPeriksaRuang">${p.master.ruang.map((r) => `<option value="${esc(r.id)}" ${r.id === ruang.id ? 'selected' : ''}>${esc(r.kode)} · ${esc(r.nama)}</option>`).join('')}</select></div>
+    <div class="mt-2 grid gap-1">${baris || '<div class="text-xs text-slate-500">Belum ada aturan akses yang menyebut ruang ini.</div>'}</div>
+    <div class="mt-2 text-xs text-slate-500">${tanpa} kelas aktif lain tidak diatur untuk ruang ini: mengikuti jenis ruang mapel dan aturan ruang yang sudah ada.</div></div>`;
+}
+
 export function kartuAkses(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
   const p = k.p;
   const sendiri = (g ?? sem)?.akses ?? [];
@@ -117,7 +137,7 @@ export function kartuAkses(k: Konteks, sem: Semester | undefined, g: Kegiatan | 
     <div class="mt-3 flex flex-wrap gap-2"><button class="tombol-utama" data-aksi="aksesTambah">+ Tambah aturan</button>
       <button class="tombol" data-aksi="aksesUsul" title="Mengisi Utama dan Boleh tiap kelas dari ruang yang dipakai pada jadwal yang tampil">Usulkan dari jadwal</button>
       ${sendiri.length ? '<button class="tombol" data-aksi="aksesKosong" >Hapus semua aturan di sini</button>' : ''}</div>
-    ${periksaKelas(k, sem, g)}</div>`;
+    ${periksaKelas(k, sem, g)}${periksaRuang(k, sem, g)}</div>`;
 }
 
 // ------------------------------------------------------------------ aksi
@@ -221,6 +241,10 @@ export function ubahAksesInput(k: Konteks, el: HTMLInputElement): boolean {
       return true;
     case 'aksesPeriksa':
       kelasPeriksa = el.value;
+      k.gambar();
+      return true;
+    case 'aksesPeriksaRuang':
+      ruangPeriksa = el.value;
       k.gambar();
       return true;
   }

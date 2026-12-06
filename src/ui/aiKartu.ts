@@ -50,6 +50,7 @@ export function namaOp(ins: Instruksi): string {
     case 'ruangBeban': return 'Atur ruang beban';
     case 'guruTidakTersedia': return 'Guru tidak tersedia';
     case 'ruangTerlarang': return 'Ruang terlarang';
+    case 'aksesRuang': return ins.hapusSemua ? 'Hapus aturan akses ruang' : 'Akses ruang kelas';
     case 'kunciRuang': return 'Kunci ruang kegiatan';
     case 'susun': return 'Susun otomatis';
     case 'ruangKelas': return 'Atur ruang tetap kelas';
