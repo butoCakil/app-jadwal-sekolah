@@ -6,6 +6,7 @@ import { KATEGORI_MAPEL_BAWAAN, kategoriMapel } from '../model/kategoriMapel';
 import type { Mapel, Proyek } from '../model/tipe';
 import { kodeGuruBerikut, usulKodeMapel } from '../model/kode';
 import { renderDataTab } from './dataset';
+import { kartuAkses } from './aksesRuang';
 import { renderIdentitas } from './identitas';
 import type { Konteks, SubMaster } from './konteks';
 import { ringkasKode, tombolPemilih } from './pemilih';
@@ -78,6 +79,7 @@ const SUB: { id: SubMaster; label: string }[] = [
   { id: 'mapel', label: 'Mapel & elemen' },
   { id: 'rombel', label: 'Rombel' },
   { id: 'ruang', label: 'Ruang' },
+  { id: 'akses', label: 'Akses ruang' },
   { id: 'penugasan', label: 'Penugasan guru' },
   { id: 'aturan', label: 'Aturan & kondisi' },
   { id: 'identitas', label: 'Identitas' },
@@ -144,10 +146,10 @@ function kartuAturan(k: Konteks): string {
 
 export function renderMaster(k: Konteks): string {
   const t = k.ui.masterTab;
-  const isi = t === 'penugasan' ? renderPenugasan(k) : t === 'aturan' ? kartuAturan(k) : t === 'data' ? renderDataTab(k) : t === 'identitas' ? renderIdentitas(k) : kartuTabel(k, t);
+  const isi = t === 'penugasan' ? renderPenugasan(k) : t === 'akses' ? kartuAkses(k, undefined, undefined, true) : t === 'aturan' ? kartuAturan(k) : t === 'data' ? renderDataTab(k) : t === 'identitas' ? renderIdentitas(k) : kartuTabel(k, t);
   return `<div class="mb-3 text-lg font-semibold">Master Data</div>
     <div class="mb-3 flex flex-wrap gap-1 border-b border-slate-200">${SUB.map((s) => {
-      const n = s.id === 'aturan' ? k.p.aturan.length : s.id === 'penugasan' ? '' : s.id === 'data' || s.id === 'identitas' ? '' : daftar(k.p, s.id).length;
+      const n = s.id === 'aturan' ? k.p.aturan.length : s.id === 'penugasan' ? '' : s.id === 'akses' ? (k.p.akses?.length ?? 0) : s.id === 'data' || s.id === 'identitas' ? '' : daftar(k.p, s.id).length;
       return `<button data-aksi="subMaster" data-sub="${s.id}" class="-mb-px border-b-2 px-3 py-1.5 text-sm font-medium ${s.id === t ? 'border-navy-600 text-navy-600' : 'border-transparent text-slate-500 hover:text-slate-800'}">${s.label}${n === '' ? '' : ` <span class="text-xs text-slate-400">${n}</span>`}</button>`;
     }).join('')}</div>${isi}`;
 }

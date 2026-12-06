@@ -1,4 +1,5 @@
 import { cariAkses, subjekCocok } from '../model/akses';
+import { aksesModeMaster } from './aksesRuang';
 import { cariAturan } from '../model/aturanKegiatan';
 import { rombelAturan } from '../model/aturanKegiatan';
 import { bebanUntukDiubah, fokusInduk, rambatkanBeban } from '../model/simpul';
@@ -41,7 +42,7 @@ function itemRuang(p: Proyek): Item[] {
 
 /** Daftar kelas untuk pemilih. Kelas yang tidak aktif pada periode yang dikerjakan ditandai dan tidak bisa dicentang. */
 function itemKelas(k: Konteks): Item[] {
-  return k.p.master.rombel.map((r) => ({ id: r.id, label: r.kode, grup: `Kelas ${r.tingkat}`, sub: r.jurusan, kunci: r.kode, nonaktif: k.turunan.rombelTidakAktif.has(r.id) ? 'tidak aktif' : undefined }));
+  return k.p.master.rombel.map((r) => ({ id: r.id, label: r.kode, grup: `Kelas ${r.tingkat}`, sub: r.jurusan, kunci: r.kode, nonaktif: !aksesModeMaster() && k.turunan.rombelTidakAktif.has(r.id) ? 'tidak aktif' : undefined }));
 }
 
 function aturanDariId(p: Proyek, id: string): Aturan | undefined {
@@ -197,7 +198,7 @@ export function bukaPemilih(k: Konteks, sasaran: Pemilih['sasaran'], id: string)
   if (sasaran === 'aksesKelas' && !mula.length) {
     // belum ada kelas tertentu: mulai dari kelas yang sekarang terkena aturan (menurut chip angkatan/jurusan), kecuali yang tidak aktif
     const a = cariAkses(k.p, id)?.aturan;
-    if (a) mula = k.p.master.rombel.filter((r) => subjekCocok(a.subjek, r) && !k.turunan.rombelTidakAktif.has(r.id)).map((r) => r.id);
+    if (a) mula = k.p.master.rombel.filter((r) => subjekCocok(a.subjek, r) && (aksesModeMaster() || !k.turunan.rombelTidakAktif.has(r.id))).map((r) => r.id);
   }
   k.ui.pemilih = { sasaran, id, pilih: new Set(mula), cari: '' };
   k.gambar();

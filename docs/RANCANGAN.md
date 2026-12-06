@@ -748,3 +748,8 @@ Ditinjau 29 Nov 2026 terhadap data dan PDF di proyek.
 - **AI:** op `aksesRuang` menerima `guru` (kode); status utama atau cadangan ditolak bagi aturan guru.
 - **Belum:** aturan guru-ruang lama di Master Data > Aturan (`guruRuang`) belum dipindahkan ke sini; akses tingkat Master di Master Data; penggantian UI lama.
 - **Tes:** `akses.test.ts` bertambah 3 (aturan guru dua arah dan pertentangan, op AI guru, penyusun menaati aturan guru): 481 lolos.
+
+### 11.5an Akses ruang tingkat Master dan isian awal dari riwayat aSc (6 Des 2026, sore)
+- **Master Data > Akses ruang (baru):** kartu Akses ruang yang sama, tetapi menyunting aturan dasar untuk semua periode (`Proyek.akses`); semester dan kegiatan tetap bisa menimpanya di tab Ruang periode itu. Di mode ini semua kelas ditampilkan (tanpa penyaringan kelas tidak aktif).
+- **"Isi dari riwayat aSc":** membaca ruang yang dipakai semua versi jadwal yang ada (12 versi, 6106 slot pada data Benny 6 Des) dan mengisi satu aturan Utama dan satu Boleh per kelas. Aturan usulan diperbaiki: Utama = ruang non-teori paling sering, tetapi satu ruang tidak dijadikan Utama dua kelas dengan tingkat dan jurusan sama bila ada pilihan lain; Boleh hanya memuat ruang non-teori yang tidak dilarang aturan jurusan atau kelas (Boleh mengalahkan larangan, jadi tidak boleh membongkarnya diam-diam). Hasil pada data Benny perlu ditinjau: kelas XI yang PKL (tidak punya jadwal) dilewati; Utama kelas X TE ketiganya C1 karena hanya itu ruang praktik yang mereka pakai.
+- **Tes:** `akses.test.ts` (10): Boleh tidak membongkar larangan, tanpa ruang teori, dan Utama tidak kembar. Dicek di Chrome ukuran ponsel tanpa galat halaman.

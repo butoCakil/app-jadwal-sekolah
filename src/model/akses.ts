@@ -209,12 +209,23 @@ export function usulAkses(p: Proyek, slots: Slot[], rombelIds: string[]): Aturan
     hitung.set(rb, m);
   }
   const hasil: AturanAkses[] = [];
+  const diambil = new Map<string, Set<string>>(); // tingkat+jurusan → ruang yang sudah jadi Utama kelas lain (satu bengkel tidak dijadikan induk dua kelas)
   for (const rb of rombelIds) {
     const m = hitung.get(rb);
     if (!m) continue;
-    const urut = [...m].sort((a, b) => b[1] - a[1]);
-    const induk = (urut.find(([id]) => ruang.get(id)?.jenis !== 'teori') ?? urut[0])![0];
-    hasil.push({ id: idAkses(), subjek: { rombelIds: [rb] }, ruangIds: urut.map(([id]) => id).filter((id) => id !== induk), status: 'boleh', catatan: 'Usulan dari jadwal' });
+    const kelas = p.master.rombel.find((r) => r.id === rb);
+    const kel = `${kelas?.tingkat}|${kelas?.jurusan}`;
+    const sudah = diambil.get(kel) ?? new Set<string>();
+    const urut = [...m].sort((x, y) => y[1] - x[1]);
+    const calon = urut.filter(([id]) => ruang.get(id)?.jenis !== 'teori');
+    const induk = (calon.find(([id]) => !sudah.has(id)) ?? calon[0] ?? urut.find(([id]) => !sudah.has(id)) ?? urut[0])![0];
+    sudah.add(induk);
+    diambil.set(kel, sudah);
+    // Boleh hanya untuk ruang non-teori yang tidak dilarang aturan jurusan atau kelas (Boleh mengalahkan larangan, jadi jangan membongkarnya diam-diam)
+    const dilarang = new Set<string>();
+    for (const a of p.aturan) if (a.jenis === 'ruangTerlarang' && (a.jurusan === kelas?.jurusan || [...(a.rombelIds ?? []), ...(a.rombelId ? [a.rombelId] : [])].includes(rb))) a.ruangIds.forEach((u) => dilarang.add(u));
+    const boleh = urut.map(([id]) => id).filter((id) => id !== induk && ruang.get(id)?.jenis !== 'teori' && !dilarang.has(id));
+    if (boleh.length) hasil.push({ id: idAkses(), subjek: { rombelIds: [rb] }, ruangIds: boleh, status: 'boleh', catatan: 'Usulan dari jadwal' });
     hasil.push({ id: idAkses(), subjek: { rombelIds: [rb] }, ruangIds: [induk], status: 'utama', catatan: 'Usulan dari jadwal' });
   }
   return hasil;

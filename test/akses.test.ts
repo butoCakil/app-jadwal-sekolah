@@ -95,6 +95,29 @@ describe('akses ruang', () => {
     const u = usulAkses(p, t.slots, ids);
     expect(u.filter((a) => a.status === 'utama')).toHaveLength(1);
     expect(sem).toBeTruthy();
+    // Boleh tidak pernah membongkar larangan jurusan, dan tidak memuat ruang teori
+    const semua = usulAkses(p, t.slots, p.master.rombel.map((r) => r.id));
+    for (const a of semua.filter((x) => x.status === 'boleh')) {
+      const r = p.master.rombel.find((x) => x.id === a.subjek.rombelIds?.[0]) as NonNullable<(typeof p.master.rombel)[0]>;
+      const larang = new Set(p.aturan.flatMap((x) => (x.jenis === 'ruangTerlarang' && x.jurusan === r.jurusan ? x.ruangIds : [])));
+      for (const id of a.ruangIds) {
+        expect(larang.has(id)).toBe(false);
+        expect(p.master.ruang.find((x) => x.id === id)?.jenis).not.toBe('teori');
+      }
+    }
+    // satu bengkel tidak dijadikan Utama dua kelas dengan tingkat dan jurusan sama bila ada pilihan lain
+    const [k1, k2] = p.master.rombel.filter((r) => r.tingkat === 'XII' && r.jurusan === 'TE').slice(0, 2) as [(typeof p.master.rombel)[0], (typeof p.master.rombel)[0]];
+    const D1 = ru(p, 'D1');
+    const B3 = ru(p, 'B3');
+    const sl = (rombelId: string, ruangId: string, n: number) => {
+      const bb = p.beban.find((x) => x.rombelId === rombelId) as NonNullable<(typeof p.beban)[0]>;
+      return Array.from({ length: n }, (_, i) => ({ id: `s${rombelId}${ruangId}${i}`, bebanId: bb.id, hari: 0, jam: i + 1, ruangId, versiId: 'x' }));
+    };
+    const dua = usulAkses(p, [...sl(k1.id, D1, 5), ...sl(k1.id, B3, 2), ...sl(k2.id, D1, 6), ...sl(k2.id, B3, 3)] as never, [k1.id, k2.id]);
+    const u1 = dua.find((x) => x.status === 'utama' && x.subjek.rombelIds?.[0] === k1.id)?.ruangIds[0];
+    const u2 = dua.find((x) => x.status === 'utama' && x.subjek.rombelIds?.[0] === k2.id)?.ruangIds[0];
+    expect(u1).toBe(D1);
+    expect(u2).toBe(B3);
   });
 
   it('akses ruang adalah data admin: tidak ikut terbit', () => {

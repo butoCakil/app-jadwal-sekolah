@@ -90,7 +90,7 @@ function barisAturan(p: Proyek, a: AturanAkses, boleh: boolean, asal?: string): 
 /** Hasil akhir untuk satu kelas: ruang per status beserta ruang yang tidak diatur. */
 function periksaKelas(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
   const p = k.p;
-  const aktif = p.master.rombel.filter((r) => !k.turunan.rombelTidakAktif.has(r.id));
+  const aktif = p.master.rombel.filter((r) => !tidakAktif(k).has(r.id));
   const kelas = aktif.find((r) => r.id === kelasPeriksa) ?? aktif[0];
   if (!kelas) return '';
   const { sel, asal } = selesaikanAkses(p, sem, g);
@@ -120,7 +120,7 @@ function periksaRuang(k: Konteks, sem: Semester | undefined, g: Kegiatan | undef
   const p = k.p;
   const ruang = p.master.ruang.find((r) => r.id === ruangPeriksa) ?? p.master.ruang[0];
   if (!ruang) return '';
-  const aktif = p.master.rombel.filter((r) => !k.turunan.rombelTidakAktif.has(r.id));
+  const aktif = p.master.rombel.filter((r) => !tidakAktif(k).has(r.id));
   const { sel } = selesaikanAkses(p, sem, g);
   const per = (s: StatusAkses) => aktif.filter((r) => sel.get(r.id)?.get(ruang.id) === s).map((r) => r.kode);
   const tanpa = aktif.filter((r) => !sel.get(r.id)?.has(ruang.id)).length;
@@ -130,7 +130,7 @@ function periksaRuang(k: Konteks, sem: Semester | undefined, g: Kegiatan | undef
     const st = mm.get(ruang.id);
     if (!st) continue;
     const [gid, rid] = key.split('|') as [string, string];
-    if (k.turunan.rombelTidakAktif.has(rid)) continue;
+    if (tidakAktif(k).has(rid)) continue;
     const kk = `${gid}|${st}`;
     const e = perGuru.get(kk) ?? { st, kelas: [] };
     e.kelas.push(kodeKelas(rid));
@@ -150,7 +150,7 @@ function periksaRuang(k: Konteks, sem: Semester | undefined, g: Kegiatan | undef
 /** Pertentangan antara aturan guru dan aturan kelas, ditulis sebagai kalimat yang bisa ditindaklanjuti. */
 function kartuKonflik(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
   const p = k.p;
-  const daftar = konflikAkses(p, sem, g).filter((x) => !k.turunan.rombelTidakAktif.has(x.rombelId));
+  const daftar = konflikAkses(p, sem, g).filter((x) => !tidakAktif(k).has(x.rombelId));
   if (!daftar.length) return '';
   const guruK = (id: string) => p.master.guru.find((x) => x.id === id)?.kode ?? '?';
   const kelasK = (id: string) => p.master.rombel.find((r) => r.id === id)?.kode ?? '?';
@@ -164,27 +164,35 @@ function kartuKonflik(k: Konteks, sem: Semester | undefined, g: Kegiatan | undef
   return `<div class="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-800"><div class="font-bold">Perlu diperiksa: aturan guru bertentangan dengan aturan kelas</div><ul class="mt-1 list-disc pl-4">${baris}</ul><div class="mt-1">Ubah salah satu aturannya: hapus larangan ruang di aturan kelas, atau ubah aturan guru.${kel.size > 6 ? ` (${kel.size - 6} pertentangan lain tidak ditampilkan)` : ''}</div></div>`;
 }
 
-export function kartuAkses(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
+/** Sedang menampilkan aturan tingkat Master (Master Data > Akses ruang), bukan satu periode. */
+let modeMaster = false;
+export const aksesModeMaster = (): boolean => modeMaster;
+const tidakAktif = (k: Konteks): ReadonlySet<string> => (modeMaster ? new Set<string>() : k.turunan.rombelTidakAktif);
+
+export function kartuAkses(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined, master = false): string {
+  modeMaster = master;
   const p = k.p;
-  const sendiri = (g ?? sem)?.akses ?? [];
-  const warisan: { a: AturanAkses; asal: string }[] = [
+  const sendiri = master ? (p.akses ?? []) : (g ?? sem)?.akses ?? [];
+  const warisan: { a: AturanAkses; asal: string }[] = master ? [] : [
     ...(p.akses ?? []).map((a) => ({ a, asal: 'dari Master' })),
     ...(g ? (sem?.akses ?? []).map((a) => ({ a, asal: 'dari induk' })) : []),
   ];
-  const intro = g
+  const intro = master
+    ? 'Aturan dasar untuk SEMUA periode (semester dan kegiatan). Tiap semester atau kegiatan bisa mengubahnya di tab Ruang periode itu tanpa mengubah yang di sini. Tombol "Isi dari riwayat aSc" membaca ruang yang dipakai semua jadwal yang sudah ada.'
+    : g
     ? 'Atur kelas mana boleh memakai ruang mana selama kegiatan ini. Aturan di sini menimpa induk; yang tidak Anda ubah mengikuti induk.'
     : 'Atur kelas mana boleh memakai ruang mana pada jadwal reguler. Kegiatan di bawah semester ini mengikuti aturan ini kecuali diubah sendiri.';
   const legenda = STATUS.map((s) => `<span class="flex items-center gap-1">${lencanaStatus(s)}<span class="text-[11px] text-slate-500">${KETERANGAN_STATUS[s]}</span></span>`).join('');
   return `<div class="kartu p-4"><div class="flex flex-wrap items-center gap-2"><div class="text-base font-bold">Akses ruang</div><span class="lencana bg-slate-100 text-slate-700">${sendiri.length} aturan di sini</span></div>
     <div class="mt-0.5 text-xs text-slate-500">${intro}</div>
     <div class="mt-2 grid gap-1 sm:grid-cols-2">${legenda}</div>
-    <div class="mt-2 text-xs text-slate-500">Aturan yang lebih khusus (kelas tertentu) menimpa yang umum (angkatan atau jurusan); aturan periode ini menimpa induk dan Master.</div>
+    <div class="mt-2 text-xs text-slate-500">Aturan yang lebih khusus (kelas tertentu) menimpa yang umum (angkatan atau jurusan); ${master ? 'aturan semester dan kegiatan menimpa Master.' : 'aturan periode ini menimpa induk dan Master.'}</div>
     <div class="mt-3 grid gap-1.5">${sendiri.map((a) => barisAturan(p, a, true)).join('') || '<div class="rounded-lg border border-dashed border-slate-300 p-3 text-center text-xs text-slate-500">Belum ada aturan. Tekan "Tambah aturan", atau "Usulkan dari jadwal" untuk mengisi dari jadwal yang sedang tampil.</div>'}
       ${warisan.map((w) => barisAturan(p, w.a, false, w.asal)).join('')}</div>
     ${kartuKonflik(k, sem, g)}
     <div class="mt-3 flex flex-wrap gap-2"><button class="tombol-utama" data-aksi="aksesTambah">+ Tambah aturan</button>
       <button class="tombol" data-aksi="aksesTambahGuru" title="Aturan untuk guru tertentu, mis. Pak Adin hanya di B3 untuk kelas XI dan XII">+ Aturan untuk guru</button>
-      <button class="tombol" data-aksi="aksesUsul" title="Mengisi Utama dan Boleh tiap kelas dari ruang yang dipakai pada jadwal yang tampil">Usulkan dari jadwal</button>
+      <button class="tombol" data-aksi="aksesUsul" title="${master ? 'Mengisi Utama dan Boleh tiap kelas dari ruang yang dipakai SEMUA jadwal yang sudah ada (riwayat aSc)' : 'Mengisi Utama dan Boleh tiap kelas dari ruang yang dipakai pada jadwal yang tampil'}">${master ? 'Isi dari riwayat aSc' : 'Usulkan dari jadwal'}</button>
       ${sendiri.length ? '<button class="tombol" data-aksi="aksesKosong" >Hapus semua aturan di sini</button>' : ''}</div>
     ${periksaKelas(k, sem, g)}${periksaRuang(k, sem, g)}</div>`;
 }
@@ -198,6 +206,15 @@ function periodeAktif(k: Konteks): { gId?: string; semId?: string } {
 }
 
 function ubahLapis(k: Konteks, isi: (daftar: AturanAkses[], simpan: (d: AturanAkses[]) => void) => void): void {
+  if (modeMaster) {
+    k.ubah((x) => {
+      isi(x.akses ?? [], (d) => {
+        if (d.length) x.akses = d;
+        else delete x.akses;
+      });
+    });
+    return;
+  }
   const { gId, semId } = periodeAktif(k);
   k.ubah((x) => {
     const g = gId ? x.kalender.find((y) => y.id === gId) : undefined;
@@ -276,14 +293,15 @@ export function klikAkses(k: Konteks, el: HTMLElement): boolean {
       });
       return true;
     case 'aksesUsul': {
-      const aktif = k.p.master.rombel.filter((r) => !k.turunan.rombelTidakAktif.has(r.id)).map((r) => r.id);
-      const usul = usulAkses(k.p, k.turunan.slots, aktif);
+      const aktif = k.p.master.rombel.filter((r) => !tidakAktif(k).has(r.id)).map((r) => r.id);
+      const slotRiwayat = modeMaster ? k.p.versi.flatMap((v) => v.slots) : k.turunan.slots;
+      const usul = usulAkses(k.p, slotRiwayat, aktif);
       if (!usul.length) {
-        k.lapor('Jadwal yang tampil belum punya ruang terisi, jadi tidak ada yang bisa diusulkan.');
+        k.lapor('Belum ada jadwal dengan ruang terisi, jadi tidak ada yang bisa diusulkan.');
         return true;
       }
       ubahLapis(k, (daftar, simpan) => simpan([...daftar.filter((a) => a.catatan !== 'Usulan dari jadwal'), ...usul]));
-      k.lapor(`Aturan diisi untuk ${aktif.filter((id) => usul.some((u) => u.subjek.rombelIds?.[0] === id)).length} kelas dari ruang yang dipakai jadwal yang tampil. Periksa, ubah, atau hapus bila perlu.`);
+      k.lapor(`Aturan diisi untuk ${aktif.filter((id) => usul.some((u) => u.subjek.rombelIds?.[0] === id)).length} kelas ${modeMaster ? 'dari ruang yang dipakai semua jadwal yang ada (riwayat aSc)' : 'dari ruang yang dipakai jadwal yang tampil'}. Periksa, ubah, atau hapus bila perlu.`);
       return true;
     }
   }
