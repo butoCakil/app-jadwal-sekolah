@@ -5,7 +5,7 @@ import type { Aturan, Beban, Kegiatan, Proyek, Semester } from './tipe';
 import { aturanEfektif, aturanPerKelas, rombelAturan } from './aturanKegiatan';
 import { abaikanPrioritasEfektif, ruangKelasEfektif } from './ruangKelas';
 import { JENIS_RUANG_BAWAAN } from '../mesin/penempatan';
-import { NAMA_STATUS, aturanGuru, selesaikanAkses, selesaikanAksesGuru } from './akses';
+import { NAMA_STATUS, aturanGuru, aturanMapel, kompilasiAkses, selesaikanAkses, selesaikanAksesGuru } from './akses';
 
 export interface Pembatas {
   /** jenis sumber */
@@ -53,6 +53,11 @@ export function uraiPembatas(p: Proyek, g: Kegiatan | undefined, sem: Semester |
       const ids = [...m].filter(([, x]) => x === st).map(([u]) => u);
       if (ids.length) hasil.push({ sumber: 'akses', teks: `Akses ruang, aturan guru ${gk}: ${NAMA_STATUS[st]}`, ruang: kode(ids), asal: 'tab Ruang > Akses ruang' });
     }
+  }
+  const prioAkses = kompilasiAkses(p, sem, g).prioritas[b.id];
+  if (!b.ruangPrioritas.length && prioAkses?.length) {
+    const lepasA = abaikanPrioritasEfektif(sem, g);
+    hasil.push({ sumber: 'akses', teks: lepasA ? 'Akses ruang, aturan mapel (DIABAIKAN: sakelar periode aktif)' : 'Akses ruang, aturan mapel: ruang prioritas berurutan', ruang: kode(prioAkses), asal: 'tab Ruang > Akses ruang' });
   }
   if (b.ruangPrioritas.length) {
     const lepas = abaikanPrioritasEfektif(sem, g);
@@ -102,8 +107,9 @@ export function inventarisAturanRuang(p: Proyek, sem: Semester | undefined, g: K
   const t = g ?? sem;
   const hitungAkses = (l?: { akses?: unknown[] }) => l?.akses?.length ?? 0;
   const aksesGuru = [p.akses, sem?.akses, g?.akses].reduce((n, l) => n + (l ?? []).filter(aturanGuru).length, 0);
+  const aksesMapel = [p.akses, sem?.akses, g?.akses].reduce((n, l) => n + (l ?? []).filter(aturanMapel).length, 0);
   const aksesJml = hitungAkses(p) + hitungAkses(sem) + hitungAkses(g);
-  bar.push({ nama: 'Akses ruang (utama, boleh, cadangan, tidak boleh)', jumlah: aksesJml, rinci: `${hitungAkses(p)} di Master, ${hitungAkses(sem)} di semester, ${hitungAkses(g)} di kegiatan; ${aksesGuru} di antaranya aturan guru. Konsep utama; menimpa yang lama di bawah.`, cara: 'Master Data > Akses ruang (dasar semua periode); tab Ruang > kartu Akses ruang (periode ini).' });
+  bar.push({ nama: 'Akses ruang (utama, boleh, cadangan, tidak boleh)', jumlah: aksesJml, rinci: `${hitungAkses(p)} di Master, ${hitungAkses(sem)} di semester, ${hitungAkses(g)} di kegiatan; ${aksesGuru} aturan guru dan ${aksesMapel} aturan mapel (ruang prioritas) di antaranya. Konsep utama; menimpa yang lama di bawah.`, cara: 'Master Data > Akses ruang (dasar semua periode); tab Ruang > kartu Akses ruang (periode ini).' });
   const rk = ruangKelasEfektif(sem, g, p);
   const nRk = Object.values(rk.peta).filter(Boolean).length;
   bar.push({ nama: 'Ruang tetap kelas (cara lama)', jumlah: nRk, rinci: 'Ruang Utama di Akses ruang menimpa isian ini.', cara: 'Tab Ruang > kartu Ruang tetap kelas.' });
@@ -117,7 +123,7 @@ export function inventarisAturanRuang(p: Proyek, sem: Semester | undefined, g: K
   const nJur = Object.values(t?.jurusanRuang ?? {}).reduce((n, v) => n + Object.keys(v).length, 0);
   bar.push({ nama: 'Penyesuaian jurusan × ruang pada periode ini', jumlah: nJur, rinci: 'Boleh atau tidak per jurusan; menimpa aturan terlarang.', cara: 'Tab Ruang > tabel jurusan × ruang.' });
   const beban = p.beban.filter((b) => !b.nonTatapMuka);
-  bar.push({ nama: 'Ruang prioritas per beban', jumlah: beban.filter((b) => b.ruangPrioritas.length).length, rinci: `dari ${beban.length} beban; hanya ruang itu yang dicoba, berurutan (turunan jadwal aSc).${abaikanPrioritasEfektif(sem, g) ? ' Saat ini DIABAIKAN pada periode ini.' : ''}`, cara: 'Tab Beban (per beban); semua sekaligus: tab Ruang > Aturan ruang yang berlaku (sakelar abaikan, Kosongkan).' });
+  bar.push({ nama: 'Ruang prioritas yang menempel pada beban (pengecualian per beban)', jumlah: beban.filter((b) => b.ruangPrioritas.length).length, rinci: `dari ${beban.length} beban; hanya ruang itu yang dicoba, berurutan (turunan jadwal aSc).${abaikanPrioritasEfektif(sem, g) ? ' Saat ini DIABAIKAN pada periode ini.' : ''}`, cara: 'Tab Beban (per beban); semua sekaligus: tab Ruang > Aturan ruang yang berlaku (sakelar abaikan, Kosongkan).' });
   bar.push({ nama: 'Ruang terlarang per beban', jumlah: beban.filter((b) => b.ruangTerlarang.length).length, rinci: '', cara: 'Tab Beban (per beban).' });
   const nKunci = (t?.ruangKunci ?? []).length + (g?.ruangBuka?.length ?? 0);
   bar.push({ nama: 'Ruang tidak dipakai pelajaran (kunci/jendela) pada periode ini', jumlah: nKunci, rinci: 'Mis. ruang ujian atau bengkel yang dipesan kegiatan.', cara: 'Tab Ruang > daftar ruang (centang dan jendela hari/jam).' });

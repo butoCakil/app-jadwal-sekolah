@@ -250,3 +250,33 @@ describe('ruang tetap tanpa kembar', () => {
     expect(usulRuangTetap(p, undefined, undefined, ids).aturan).toEqual([]);
   });
 });
+
+describe('akses ruang: aturan mapel (ruang prioritas)', () => {
+  const siap = () => {
+    const p = proyekSekolah('tahun');
+    const b = p.beban.find((x) => !x.nonTatapMuka)!;
+    b.ruangPrioritas = [];
+    const u1 = p.master.ruang.find((r) => r.jenis === 'praktik')!;
+    const u2 = p.master.ruang.find((r) => r.jenis === 'lab')!;
+    return { p, b, u1, u2 };
+  };
+  it('mengisi ruang prioritas beban, berurutan, dan beban dengan prioritas sendiri tidak ditimpa', () => {
+    const { p, b, u1, u2 } = siap();
+    p.akses = [A({ subjek: { rombelIds: [b.rombelId], mapelIds: [b.mapelId] }, ruangIds: [u2.id, u1.id], status: 'boleh' })];
+    const ak = kompilasiAkses(p, daftarSemester(p)[0], undefined);
+    expect(ak.prioritas[b.id]).toEqual([u2.id, u1.id]);
+    expect(denganAturan(p, undefined, daftarSemester(p)[0]).beban.find((x) => x.id === b.id)?.ruangPrioritas).toEqual([u2.id, u1.id]);
+    b.ruangPrioritas = [u1.id];
+    expect(kompilasiAkses(p, daftarSemester(p)[0], undefined).prioritas[b.id]).toBeUndefined();
+  });
+  it('lapisan kegiatan menimpa induk dan aturan mapel tidak mengubah status ruang kelas', () => {
+    const { p, b, u1, u2 } = siap();
+    const s = daftarSemester(p)[0]!;
+    p.akses = [A({ subjek: { rombelIds: [b.rombelId], mapelIds: [b.mapelId] }, ruangIds: [u1.id], status: 'boleh' })];
+    const g = p.kalender[0]!;
+    g.akses = [A({ subjek: { rombelIds: [b.rombelId], mapelIds: [b.mapelId] }, ruangIds: [u2.id], status: 'boleh' })];
+    expect(kompilasiAkses(p, s, undefined).prioritas[b.id]).toEqual([u1.id]);
+    expect(kompilasiAkses(p, s, g).prioritas[b.id]).toEqual([u2.id]);
+    expect(selesaikanAkses(p, s, g).sel.get(b.rombelId)?.size ?? 0).toBe(0);
+  });
+});

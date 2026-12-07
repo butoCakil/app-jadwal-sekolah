@@ -1,6 +1,6 @@
 import type { Aturan, JurusanRuang, Kegiatan, KunciRuang, Proyek, Semester } from './tipe';
 import { hitungSkema, keMenit } from './skema';
-import { adaAkses, kompilasiAkses } from './akses';
+import { adaAkses, denganPrioritas, kompilasiAkses } from './akses';
 
 /**
  * Aturan kegiatan yang berlaku pada satu pekan, sudah dipecah per hari kerja (0 = Senin). Dipakai bersama oleh validator,
@@ -58,8 +58,10 @@ export function denganAturan<T extends DasarAturan>(p: T, g?: PeriodeAturan, sem
   const ak = p.master && adaAkses({ akses: p.akses }, sem, g) ? kompilasiAkses({ master: p.master, akses: p.akses, beban: p.beban }, sem, g) : undefined;
   const izin = ak?.izin ?? [];
   const larang = ak?.larangGuru ?? [];
-  if (a === p.aturan && !izin.length && !larang.length) return p;
-  return { ...p, aturan: a, ...(izin.length ? { izinRuang: izin } : {}), ...(larang.length ? { larangGuru: larang } : {}) };
+  const prio = ak?.prioritas ?? {};
+  const adaPrio = Object.keys(prio).length > 0;
+  if (a === p.aturan && !izin.length && !larang.length && !adaPrio) return p;
+  return { ...p, aturan: a, ...(adaPrio ? { beban: denganPrioritas(p.beban ?? [], prio) } : {}), ...(izin.length ? { izinRuang: izin } : {}), ...(larang.length ? { larangGuru: larang } : {}) };
 }
 
 /**

@@ -11,7 +11,7 @@ import type { Konteks, Turunan } from './konteks';
 import { laporanRuang, type LaporanJenis } from '../mesin/laporanRuang';
 import { NAMA_HARI } from '../model/tipe';
 import { abaikanPrioritasEfektif, ruangKelasEfektif } from '../model/ruangKelas';
-import { kompilasiAkses } from '../model/akses';
+import { denganPrioritas, kompilasiAkses } from '../model/akses';
 import { NAMA_TINGKAT, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot } from '../mesin/preferensi';
 
 /** Biaya menggeser pertemuan dari jadwal awal menurut tingkat keberanian (0 hati-hati … 2 berani). */
@@ -241,6 +241,8 @@ export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: strin
   const ak = kompilasiAkses(p, t.semester, g);
   if (ak.izin.length) kloning.izinRuang = structuredClone(ak.izin);
   if (ak.larangGuru.length) kloning.larangGuru = structuredClone(ak.larangGuru);
+  // aturan mapel (ruang prioritas dari Akses ruang) berlaku kecuali sakelar "abaikan ruang prioritas" menyala
+  if (!abaikanPrioritasEfektif(t.semester, g)) kloning.beban = structuredClone(denganPrioritas(kloning.beban, ak.prioritas));
   const tetap: Slot[] = mode === 'lengkapi' ? t.slots : t.slots.filter(ikutInduk);
   // mulai dari jadwal induk: beban kegiatan yang menggantikan beban induk memakai slot induknya; hanya kelas terdampak
   let awal: Slot[] | undefined;

@@ -103,6 +103,22 @@ function isi(k: Konteks, pm: Pemilih): Isi | null {
         item: nama.flatMap((n) => item.filter((i) => i.grup === n)),
       };
     }
+    case 'aksesMapel': {
+      if (!cariAkses(p, pm.id)) return null;
+      const jurusan = [...new Set(p.master.rombel.map((r) => r.jurusan))];
+      const adaInduk = (m: { induk?: string }) => !!m.induk && p.master.mapel.some((x) => x.id === m.induk);
+      const urut = p.master.mapel.filter((m) => !adaInduk(m)).flatMap((m) => [m, ...p.master.mapel.filter((e) => e.induk === m.id)]);
+      const item: Item[] = urut.map((m) => {
+        const ind = adaInduk(m) ? p.master.mapel.find((x) => x.id === m.induk) : undefined;
+        return { id: m.id, label: `${ind ? '↳ ' : ''}${m.kode} · ${m.nama}`, ket: ind ? `elemen ${ind.kode}` : undefined, grup: kategoriMapel(m, p.master.mapel), sub: ind ? `Elemen ${ind.kode}` : undefined, kunci: `${m.kode} ${m.nama}` };
+      });
+      const nama = [...new Set(item.map((i) => i.grup))].sort((a, b) => urutKategori(a, jurusan) - urutKategori(b, jurusan));
+      return {
+        judul: 'Mapel yang diatur',
+        petunjuk: 'Aturan ini menjadi ruang prioritas (berurutan) bagi beban mapel yang dicentang, pada kelas yang diatur. Tidak ada yang dicentang = aturan biasa untuk kelas.',
+        item: nama.flatMap((n) => item.filter((i) => i.grup === n)),
+      };
+    }
     case 'aturanRombel': {
       const a = aturanDariId(p, pm.id);
       if (!a || a.jenis !== 'ruangTerlarang') return null;
@@ -131,7 +147,8 @@ function isi(k: Konteks, pm: Pemilih): Isi | null {
     }
     case 'aksesRuang': {
       if (!cariAkses(p, pm.id)) return null;
-      return { judul: 'Ruang yang diatur', petunjuk: 'Centang ruang yang berlaku untuk aturan ini. Pilih satu kategori sekaligus dengan tombol di bawah.', item: itemRuang(p) };
+      const mp = !!cariAkses(p, pm.id)?.aturan.subjek.mapelIds?.length;
+      return { judul: mp ? 'Ruang prioritas mapel' : 'Ruang yang diatur', petunjuk: mp ? 'Ruang dicoba menurut urutan klik (nomor di kanan): ruang pertama dulu, bila terpakai ruang berikutnya.' : 'Centang ruang yang berlaku untuk aturan ini. Pilih satu kategori sekaligus dengan tombol di bawah.', item: itemRuang(p), ...(mp ? { berurut: true } : {}) };
     }
     case 'kegiatanRombel': {
       const g = p.kalender.find((x) => x.id === pm.id);
@@ -183,6 +200,7 @@ function awal(p: Proyek, sasaran: Pemilih['sasaran'], id: string): string[] {
     }
     case 'aksesKelas': return cariAkses(p, id)?.aturan.subjek.rombelIds ?? [];
     case 'aksesGuru': return cariAkses(p, id)?.aturan.subjek.guruIds ?? [];
+    case 'aksesMapel': return cariAkses(p, id)?.aturan.subjek.mapelIds ?? [];
     case 'aksesRuang': return cariAkses(p, id)?.aturan.ruangIds ?? [];
     case 'kegiatanRombel': return p.kalender.find((x) => x.id === id)?.rombelTidakAktif ?? [];
     case 'kegiatanKunci': {
@@ -429,7 +447,7 @@ function terapkanPemilih(p: Proyek, sasaran: Pemilih['sasaran'], id: string, ids
     case 'aksesKelas': {
       const a = cariAkses(p, id)?.aturan;
       if (a) {
-        if (ids.length) a.subjek = { rombelIds: ids, ...(a.subjek.guruIds?.length ? { guruIds: a.subjek.guruIds } : {}) };
+        if (ids.length) a.subjek = { rombelIds: ids, ...(a.subjek.guruIds?.length ? { guruIds: a.subjek.guruIds } : {}), ...(a.subjek.mapelIds?.length ? { mapelIds: a.subjek.mapelIds } : {}) };
         else delete a.subjek.rombelIds;
       }
       return;
@@ -442,6 +460,14 @@ function terapkanPemilih(p: Proyek, sasaran: Pemilih['sasaran'], id: string, ids
         // aturan guru hanya mengenal Boleh dan Tidak boleh
         if (ids.length && (a.status === 'utama' || a.status === 'cadangan')) a.status = 'boleh';
         if (ids.length && a.lainnya === 'cadangan') delete a.lainnya;
+      }
+      return;
+    }
+    case 'aksesMapel': {
+      const a = cariAkses(p, id)?.aturan;
+      if (a) {
+        if (ids.length) { a.subjek.mapelIds = ids; a.status = 'boleh'; delete a.lainnya; }
+        else delete a.subjek.mapelIds;
       }
       return;
     }

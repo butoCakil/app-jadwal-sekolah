@@ -18,7 +18,10 @@ type Lapis = { akses?: AturanAkses[] } | undefined;
 type Dasar = Pick<Proyek, 'master'> & { akses?: AturanAkses[]; beban?: Beban[] };
 
 /** Aturan guru (bukan aturan kelas): hanya berlaku bagi beban guru tertentu. */
-export const aturanGuru = (a: AturanAkses): boolean => !!a.subjek.guruIds?.length;
+export const aturanGuru = (a: AturanAkses): boolean => !!a.subjek.guruIds?.length && !a.subjek.mapelIds?.length;
+
+/** Aturan mapel: ruang prioritas berurutan bagi beban mapel tertentu (menggantikan ruang prioritas per beban). */
+export const aturanMapel = (a: AturanAkses): boolean => !!a.subjek.mapelIds?.length;
 
 /** Pasangan guru + kelas yang benar-benar ada bebannya (guru utama atau tim). */
 function pasanganGuruKelas(p: Dasar): Map<string, Set<string>> {
@@ -59,7 +62,7 @@ export function selesaikanAkses(p: Dasar, sem?: Lapis, g?: Lapis): AksesEfektif 
     if (!lapis?.length) continue;
     const urut = lapis.map((a, i) => ({ a, i })).sort((x, y) => kekhususan(x.a.subjek) - kekhususan(y.a.subjek) || x.i - y.i);
     for (const { a } of urut) {
-      if (aturanGuru(a)) continue;
+      if (aturanGuru(a) || aturanMapel(a)) continue;
       const dalam = new Set(a.ruangIds);
       for (const r of p.master.rombel) {
         if (!subjekCocok(a.subjek, r)) continue;
@@ -146,14 +149,16 @@ export interface AksesTerkompilasi {
   cadangan: Record<string, string[]>;
   /** Ruang yang dilarang bagi beban guru tertentu di kelas tertentu (aturan guru). */
   larangGuru: LarangGuru[];
+  /** Ruang prioritas berurutan per beban dari aturan mapel (beban yang ruang prioritasnya kosong di data). */
+  prioritas: Record<string, string[]>;
 }
 
-const KOSONG: AksesTerkompilasi = { aturan: [], izin: [], utama: {}, boleh: {}, cadangan: {}, larangGuru: [] };
+const KOSONG: AksesTerkompilasi = { aturan: [], izin: [], utama: {}, boleh: {}, cadangan: {}, larangGuru: [], prioritas: {} };
 
 export function kompilasiAkses(p: Dasar, sem?: Lapis, g?: Lapis): AksesTerkompilasi {
   if (!adaAkses({ akses: p.akses }, sem, g)) return KOSONG;
   const { sel } = selesaikanAkses(p, sem, g);
-  const hasil: AksesTerkompilasi = { aturan: [], izin: [], utama: {}, boleh: {}, cadangan: {}, larangGuru: [] };
+  const hasil: AksesTerkompilasi = { aturan: [], izin: [], utama: {}, boleh: {}, cadangan: {}, larangGuru: [], prioritas: prioritasMapel(p, sem, g) };
   const tidak = new Map<string, string[]>();
   const izin = new Map<string, string[]>();
   for (const [rid, m] of sel) {
@@ -187,6 +192,39 @@ export function kompilasiAkses(p: Dasar, sem?: Lapis, g?: Lapis): AksesTerkompil
   }
   for (const e of lg.values()) hasil.larangGuru.push({ guruIds: [e.guruId], rombelIds: e.rombelIds, ruangIds: e.ruang });
   return hasil;
+}
+
+/**
+ * Ruang prioritas per beban dari aturan mapel. Urutan penimpaan: lapisan Master, induk, lalu kegiatan; dalam satu lapisan yang lebih
+ * khusus (kelas, mapel, guru) menimpa yang umum. Beban yang sudah punya ruang prioritas sendiri tidak dipengaruhi (pengecualian per beban).
+ * Aturan tanpa ruang berarti "tanpa ruang prioritas" (membersihkan aturan yang lebih umum).
+ */
+export function prioritasMapel(p: Dasar, sem?: Lapis, g?: Lapis): Record<string, string[]> {
+  const hasil: Record<string, string[]> = {};
+  const rombel = new Map(p.master.rombel.map((r) => [r.id, r]));
+  const adaAturan = [p.akses, sem?.akses, g?.akses].some((l) => l?.some(aturanMapel));
+  if (!adaAturan) return hasil;
+  for (const lapis of [p.akses, sem?.akses, g?.akses]) {
+    const urut = (lapis ?? []).map((a, i) => ({ a, i })).filter((x) => aturanMapel(x.a)).sort((x, y) => kekhususan(x.a.subjek) + (x.a.subjek.guruIds?.length ? 1 : 0) - (kekhususan(y.a.subjek) + (y.a.subjek.guruIds?.length ? 1 : 0)) || x.i - y.i);
+    for (const { a } of urut) {
+      const mapel = new Set(a.subjek.mapelIds);
+      const guru = a.subjek.guruIds?.length ? new Set(a.subjek.guruIds) : undefined;
+      for (const b of p.beban ?? []) {
+        const r = rombel.get(b.rombelId);
+        if (!r || !mapel.has(b.mapelId) || !subjekCocok(a.subjek, r)) continue;
+        if (guru && !guru.has(b.guruId)) continue;
+        if (b.ruangPrioritas.length) continue;
+        hasil[b.id] = [...a.ruangIds];
+      }
+    }
+  }
+  return hasil;
+}
+
+/** Beban dengan ruang prioritas dari aturan mapel terpasang (objek yang sama bila tidak ada). */
+export function denganPrioritas(beban: Beban[], prioritas: Record<string, string[]>): Beban[] {
+  if (!Object.keys(prioritas).length) return beban;
+  return beban.map((b) => (b.id in prioritas ? { ...b, ruangPrioritas: [...(prioritas[b.id] as string[])] } : b));
 }
 
 let cacheId = 0;
@@ -253,6 +291,15 @@ export function cariAkses(p: Proyek, id: string): { aturan: AturanAkses; daftar:
 
 /** Kalimat ringkas siapa yang diatur, mis. "Kelas XII jurusan TE (4 kelas)". */
 export function ringkasSubjek(p: Pick<Proyek, 'master'>, s: SubjekAkses): string {
+  if (s.mapelIds?.length) {
+    const mk = s.mapelIds.map((id) => p.master.mapel.find((x) => x.id === id)?.kode ?? '?');
+    const sisa = { ...s };
+    delete sisa.mapelIds;
+    delete sisa.guruIds;
+    const gk = (s.guruIds ?? []).map((id) => p.master.guru.find((x) => x.id === id)?.kode ?? '?');
+    const adaKelas = !!(sisa.rombelIds?.length || sisa.tingkat?.length || sisa.jurusan?.length);
+    return `Mapel ${mk.length > 3 ? `${mk.slice(0, 3).join(', ')} +${mk.length - 3}` : mk.join(', ')}${gk.length ? ` (guru ${gk.join(', ')})` : ''} ${adaKelas ? `di ${ringkasSubjek(p, sisa)}` : 'di semua kelas'}`;
+  }
   if (s.guruIds?.length) {
     const kode = s.guruIds.map((id) => p.master.guru.find((x) => x.id === id)?.kode ?? '?');
     const sisa = { ...s };

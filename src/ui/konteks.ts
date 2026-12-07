@@ -15,7 +15,7 @@ export type ModeLihat = 'rombel' | 'guru' | 'ruang';
 /** Modal daftar centang untuk memilih banyak ruang/mapel sekaligus. */
 export interface Pemilih {
   /** Siapa yang diatur: tabel master + id barisnya, atau aturan (a) / beban (b) */
-  sasaran: 'mapelRuang' | 'rombelRuang' | 'guruMapel' | 'aturanRuang' | 'bebanPrio' | 'bebanLarang' | 'bebanTim' | 'kegiatanRombel' | 'aturanRombel' | 'kegiatanKunci' | 'kegiatanTanpaRuang' | 'aksesKelas' | 'aksesRuang' | 'aksesGuru';
+  sasaran: 'mapelRuang' | 'rombelRuang' | 'guruMapel' | 'aturanRuang' | 'bebanPrio' | 'bebanLarang' | 'bebanTim' | 'kegiatanRombel' | 'aturanRombel' | 'kegiatanKunci' | 'kegiatanTanpaRuang' | 'aksesKelas' | 'aksesRuang' | 'aksesGuru' | 'aksesMapel';
   id: string;
   /** pilihan sementara selama modal terbuka */
   pilih: Set<string>;

@@ -252,6 +252,11 @@ export interface SubjekAkses {
    * (kosong = semua kelas yang diajarnya). Ruang yang diizinkan aturan guru otomatis tersedia pula bagi kelas itu.
    */
   guruIds?: string[];
+  /**
+   * Bila terisi, aturan ini adalah aturan mapel: ruang prioritas (berurutan) bagi beban mapel-mapel ini di kelas yang cocok
+   * (bila `guruIds` juga terisi, hanya beban guru itu). Pengganti ruang prioritas yang menempel pada tiap beban.
+   */
+  mapelIds?: string[];
 }
 
 /**
