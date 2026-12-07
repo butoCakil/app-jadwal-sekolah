@@ -44,7 +44,7 @@ const bar = (m: Kemajuan | null) => {
     <div class="mt-1 text-xs text-slate-600">${m ? `${m.terjadwal} dari ${m.total} JP tertempatkan · biaya ${m.biaya} · ${(m.ms / 1000).toFixed(1)} dtk` : 'Memulai…'}</div>`;
 };
 
-const NAMA_JENIS: Record<LaporanJenis['jenis'], string> = { teori: 'Ruang teori', praktik: 'Ruang praktik', lab: 'Laboratorium', lapangan: 'Lapangan' };
+const NAMA_JENIS: Record<LaporanJenis['jenis'], string> = { teori: 'Ruang teori', praktik: 'Ruang praktik', lab: 'Laboratorium', lapangan: 'Lapangan', nonbelajar: 'Bukan ruang belajar' };
 
 /** Laporan ruang: kebutuhan lawan ketersediaan per jenis ruang, peta pemakaian jadwal sekarang, dan titik sempit. */
 export function laporanRuangHtml(k: Konteks): string {

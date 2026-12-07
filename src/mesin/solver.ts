@@ -5,6 +5,7 @@ import { jpRombel } from '../model/jp';
 import { JENIS_RUANG_BAWAAN } from './penempatan';
 import { ruangDilarang } from './validator';
 import type { AturanPekan } from '../model/aturanKegiatan';
+import { ruangDijadwalkan } from '../model/ruang';
 
 /**
  * Penyusun jadwal otomatis (tahap 4).
@@ -347,7 +348,7 @@ class Mesin {
       if (l) l.push(b);
       else kelompok.set(kunci, [b]);
     }
-    const aktif = p.master.ruang.map((r, i) => ({ r, i })).filter((x) => x.r.dijadwalkan !== false);
+    const aktif = p.master.ruang.map((r, i) => ({ r, i })).filter((x) => ruangDijadwalkan(x.r));
     // kelompok paralel yang sebagian anggotanya sudah punya slot tetap dipecah per beban (sisa JP tiap anggota bisa berbeda)
     const daftarKelompok: Beban[][] = [];
     for (const l of kelompok.values()) {

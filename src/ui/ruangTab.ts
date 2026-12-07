@@ -5,7 +5,7 @@
 import type { Kegiatan, Proyek, Ruang, Semester } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { jumlahHariKerja } from '../model/kalender';
-import { kategoriRuang } from '../model/ruang';
+import { kategoriRuang, ruangDijadwalkan, urutKategoriRuang } from '../model/ruang';
 import { daftarSemester, kegiatanFokus, pastikanSemester, semesterFokus, semesterKegiatan } from '../model/simpul';
 import { dilarangMaster, hapusJendela, jumlahPenyesuaian, kembalikanRuang, kunciBerlaku, menimpaInduk, setJurusanRuang, setPakai, sesuaikanRuang, tambahJendela, ubahHariJendela, ubahJendela } from '../model/ruangPeriode';
 import { aturanPerKelas } from '../model/aturanKegiatan';
@@ -22,11 +22,11 @@ const HARI_PENDEK = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 function kelompok(p: Proyek): { kategori: string; ruang: Ruang[] }[] {
   const peta = new Map<string, Ruang[]>();
   for (const r of p.master.ruang) {
-    if (r.dijadwalkan === false) continue;
+    if (!ruangDijadwalkan(r)) continue;
     const kat = kategoriRuang(r);
     peta.set(kat, [...(peta.get(kat) ?? []), r]);
   }
-  return [...peta].map(([kategori, ruang]) => ({ kategori, ruang }));
+  return [...peta].map(([kategori, ruang]) => ({ kategori, ruang })).sort((a, b) => urutKategoriRuang(a.kategori, b.kategori));
 }
 
 function ringkasJendela(p: Proyek, entri: { hari?: number[]; mulai?: string; selesai?: string }[]): string {
@@ -117,7 +117,7 @@ function kartuRuangKelas(k: Konteks, sem: Semester | undefined, g: Kegiatan | un
   const p = k.p;
   const { peta, mutlak } = ruangKelasEfektif(sem, g, k.p);
   const t = g ?? sem;
-  const ruang = p.master.ruang.filter((r) => r.dijadwalkan !== false);
+  const ruang = p.master.ruang.filter(ruangDijadwalkan);
   const tdk = k.turunan.rombelTidakAktif;
   const opsiRuang = (pilih: string, kosong: string) => `<option value="">${esc(kosong)}</option>${ruang.map((r) => `<option value="${esc(r.id)}" ${r.id === pilih ? 'selected' : ''}>${esc(r.kode)}${r.nama && r.nama !== r.kode ? ` · ${esc(r.nama)}` : ''}</option>`).join('')}`;
   const baris = p.master.rombel

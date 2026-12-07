@@ -2,6 +2,7 @@ import type { AturanPekan } from '../model/aturanKegiatan';
 import { kapasitasKbm } from '../model/skema';
 import type { Beban, Proyek, Ruang, Slot } from '../model/tipe';
 import { JENIS_RUANG_BAWAAN } from './penempatan';
+import { ruangDijadwalkan } from '../model/ruang';
 
 /**
  * Laporan ruang: kebutuhan lawan ketersediaan per jenis ruang, dan titik sempit pada jadwal yang ada.
@@ -48,7 +49,7 @@ export function laporanRuang(p: Proyek, beban: Beban[], slots: Slot[], skemaPerH
     return s ? kapasitasKbm(s) : 0;
   });
   const maksJam = Math.max(0, ...jamPerHari);
-  const ruangAktif = p.master.ruang.filter((r) => r.dijadwalkan !== false);
+  const ruangAktif = p.master.ruang.filter(ruangDijadwalkan);
   const ruangById = new Map(p.master.ruang.map((r) => [r.id, r]));
   const mapelById = new Map(p.master.mapel.map((m) => [m.id, m]));
   const jenisAda = (['teori', 'praktik', 'lab', 'lapangan'] as const).filter((j) => ruangAktif.some((r) => r.jenis === j));
@@ -77,7 +78,7 @@ export function laporanRuang(p: Proyek, beban: Beban[], slots: Slot[], skemaPerH
     if (b.nonTatapMuka) continue;
     const m = mapelById.get(b.mapelId);
     const urut = m?.jenisRuang?.length ? m.jenisRuang : JENIS_RUANG_BAWAAN;
-    const pilihan = b.ruangPrioritas.map((id) => ruangById.get(id)).find((r): r is Ruang => !!r && r.dijadwalkan !== false);
+    const pilihan = b.ruangPrioritas.map((id) => ruangById.get(id)).find((r): r is Ruang => !!r && ruangDijadwalkan(r));
     const jenis = pilihan?.jenis ?? urut.find((j) => hasil.has(j));
     const kode = m?.kode ?? '?';
     if (!jenis) {

@@ -59,7 +59,7 @@ const KOLOM: Record<Tabel, Kolom[]> = {
   ruang: [
     { f: 'kode', judul: 'Kode', tipe: 'teks', lebar: 'sm:w-20' },
     { f: 'nama', judul: 'Nama ruang', tipe: 'teks', lebar: 'sm:min-w-56 sm:flex-1' },
-    { f: 'jenis', judul: 'Jenis', tipe: 'pilih', lebar: 'sm:w-28', pilihan: () => [['teori', 'teori'], ['praktik', 'praktik'], ['lab', 'lab'], ['lapangan', 'lapangan']] },
+    { f: 'jenis', judul: 'Jenis', tipe: 'pilih', lebar: 'sm:w-28', pilihan: () => [['teori', 'teori'], ['praktik', 'praktik'], ['lab', 'lab'], ['lapangan', 'lapangan'], ['nonbelajar', 'bukan ruang belajar']] },
     { f: 'kategori', judul: 'Kategori', tipe: 'kategori', lebar: 'sm:w-36' },
     { f: 'dijadwalkan', judul: 'Ikut dijadwalkan', tipe: 'cek', lebar: 'sm:w-28', bawaan: true },
     { f: 'bersama', judul: 'Boleh dipakai bersama', tipe: 'cek', lebar: 'sm:w-32' },
@@ -71,7 +71,7 @@ const KETERANGAN: Record<Tabel, string> = {
   guru: 'Kode otomatis A–Z, lalu AA–ZZ; bisa diubah. “Mapel yang diampu” dipakai menyaring pilihan mapel saat menambah beban.',
   mapel: 'Kode idealnya 3 karakter (kode resmi sekolah seperti PSRT dan PISAV boleh lebih). Elemen (mis. DLE, DRE, TKB di bawah DTE) memilih mapel induknya. Kategori (Normatif, Adaptif, Jurusan TE, …) mengelompokkan mapel di pemilih “Mapel yang diampu”; kosong = ditebak dari kode, dan elemen mengikuti induknya. Jenis ruang berurutan, mis. “teori, praktik”: dicoba dari yang pertama; kosong = teori, praktik, lab. Tambahkan “lapangan” untuk PJOK. “Hanya ruang…” membatasi mapel ke ruang tertentu (kosong = tidak dibatasi).',
   rombel: 'JP data sumber hanya penanda untuk membandingkan dengan kapasitas dan beban. “Hanya ruang…” membatasi rombel ke ruang tertentu (kosong = tidak dibatasi).',
-  ruang: 'Kategori mengelompokkan ruang untuk pemilihan massal (Ruang teori, Lab TE, Lab DKV, Lab AT, …). Hilangkan centang “ikut dijadwalkan” untuk ruang yang bukan ruang belajar (mis. ruang guru). Centang “dipakai bersama” untuk ruang yang boleh dipakai beberapa rombel sekaligus (mis. lapangan).',
+  ruang: 'Kategori mengelompokkan ruang untuk pemilihan massal (Ruang teori, Lab TE, Lab DKV, Lab AT, …). Jenis “bukan ruang belajar” untuk ruang yang tidak dipakai pembelajaran (ruang guru/instruktur, studio, gudang, server): ruang itu tidak muncul di pilihan ruang mana pun dan tidak dipakai jadwal. “Ikut dijadwalkan” hanya mengatur apakah penyusun otomatis boleh memilih ruang itu. Centang “dipakai bersama” untuk ruang yang boleh dipakai beberapa rombel sekaligus (mis. lapangan).',
 };
 
 const SUB: { id: SubMaster; label: string }[] = [

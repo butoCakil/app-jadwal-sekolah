@@ -3,7 +3,8 @@
 // otomatis, dan asisten AI (ruang terlarang, ruang diizinkan, ruang tetap kelas, ruang cadangan), sehingga ketiganya memegang
 // aturan yang sama.
 
-import type { AturanAkses, Aturan, Beban, IzinRuang, Kegiatan, LarangGuru, Proyek, Rombel, Semester, StatusAkses, Slot, SubjekAkses } from './tipe';
+import type { AturanAkses, Aturan, Beban, IzinRuang, Kegiatan, LarangGuru, Proyek, Rombel, Ruang, Semester, StatusAkses, Slot, SubjekAkses } from './tipe';
+import { ruangDijadwalkan } from './ruang';
 
 export const NAMA_STATUS: Record<StatusAkses, string> = { utama: 'Utama', boleh: 'Boleh', cadangan: 'Cadangan', tidak: 'Tidak boleh' };
 export const KETERANGAN_STATUS: Record<StatusAkses, string> = {
@@ -53,7 +54,7 @@ export interface AksesEfektif {
 export function selesaikanAkses(p: Dasar, sem?: Lapis, g?: Lapis): AksesEfektif {
   const sel = new Map<string, Map<string, StatusAkses>>();
   const asal = new Map<string, Map<string, string>>();
-  const semuaRuang = p.master.ruang.filter((u) => u.dijadwalkan !== false).map((u) => u.id);
+  const semuaRuang = p.master.ruang.filter(ruangDijadwalkan).map((u) => u.id);
   for (const lapis of [p.akses, sem?.akses, g?.akses]) {
     if (!lapis?.length) continue;
     const urut = lapis.map((a, i) => ({ a, i })).sort((x, y) => kekhususan(x.a.subjek) - kekhususan(y.a.subjek) || x.i - y.i);
@@ -100,7 +101,7 @@ function* barisGuru(p: Dasar, sem: Lapis, g: Lapis, ajar: Map<string, Set<string
 /** Status ruang bagi beban satu guru di satu kelas menurut aturan guru (kosong = tidak diatur). Kunci: `guruId|rombelId`. */
 export function selesaikanAksesGuru(p: Dasar, sem?: Lapis, g?: Lapis): Map<string, Map<string, StatusAkses>> {
   const hasil = new Map<string, Map<string, StatusAkses>>();
-  const semuaRuang = p.master.ruang.filter((u) => u.dijadwalkan !== false).map((u) => u.id);
+  const semuaRuang = p.master.ruang.filter(ruangDijadwalkan).map((u) => u.id);
   for (const [gid, rid, a] of barisGuru(p, sem, g, pasanganGuruKelas(p))) {
     const k = `${gid}|${rid}`;
     const m = hasil.get(k) ?? new Map<string, StatusAkses>();
@@ -357,7 +358,7 @@ export function usulRuangTetap(p: Dasar, sem: Lapis | undefined, g: Lapis | unde
   const terpakai = new Set<string>();
   for (const rb of rombelIds) if (!bebas.has(rb)) { const u = utamaDari(rb); if (u) terpakai.add(u); }
   const kelas = [...bebas];
-  const calon = [...new Set(kelas.flatMap((rb) => [...(sel.get(rb) ?? [])].filter(([u, st]) => st !== 'tidak' && !terpakai.has(u) && ruang.get(u)?.dijadwalkan !== false).map(([u]) => u)))];
+  const calon = [...new Set(kelas.flatMap((rb) => [...(sel.get(rb) ?? [])].filter(([u, st]) => st !== 'tidak' && !terpakai.has(u) && (ruang.get(u) ? ruangDijadwalkan(ruang.get(u) as Ruang) : false)).map(([u]) => u)))];
   const hasil: UsulRuangTetap = { aturan: [], diubah: [], gagal: [] };
   if (!kelas.length) return hasil;
   const BESAR = 1e6;

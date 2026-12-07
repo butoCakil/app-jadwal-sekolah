@@ -3,7 +3,7 @@ import { aksesModeMaster } from './aksesRuang';
 import { cariAturan } from '../model/aturanKegiatan';
 import { rombelAturan } from '../model/aturanKegiatan';
 import { bebanUntukDiubah, fokusInduk, rambatkanBeban } from '../model/simpul';
-import { kategoriRuang } from '../model/ruang';
+import { kategoriRuang, ruangBelajar, urutKategoriRuang } from '../model/ruang';
 import { kategoriMapel, urutKategori } from '../model/kategoriMapel';
 import type { Aturan, Proyek } from '../model/tipe';
 import type { Konteks, Pemilih } from './konteks';
@@ -31,13 +31,13 @@ interface Isi {
 
 /** Daftar ruang untuk pemilih, dikelompokkan menurut kategori. Ruang yang tidak ikut dijadwalkan diberi keterangan. */
 function itemRuang(p: Proyek): Item[] {
-  return p.master.ruang.map((r) => ({
+  return p.master.ruang.filter(ruangBelajar).map((r) => ({
     id: r.id,
     label: `${r.kode} · ${r.nama}`,
     ket: [r.jenis, r.dijadwalkan === false ? 'tidak ikut dijadwalkan' : '', r.bersama ? 'bersama' : ''].filter(Boolean).join(', '),
     grup: kategoriRuang(r),
     kunci: `${r.kode} ${r.nama} ${r.jenis}`,
-  }));
+  })).sort((a, b) => urutKategoriRuang(a.grup, b.grup));
 }
 
 /** Daftar kelas untuk pemilih. Kelas yang tidak aktif pada periode yang dikerjakan ditandai dan tidak bisa dicentang. */

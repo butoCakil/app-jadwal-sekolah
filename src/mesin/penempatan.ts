@@ -1,6 +1,7 @@
 import type { Beban, Proyek, Slot } from '../model/tipe';
 import { adalahPelanggaran, periksa, ruangDilarang } from './validator';
 import { ruangTerkunciPada, type AturanPekan } from '../model/aturanKegiatan';
+import { ruangDijadwalkan } from '../model/ruang';
 
 /** Urutan jenis ruang bila mapel tidak punya pengaturan sendiri (lapangan hanya bila disebut). */
 export const JENIS_RUANG_BAWAAN: ('teori' | 'praktik' | 'lab' | 'lapangan')[] = ['teori', 'praktik', 'lab'];
@@ -28,7 +29,7 @@ export function tentukanRuang(p: Proyek, slotsLain: Slot[], beban: Beban, hari: 
   const bebas = (id: string) => ada.has(id) && !dilarang.has(id) && (!terpakai.has(id) || bersama.has(id));
 
   if (pilihan && bebas(pilihan)) return { ruangId: pilihan };
-  const aktif = p.master.ruang.filter((r) => r.dijadwalkan !== false);
+  const aktif = p.master.ruang.filter(ruangDijadwalkan);
   const urut = p.master.mapel.find((m) => m.id === beban.mapelId)?.jenisRuang;
   const daftar = beban.ruangPrioritas.length
     ? beban.ruangPrioritas

@@ -6,6 +6,7 @@ import { dalamRentang, hariPekan, skemaUntukTanggal } from '../model/kalender';
 import { hitungSkema } from '../model/skema';
 import { jadwalPekan, semesterKegiatan, semesterPada, tidakAktifPada, type JadwalPekan } from '../model/simpul';
 import { seninPekan, tambahHari } from '../ui/util';
+import { ruangDijadwalkan } from '../model/ruang';
 
 export type ModeP = 'rombel' | 'guru' | 'ruang';
 
@@ -83,7 +84,7 @@ export function daftarEntitasP(p: Proyek, mode: ModeP): Entitas[] {
     const pakai = new Set(p.beban.filter((b) => !b.nonTatapMuka).flatMap((b) => [b.guruId, ...b.timGuruIds]));
     return p.master.guru.filter((g) => pakai.has(g.id)).sort((a, b) => a.nama.localeCompare(b.nama)).map((g) => ({ id: g.id, label: `${g.nama} (${g.kode})`, grup: '' }));
   }
-  return p.master.ruang.filter((r) => r.dijadwalkan !== false).sort((a, b) => a.kode.localeCompare(b.kode, undefined, { numeric: true })).map((r) => ({ id: r.id, label: r.kode, grup: '' }));
+  return p.master.ruang.filter(ruangDijadwalkan).sort((a, b) => a.kode.localeCompare(b.kode, undefined, { numeric: true })).map((r) => ({ id: r.id, label: r.kode, grup: '' }));
 }
 
 /** Singkatan kegiatan non-KBM (Pembiasaan/UB -> P1, Upacara -> UPC; selain itu tiga huruf pertama). */

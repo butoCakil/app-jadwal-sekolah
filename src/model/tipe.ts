@@ -203,10 +203,10 @@ export interface Ruang {
   id: string;
   kode: string;
   nama: string;
-  jenis: 'teori' | 'praktik' | 'lab' | 'lapangan';
+  jenis: 'teori' | 'praktik' | 'lab' | 'lapangan' | 'nonbelajar';
   /** true = boleh dipakai beberapa rombel sekaligus (mis. lapangan); tidak dihitung bentrok ruang */
   bersama?: boolean;
-  /** false = bukan ruang belajar (mis. ruang guru/instruktur); tidak dipilih otomatis. Kosong = true. */
+  /** false = tidak dipilih otomatis oleh penyusun, tetapi masih bisa dipilih sendiri (mis. ruang yang dipakai kasus tertentu). Ruang yang sama sekali bukan untuk pembelajaran memakai jenis "nonbelajar". Kosong = true. */
   dijadwalkan?: boolean;
   /** Kelompok ruang untuk pemilihan massal, mis. "Ruang teori", "Lab AT", "Lab DKV", "Lab TE". Kosong = turunan dari jenis. */
   kategori?: string;
