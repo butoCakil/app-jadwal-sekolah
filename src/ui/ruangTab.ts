@@ -9,7 +9,7 @@ import { kategoriRuang, ruangDijadwalkan, urutKategoriRuang } from '../model/rua
 import { daftarSemester, kegiatanFokus, pastikanSemester, semesterFokus, semesterKegiatan } from '../model/simpul';
 import { dilarangMaster, hapusJendela, jumlahPenyesuaian, kembalikanRuang, kunciBerlaku, menimpaInduk, setJurusanRuang, setPakai, sesuaikanRuang, tambahJendela, ubahHariJendela, ubahJendela } from '../model/ruangPeriode';
 import { aturanPerKelas } from '../model/aturanKegiatan';
-import { uraiPembatas } from '../model/ruangAturan';
+import { PERILAKU_BAWAAN_RUANG, inventarisAturanRuang, uraiPembatas } from '../model/ruangAturan';
 import { bebanUntukDiubah, ubahBebanWaris, fokusInduk } from '../model/simpul';
 import { abaikanPrioritasEfektif, kembalikanRuangKelas, ruangKelasEfektif, setRuangKelas, setRuangKelasMutlak, usulRuangKelas } from '../model/ruangKelas';
 import type { Konteks } from './konteks';
@@ -143,7 +143,17 @@ function kartuRuangKelas(k: Konteks, sem: Semester | undefined, g: Kegiatan | un
 }
 
 let kelasInspektur = '';
-const NAMA_SUMBER: Record<string, string> = { prioritas: 'bg-sky-100 text-sky-800', bebanLarang: 'bg-red-100 text-red-800', aturanJurusan: 'bg-red-100 text-red-800', aturanKelas: 'bg-red-100 text-red-800', daftarPutih: 'bg-amber-100 text-amber-800', jenisMapel: 'bg-slate-100 text-slate-700', ruangTetap: 'bg-emerald-100 text-emerald-800' };
+const NAMA_SUMBER: Record<string, string> = { akses: 'bg-violet-100 text-violet-800', prioritas: 'bg-sky-100 text-sky-800', bebanLarang: 'bg-red-100 text-red-800', aturanJurusan: 'bg-red-100 text-red-800', aturanKelas: 'bg-red-100 text-red-800', daftarPutih: 'bg-amber-100 text-amber-800', jenisMapel: 'bg-slate-100 text-slate-700', ruangTetap: 'bg-emerald-100 text-emerald-800' };
+
+/** Kartu "Semua pengaturan ruang": inventaris tiap mekanisme, jumlahnya, dan menu untuk mengubahnya. */
+export function kartuInventaris(p: Proyek, sem: Semester | undefined, g: Kegiatan | undefined): string {
+  const baris = inventarisAturanRuang(p, sem, g);
+  const aktif = baris.filter((b) => b.jumlah > 0).length;
+  return `<details class="kartu p-4"><summary class="cursor-pointer text-base font-bold">Semua pengaturan ruang <span class="text-xs font-normal text-slate-500">${aktif} dari ${baris.length} terisi · klik untuk melihat dan cara mengubahnya</span></summary>
+    <div class="mt-2 text-xs text-slate-500">Tidak ada pengaturan ruang lain di luar daftar ini. Urutan kekuatan: Akses ruang mengalahkan pengaturan lama di bawahnya.</div>
+    <div class="mt-2 grid gap-1.5">${baris.map((b) => `<div class="rounded-lg ${b.jumlah ? 'bg-slate-50' : 'bg-white'} px-2 py-1.5 text-xs"><div class="flex flex-wrap items-center gap-2"><span class="lencana ${b.jumlah ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-500'}">${b.jumlah}</span><b>${esc(b.nama)}</b></div>${b.rinci ? `<div class="mt-0.5 text-slate-600">${esc(b.rinci)}</div>` : ''}<div class="mt-0.5 text-slate-500">Ubah: ${esc(b.cara)}</div></div>`).join('')}</div>
+    <div class="mt-3 text-xs font-semibold text-slate-700">Perilaku tetap sistem</div><ul class="mt-1 list-disc pl-5 text-xs text-slate-600">${PERILAKU_BAWAAN_RUANG.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`;
+}
 
 /** Kartu "Aturan ruang yang berlaku": semua pembatas ruang per kelas dan mapel, dengan cara mengubahnya. Tidak ada aturan yang tersembunyi. */
 function kartuAturanRuang(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
@@ -210,7 +220,7 @@ export function ruangTab(k: Konteks, g: Kegiatan | undefined, sem: Semester | un
   const intro = g
     ? 'Centang = ruang dipakai pelajaran kelas selama kegiatan ini. Hilangkan centang untuk ruang yang dipakai kegiatan (mis. ruang ujian) atau tidak dipakai kelas; atur hari dan jam bila hanya sebagian waktu. Pengaturan mengikuti jadwal induk sampai Anda mengubahnya di sini.'
     : 'Centang = ruang dipakai pelajaran kelas pada jadwal reguler. Hilangkan centang untuk ruang yang tidak dipakai kelas; atur hari dan jam bila hanya sebagian waktu. Kegiatan di bawah semester ini mengikuti pengaturan ini kecuali diubah sendiri.';
-  return `<div class="grid content-start gap-3">${kartuAkses(k, sem, g)}<div class="kartu p-4"><div class="text-base font-bold">Ruang yang dipakai${g ? ' selama kegiatan ini' : ''}</div>
+  return `<div class="grid content-start gap-3">${kartuAkses(k, sem, g)}${kartuInventaris(p, sem, g)}<div class="kartu p-4"><div class="text-base font-bold">Ruang yang dipakai${g ? ' selama kegiatan ini' : ''}</div>
       <div class="mt-0.5 text-xs text-slate-500">${intro}</div><div class="mt-2 flex flex-wrap gap-1.5">${ringkas}</div>
       <div class="mt-3 grid gap-2">${daftar || '<div class="text-xs text-slate-400">Belum ada ruang di Master Data.</div>'}</div></div>
     ${kartuRuangKelas(k, sem, g)}
