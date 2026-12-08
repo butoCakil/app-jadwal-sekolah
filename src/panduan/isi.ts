@@ -207,7 +207,7 @@ Saringan angkatan (Semua/X/XI/XII) memperkecil tabel. Kelas yang tidak di sekola
 - Peringatan "Perlu diperiksa" muncul di bawah tabel bila aturan guru bertentangan dengan aturan kelas.
 - Lencana +N = aturan rinci (khusus kelas, "hanya ruang ini", ada catatan) yang tidak bisa digambar di matriks; tampil di jendela detail dan Lanjutan.
 
-**Ruang tidak dipakai** (hanya semester/kegiatan): hapus centang ruang yang tidak boleh dipakai pelajaran (mis. ruang ujian), sepanjang hari atau pada jam tertentu.
+**Ruang dipakai** (hanya semester/kegiatan): centang = ruang dipakai pelajaran; hapus centang ruang yang tidak boleh dipakai pelajaran (mis. ruang ujian), sepanjang hari atau pada jam tertentu.
 
 **Lanjutan**: daftar aturan lengkap dengan editor empat langkah (Siapa, Ruang, Status, Ruang lainnya), inventaris ruang, dan panel **Aturan ruang yang berlaku** yang menguraikan semua pembatas tiap mapel per kelas. Aturan yang lebih khusus menang: kelas tertentu > angkatan + jurusan > angkatan saja atau jurusan saja > semua kelas.
 
@@ -543,7 +543,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Apa arti angka dan tanda ~ di matriks Mapel dan Guru?', j: 'Mapel × ruang: angka = urutan ruang prioritas, × = tidak boleh. Guru × ruang: ✓ = boleh, × = tidak boleh, ~ = berbeda antarkelas karena ada aturan khusus kelas (lihat jendela detail).' },
       { t: 'Apa arti lencana +N di baris mapel atau guru?', j: 'Ada N aturan lain untuk mapel/guru itu yang tidak bisa digambar di matriks (khusus satu kelas, guru tertentu, lingkup angkatan/jurusan lain, "hanya ruang ini" pada guru, atau ada catatan). Klik baris untuk melihat dan mengubahnya.' },
       { t: 'Bagaimana tahu kenapa mapel tertentu selalu di ruang tertentu?', j: '[[Periode & Jadwal › Ruang › Lanjutan]] › Aturan ruang yang berlaku › pilih kelas. Semua pembatas tiap mapel diuraikan beserta asalnya, dengan tombol Lepas, Hapus aturan, atau Abaikan di kegiatan ini.' },
-      { t: 'Bagaimana menutup ruang untuk ujian selama kegiatan?', j: 'Di [[Periode & Jadwal › Ruang › Ruang tidak dipakai]] kegiatan itu, hapus centang ruang tersebut (sepanjang hari) atau atur jendela hari dan jam. Ruang lain tetap mengikuti induk.' },
+      { t: 'Bagaimana menutup ruang untuk ujian selama kegiatan?', j: 'Di [[Periode & Jadwal › Ruang › Ruang dipakai]] kegiatan itu, hapus centang ruang tersebut (sepanjang hari) atau atur jendela hari dan jam. Ruang lain tetap mengikuti induk.' },
       { t: 'Halaman Ruang terasa penuh. Dari mana mulai membaca?', j: 'Mulai dari peta [[Periode & Jadwal › Ruang › Kelas × ruang]]: satu baris per kelas, satu kolom per ruang. Kepala halaman menyebut lapisan yang diubah dan jumlah pengaturan khususnya. Daftar aturan mentah sengaja dipindah ke Lanjutan.' },
       { t: 'Apa arti sel berbingkai kuning di peta?', j: 'Sel itu diatur di lapisan yang sedang dibuka (Master, semester, atau kegiatan ini). Sel tanpa bingkai mewarisi induk atau tidak diatur.' },
       { t: 'Apa arti sel abu-abu kosong?', j: 'Tidak ada aturan untuk kelas dan ruang itu. Penyusun memilih ruang menurut jenis ruang mapel (lihat Master Data › Mapel).' },
@@ -554,7 +554,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Apakah mengecat peta menghapus aturan mapel atau guru?', j: 'Tidak. Peta hanya menulis aturan per kelas sederhana. Aturan mapel, guru, angkatan, jurusan, dan "hanya ruang ini" tetap utuh dan terlihat di sub-tab masing-masing atau di Lanjutan.' },
       { t: 'Bagaimana mengatur ruang untuk kegiatan baru tanpa mengulang dari nol?', j: 'Di kepala [[Periode & Jadwal › Ruang]] kegiatan baru, pilih "Pakai profil…" (profil tersimpan) atau "Salin dari…" (semester/kegiatan lain). Lalu sesuaikan sel yang berbeda saja.' },
       { t: 'Bagaimana membuat profil ruang?', j: 'Setelah pengaturan ruang sebuah semester/kegiatan sesuai, tekan "Simpan sebagai profil", beri nama (mis. Ujian), lalu Simpan. Nama yang sama menimpa profil lama.' },
-      { t: 'Apa saja yang ikut dalam profil ruang?', j: 'Semua pengaturan ruang lapisan itu: peta kelas × ruang, aturan mapel dan guru, ruang tidak dipakai beserta jendela jamnya, sakelar abaikan prioritas, dan sakelar Ruang Utama mengalahkan. Profil dari Master hanya berisi aturan akses.' },
+      { t: 'Apa saja yang ikut dalam profil ruang?', j: 'Semua pengaturan ruang lapisan itu: peta kelas × ruang, aturan mapel dan guru, ruang yang tidak dipakai (tab Ruang dipakai) beserta jendela jamnya, sakelar abaikan prioritas, dan sakelar Ruang Utama mengalahkan. Profil dari Master hanya berisi aturan akses.' },
       { t: 'Apakah "Pakai profil" atau "Salin dari" menghapus pengaturan yang ada?', j: 'Ya, pengaturan khusus di lapisan ini diganti seluruhnya dengan isi profil/sumber. Induk tidak berubah. Bisa diurungkan dengan Urungkan.' },
       { t: 'Bagaimana menghapus profil ruang?', j: 'Buka lipatan "Profil tersimpan" di kepala halaman Ruang, lalu Hapus pada profil itu. Pengaturan yang sudah dipasang di periode tidak ikut terhapus.' },
       { t: 'Apa fungsi "Kembalikan ke induk"?', j: 'Menghapus semua pengaturan ruang khusus di semester/kegiatan yang dibuka sehingga sepenuhnya mengikuti induk. Bisa diurungkan.' },

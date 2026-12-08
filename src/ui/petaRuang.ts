@@ -86,7 +86,7 @@ function tabSub(l: Lapisan, k: Konteks): string {
   const daftar: [SubPeta, string][] = [
     ['peta', 'Kelas × ruang'],
     ['mapel', `Mapel terikat ruang <b>${nMapel}</b>`],
-    ...(l.master ? [] : [['pakai', 'Ruang tidak dipakai'] as [SubPeta, string]]),
+    ...(l.master ? [] : [['pakai', 'Ruang dipakai'] as [SubPeta, string]]),
     ['guru', `Guru <b>${nGuru}</b>`],
     ['lanjutan', 'Lanjutan'],
   ];
