@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Demo API Jadwal · /api/v1</title>
+<style>
+  body { font: 14px/1.45 system-ui, sans-serif; margin: 0; color: #1d2430; background: #f7f7f4; }
+  header, main { max-width: 1400px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  code, pre { font: 12.5px/1.45 ui-monospace, Consolas, monospace; }
+  pre { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 12px; overflow: auto; max-height: 340px; }
+  .kendali { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+  button, input, select { font: inherit; padding: 6px 10px; border: 1px solid #bbb; border-radius: 6px; background: #fff; }
+  button { cursor: pointer; }
+  #log li { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+  .ok { color: #11753a; } .gagal { color: #b3261e; }
+  table { border-collapse: collapse; background: #fff; font-size: 12px; }
+  th, td { border: 1px solid #ddd; padding: 4px 6px; vertical-align: top; }
+  th { background: #eef1f6; position: sticky; top: 0; }
+  td.kelas { font-weight: 600; white-space: nowrap; }
+  .sesi { margin-bottom: 3px; white-space: nowrap; }
+  .jam { color: #555; }
+  .redup { color: #888; font-style: italic; }
+  .gulir { overflow: auto; max-height: 70vh; border: 1px solid #ddd; border-radius: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Demo API Jadwal: jadwal semua kelas satu pekan</h1>
+  <div>Halaman ini hanya memanggil API <code id="akar"></code> lewat <code>fetch()</code>, persis seperti aplikasi lain akan melakukannya. Spesifikasi: <a href="https://github.com/butoCakil/app-jadwal-sekolah/blob/main/docs/API.md">docs/API.md</a>.</div>
+  <div class="kendali">
+    <label>Tanggal di pekan: <input type="date" id="tgl" /></label>
+    <button id="muat">Ambil jadwal pekan ini</button>
+    <label>Saring kelas: <select id="saring"><option value="">Semua kelas</option></select></label>
+    <button id="unduh" disabled>Unduh hasil (JSON)</button>
+  </div>
+</header>
+<main>
+  <h2 style="font-size:16px">1. Permintaan yang dikirim</h2>
+  <ol id="log"></ol>
+  <h2 style="font-size:16px">2. Hasil: kelas × hari</h2>
+  <div id="ringkas"></div>
+  <div class="gulir"><table id="tabel"></table></div>
+  <h2 style="font-size:16px">3. Kode yang dijalankan halaman ini</h2>
+  <pre id="kode"></pre>
+</main>
+<script>
+// Akar API relatif terhadap halaman ini: jalan di github.io maupun jadwal.smknbansari.sch.id tanpa diubah.
+const AKAR = new URL('./v1/', location.href).href;
+document.getElementById('akar').textContent = AKAR;
+
+/** Tanggal hari ini di zona Asia/Jakarta, format YYYY-MM-DD. */
+function hariIniWib() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+}
+/** Senin pada pekan yang memuat tanggal itu; Sabtu/Minggu dianggap pekan berikutnya (hari kerja Senin–Jumat). */
+function seninPekan(iso, hariKerja) {
+  const d = new Date(iso + 'T00:00:00Z');
+  const h = (d.getUTCDay() + 6) % 7; // 0 = Senin
+  d.setUTCDate(d.getUTCDate() + (h >= hariKerja ? 7 - h : -h));
+  return d.toISOString().slice(0, 10);
+}
+function tambahHari(iso, n) {
+  const d = new Date(iso + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+const log = document.getElementById('log');
+async function ambil(jalur) {
+  const li = document.createElement('li');
+  li.textContent = `GET ${AKAR}${jalur} …`;
+  log.appendChild(li);
+  const r = await fetch(AKAR + jalur);
+  li.textContent = `GET ${AKAR}${jalur} → ${r.status}`;
+  li.className = r.ok ? 'ok' : 'gagal';
+  if (!r.ok) throw new Error(`${jalur}: ${r.status}`);
+  return r.json();
+}
+
+// ---- inti: ambil jadwal semua kelas satu pekan ----
+async function jadwalPekan(tanggal) {
+  const meta = await ambil('meta.json');                       // versi data, hari kerja
+  const daftar = await ambil('kelas.json');                    // urutan kelas
+  const senin = seninPekan(tanggal, meta.hariKerja);
+  const tgl = Array.from({ length: meta.hariKerja }, (_, i) => tambahHari(senin, i));
+  const hari = await Promise.all(tgl.map((t) => ambil(`hari/${t}.json`)));  // satu berkas per tanggal
+  return { meta, kelas: daftar.kelas, hari };
+}
+
+let hasil = null;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+function gambar() {
+  if (!hasil) return;
+  const pilih = document.getElementById('saring').value;
+  const kelas = hasil.kelas.filter((k) => !pilih || k.kode === pilih);
+  const kepala = hasil.hari.map((h) =>
+    `<th>${esc(h.hari)}<br>${esc(h.tanggal)}<br><span class="jam">${h.status === 'normal' ? esc(h.skema?.nama ?? '') + (h.kegiatan ? ' · ' + esc(h.kegiatan.nama) : '') : esc(h.keterangan)}</span></th>`).join('');
+  const baris = kelas.map((k) => {
+    const sel = hasil.hari.map((h) => {
+      if (h.status !== 'normal') return `<td class="redup">${esc(h.keterangan)}</td>`;
+      const ta = h.kelasTidakAktif.find((x) => x.kelas === k.kode);
+      if (ta) return `<td class="redup">${esc(ta.alasan.nama)}</td>`;
+      const sesi = h.sesi.filter((s) => s.kelas === k.kode);
+      if (!sesi.length) return '<td class="redup">—</td>';
+      return '<td>' + sesi.map((s) =>
+        `<div class="sesi"><span class="jam">${s.jamKe.dari}–${s.jamKe.sampai} (${s.mulai}–${s.selesai})</span> <b>${esc(s.mapel.kode)}</b> ${esc(s.guru.map((g) => g.kode).join('+'))}${s.ruang ? ' · ' + esc(s.ruang.kode) : ''}</div>`).join('') + '</td>';
+    }).join('');
+    return `<tr><td class="kelas">${esc(k.kode)}</td>${sel}</tr>`;
+  }).join('');
+  document.getElementById('tabel').innerHTML = `<thead><tr><th>Kelas</th>${kepala}</tr></thead><tbody>${baris}</tbody>`;
+  const jSesi = hasil.hari.reduce((a, h) => a + h.sesi.length, 0);
+  const jJp = hasil.hari.reduce((a, h) => a + h.sesi.reduce((b, s) => b + s.jp, 0), 0);
+  document.getElementById('ringkas').innerHTML = `<p>Data terbit <code>${esc(hasil.meta.idTerbit)}</code> (Terapkan ${esc(new Date(hasil.meta.diterapkan).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))} WIB). Pekan ${esc(hasil.hari[0].tanggal)} s.d. ${esc(hasil.hari.at(-1).tanggal)}: ${jSesi} sesi, ${jJp} JP, ${hasil.kelas.length} kelas.</p>`;
+}
+
+async function muat() {
+  log.innerHTML = '';
+  document.getElementById('tabel').innerHTML = '';
+  try {
+    hasil = await jadwalPekan(document.getElementById('tgl').value || hariIniWib());
+    const sel = document.getElementById('saring');
+    if (sel.options.length === 1) for (const k of hasil.kelas) sel.add(new Option(k.kode, k.kode));
+    document.getElementById('unduh').disabled = false;
+    gambar();
+  } catch (e) {
+    document.getElementById('ringkas').innerHTML = `<p class="gagal">Gagal: ${esc(e.message)}. Tanggal di luar rentang semester menghasilkan 404.</p>`;
+  }
+}
+
+document.getElementById('tgl').value = hariIniWib();
+document.getElementById('muat').onclick = muat;
+document.getElementById('saring').onchange = gambar;
+document.getElementById('unduh').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(hasil, null, 1)], { type: 'application/json' }));
+  a.download = `jadwal-pekan-${hasil.hari[0].tanggal}.json`;
+  a.click();
+};
+document.getElementById('kode').textContent = [hariIniWib, seninPekan, tambahHari, ambil, jadwalPekan].map(String).join('\n\n');
+muat();
+</script>
+</body>
+</html>

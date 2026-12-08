@@ -151,6 +151,55 @@ $hari = json_decode(file_get_contents('https://jadwal.smknbansari.sch.id/api/v1/
 **Jeda pembaruan:** setelah Terapkan, build dan deploy butuh beberapa menit, dan GitHub Pages menyimpan cache sekitar 10 menit.
 Data baru paling lambat terlihat kira-kira 15 menit setelah Terapkan.
 
+## Contoh: jadwal semua kelas pekan ini
+
+Demo yang bisa dibuka di peramban: `api/demo.html` (mis. https://butocakil.github.io/app-jadwal-sekolah/api/demo.html).
+Halaman itu hanya memanggil API dengan `fetch()` dan menampilkan tabel kelas × hari; kodenya tampil di bawah tabel.
+
+Langkahnya: ambil `meta.json` (untuk `hariKerja`), hitung Senin pekan itu di zona WIB, lalu ambil satu berkas
+`hari/{tanggal}.json` per hari kerja. Lima berkas = jadwal semua kelas sepekan. Untuk satu kelas saja, cukup satu berkas
+`kelas/{slug}.json` lalu saring `hari[]` pada tanggal pekan itu.
+
+**JavaScript (peramban atau Node 18+)**
+
+```js
+const AKAR = 'https://butocakil.github.io/app-jadwal-sekolah/api/v1/';
+const ambil = async (j) => (await fetch(AKAR + j)).json();
+const meta = await ambil('meta.json');
+const hariIni = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+const d = new Date(hariIni + 'T00:00:00Z');
+const h = (d.getUTCDay() + 6) % 7; // 0 = Senin; Sabtu/Minggu → pekan berikutnya
+d.setUTCDate(d.getUTCDate() + (h >= meta.hariKerja ? 7 - h : -h));
+const tanggal = Array.from({ length: meta.hariKerja }, (_, i) => new Date(d.getTime() + i * 864e5).toISOString().slice(0, 10));
+const pekan = await Promise.all(tanggal.map((t) => ambil(`hari/${t}.json`)));
+for (const hari of pekan) console.log(hari.tanggal, hari.status, hari.sesi.length, 'sesi');
+```
+
+**Python 3 (tanpa pustaka tambahan)**
+
+```python
+import json, urllib.request
+from datetime import datetime, timedelta, timezone
+AKAR = "https://butocakil.github.io/app-jadwal-sekolah/api/v1/"
+ambil = lambda j: json.load(urllib.request.urlopen(AKAR + j))
+meta = ambil("meta.json")
+hari_ini = datetime.now(timezone(timedelta(hours=7))).date()
+h = hari_ini.weekday()
+senin = hari_ini + timedelta(days=(7 - h) if h >= meta["hariKerja"] else -h)
+for i in range(meta["hariKerja"]):
+    hari = ambil(f"hari/{senin + timedelta(days=i)}.json")
+    for s in hari["sesi"]:
+        print(hari["tanggal"], s["kelas"], f"{s['mulai']}-{s['selesai']}", s["mapel"]["kode"], "+".join(g["kode"] for g in s["guru"]))
+```
+
+**curl** (satu tanggal):
+
+```sh
+curl -s https://butocakil.github.io/app-jadwal-sekolah/api/v1/hari/2026-12-08.json
+```
+
+Hasil nyata pekan 7 sampai 11 Desember 2026 (data terbit `f93c0ccb139b`): 5 berkas, 417 sesi, 1.200 JP, 30 kelas.
+
 ## Aturan versi
 
 - `v1` hanya menerima perubahan yang menambah: field atau berkas baru (`versiApi` naik, mis. `1.0` → `1.1`).
