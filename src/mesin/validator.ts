@@ -64,8 +64,11 @@ export function ruangDilarang(p: Pick<Proyek, 'aturan' | 'master'> & Partial<Pic
   if (putih.length) for (const u of p.master.ruang) if (!putih.every((s) => s.has(u.id))) r.add(u.id);
   // Akses ruang: ruang yang diizinkan bagi kelas ini mengalahkan larangan dan daftar putih lama
   for (const iz of p.izinRuang ?? []) if (iz.rombelIds.includes(beban.rombelId)) for (const u of iz.ruangIds) r.delete(u);
-  // aturan guru pada Akses ruang: dipasang terakhir agar izin kelas tidak menghapus pembatasan khusus guru ini
-  for (const lg of p.larangGuru ?? []) if (lg.rombelIds.includes(beban.rombelId) && lg.guruIds.some((x) => gurus.has(x))) for (const u of lg.ruangIds) r.add(u);
+  // aturan guru dan aturan mapel (Tidak boleh) pada Akses ruang: dipasang terakhir agar izin kelas tidak menghapus pembatasan khusus ini
+  for (const lg of p.larangGuru ?? []) {
+    const kena = lg.bebanIds ? lg.bebanIds.includes(beban.id) : lg.rombelIds.includes(beban.rombelId) && lg.guruIds.some((x) => gurus.has(x));
+    if (kena) for (const u of lg.ruangIds) r.add(u);
+  }
   return r;
 }
 

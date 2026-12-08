@@ -47,7 +47,7 @@ const KOLOM: Record<Tabel, Kolom[]> = {
     { f: 'induk', judul: 'Induk (untuk elemen)', tipe: 'pilih', lebar: 'sm:w-52', pilihan: (p, b) => p.master.mapel.filter((m) => !m.induk && m.id !== b.id).map((m) => [m.id, `${m.kode} · ${m.nama}`]) },
     { f: 'kategori', judul: 'Kategori', tipe: 'kategori', lebar: 'sm:w-36' },
     { f: 'jenisRuang', judul: 'Jenis ruang (berurutan)', tipe: 'teks', lebar: 'sm:w-44' },
-    { f: 'ruangIds', judul: 'Hanya ruang…', tipe: 'banyak', lebar: 'sm:w-44', sasaran: 'mapelRuang', ringkas: (p, b) => ringkasKode(kodeRuang(p, b.ruangIds), 'ruang') },
+    { f: 'ruangIds', judul: 'Hanya ruang… (cara lama)', tipe: 'banyak', lebar: 'sm:w-44', sasaran: 'mapelRuang', ringkas: (p, b) => ringkasKode(kodeRuang(p, b.ruangIds), 'ruang') },
   ],
   rombel: [
     { f: 'kode', judul: 'Kode', tipe: 'teks', lebar: 'sm:w-28' },
@@ -55,7 +55,7 @@ const KOLOM: Record<Tabel, Kolom[]> = {
     { f: 'jurusan', judul: 'Jurusan', tipe: 'teks', lebar: 'sm:w-24' },
     { f: 'nomor', judul: 'No.', tipe: 'angka', lebar: 'sm:w-16' },
     { f: 'jpButuh', judul: 'JP data sumber', tipe: 'angka', lebar: 'sm:w-28' },
-    { f: 'ruangIds', judul: 'Hanya ruang…', tipe: 'banyak', lebar: 'sm:w-48', sasaran: 'rombelRuang', ringkas: (p, b) => ringkasKode(kodeRuang(p, b.ruangIds), 'ruang') },
+    { f: 'ruangIds', judul: 'Hanya ruang… (cara lama)', tipe: 'banyak', lebar: 'sm:w-48', sasaran: 'rombelRuang', ringkas: (p, b) => ringkasKode(kodeRuang(p, b.ruangIds), 'ruang') },
   ],
   ruang: [
     { f: 'kode', judul: 'Kode', tipe: 'teks', lebar: 'sm:w-20' },
@@ -70,8 +70,8 @@ const KOLOM: Record<Tabel, Kolom[]> = {
 const JUDUL: Record<Tabel, string> = { guru: 'Guru', mapel: 'Mapel & elemen', rombel: 'Rombel', ruang: 'Ruang' };
 const KETERANGAN: Record<Tabel, string> = {
   guru: 'Kode otomatis A–Z, lalu AA–ZZ; bisa diubah. “Mapel yang diampu” dipakai menyaring pilihan mapel saat menambah beban.',
-  mapel: 'Kode idealnya 3 karakter (kode resmi sekolah seperti PSRT dan PISAV boleh lebih). Elemen (mis. DLE, DRE, TKB di bawah DTE) memilih mapel induknya. Kategori (Normatif, Adaptif, Jurusan TE, …) mengelompokkan mapel di pemilih “Mapel yang diampu”; kosong = ditebak dari kode, dan elemen mengikuti induknya. Jenis ruang berurutan, mis. “teori, praktik”: dicoba dari yang pertama; kosong = teori, praktik, lab. Tambahkan “lapangan” untuk PJOK. “Hanya ruang…” membatasi mapel ke ruang tertentu (kosong = tidak dibatasi).',
-  rombel: 'JP data sumber hanya penanda untuk membandingkan dengan kapasitas dan beban. “Hanya ruang…” membatasi rombel ke ruang tertentu (kosong = tidak dibatasi).',
+  mapel: 'Kode idealnya 3 karakter (kode resmi sekolah seperti PSRT dan PISAV boleh lebih). Elemen (mis. DLE, DRE, TKB di bawah DTE) memilih mapel induknya. Kategori (Normatif, Adaptif, Jurusan TE, …) mengelompokkan mapel di pemilih “Mapel yang diampu”; kosong = ditebak dari kode, dan elemen mengikuti induknya. Jenis ruang berurutan, mis. “teori, praktik”: dicoba dari yang pertama; kosong = teori, praktik, lab. Tambahkan “lapangan” untuk PJOK. Ruang prioritas, ruang terlarang, atau “hanya ruang ini” untuk satu mapel diatur di Master Data > Akses ruang (+ Aturan untuk mapel).',
+  rombel: 'JP data sumber hanya penanda untuk membandingkan dengan kapasitas dan beban. Ruang yang boleh atau tidak boleh dipakai kelas diatur di Master Data > Akses ruang.',
   ruang: 'Kategori mengelompokkan ruang untuk pemilihan massal (Ruang teori, Lab TE, Lab DKV, Lab AT, …). Jenis “bukan ruang belajar” untuk ruang yang tidak dipakai pembelajaran (ruang guru/instruktur, studio, gudang, server): ruang itu tidak muncul di pilihan ruang mana pun dan tidak dipakai jadwal. “Ikut dijadwalkan” hanya mengatur apakah penyusun otomatis boleh memilih ruang itu. Centang “dipakai bersama” untuk ruang yang boleh dipakai beberapa rombel sekaligus (mis. lapangan).',
 };
 
@@ -124,7 +124,9 @@ const spanHp = (lebar: string): string => (lebar.includes('flex-1') || Number(/w
 
 function kartuTabel(k: Konteks, t: Tabel): string {
   const p = k.p;
-  const kol = KOLOM[t];
+  // "Hanya ruang…" adalah cara lama (kini Akses ruang); kolomnya hanya tampil selama masih ada isian lama yang belum dipindah
+  const adaLama = (t === 'mapel' ? p.master.mapel : t === 'rombel' ? p.master.rombel : []).some((x) => x.ruangIds?.length);
+  const kol = KOLOM[t].filter((c) => c.f !== 'ruangIds' || adaLama);
   const rows = urutTampil(p, t);
   const kategori = t === 'ruang' ? `<datalist id="daftarKategori">${[...new Set([...KATEGORI_BAWAAN, ...p.master.ruang.map(kategoriRuang)])].map((x) => `<option value="${esc(x)}">`).join('')}</datalist>` : '';
   const kategoriM = t === 'mapel' ? `<datalist id="daftarKategoriMapel">${[...new Set([...KATEGORI_MAPEL_BAWAAN, ...p.master.rombel.map((r) => `Jurusan ${r.jurusan}`), ...p.master.mapel.map((m) => kategoriMapel(m, p.master.mapel))])].map((x) => `<option value="${esc(x)}">`).join('')}</datalist>` : '';

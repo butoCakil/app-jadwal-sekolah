@@ -40,7 +40,7 @@ export function barisAturan(k: Konteks, daftar: Aturan[], scope: string): string
           <span class="flex flex-wrap items-center gap-1 text-xs text-slate-500">Pelajaran ke- ${jam}<span class="ml-1">${a.jam.length ? '' : '(tidak ada yang dicentang = sehari penuh)'}</span></span>${ket}${hapus}</div>`;
       }
       if (a.jenis === 'guruRuang') {
-        return `<div class="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2"><span class="lencana bg-sky-100 text-sky-800">Guru hanya di ruang</span>
+        return `<div class="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2"><span class="lencana bg-sky-100 text-sky-800">Guru hanya di ruang (cara lama)</span>
           ${guruPilih(a.guruId)}<span class="text-xs text-slate-500">hanya boleh memakai</span>
           ${tombolPemilih('aturanRuang', a.id, chipRuang(p, a.ruangIds), 'Pilih ruang…')}${a.ruangIds.length === 0 ? '<span class="text-xs text-amber-700">belum ada ruang dipilih, aturan belum berlaku</span>' : ''}${ket}${hapus}</div>`;
       }
@@ -49,17 +49,17 @@ export function barisAturan(k: Konteks, daftar: Aturan[], scope: string): string
       const pil = [...jurusan.map((j) => ({ id: `j:${j}`, label: `Jurusan ${j}` })), { id: 'k:', label: 'Kelas pilihan…' }];
       const kelas = rombelAturan(a).map((id) => p.master.rombel.find((r) => r.id === id)?.kode ?? '?');
       const pilihKelas = perKelas ? `${tombolPemilih('aturanRombel', a.id, ringkasKode(kelas, 'kelas', 4), 'Pilih kelas…')}${kelas.length === 0 ? '<span class="text-xs text-amber-700">belum ada kelas dipilih, aturan belum berlaku</span>' : ''}` : '';
-      return `<div class="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2"><span class="lencana bg-rose-100 text-rose-800">Ruang terlarang</span>
+      return `<div class="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2"><span class="lencana bg-rose-100 text-rose-800">Ruang terlarang (cara lama)</span>
         <select class="isian" data-aksi="af" data-f="sasaran" data-id="${esc(a.id)}">${opsi(pil, sasaran, (x) => x.id, (x) => x.label)}</select>${pilihKelas}
         <span class="text-xs text-slate-500">tidak boleh memakai</span>${tombolPemilih('aturanRuang', a.id, chipRuang(p, a.ruangIds), 'Pilih ruang…')}${ket}${hapus}</div>`;
     })
     .join('');
 }
 
-/** Tiga tombol penambah aturan. */
+/** Tombol penambah aturan. Aturan ruang (guru hanya di ruang tertentu, ruang terlarang) kini dibuat di Akses ruang; yang lama tetap tampil di daftar sampai dipindah. */
 export function tombolTambahAturan(scope: string): string {
   const s = esc(scope);
-  return `<button class="tombol" data-aksi="atambah" data-scope="${s}" data-jenis="guruTidakTersedia">+ Guru tidak tersedia</button><button class="tombol" data-aksi="atambah" data-scope="${s}" data-jenis="guruRuang">+ Guru hanya di ruang tertentu</button><button class="tombol" data-aksi="atambah" data-scope="${s}" data-jenis="ruangTerlarang">+ Ruang terlarang</button>`;
+  return `<button class="tombol" data-aksi="atambah" data-scope="${s}" data-jenis="guruTidakTersedia">+ Guru tidak tersedia</button><span class="self-center text-xs text-slate-500">Aturan ruang (ruang terlarang, guru hanya di ruang tertentu) dibuat di Akses ruang: Master Data &gt; Akses ruang atau tab Ruang periode.</span>`;
 }
 
 /** Klik tambah dan hapus aturan. */

@@ -34,7 +34,7 @@ describe('AI: prompt', () => {
   });
 
   it('sistem prompt memuat semua operasi', () => {
-    for (const op of ['ubahJp', 'hapusBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'ruangTerlarang', 'kunciRuang', 'susun']) expect(INSTRUKSI_SISTEM).toContain(`"op":"${op}"`);
+    for (const op of ['ubahJp', 'hapusBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'aksesRuang', 'kunciRuang', 'susun']) expect(INSTRUKSI_SISTEM).toContain(`"op":"${op}"`);
   });
 
   it('perubahan admin terdeteksi dari potret', () => {

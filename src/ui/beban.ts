@@ -3,6 +3,7 @@ import { warnaMapel, esc, opsi } from './util';
 import { ringkasKode, tombolPemilih } from './pemilih';
 import type { Guru, Proyek } from '../model/tipe';
 import { jpRombel } from '../model/jp';
+import { ruangBebanEfektif } from '../model/akses';
 import type { Konteks } from './konteks';
 import { ubahBebanWaris, bebanUntukDiubah, hapusBebanKegiatan, jadikanTerdampak, kembalikanBeban, modelWarisan, terdampak, fokusInduk, tandaBebanInduk } from '../model/simpul';
 import type { Kegiatan } from '../model/tipe';
@@ -51,13 +52,15 @@ function barisBeban(k: Konteks, b: Beban): string {
   const status = b.nonTatapMuka ? 'non-tatap-muka' : `${terjadwal}/${b.jp}`;
   const warnaBar = b.nonTatapMuka ? 'bg-slate-300' : terjadwal === b.jp ? 'bg-emerald-500' : terjadwal > b.jp ? 'bg-red-500' : 'bg-amber-400';
   const buka = k.ui.bebanTerbuka.has(b.id);
+  const ruangEf = buka ? ruangBebanEfektif(p, k.turunan.semester, fokusInduk(k.ui.fokus) ? undefined : k.turunan.periode, b) : { prioritas: [], larang: [] };
   const lanjut = buka
     ? `<div class="mt-2 grid gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-3">
         <label class="text-xs text-slate-600">Pola pertemuan (mis. 2,2)<input class="isian mt-1 w-full" value="${esc((b.pola ?? []).join(','))}" data-aksi="bf" data-f="pola" data-id="${esc(b.id)}"></label>
         <div class="text-xs text-slate-600">Guru tim teaching<div class="mt-1">${tombolPemilih('bebanTim', b.id, ringkasKode(kodeGuruDari(p, b.timGuruIds), 'guru'), 'Pilih guru…', 'w-full')}</div></div>
         <label class="text-xs text-slate-600">Kelompok paralel<input class="isian mt-1 w-full" placeholder="mis. PA" value="${esc(b.paralel ?? '')}" data-aksi="bf" data-f="paralel" data-id="${esc(b.id)}"></label>
-        <div class="text-xs text-slate-600">Ruang prioritas (urut)<div class="mt-1">${tombolPemilih('bebanPrio', b.id, kodeRuangDari(p, b.ruangPrioritas).join(' › '), 'Semua yang diperbolehkan', 'w-full')}</div></div>
-        <div class="text-xs text-slate-600">Ruang terlarang<div class="mt-1">${tombolPemilih('bebanLarang', b.id, ringkasKode(kodeRuangDari(p, b.ruangTerlarang), 'ruang'), 'Tidak ada', 'w-full')}</div></div>
+        <div class="text-xs text-slate-600">Ruang prioritas (urut)<div class="mt-1">${tombolPemilih('bebanPrio', b.id, kodeRuangDari(p, ruangEf.prioritas).join(' › '), 'Semua yang diperbolehkan', 'w-full')}</div></div>
+        <div class="text-xs text-slate-600">Ruang terlarang<div class="mt-1">${tombolPemilih('bebanLarang', b.id, ringkasKode(kodeRuangDari(p, ruangEf.larang), 'ruang'), 'Tidak ada', 'w-full')}</div></div>
+        <div class="text-[11px] text-slate-500 sm:col-span-2 lg:col-span-3">Ruang prioritas dan terlarang disimpan sebagai aturan mapel (kelas + mapel) di Akses ruang periode ini; terlihat juga di tab Ruang.</div>
         <label class="flex items-end gap-2 pb-1 text-xs text-slate-600"><input type="checkbox" ${b.nonTatapMuka ? 'checked' : ''} data-aksi="bf" data-f="ntm" data-id="${esc(b.id)}"> Non-tatap-muka (mis. pembimbing PKL)</label></div>`
     : '';
   return `<div class="rounded-lg border border-slate-200 p-2" style="border-left:4px solid ${w.garis}">

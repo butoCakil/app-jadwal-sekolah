@@ -1,8 +1,8 @@
-import { cariAkses, subjekCocok } from '../model/akses';
+import { aturMapelBeban, cariAkses, ruangBebanEfektif, subjekCocok } from '../model/akses';
 import { aksesModeMaster } from './aksesRuang';
 import { cariAturan } from '../model/aturanKegiatan';
 import { rombelAturan } from '../model/aturanKegiatan';
-import { bebanUntukDiubah, fokusInduk, rambatkanBeban } from '../model/simpul';
+import { bebanUntukDiubah, daftarSemester, fokusInduk, rambatkanBeban, ubahBebanWaris } from '../model/simpul';
 import { kategoriRuang, ruangBelajar, urutKategoriRuang } from '../model/ruang';
 import { kategoriMapel, urutKategori } from '../model/kategoriMapel';
 import type { Aturan, Proyek } from '../model/tipe';
@@ -182,7 +182,8 @@ function isi(k: Konteks, pm: Pemilih): Isi | null {
 }
 
 /** Nilai awal pilihan dari data. */
-function awal(p: Proyek, sasaran: Pemilih['sasaran'], id: string): string[] {
+function awal(k: Konteks, sasaran: Pemilih['sasaran'], id: string): string[] {
+  const p = k.p;
   switch (sasaran) {
     case 'mapelRuang': return p.master.mapel.find((x) => x.id === id)?.ruangIds ?? [];
     case 'rombelRuang': return p.master.rombel.find((x) => x.id === id)?.ruangIds ?? [];
@@ -190,8 +191,13 @@ function awal(p: Proyek, sasaran: Pemilih['sasaran'], id: string): string[] {
       const a = aturanDariId(p, id);
       return a && a.jenis !== 'guruTidakTersedia' ? a.ruangIds : [];
     }
-    case 'bebanPrio': return p.beban.find((x) => x.id === id)?.ruangPrioritas ?? [];
-    case 'bebanLarang': return p.beban.find((x) => x.id === id)?.ruangTerlarang ?? [];
+    case 'bebanPrio':
+    case 'bebanLarang': {
+      const b = p.beban.find((x) => x.id === id);
+      if (!b) return [];
+      const e = ruangBebanEfektif(p, k.turunan.semester, fokusInduk(k.ui.fokus) ? undefined : k.turunan.periode, b);
+      return sasaran === 'bebanPrio' ? e.prioritas : e.larang;
+    }
     case 'bebanTim': return p.beban.find((x) => x.id === id)?.timGuruIds ?? [];
     case 'guruMapel': return p.master.guru.find((x) => x.id === id)?.mapelIds ?? [];
     case 'aturanRombel': {
@@ -212,7 +218,7 @@ function awal(p: Proyek, sasaran: Pemilih['sasaran'], id: string): string[] {
 }
 
 export function bukaPemilih(k: Konteks, sasaran: Pemilih['sasaran'], id: string): void {
-  let mula = awal(k.p, sasaran, id);
+  let mula = awal(k, sasaran, id);
   if (sasaran === 'aksesKelas' && !mula.length) {
     // belum ada kelas tertentu: mulai dari kelas yang sekarang terkena aturan (menurut chip angkatan/jurusan), kecuali yang tidak aktif
     const a = cariAkses(k.p, id)?.aturan;
@@ -347,6 +353,20 @@ export function klikPemilih(k: Konteks, el: HTMLElement): boolean {
       if (!pm) return true;
       const ids = [...pm.pilih];
       k.ui.pemilih = null;
+      if (pm.sasaran === 'bebanPrio' || pm.sasaran === 'bebanLarang') {
+        // satu konsep: ruang prioritas/terlarang beban disimpan sebagai aturan mapel (kelas + mapel) di Akses ruang periode ini
+        const status = pm.sasaran === 'bebanPrio' ? 'boleh' : 'tidak';
+        k.ubah((p) => {
+          const g = fokusInduk(k.ui.fokus) ? undefined : p.kalender.find((x) => x.id === k.turunan.periode?.id);
+          const sem = daftarSemester(p).find((x) => x.id === k.turunan.semester?.id);
+          const b = p.beban.find((x) => x.id === pm.id);
+          if (!b) return;
+          const lama = status === 'boleh' ? b.ruangPrioritas.length : b.ruangTerlarang.length;
+          if (lama) ubahBebanWaris(p, bebanUntukDiubah(p, g, b.id), (x) => void (status === 'boleh' ? (x.ruangPrioritas = []) : (x.ruangTerlarang = [])));
+          aturMapelBeban(p, sem, g, b, status, ids);
+        });
+        return true;
+      }
       k.ubah((p) => {
         // beban induk yang diubah dari dalam kegiatan menjadi pengecualian khusus kegiatan itu
         const g = fokusInduk(k.ui.fokus) ? undefined : p.kalender.find((x) => x.id === k.turunan.periode?.id);

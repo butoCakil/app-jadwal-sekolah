@@ -47,10 +47,9 @@ export function namaOp(ins: Instruksi): string {
     case 'kurangiKelebihan': return 'Kurangi JP kelas yang kelebihan';
     case 'samakanBeban': return 'Samakan beban dengan periode lain';
     case 'tambahBeban': return 'Tambah beban';
-    case 'ruangBeban': return 'Atur ruang beban';
+    case 'ruangBeban': return 'Atur ruang mapel (beban)';
     case 'guruTidakTersedia': return 'Guru tidak tersedia';
-    case 'ruangTerlarang': return 'Ruang terlarang';
-    case 'aksesRuang': return ins.hapusSemua ? 'Hapus aturan akses ruang' : 'Akses ruang kelas';
+    case 'aksesRuang': return ins.hapusSemua ? 'Hapus aturan akses ruang' : ins.mapel?.length ? 'Aturan ruang mapel' : 'Akses ruang kelas';
     case 'kunciRuang': return 'Kunci ruang kegiatan';
     case 'susun': return 'Susun otomatis';
     case 'ruangKelas': return 'Atur ruang tetap kelas';

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { proyekSekolah } from '../src/model/sekolahData';
 import { bebanKonteks, cocokkanBeban, rencanakan, terapkanInstruksi, uraiBalasan, uraiInstruksi, type Instruksi } from '../src/ai/instruksi';
-import { bebanInduk, bebanKegiatan, semesterKegiatan } from '../src/model/simpul';
+import { bebanInduk, bebanKegiatan, daftarSemester, semesterKegiatan } from '../src/model/simpul';
+import { denganAturan } from '../src/model/aturanKegiatan';
+import { ruangDilarang } from '../src/mesin/validator';
 import { kategoriMapel } from '../src/model/kategoriMapel';
 
 const kodeRombel = (p: ReturnType<typeof proyekSekolah>, id: string) => p.master.rombel.find((r) => r.id === id)?.kode;
@@ -115,7 +117,23 @@ describe('AI: penerapan instruksi pada data Tahun 2026', () => {
     const p = proyekSekolah('tahun');
     const ok = rencanakan(p, {}, [{ op: 'ruangBeban', sasaran: { rombel: ['XII TE 1'], mapel: ['PRE'] }, prioritas: ['B2', 'B3'], terlarang: ['I1'] }]);
     expect(ok.ok).toBe(true);
-    expect(ok.perubahan[0]?.teks).toMatch(/prioritas .* → B2, B3; terlarang .* → I1/);
+    expect(ok.perubahan[0]?.teks).toMatch(/aturan mapel prioritas .* → B2, B3; terlarang → I1/);
+    // satu konsep: tersimpan sebagai aturan mapel di Akses ruang semester, bukan di beban
+    const q = ok.proyek!;
+    const sem = daftarSemester(q)[0];
+    const mapel = sem?.akses?.filter((a) => a.subjek.mapelIds?.length) ?? [];
+    expect(mapel.map((a) => a.status).sort()).toEqual(['boleh', 'tidak']);
+    const ruang = (k: string) => q.master.ruang.find((r) => r.kode === k)?.id;
+    const bb = q.beban.find((b) => q.master.rombel.find((r) => r.id === b.rombelId)?.kode === 'XII TE 1' && q.master.mapel.find((m) => m.id === b.mapelId)?.kode === 'PRE' && !q.kalender.some((g) => g.versiId === b.versiId))!;
+    const pd = denganAturan(q, undefined, sem);
+    expect(pd.beban.find((b) => b.id === bb.id)?.ruangPrioritas).toEqual([ruang('B2'), ruang('B3')]);
+    expect(ruangDilarang(pd, pd.beban.find((b) => b.id === bb.id)!).has(ruang('I1')!)).toBe(true);
+    // aturan mapel lewat aksesRuang
+    const u = uraiInstruksi([{ op: 'aksesRuang', mapel: ['PRE'], tingkat: ['XII'], jurusan: ['TE'], ruang: ['D1', 'C1'], status: 'boleh' }]);
+    expect(u.galat).toEqual([]);
+    expect(rencanakan(p, {}, u.instruksi).ok).toBe(true);
+    expect(uraiInstruksi([{ op: 'aksesRuang', mapel: ['PRE'], ruang: ['D1'], status: 'utama' }]).galat).toHaveLength(1);
+    expect(uraiInstruksi([{ op: 'aksesRuang', mapel: ['PRE'], ruang: [], status: 'tidak' }]).galat).toHaveLength(1);
     const bentrok = rencanakan(p, {}, [{ op: 'ruangBeban', sasaran: { rombel: ['XII TE 1'], mapel: ['PRE'] }, prioritas: ['B2'], terlarang: ['B2'] }]);
     expect(bentrok.ok).toBe(false);
   });

@@ -191,6 +191,7 @@ export function kompilasiAkses(p: Dasar, sem?: Lapis, g?: Lapis): AksesTerkompil
     lg.set(kk, e);
   }
   for (const e of lg.values()) hasil.larangGuru.push({ guruIds: [e.guruId], rombelIds: e.rombelIds, ruangIds: e.ruang });
+  hasil.larangGuru.push(...larangMapel(p, sem, g));
   return hasil;
 }
 
@@ -202,11 +203,11 @@ export function kompilasiAkses(p: Dasar, sem?: Lapis, g?: Lapis): AksesTerkompil
 export function prioritasMapel(p: Dasar, sem?: Lapis, g?: Lapis): Record<string, string[]> {
   const hasil: Record<string, string[]> = {};
   const rombel = new Map(p.master.rombel.map((r) => [r.id, r]));
-  const adaAturan = [p.akses, sem?.akses, g?.akses].some((l) => l?.some(aturanMapel));
+  const adaAturan = [p.akses, sem?.akses, g?.akses].some((l) => l?.some((a) => aturanMapel(a) && a.status !== 'tidak'));
   if (!adaAturan) return hasil;
   for (const lapis of [p.akses, sem?.akses, g?.akses]) {
-    const urut = (lapis ?? []).map((a, i) => ({ a, i })).filter((x) => aturanMapel(x.a)).sort((x, y) => kekhususan(x.a.subjek) + (x.a.subjek.guruIds?.length ? 1 : 0) - (kekhususan(y.a.subjek) + (y.a.subjek.guruIds?.length ? 1 : 0)) || x.i - y.i);
-    for (const { a } of urut) {
+    for (const { a } of urutMapel(lapis)) {
+      if (a.status === 'tidak') continue;
       const mapel = new Set(a.subjek.mapelIds);
       const guru = a.subjek.guruIds?.length ? new Set(a.subjek.guruIds) : undefined;
       for (const b of p.beban ?? []) {
@@ -219,6 +220,82 @@ export function prioritasMapel(p: Dasar, sem?: Lapis, g?: Lapis): Record<string,
     }
   }
   return hasil;
+}
+
+/** Urutan aturan mapel dalam satu lapisan: yang umum dulu, yang khusus (kelas, guru) menimpa. */
+const urutMapel = (lapis: AturanAkses[] | undefined) =>
+  (lapis ?? []).map((a, i) => ({ a, i })).filter((x) => aturanMapel(x.a)).sort((x, y) => kekhususan(x.a.subjek) + (x.a.subjek.guruIds?.length ? 1 : 0) - (kekhususan(y.a.subjek) + (y.a.subjek.guruIds?.length ? 1 : 0)) || x.i - y.i);
+
+/**
+ * Larangan ruang per beban dari aturan mapel: status Tidak boleh melarang ruang yang disebut; status Boleh dengan "ruang lain tidak
+ * boleh" melarang semua ruang di luar daftar ("hanya ruang ini"). Ruang demi ruang, lapisan yang lebih dalam dan aturan yang lebih
+ * khusus menimpa. Dipasang setelah izin kelas, jadi tidak dibatalkan oleh status Boleh pada aturan kelas.
+ */
+export function larangMapel(p: Dasar, sem?: Lapis, g?: Lapis): LarangGuru[] {
+  const lapisan = [p.akses, sem?.akses, g?.akses];
+  if (!lapisan.some((l) => l?.some((a) => aturanMapel(a) && (a.status === 'tidak' || a.lainnya === 'tidak')))) return [];
+  const rombel = new Map(p.master.rombel.map((r) => [r.id, r]));
+  const semuaRuang = p.master.ruang.filter(ruangDijadwalkan).map((u) => u.id);
+  const per = new Map<string, Map<string, 'boleh' | 'tidak'>>();
+  for (const lapis of lapisan) {
+    for (const { a } of urutMapel(lapis)) {
+      const mapel = new Set(a.subjek.mapelIds);
+      const guru = a.subjek.guruIds?.length ? new Set(a.subjek.guruIds) : undefined;
+      const dalam = new Set(a.ruangIds);
+      for (const b of p.beban ?? []) {
+        const r = rombel.get(b.rombelId);
+        if (!r || !mapel.has(b.mapelId) || !subjekCocok(a.subjek, r)) continue;
+        if (guru && !guru.has(b.guruId)) continue;
+        const m = per.get(b.id) ?? new Map<string, 'boleh' | 'tidak'>();
+        for (const u of a.ruangIds) m.set(u, a.status === 'tidak' ? 'tidak' : 'boleh');
+        if (a.status !== 'tidak' && a.lainnya === 'tidak') for (const u of semuaRuang) if (!dalam.has(u)) m.set(u, 'tidak');
+        per.set(b.id, m);
+      }
+    }
+  }
+  const grup = new Map<string, LarangGuru>();
+  for (const [bid, m] of per) {
+    const t = [...m].filter(([, st]) => st === 'tidak').map(([u]) => u).sort();
+    if (!t.length) continue;
+    const k = t.join(',');
+    const e = grup.get(k) ?? { guruIds: [], rombelIds: [], ruangIds: t, bebanIds: [] };
+    (e.bebanIds as string[]).push(bid);
+    grup.set(k, e);
+  }
+  return [...grup.values()];
+}
+
+/**
+ * Menulis aturan mapel untuk satu beban pada lapisan yang sedang diubah (kegiatan `g`, bila tidak ada semester `sem`, bila tidak ada
+ * Master): kelas + mapel beban itu (guru ikut disebut bila kelas itu punya beban mapel yang sama dari guru lain). Aturan dengan subjek
+ * dan status persis sama diganti. Status Boleh = ruang prioritas berurutan, Tidak = ruang terlarang. Daftar kosong menghapus aturannya;
+ * untuk prioritas, bila lapisan lain masih memberi ruang prioritas, disimpan aturan kosong ("tanpa ruang prioritas") supaya benar-benar lepas.
+ */
+export function aturMapelBeban(p: Dasar, sem: { akses?: AturanAkses[] } | undefined, g: { akses?: AturanAkses[] } | undefined, b: Pick<Beban, 'id' | 'rombelId' | 'mapelId' | 'guruId'>, status: 'boleh' | 'tidak', ruangIds: string[]): void {
+  const l = g ?? sem ?? p;
+  const kembar = (p.beban ?? []).some((o) => o.id !== b.id && o.rombelId === b.rombelId && o.mapelId === b.mapelId && o.guruId !== b.guruId);
+  const subjek: SubjekAkses = { rombelIds: [b.rombelId], mapelIds: [b.mapelId], ...(kembar ? { guruIds: [b.guruId] } : {}) };
+  const satu = (x?: string[]) => (x?.length === 1 ? x[0] : x?.length ? '*' : '');
+  const sama = (a: AturanAkses) => aturanMapel(a) && (a.status === 'tidak') === (status === 'tidak') && satu(a.subjek.rombelIds) === b.rombelId && satu(a.subjek.mapelIds) === b.mapelId && satu(a.subjek.guruIds) === (kembar ? b.guruId : '') && !a.subjek.tingkat?.length && !a.subjek.jurusan?.length;
+  const lama = (l.akses ?? []).find(sama);
+  const sisa = (l.akses ?? []).filter((a) => !sama(a));
+  l.akses = sisa;
+  let simpanKosong = false;
+  if (status === 'boleh' && !ruangIds.length) {
+    // ruang prioritas yang masih datang dari lapisan lain (atau aturan lebih umum) bila aturan ini dihapus saja
+    const bersih = { ...p, beban: (p.beban ?? []).map((x) => (x.id === b.id ? { ...x, ruangPrioritas: [] } : x)) };
+    simpanKosong = !!prioritasMapel(bersih, sem, g)[b.id]?.length;
+  }
+  if (ruangIds.length || simpanKosong) l.akses = [...sisa, { id: lama?.id ?? idAkses(), subjek, ruangIds: [...ruangIds], status, ...(lama?.lainnya && ruangIds.length ? { lainnya: lama.lainnya } : {}), catatan: lama?.catatan ?? (status === 'tidak' ? 'Ruang terlarang beban' : 'Ruang prioritas beban') }];
+  if (!l.akses.length) delete l.akses;
+}
+
+/** Ruang prioritas dan ruang terlarang yang berlaku bagi satu beban pada periode: pengecualian lama di beban, atau aturan mapel. */
+export function ruangBebanEfektif(p: Dasar, sem: Lapis, g: Lapis, b: Beban): { prioritas: string[]; larang: string[] } {
+  const prioritas = b.ruangPrioritas.length ? b.ruangPrioritas : (prioritasMapel(p, sem, g)[b.id] ?? []);
+  const larang = new Set(b.ruangTerlarang);
+  for (const lg of larangMapel(p, sem, g)) if (lg.bebanIds?.includes(b.id)) for (const u of lg.ruangIds) larang.add(u);
+  return { prioritas: [...prioritas], larang: [...larang] };
 }
 
 /** Beban dengan ruang prioritas dari aturan mapel terpasang (objek yang sama bila tidak ada). */

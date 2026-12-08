@@ -1,3 +1,4 @@
+import { denganAturan } from '../src/model/aturanKegiatan';
 import { describe, expect, it } from 'vitest';
 import { proyekSekolah } from '../src/model/sekolahData';
 import { hitungTurunan } from '../src/ui/turunan';
@@ -33,8 +34,16 @@ describe('ruang tetap kelas', () => {
     const r = terapkanInstruksi(p, {}, instruksi);
     expect(r.galat).toEqual([]);
     const sem = daftarSemester(p)[0];
-    const peta = ruangKelasEfektif(sem, undefined).peta;
+    // satu konsep: ruang tetap = aturan Akses ruang berstatus Utama di semester itu
+    expect(sem?.akses?.filter((a) => a.status === 'utama')).toHaveLength(4);
+    expect(sem?.ruangKelas).toBeUndefined();
+    const peta = ruangKelasEfektif(sem, undefined, p).peta;
     expect(Object.keys(peta)).toHaveLength(4);
+    // mengganti ruang tetap satu kelas tidak menumpuk aturan Utama
+    terapkanInstruksi(p, {}, uraiInstruksi([{ op: 'ruangKelas', kelas: { 'XII TE 1': 'B3' } }]).instruksi);
+    expect(sem?.akses?.filter((a) => a.status === 'utama')).toHaveLength(4);
+    terapkanInstruksi(p, {}, uraiInstruksi([{ op: 'ruangKelas', kelas: { 'XII TE 1': '' } }]).instruksi);
+    expect(sem?.akses?.filter((a) => a.status === 'utama')).toHaveLength(3);
     const buruk = terapkanInstruksi(structuredClone(p), {}, uraiInstruksi([{ op: 'ruangKelas', kelas: { 'XII TE 1': 'ZZZ' } }]).instruksi);
     expect(buruk.galat.join(' ')).toMatch(/ruang tidak dikenal/);
   });
@@ -103,13 +112,17 @@ describe('ruang tetap kelas', () => {
     expect(galat).toEqual([]);
     const r = terapkanInstruksi(p, {}, instruksi);
     expect(r.galat).toEqual([]);
-    const a = p.aturan.filter((x) => x.jenis === 'ruangTerlarang' && 'rombelIds' in x && x.rombelIds);
+    // cara lama "ruangTerlarang" kini ditulis sebagai satu aturan Akses ruang berstatus Tidak boleh
+    expect(p.aturan.filter((x) => x.jenis === 'ruangTerlarang' && 'rombelIds' in x && x.rombelIds)).toHaveLength(0);
+    const sem = daftarSemester(p)[0];
+    const a = (sem?.akses ?? []).filter((x) => x.status === 'tidak' && x.subjek.rombelIds?.length === 2);
     expect(a).toHaveLength(1);
+    const pd = denganAturan(p, undefined, sem);
     const b1 = p.beban.find((b) => p.master.rombel.find((x) => x.id === b.rombelId)?.kode === 'XII TE 2') as NonNullable<(typeof p.beban)[0]>;
     const b3 = p.beban.find((b) => p.master.rombel.find((x) => x.id === b.rombelId)?.kode === 'XII TE 3') as NonNullable<(typeof p.beban)[0]>;
     const b1id = p.master.ruang.find((x) => x.kode === 'B1')?.id as string;
-    expect(ruangDilarang(p, b1).has(b1id)).toBe(true);
-    expect(ruangDilarang(p, { ...b3, ruangTerlarang: [] }).has(b1id)).toBe(false);
+    expect(ruangDilarang(pd, b1).has(b1id)).toBe(true);
+    expect(ruangDilarang(pd, { ...b3, ruangTerlarang: [] }).has(b1id)).toBe(ruangDilarang(p, { ...b3, ruangTerlarang: [] }).has(b1id));
   });
 
   it('sakelar abaikanPrioritas tidak diwarisi kegiatan', () => {

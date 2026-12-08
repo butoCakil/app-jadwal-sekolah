@@ -63,5 +63,48 @@ describe('pindah ke akses ruang', () => {
     expect(lap2.daftarPutih + lap2.aturanTerlarang + lap2.jurusanRuang + lap2.ruangTetap + lap2.prioritasBeban).toBe(0);
     expect(q.akses?.length).toBe(n);
   });
+  it('aturan guru-ruang, daftar putih mapel, dan ruang terlarang beban ikut dipindah dengan hasil sama', () => {
+    const q = structuredClone(asli);
+    // tanpa Akses lama supaya tidak ada izin yang dulu membatalkan larangan lama (sekarang larangan itu lebih kuat)
+    delete q.akses;
+    for (const s of q.semesters ?? []) delete s.akses;
+    for (const g of q.kalender) delete g.akses;
+    const ruangBelajar = q.master.ruang.filter((r) => r.jenis !== 'nonbelajar').map((r) => r.id);
+    const b0 = q.beban.find((b) => !b.nonTatapMuka && !q.kalender.some((g) => g.versiId === b.versiId)) as Proyek['beban'][number];
+    const b1 = q.beban.find((b) => !b.nonTatapMuka && b.versiId && q.kalender.some((g) => g.versiId === b.versiId)) as Proyek['beban'][number];
+    const m = q.master.mapel.find((x) => x.id !== b0.mapelId && q.beban.some((b) => b.mapelId === x.id)) as Proyek['master']['mapel'][number];
+    q.aturan.push({ id: 'uji-gr', jenis: 'guruRuang', guruId: b0.guruId, ruangIds: ruangBelajar.slice(0, 5) });
+    m.ruangIds = ruangBelajar.slice(2, 9);
+    b0.ruangTerlarang = [ruangBelajar[10] as string];
+    b1.ruangTerlarang = [ruangBelajar[11] as string, ruangBelajar[12] as string];
+    const sebelum = potret(q);
+    const lap = migrasiKeAkses(q);
+    expect(lap.guruRuang).toBe(1);
+    expect(lap.mapelPutih).toBe(1);
+    expect(lap.bebanLarang).toBe(2);
+    expect(q.aturan.some((a) => a.jenis === 'guruRuang')).toBe(false);
+    expect(q.master.mapel.some((x) => x.ruangIds?.length)).toBe(false);
+    expect(q.beban.some((b) => b.ruangTerlarang.length)).toBe(false);
+    const sesudah = potret(q);
+    const nonb = new Set(q.master.ruang.filter((r) => r.jenis === 'nonbelajar').map((r) => r.id));
+    const tanpa = (x: string[]) => x.filter((u) => !nonb.has(u));
+    let diperketat = 0;
+    const contoh: string[] = [];
+    for (const [k, v] of Object.entries(sebelum)) {
+      const a = tanpa(sesudah[k]?.larang ?? []);
+      const b = tanpa(v.larang);
+      const longgar = a.every((u) => b.includes(u)) && a.length < b.length; // izin jurusan "boleh" yang dulu tertahan daftar putih kelas
+      if (JSON.stringify(a) !== JSON.stringify(b) && !longgar) { diperketat++; if (contoh.length < 5) contoh.push(`${k}: ${b.length} -> ${a.length}`); }
+    }
+    expect(contoh).toEqual([]);
+    expect(diperketat).toBe(0);
+    // uji ini benar-benar peka: larangan dari ketiga sumber tampak sesudah dipindah
+    const k0 = Object.keys(sesudah).find((k) => k.endsWith(`|${b0.id}`)) as string;
+    const k1 = Object.keys(sesudah).find((k) => k.endsWith(`|${b1.id}`)) as string;
+    expect(sesudah[k0]?.larang).toEqual(expect.arrayContaining([ruangBelajar[10], ruangBelajar[20]]));
+    expect(sesudah[k1]?.larang).toEqual(expect.arrayContaining([ruangBelajar[11], ruangBelajar[12]]));
+    const bm = Object.entries(sesudah).find(([k]) => q.beban.find((b) => b.id === k.split('|')[1])?.mapelId === m.id);
+    expect(bm?.[1].larang).toEqual(expect.arrayContaining([ruangBelajar[0], ruangBelajar[1]]));
+  });
   void aturanEfektif; void kompilasiAkses;
 });

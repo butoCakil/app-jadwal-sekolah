@@ -4,7 +4,7 @@
 // ulang dan, bila ruang prioritasnya tidak bisa ditiru persis oleh aturan, ia dibiarkan sebagai pengecualian per beban.
 
 import type { AturanAkses, Beban, Kegiatan, Proyek, Semester, SubjekAkses } from './tipe';
-import { idAkses, kompilasiAkses, prioritasMapel } from './akses';
+import { aturMapelBeban, idAkses, kompilasiAkses, prioritasMapel } from './akses';
 import { rombelAturan } from './aturanKegiatan';
 import { daftarSemester, semesterDariVersi, semesterKegiatan } from './simpul';
 import { versiReguler } from './kalender';
@@ -14,6 +14,12 @@ export interface LaporanMigrasi {
   aturanTerlarang: number;
   jurusanRuang: number;
   ruangTetap: number;
+  /** aturan lama "guru hanya boleh di ruang tertentu" yang menjadi aturan guru */
+  guruRuang: number;
+  /** mapel dengan daftar putih ruang yang menjadi aturan mapel "tidak boleh" */
+  mapelPutih: number;
+  /** beban dengan ruang terlarang sendiri yang menjadi aturan mapel "tidak boleh" */
+  bebanLarang: number;
   /** beban yang ruang prioritasnya kini dilayani aturan mapel */
   prioritasBeban: number;
   /** aturan mapel yang dibuat */
@@ -24,11 +30,12 @@ export interface LaporanMigrasi {
 }
 
 type Lapis = { akses?: AturanAkses[] };
+
 const tambah = (l: Lapis, a: Omit<AturanAkses, 'id'>): void => void (l.akses = [...(l.akses ?? []), { id: idAkses(), ...a }]);
 const sama = (a: string[], b: string[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 
 export function migrasiKeAkses(p: Proyek): LaporanMigrasi {
-  const lap: LaporanMigrasi = { daftarPutih: 0, aturanTerlarang: 0, jurusanRuang: 0, ruangTetap: 0, prioritasBeban: 0, aturanMapel: 0, pengecualian: 0, catatan: [] };
+  const lap: LaporanMigrasi = { daftarPutih: 0, aturanTerlarang: 0, jurusanRuang: 0, ruangTetap: 0, guruRuang: 0, mapelPutih: 0, bebanLarang: 0, prioritasBeban: 0, aturanMapel: 0, pengecualian: 0, catatan: [] };
   const nonbelajar = new Set(p.master.ruang.filter((r) => r.jenis === 'nonbelajar').map((r) => r.id));
   const kodeR = (id: string) => p.master.ruang.find((r) => r.id === id)?.kode ?? '?';
   const semuaRuang = p.master.ruang.filter((r) => r.jenis !== 'nonbelajar').map((r) => r.id);
@@ -65,8 +72,53 @@ export function migrasiKeAkses(p: Proyek): LaporanMigrasi {
     }
     return sisa;
   };
+  // 2b. Aturan "guru hanya boleh di ruang tertentu" -> aturan guru "tidak boleh" untuk ruang di luar daftar (setara; tidak menambah izin)
+  const keGuru = (daftar: Kegiatan['aturan'] | undefined, tujuan: Lapis): typeof daftar => {
+    if (!daftar) return daftar;
+    const sisa: typeof daftar = [];
+    for (const a of daftar) {
+      if (a.jenis !== 'guruRuang' || !a.ruangIds.length) { sisa.push(a); continue; }
+      const dalam = new Set(a.ruangIds);
+      const luar = semuaRuang.filter((u) => !dalam.has(u));
+      if (luar.length) tambah(tujuan, { subjek: { guruIds: [a.guruId] }, ruangIds: luar, status: 'tidak', catatan: a.catatan ?? `Dari aturan guru hanya di ${a.ruangIds.map(kodeR).join(', ')}` });
+      lap.guruRuang++;
+    }
+    return sisa;
+  };
+  const dipindah = new Set(p.aturan.filter((a) => (a.jenis === 'ruangTerlarang' || a.jenis === 'guruRuang') && a.ruangIds.length).map((a) => a.id));
   p.aturan = (keTidak(p.aturan, p) ?? []) as Proyek['aturan'];
-  for (const { l, g } of lapisan) if (g) { const sisa = keTidak(g.aturan, l); if (sisa) g.aturan = sisa; }
+  p.aturan = (keGuru(p.aturan, p) ?? []) as Proyek['aturan'];
+  for (const { l, g } of lapisan) if (g) { let sisa = keTidak(g.aturan, l); sisa = keGuru(sisa, l); if (sisa) g.aturan = sisa; }
+  for (const g of p.kalender) {
+    const kena = (g.aturanDiabaikan ?? []).filter((id) => dipindah.has(id));
+    if (kena.length) lap.catatan.push(`Kegiatan ${g.nama} mengabaikan ${kena.length} aturan ruang global yang kini berada di Akses ruang Master; periksa Akses ruang kegiatan itu.`);
+  }
+
+  // 2c. Daftar putih ruang per mapel -> aturan mapel "tidak boleh" untuk ruang di luar daftar (Master)
+  const perMapel = new Map<string, { ruang: string[]; mapel: string[] }>();
+  for (const m of p.master.mapel) {
+    if (!m.ruangIds?.length) continue;
+    const dalam = new Set(m.ruangIds);
+    const luar = semuaRuang.filter((u) => !dalam.has(u));
+    const e = perMapel.get(luar.join(',')) ?? { ruang: luar, mapel: [] };
+    e.mapel.push(m.id);
+    perMapel.set(luar.join(','), e);
+    delete m.ruangIds;
+    lap.mapelPutih++;
+  }
+  for (const e of perMapel.values()) if (e.ruang.length) tambah(p, { subjek: { mapelIds: e.mapel }, ruangIds: e.ruang, status: 'tidak', catatan: 'Dari daftar putih ruang mapel' });
+
+  // 2d. Ruang terlarang per beban -> aturan mapel "tidak boleh" (kelas + mapel, guru bila kembar) pada lapisan beban itu
+  for (const b of p.beban) {
+    const larang = (b.ruangTerlarang ?? []).filter((u) => !nonbelajar.has(u));
+    if (!b.ruangTerlarang?.length) continue;
+    const g = b.versiId ? p.kalender.find((x) => x.versiId === b.versiId) : undefined;
+    const sem = g ? semesterKegiatan(p, g) : b.versiId ? semesterDariVersi(p, b.versiId) : undefined;
+    if (larang.length) aturMapelBeban(p, sem, g, b, 'tidak', larang);
+    b.ruangTerlarang = [];
+    lap.bebanLarang++;
+  }
+  if (lap.guruRuang + lap.mapelPutih + lap.bebanLarang) lap.catatan.push('Larangan dari aturan guru-ruang, daftar putih mapel, dan ruang terlarang beban kini tidak bisa dibatalkan oleh status Boleh pada aturan kelas (dulu bisa).');
 
   // 3. Penyesuaian jurusan × ruang -> aturan jurusan pada lapisan yang sama
   for (const { l } of lapisan) {
@@ -192,7 +244,9 @@ function pindahkanPrioritas(p: Proyek, lap: LaporanMigrasi, nonbelajar: Set<stri
 export function adaPengaturanLama(p: Proyek): boolean {
   if (p.master.rombel.some((r) => r.ruangIds?.length)) return true;
   if (p.aturan.some((a) => a.jenis === 'ruangTerlarang' && a.ruangIds.length)) return true;
-  if (p.beban.some((b) => b.ruangPrioritas.length)) return true;
+  if (p.beban.some((b) => b.ruangPrioritas.length || b.ruangTerlarang?.length)) return true;
+  if (p.master.mapel.some((m) => m.ruangIds?.length)) return true;
+  if (p.aturan.some((a) => a.jenis === 'guruRuang' && a.ruangIds.length)) return true;
   const lapis: { ruangKelas?: Record<string, string>; jurusanRuang?: Semester['jurusanRuang']; aturan?: Kegiatan['aturan'] }[] = [...daftarSemester(p), ...p.kalender];
-  return lapis.some((l) => Object.values(l.ruangKelas ?? {}).some(Boolean) || Object.keys(l.jurusanRuang ?? {}).length > 0 || (l.aturan ?? []).some((a) => a.jenis === 'ruangTerlarang' && a.ruangIds.length));
+  return lapis.some((l) => Object.values(l.ruangKelas ?? {}).some(Boolean) || Object.keys(l.jurusanRuang ?? {}).length > 0 || (l.aturan ?? []).some((a) => (a.jenis === 'ruangTerlarang' || a.jenis === 'guruRuang') && a.ruangIds.length));
 }

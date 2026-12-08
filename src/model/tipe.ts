@@ -253,8 +253,9 @@ export interface SubjekAkses {
    */
   guruIds?: string[];
   /**
-   * Bila terisi, aturan ini adalah aturan mapel: ruang prioritas (berurutan) bagi beban mapel-mapel ini di kelas yang cocok
-   * (bila `guruIds` juga terisi, hanya beban guru itu). Pengganti ruang prioritas yang menempel pada tiap beban.
+   * Bila terisi, aturan ini adalah aturan mapel bagi beban mapel-mapel ini di kelas yang cocok (bila `guruIds` juga terisi, hanya
+   * beban guru itu). Status Boleh = ruang prioritas berurutan (dengan `lainnya: 'tidak'` = hanya ruang itu); status Tidak boleh =
+   * ruang yang dilarang bagi mapel itu. Pengganti ruang prioritas/terlarang per beban dan daftar putih ruang per mapel.
    */
   mapelIds?: string[];
 }
@@ -289,6 +290,8 @@ export interface LarangGuru {
   guruIds: string[];
   rombelIds: string[];
   ruangIds: string[];
+  /** Bila terisi, larangan hanya untuk beban-beban ini (hasil kompilasi aturan mapel berstatus Tidak boleh); guru dan kelas diabaikan. */
+  bebanIds?: string[];
 }
 
 /** Satu sel jadwal. `jam` = nomor KBM internal (1 = pelajaran pertama; jam 0 = non-KBM tidak dijadwalkan). */

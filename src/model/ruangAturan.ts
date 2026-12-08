@@ -5,7 +5,7 @@ import type { Aturan, Beban, Kegiatan, Proyek, Semester } from './tipe';
 import { aturanEfektif, aturanPerKelas, rombelAturan } from './aturanKegiatan';
 import { abaikanPrioritasEfektif, ruangKelasEfektif } from './ruangKelas';
 import { JENIS_RUANG_BAWAAN } from '../mesin/penempatan';
-import { NAMA_STATUS, aturanGuru, aturanMapel, kompilasiAkses, selesaikanAkses, selesaikanAksesGuru } from './akses';
+import { NAMA_STATUS, aturanGuru, aturanMapel, kompilasiAkses, larangMapel, selesaikanAkses, selesaikanAksesGuru } from './akses';
 
 export interface Pembatas {
   /** jenis sumber */
@@ -59,6 +59,8 @@ export function uraiPembatas(p: Proyek, g: Kegiatan | undefined, sem: Semester |
     const lepasA = abaikanPrioritasEfektif(sem, g);
     hasil.push({ sumber: 'akses', teks: lepasA ? 'Akses ruang, aturan mapel (DIABAIKAN: sakelar periode aktif)' : 'Akses ruang, aturan mapel: ruang prioritas berurutan', ruang: kode(prioAkses), asal: 'tab Ruang > Akses ruang' });
   }
+  const larangM = larangMapel(p, sem, g).filter((x) => x.bebanIds?.includes(b.id)).flatMap((x) => x.ruangIds);
+  if (larangM.length) hasil.push({ sumber: 'akses', teks: 'Akses ruang, aturan mapel: tidak boleh dipakai mapel ini', ruang: kode(larangM), asal: 'tab Ruang > Akses ruang' });
   if (b.ruangPrioritas.length) {
     const lepas = abaikanPrioritasEfektif(sem, g);
     hasil.push({ sumber: 'prioritas', teks: lepas ? 'Ruang prioritas beban (DIABAIKAN: sakelar periode aktif)' : 'Ruang prioritas beban: hanya ruang ini yang dipilih (berurutan)', ruang: kode(b.ruangPrioritas) });
@@ -109,22 +111,23 @@ export function inventarisAturanRuang(p: Proyek, sem: Semester | undefined, g: K
   const aksesGuru = [p.akses, sem?.akses, g?.akses].reduce((n, l) => n + (l ?? []).filter(aturanGuru).length, 0);
   const aksesMapel = [p.akses, sem?.akses, g?.akses].reduce((n, l) => n + (l ?? []).filter(aturanMapel).length, 0);
   const aksesJml = hitungAkses(p) + hitungAkses(sem) + hitungAkses(g);
-  bar.push({ nama: 'Akses ruang (utama, boleh, cadangan, tidak boleh)', jumlah: aksesJml, rinci: `${hitungAkses(p)} di Master, ${hitungAkses(sem)} di semester, ${hitungAkses(g)} di kegiatan; ${aksesGuru} aturan guru dan ${aksesMapel} aturan mapel (ruang prioritas) di antaranya. Konsep utama; menimpa yang lama di bawah.`, cara: 'Master Data > Akses ruang (dasar semua periode); tab Ruang > kartu Akses ruang (periode ini).' });
+  bar.push({ nama: 'Akses ruang (utama, boleh, cadangan, tidak boleh)', jumlah: aksesJml, rinci: `${hitungAkses(p)} di Master, ${hitungAkses(sem)} di semester, ${hitungAkses(g)} di kegiatan; ${aksesGuru} aturan guru dan ${aksesMapel} aturan mapel (ruang prioritas atau terlarang per mapel) di antaranya. Satu-satunya cara mengatur siapa memakai ruang apa; baris "cara lama" di bawah hanya untuk data yang belum dipindah.`, cara: 'Master Data > Akses ruang (dasar semua periode); tab Ruang > kartu Akses ruang (periode ini); tab Beban > ⚙ (ruang prioritas/terlarang satu beban, disimpan sebagai aturan mapel).' });
   const rk = ruangKelasEfektif(sem, g, p);
   const nRk = Object.values(rk.peta).filter(Boolean).length;
-  bar.push({ nama: 'Ruang tetap kelas (cara lama)', jumlah: nRk, rinci: 'Ruang Utama di Akses ruang menimpa isian ini.', cara: 'Tab Ruang > kartu Ruang tetap kelas.' });
-  bar.push({ nama: 'Daftar putih ruang per kelas', jumlah: p.master.rombel.filter((r) => r.ruangIds?.length).length, rinci: 'Kelas hanya boleh memakai ruang yang dicentang (data awal dari aSc). Akses Boleh mengalahkannya.', cara: 'Master Data > Kelas, kolom "Hanya ruang…".' });
-  bar.push({ nama: 'Daftar putih ruang per mapel', jumlah: p.master.mapel.filter((m) => m.ruangIds?.length).length, rinci: 'Mapel hanya boleh memakai ruang yang dicentang.', cara: 'Master Data > Mapel, kolom "Hanya ruang…".' });
+  const nRkLama = Object.values({ ...(sem?.ruangKelas ?? {}), ...(g?.ruangKelas ?? {}) }).filter(Boolean).length;
+  bar.push({ nama: 'Ruang tetap kelas (Utama)', jumlah: nRk, rinci: `Dari aturan Akses ruang berstatus Utama${nRkLama ? `; ${nRkLama} masih isian cara lama` : ''}. Sakelar "Ruang Utama mengalahkan ruang prioritas mapel" ada di kartu Akses ruang.`, cara: 'Tab Ruang > Akses ruang (status Utama, satu kelas satu ruang).' });
+  bar.push({ nama: 'Daftar putih ruang per kelas', jumlah: p.master.rombel.filter((r) => r.ruangIds?.length).length, rinci: 'Kelas hanya boleh memakai ruang yang dicentang (data awal dari aSc). Akses Boleh mengalahkannya.', cara: 'Cara lama, tidak bisa ditambah lagi: pindahkan lewat Master Data > Akses ruang > Pindahkan pengaturan lama.' });
+  bar.push({ nama: 'Daftar putih ruang per mapel', jumlah: p.master.mapel.filter((m) => m.ruangIds?.length).length, rinci: 'Mapel hanya boleh memakai ruang yang dicentang.', cara: 'Cara lama, tidak bisa ditambah lagi: pindahkan lewat Master Data > Akses ruang > Pindahkan pengaturan lama.' });
   const aturanSemua = aturanEfektif(p, g, sem);
   const nGuruRuang = aturanSemua.filter((a) => a.jenis === 'guruRuang').length;
   const nLarang = aturanSemua.filter((a) => a.jenis === 'ruangTerlarang').length;
-  bar.push({ nama: 'Aturan guru hanya boleh di ruang tertentu (cara lama)', jumlah: nGuruRuang, rinci: 'Padanannya kini aturan guru di Akses ruang.', cara: 'Master Data > Aturan; per kegiatan: tab Info.' });
-  bar.push({ nama: 'Aturan ruang terlarang per jurusan atau kelas', jumlah: nLarang, rinci: 'Termasuk yang berasal dari asisten AI dan penyesuaian jurusan × ruang.', cara: 'Master Data > Aturan; per kegiatan: tab Info; ringkasan per kelas: tab Ruang > Aturan ruang yang berlaku.' });
+  bar.push({ nama: 'Aturan guru hanya boleh di ruang tertentu (cara lama)', jumlah: nGuruRuang, rinci: 'Padanannya kini aturan guru di Akses ruang.', cara: 'Cara lama, tidak bisa ditambah lagi: pindahkan lewat Master Data > Akses ruang > Pindahkan pengaturan lama.' });
+  bar.push({ nama: 'Aturan ruang terlarang per jurusan atau kelas (cara lama)', jumlah: nLarang, rinci: 'Termasuk hasil kompilasi Akses ruang berstatus Tidak boleh dan penyesuaian jurusan × ruang lama.', cara: 'Akses ruang status Tidak boleh. Yang lama: Cara lama, tidak bisa ditambah lagi: pindahkan lewat Master Data > Akses ruang > Pindahkan pengaturan lama.' });
   const nJur = Object.values(t?.jurusanRuang ?? {}).reduce((n, v) => n + Object.keys(v).length, 0);
-  bar.push({ nama: 'Penyesuaian jurusan × ruang pada periode ini', jumlah: nJur, rinci: 'Boleh atau tidak per jurusan; menimpa aturan terlarang.', cara: 'Tab Ruang > tabel jurusan × ruang.' });
+  bar.push({ nama: 'Penyesuaian jurusan × ruang pada periode ini (cara lama)', jumlah: nJur, rinci: 'Padanannya kini aturan jurusan di Akses ruang periode ini.', cara: 'Cara lama, tidak bisa ditambah lagi: pindahkan lewat Master Data > Akses ruang > Pindahkan pengaturan lama.' });
   const beban = p.beban.filter((b) => !b.nonTatapMuka);
-  bar.push({ nama: 'Ruang prioritas yang menempel pada beban (pengecualian per beban)', jumlah: beban.filter((b) => b.ruangPrioritas.length).length, rinci: `dari ${beban.length} beban; hanya ruang itu yang dicoba, berurutan (turunan jadwal aSc).${abaikanPrioritasEfektif(sem, g) ? ' Saat ini DIABAIKAN pada periode ini.' : ''}`, cara: 'Tab Beban (per beban); semua sekaligus: tab Ruang > Aturan ruang yang berlaku (sakelar abaikan, Kosongkan).' });
-  bar.push({ nama: 'Ruang terlarang per beban', jumlah: beban.filter((b) => b.ruangTerlarang.length).length, rinci: '', cara: 'Tab Beban (per beban).' });
+  bar.push({ nama: 'Ruang prioritas yang menempel pada beban (pengecualian lama per beban)', jumlah: beban.filter((b) => b.ruangPrioritas.length).length, rinci: `dari ${beban.length} beban; menang atas aturan mapel.${abaikanPrioritasEfektif(sem, g) ? ' Saat ini DIABAIKAN pada periode ini.' : ''}`, cara: 'Tab Ruang > Aturan ruang yang berlaku (Kosongkan ruang prioritas lama), atau Cara lama, tidak bisa ditambah lagi: pindahkan lewat Master Data > Akses ruang > Pindahkan pengaturan lama.' });
+  bar.push({ nama: 'Ruang terlarang yang menempel pada beban (cara lama)', jumlah: beban.filter((b) => b.ruangTerlarang.length).length, rinci: '', cara: 'Cara lama, tidak bisa ditambah lagi: pindahkan lewat Master Data > Akses ruang > Pindahkan pengaturan lama.' });
   const nKunci = (t?.ruangKunci ?? []).length + (g?.ruangBuka?.length ?? 0);
   bar.push({ nama: 'Ruang tidak dipakai pelajaran (kunci/jendela) pada periode ini', jumlah: nKunci, rinci: 'Mis. ruang ujian atau bengkel yang dipesan kegiatan.', cara: 'Tab Ruang > daftar ruang (centang dan jendela hari/jam).' });
   bar.push({ nama: 'Jenis ruang per mapel (urutan teori, praktik, lab)', jumlah: p.master.mapel.filter((m) => m.jenisRuang?.length).length, rinci: `Mapel lain memakai bawaan: ${JENIS_RUANG_BAWAAN.join(' › ')}.`, cara: 'Master Data > Mapel, kolom "Jenis ruang (berurutan)".' });
