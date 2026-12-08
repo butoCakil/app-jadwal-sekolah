@@ -1,9 +1,9 @@
 import type { Ruang } from './tipe';
 
 /** Gambar site plan sekolah (relatif terhadap alamat halaman; berkas ada di `public/denah`). */
-export const BERKAS_DENAH = 'denah/siteplan.jpg';
-/** Perbandingan lebar : tinggi gambar site plan (2400 x 1359 px). */
-export const RASIO_DENAH = 2400 / 1359;
+export const BERKAS_DENAH = 'denah/siteplan-2026.jpg';
+/** Perbandingan lebar : tinggi gambar site plan (1414 x 1359 px; kotak keterangan bawaan sudah dihapus, penjelasan ruang diambil dari Master Data). */
+export const RASIO_DENAH = 1414 / 1359;
 
 /** Huruf gedung dari kode ruang: "G1", "RK.J2", dan "Q" menjadi "G", "J", dan "Q". Kode tanpa pola huruf-angka (mis. LAP) menjadi "?" (lainnya). */
 export function blokRuang(kode: string): string {

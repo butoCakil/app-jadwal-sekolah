@@ -101,7 +101,9 @@ export function kodeHalaman(p: Proyek, mode: ModeP, id: string, tanggal: string)
 }
 
 /** Semua kode yang tampil pada rekap pekan itu (alasan kelas tidak belajar, mapel, guru, ruang). */
-export function kodeRekap(p: Proyek, tanggal: string): { alasan: [string, string][]; mapel: [string, string][]; guru: [string, string][]; ruang: [string, string][] } {
+export function kodeRekap(p: Proyek, tanggal: string): { alasan: [string, string][]; mapel: [string, string][]; guru: [string, string][]; ruang: [string, string][]; paralel: boolean; gabung: boolean } {
+  let paralel = false;
+  let gabung = false;
   const alasan = new Map<string, string>();
   const mapel = new Map<string, string>();
   const guru = new Map<string, string>();
@@ -114,6 +116,8 @@ export function kodeRekap(p: Proyek, tanggal: string): { alasan: [string, string
       for (const e of h.elemen) {
         if (e.jenis === 'nonKbm') mapel.set(e.kode, e.nama);
         if (e.jenis !== 'blok') continue;
+        if (e.item.length > 1) paralel = true;
+        if (e.b > e.a) gabung = true;
         for (const it of e.item) {
           mapel.set(it.mapel.kode, it.mapel.nama);
           for (const g of it.guru) guru.set(g.kode, g.nama);
@@ -123,7 +127,7 @@ export function kodeRekap(p: Proyek, tanggal: string): { alasan: [string, string
     }
   }
   const urut = (x: Map<string, string>): [string, string][] => [...x.entries()].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
-  return { alasan: urut(alasan), mapel: urut(mapel), guru: urut(guru), ruang: urut(ruang) };
+  return { alasan: urut(alasan), mapel: urut(mapel), guru: urut(guru), ruang: urut(ruang), paralel, gabung };
 }
 
 /**

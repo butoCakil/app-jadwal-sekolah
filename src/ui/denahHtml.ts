@@ -3,10 +3,11 @@ import type { Ruang } from '../model/tipe';
 import { esc } from './util';
 
 /**
- * Denah sekolah: gambar site plan (dibuka penuh di tab baru agar bisa diperbesar) dan tabel ruang per gedung.
+ * Denah sekolah: gambar site plan (dibuka penuh agar bisa diperbesar) dan, bila `daftar`, tabel ruang per gedung dari Master Data.
  * `sorot` = kode ruang yang digarisbawahi beserta gedungnya (mis. ruang yang sedang dilihat).
+ * Tab Semua di halaman publik memakai `daftar = false` karena nama ruang sudah ada di keterangan di atasnya.
  */
-export function denahHtml(ruang: Ruang[], sorot?: string, penampil = false): string {
+export function denahHtml(ruang: Ruang[], sorot?: string, penampil = false, daftar = true): string {
   const blokSorot = sorot ? blokRuang(sorot) : '';
   const gedung = ruangPerBlok(ruang)
     .map(
@@ -21,7 +22,7 @@ export function denahHtml(ruang: Ruang[], sorot?: string, penampil = false): str
   const bingkai = penampil
     ? `<button type="button" data-aksi="denahBuka" class="relative block w-full overflow-hidden rounded-xl border border-slate-200 bg-white text-left" title="Buka layar penuh, geser dan zoom" aria-label="Buka denah layar penuh">${gambar}<span class="absolute bottom-2 right-2 rounded-lg bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-white">Layar penuh · geser · zoom</span></button>`
     : `<a href="${BERKAS_DENAH}" target="_blank" rel="noopener" class="block overflow-hidden rounded-xl border border-slate-200 bg-white" title="Buka gambar penuh untuk memperbesar">${gambar}</a>`;
-  return `${bingkai}
-    <div class="mt-1 text-[11px] text-slate-500">${penampil ? 'Ketuk gambar untuk membukanya layar penuh; di sana bisa digeser ke segala arah dan diperbesar atau diperkecil.' : 'Sentuh gambar untuk membukanya penuh, lalu perbesar.'}</div>
-    <div class="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">${gedung}</div>`;
+  // penampil: label di atas gambar sudah menjelaskan cara membuka layar penuh
+  return `${bingkai}${penampil ? '' : '<div class="mt-1 text-[11px] text-slate-500">Sentuh gambar untuk membukanya penuh, lalu perbesar.</div>'}
+    ${daftar ? `<div class="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">${gedung}</div>` : ''}`;
 }

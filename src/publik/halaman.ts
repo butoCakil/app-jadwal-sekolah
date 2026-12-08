@@ -1,6 +1,6 @@
 // Halaman publik: hanya membaca data terbit (terbit/jadwal.json), tanpa login, dirancang untuk ponsel.
 
-import type { Proyek } from '../model/tipe';
+import type { Proyek, Ruang } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { hariPekan } from '../model/kalender';
 import { keMenit } from '../model/skema';
@@ -13,6 +13,7 @@ import { barisKotak, warnaAlasan } from './kotak';
 import { daftarEntitasP, jadwalHariP, jadwalPekanP, matriksP, type ElemenHari, type HariP, type ItemP, type ModeP } from './tampil';
 import { esc, isoLokal, seninPekan, tambahHari, warnaMapel } from '../ui/util';
 import { denahHtml } from '../ui/denahHtml';
+import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG, petaRuangKode, type TandaRuang } from '../model/tandaRuang';
 import { bukaPenampil } from './penampilGambar';
 import { skemaBarHtml } from './skemaJam';
 import { CONTOH_TANYA, kiniJakarta, tanya, type HasilTanya, type Jawaban } from './tanya';
@@ -217,7 +218,7 @@ function legendaEntitas(p: Proyek, k: Keadaan, mode: ModeP, n: number): string {
   const pk = jadwalPekanP(p, k.tanggal, mode, k.id);
   const semuaHariTampil = k.tata !== 'hari' || !!k.semuaHari;
   const tampil = semuaHariTampil ? pk.hari.map((_, i) => i) : [hariPekan(k.tanggal)].filter((i) => i < n);
-  return legendaKode({ baris: [{ hari: pk.hari }] }, tampil, mode);
+  return legendaKode(p, { baris: [{ hari: pk.hari }] }, tampil, mode);
 }
 
 function tampilanHari(p: Proyek, k: Keadaan, hariIni: string): string {
@@ -336,12 +337,18 @@ export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
   }).join('');
 
   const kegiatan = [...new Set(hari.map((h) => h.kegiatan?.nama).filter((x): x is string => !!x))];
-  const kode = [...new Map(hari.flatMap((h) => h.elemen.flatMap((e) => (e.jenis === 'nonKbm' ? [[e.kode, e.nama] as const] : [])))).entries()].map(([c, n]) => `<b>${esc(c)}</b> = ${esc(n)}`).join(' · ');
+  const ciri = cirikanHari(hari);
   const alasan = [...new Set(hari.filter((h) => h.status !== 'normal').map((h) => h.keterangan).filter(Boolean))];
   const kosongSemua = baris.length === 0 ? `<tr><td colspan="6" class="px-3 py-6 text-center text-sm text-slate-500">Tidak ada KBM pada pekan ini.${alasan.length ? `<div class="mt-1 text-xs">${alasan.map(esc).join(' · ')}</div>` : ''}</td></tr>` : '';
   return `${kegiatan.length ? `<div class="mb-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">Pekan ini: <b>${esc(kegiatan.join(', '))}</b></div>` : ''}
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="w-full table-fixed border-collapse"><colgroup><col style="width:4%">${hari.map(() => '<col>').join('')}</colgroup><thead><tr>${kepala}</tr></thead><tbody>${isi}${kosongSemua}</tbody></table></div>
-    <p class="mt-2 text-[11px] leading-relaxed text-slate-500">Angka di lajur kiri = jam ke- menurut poster skema (pembiasaan jam 1 pada skema 11 dan 9). Hari yang penomorannya berbeda (skema 10: pelajaran pertama jam 1) diberi penanda di judul harinya.${kode ? ` ${kode}.` : ''} Jam berurutan dengan guru dan mapel yang sama digabung; istirahat memotong gabungan itu. Sentuh kotak untuk detail.</p>`;
+    ${catatanTabel([
+      baris.length > 0 && `Angka di lajur kiri = jam ke- menurut poster skema${adaPagi ? ' (baris paling atas = kegiatan sebelum pelajaran, lihat keterangan)' : ''}.`,
+      bedaNomor.some((x) => !!x) && 'Hari yang penomorannya berbeda diberi penanda di judul harinya.',
+      ciri.paralel && 'Kotak bergaris putus-putus = kelompok paralel (beberapa pelajaran pada jam yang sama).',
+      ciri.gabung && 'Jam berurutan dengan guru dan mapel yang sama digabung; istirahat tidak diberi baris.',
+      ciri.blok && 'Sentuh kotak untuk detail.',
+    ])}`;
 }
 
 /** Semua hari satu kelas/guru/ruang dalam satu tabel: baris = hari, kolom = jam pelajaran (pembiasaan di kolom pertama); jam berurutan yang sama digabung. */
@@ -368,6 +375,8 @@ export function tabelHariBaris(p: Proyek, k: Keadaan, hariIni: string): string {
     }
   });
   const nomorKolom = lajur.map((r, ci) => (r.t === 'pagi' ? 'P1' : ([...(hitung[ci] ?? new Map<string, number>()).entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? String(r.n))));
+  // ada hari yang nomor jam pelajarannya tidak sama dengan nomor kepala kolom (mis. skema tanpa pembiasaan)
+  const bedaNomor = hari.some((h) => h.status === 'normal' && h.kolom.some((c) => c.tipe === 'kbm' && c.nomor !== null && nomorKolom[idx('jam', c.nomor)] !== c.label));
   const kepala = `<th class="${SEKAT} sticky left-0 z-10 bg-slate-100 px-1 py-1 text-left text-[10px] font-semibold text-slate-500">Hari</th>${lajur.map((_, ci) => `<th class="${SEKAT} bg-slate-100 py-1 text-center text-[11px] font-bold tabular-nums ${lajur[ci]?.t === 'pagi' ? 'text-teal-700' : 'text-slate-600'}">${esc(nomorKolom[ci] ?? '')}</th>`).join('')}</tr>`;
 
   const baris = hari.map((h) => {
@@ -401,12 +410,17 @@ export function tabelHariBaris(p: Proyek, k: Keadaan, hariIni: string): string {
   }).join('');
 
   const kegiatan = [...new Set(hari.map((h) => h.kegiatan?.nama).filter((x): x is string => !!x))];
-  const kode = [...new Map(hari.flatMap((h) => h.elemen.flatMap((e) => (e.jenis === 'nonKbm' ? [[e.kode, e.nama] as const] : [])))).entries()].map(([c, n]) => `<b>${esc(c)}</b> = ${esc(n)}`).join(' · ');
+  const ciri = cirikanHari(hari);
   const alasan = [...new Set(hari.filter((h) => h.status !== 'normal').map((h) => h.keterangan).filter(Boolean))];
   const kosongSemua = lajur.length === 0 ? `<tr><td colspan="6" class="px-3 py-6 text-center text-sm text-slate-500">Tidak ada KBM pada pekan ini.${alasan.length ? `<div class="mt-1 text-xs">${alasan.map(esc).join(' · ')}</div>` : ''}</td></tr>` : '';
   return `${kegiatan.length ? `<div class="mb-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">Pekan ini: <b>${esc(kegiatan.join(', '))}</b></div>` : ''}
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="w-full table-fixed border-collapse" style="min-width:${Math.max(560, 56 + lajur.length * 58)}px"><colgroup><col style="width:56px">${lajur.map(() => '<col>').join('')}</colgroup><thead><tr>${kepala}</thead><tbody>${baris}${kosongSemua}</tbody></table></div>
-    <p class="mt-2 text-[11px] leading-relaxed text-slate-500">Baris = hari, kolom = jam ke- menurut poster skema (P1 = pembiasaan).${kode ? ` ${kode}.` : ''} Jam berurutan dengan guru dan mapel yang sama digabung; istirahat tidak diberi kolom. Hari berskema 10 mulai dari jam 1, jadi kolom dibaca menurut urutan pelajaran, bukan menurut waktu. Sentuh kotak untuk detail.</p>`;
+    ${catatanTabel([
+      lajur.length > 0 && 'Baris = hari, kolom = jam ke- menurut poster skema.',
+      bedaNomor && 'Ada hari yang nomor jamnya berbeda dari kepala kolom, jadi kolom dibaca menurut urutan pelajaran, bukan menurut waktu.',
+      ciri.gabung && 'Jam berurutan dengan guru dan mapel yang sama digabung; istirahat tidak diberi kolom.',
+      ciri.blok && 'Sentuh kotak untuk detail.',
+    ])}`;
 }
 
 // ------------------------------------------------------------------ tab Semua: matriks semua kelas/guru/ruang
@@ -422,9 +436,19 @@ const JUDUL_BARIS: Record<ModeP, string> = {
   ruang: 'kelas, kode mapel, kode guru',
 };
 
-/** Penjelasan kode yang tampil pada tabel: alasan tidak ada KBM, mapel, guru, ruang. */
-function legendaKode(m: { baris: { hari: HariP[] }[] }, tampil: number[], mode: ModeP): string {
+/** Penanda jenis ruang (huruf kecil berwarna) di keterangan; jenis diambil dari Master Data yang diterbitkan. */
+function chipTanda(t: TandaRuang): string {
+  return `<span class="ml-1 inline-block rounded px-[3px] align-[1px] text-[9px] font-bold leading-[13px]" style="background:${t.bg};color:${t.fg}" title="${esc(t.nama)}">${esc(t.huruf)}</span>`;
+}
+
+/**
+ * Penjelasan kode yang benar-benar tampil pada tabel: alasan kelas tidak belajar, kegiatan non-KBM (mis. P1), mapel, guru, ruang.
+ * Nama dan jenis ruang diambil dari Master Data yang diterbitkan, jadi ikut berubah setelah admin menekan Terapkan.
+ * `ruangSelalu` = tampilkan daftar ruang di semua mode (tab Semua).
+ */
+function legendaKode(p: Proyek, m: { baris: { hari: HariP[] }[] }, tampil: number[], mode: ModeP, ruangSelalu = false): string {
   const alasan = new Map<string, string>();
+  const nonKbm = new Map<string, string>();
   const mapel = new Map<string, string>();
   const guru = new Map<string, string>();
   const ruang = new Map<string, string>();
@@ -434,6 +458,7 @@ function legendaKode(m: { baris: { hari: HariP[] }[] }, tampil: number[], mode: 
       if (h.status === 'tidakAktif' && h.alasan) alasan.set(h.alasan.kode, h.alasan.nama);
       if (h.status !== 'normal') continue;
       for (const e of h.elemen) {
+        if (e.jenis === 'nonKbm') nonKbm.set(e.kode, e.nama);
         if (e.jenis !== 'blok') continue;
         for (const it of e.item) {
           mapel.set(it.mapel.kode, it.mapel.nama);
@@ -443,25 +468,63 @@ function legendaKode(m: { baris: { hari: HariP[] }[] }, tampil: number[], mode: 
       }
     }
   }
-  const urut = (mp: Map<string, string>) => [...mp.entries()].sort((x, y) => x[0].localeCompare(y[0]));
+  const petaRuang = petaRuangKode(p.master.ruang);
+  const urut = (mp: Map<string, string>) => [...mp.entries()].sort((x, y) => x[0].localeCompare(y[0], 'id', { numeric: true }));
   const tabel = (xs: [string, string][], chip?: (k: string) => string) =>
-    `<table class="w-full text-[11px]"><tbody>${xs.map(([k, n]) => `<tr class="border-t border-slate-100"><td class="w-14 whitespace-nowrap py-[1px] pr-2 align-top font-bold text-slate-800">${chip ? chip(k) : esc(k)}</td><td class="py-[1px] align-top text-slate-600">${esc(n)}</td></tr>`).join('')}</tbody></table>`;
-  const bagian = (judul: string, mp: Map<string, string>, chip?: (k: string) => string) => {
+    `<table class="w-full text-[11px]"><tbody>${xs.map(([k, n]) => `<tr class="border-t border-slate-100"><td class="w-16 whitespace-nowrap py-[1px] pr-2 align-top font-bold text-slate-800">${chip ? chip(k) : esc(k)}</td><td class="py-[1px] align-top text-slate-600">${esc(n)}</td></tr>`).join('')}</tbody></table>`;
+  const bagian = (judul: string, mp: Map<string, string>, chip?: (k: string) => string, catatan = '') => {
     if (!mp.size) return '';
     const xs = urut(mp);
     const isi = xs.length > 10 ? `<div class="grid gap-x-6 sm:grid-cols-2">${tabel(xs.slice(0, Math.ceil(xs.length / 2)), chip)}${tabel(xs.slice(Math.ceil(xs.length / 2)), chip)}</div>` : tabel(xs, chip);
-    return `<div class="mt-2"><div class="mb-0.5 text-[11px] font-semibold text-slate-600">${judul}</div>${isi}</div>`;
+    return `<div class="mt-2"><div class="mb-0.5 text-[11px] font-semibold text-slate-600">${judul}</div>${isi}${catatan}</div>`;
   };
   const chipAlasan = (k: string) => {
     const w = warnaAlasan(k);
     return `<span class="rounded px-1 font-bold" style="background:${w.bg};color:${w.fg}">${esc(k)}</span>`;
   };
+  const chipNonKbm = (k: string) => `<span class="rounded bg-slate-200 px-1 font-bold text-slate-700">${esc(k)}</span>`;
+  const jenisAda = new Set<Ruang['jenis']>();
+  for (const k of ruang.keys()) {
+    const r = petaRuang.get(k.trim().toUpperCase());
+    if (r) jenisAda.add(r.jenis);
+  }
+  const chipRuang = (k: string) => {
+    const r = petaRuang.get(k.trim().toUpperCase());
+    return r ? `${esc(k)}${chipTanda(TANDA_JENIS_RUANG[r.jenis])}` : esc(k);
+  };
+  const kunci = URUT_JENIS_RUANG.filter((j) => jenisAda.has(j)).map((j) => `<span class="whitespace-nowrap">${chipTanda(TANDA_JENIS_RUANG[j])} ${esc(TANDA_JENIS_RUANG[j].nama)}</span>`).join('');
+  const tampilRuang = ruangSelalu || mode === 'rombel' || mode === 'guru';
+  const htmlRuang = tampilRuang ? bagian('Ruang', ruang, chipRuang, kunci ? `<div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-slate-500">${kunci}</div>` : '') : '';
   const html =
     bagian('Kelas tidak ada KBM di sekolah', alasan, chipAlasan) +
+    bagian('Kegiatan di luar jam pelajaran', nonKbm, chipNonKbm) +
     bagian('Mapel', mapel) +
     (mode === 'rombel' || mode === 'ruang' ? bagian('Guru', guru) : '') +
-    (mode === 'rombel' || mode === 'guru' ? bagian('Ruang', new Map([...ruang].map(([k, n]) => [k, n || '']))) : '');
+    htmlRuang;
   return html ? `<div class="mt-2 rounded-xl border border-slate-200 bg-white px-3 pb-2.5 pt-1">${html}</div>` : '';
+}
+
+/** Kalimat penjelasan di bawah tabel, hanya yang sesuai keadaan tampilan itu. */
+function catatanTabel(kalimat: (string | false | undefined)[]): string {
+  const isi = kalimat.filter((x): x is string => !!x).join(' ');
+  return isi ? `<p class="mt-2 text-[11px] leading-relaxed text-slate-500">${isi}</p>` : '';
+}
+
+/** Ringkasan isi beberapa hari: ada kotak paralel, ada jam yang digabung, ada kotak pelajaran. */
+function cirikanHari(hari: HariP[]): { paralel: boolean; gabung: boolean; blok: boolean } {
+  let paralel = false;
+  let gabung = false;
+  let blok = false;
+  for (const h of hari) {
+    if (h.status !== 'normal') continue;
+    for (const e of h.elemen) {
+      if (e.jenis !== 'blok') continue;
+      blok = true;
+      if (e.item.length > 1) paralel = true;
+      if (e.b > e.a) gabung = true;
+    }
+  }
+  return { paralel, gabung, blok };
 }
 
 /** Matriks semua kelas/guru/ruang x semua hari. */
@@ -536,14 +599,20 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
 
   const kegiatan = [...new Set(tampil.map((i) => (m.hari[i] as HariP).kegiatan?.nama).filter((x): x is string => !!x))];
   const agenda = [...new Map(tampil.flatMap((i) => (m.hari[i] as HariP).agenda).map((a) => [a.nama, a])).values()];
-  const kode = [...new Map(tampil.flatMap((i) => (m.hari[i] as HariP).kolom.filter((c) => c.tipe === 'nonKbm').map((c) => [c.kode ?? '', c.nama] as const))).entries()].map(([c, n]) => `<b>${esc(c)}</b> = ${esc(n)}`).join(' · ');
+  const ciri = cirikanHari(m.baris.flatMap((b) => tampil.map((i) => b.hari[i] as HariP)));
   const info = `${kegiatan.length ? `<div class="mb-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">Pekan ini: <b>${esc(kegiatan.join(', '))}</b></div>` : ''}${agenda.length ? `<div class="mb-2 flex flex-wrap gap-1.5">${agenda.map((a) => `<span class="rounded-full bg-violet-100 px-2.5 py-1 text-xs text-violet-900">${esc(a.nama)}${a.untuk && a.untuk !== 'semua' ? ` · ${esc(a.untuk)}` : ''}</span>`).join('')}</div>` : ''}`;
-  const ket = `Isi kotak dari atas: ${JUDUL_BARIS[mode]} (tanda + = ada kelompok paralel).`;
-  const legenda = legendaKode(m, tampil, mode);
+  const catatan = catatanTabel([
+    ciri.blok && `Isi kotak dari atas: ${JUDUL_BARIS[mode]}${ciri.paralel ? ' (tanda + = ada kelompok paralel)' : ''}.`,
+    ciri.gabung && 'Jam berurutan dengan guru dan mapel yang sama digabung.',
+    ciri.blok && 'Sentuh kotak untuk detail.',
+    total > lebar && 'Geser tabel untuk melihat bagian lain.',
+    tampil.length > 1 && (k.zoom === 'peta' ? 'Pilih satu hari untuk melihat isi kotak.' : 'Pilih satu hari atau tombol Peta untuk ringkasan.'),
+  ]);
+  const legenda = legendaKode(p, m, tampil, mode, true);
   return `${info}<div id="matriks" class="overflow-auto rounded-xl border border-slate-200 bg-white" style="max-height:72vh"><div class="relative" style="width:${total.toFixed(0)}px"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${total.toFixed(0)}px"><colgroup>${cols}</colgroup>
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 border-b border-r border-slate-200 bg-slate-100 text-[9px] font-semibold text-slate-500" style="height:35px">${NAMA_MODE[mode]}</th>${kepala1}</tr><tr>${kepala2}</tr></thead><tbody>${isi}</tbody></table>${hurufBatas}</div></div>
-    <p class="mt-2 text-[11px] leading-relaxed text-slate-500">${ket} Jam berurutan dengan guru dan mapel yang sama digabung. Sentuh kotak untuk detail, geser untuk melihat hari lain, atau pilih satu hari / tombol Peta untuk ringkasan.${kode ? ` ${kode}.` : ''}</p>${legenda}
-    <section class="mt-3 rounded-xl border border-slate-200 bg-white px-3 pb-3 pt-2"><div class="mb-1.5 text-[11px] font-semibold text-slate-600">Denah sekolah dan ruang per gedung</div>${denahHtml(p.master.ruang, undefined, true)}</section>
+    ${catatan}${legenda}
+    <section class="mt-3 rounded-xl border border-slate-200 bg-white px-3 pb-3 pt-2"><div class="mb-1.5 text-[11px] font-semibold text-slate-600">Denah sekolah</div>${denahHtml(p.master.ruang, undefined, true, false)}</section>
     ${m.baris.length === 0 ? '<p class="mt-2 text-sm text-slate-500">Tidak ada data pada pekan ini.</p>' : ''}`;
 }
 

@@ -76,7 +76,9 @@ Cara membaca kotak:
 - Di baris guru: kelas, mapel, ruang. Di baris ruang: kelas, mapel, guru.
 - Kode berwarna seperti PKL, UKK, ASAS, TKA berarti kelas itu tidak belajar di sekolah pada hari itu.
 - **P1** = pembiasaan pagi (jam ke-1 pada skema 11 dan 9). Pada skema tanpa pembiasaan, pelajaran pertama tampil sebagai jam 1.
-- Penjelasan semua kode (mapel, guru, ruang) ada di bawah tabel, beserta denah sekolah.
+- Penjelasan kode ada di bawah tabel dan hanya memuat yang tampil di layar: kelas yang tidak belajar di sekolah (mis. PKL), kegiatan di luar jam pelajaran (mis. P1 = Pembiasaan), mapel, guru, dan ruang. Kalimat cara membaca di bawah tabel juga menyesuaikan, mis. tanda + (kelompok paralel) hanya disebut bila memang ada kelompok paralel pada tampilan itu.
+- Di daftar ruang, tiap kode diberi penanda jenis ruang dari Master Data: **K** ruang kelas (teori), **P** ruang praktik, **L** laboratorium, **Lp** lapangan, **U** ruang lain. Nama dan jenis ruang mengikuti Master Data versi terbit, jadi berubah setelah admin menekan Terapkan.
+- Denah sekolah ada di bawah penjelasan kode (tab Semua) atau di lipatan denah (tab Ruang, beserta daftar ruang per gedung).
 
 Alat lain di kepala halaman:
 
@@ -407,7 +409,10 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Kenapa hari tertentu tidak ada jadwal sama sekali?', j: 'Hari itu libur untuk semua kelas menurut kalender akademik, atau di luar rentang semester. Spanduk di atas tabel menjelaskan alasannya.' },
       { t: 'Bagaimana membaca isi kotak?', j: 'Baris kelas: mapel, guru, ruang. Baris guru: kelas, mapel, ruang. Baris ruang: kelas, mapel, guru. Sentuh kotak untuk rincian lengkap (waktu, jam ke-, nama).' },
       { t: 'Di mana arti kode guru, mapel, dan ruang?', j: 'Di bawah tabel ada penjelasan kode untuk yang tampil di layar, dan pada PDF ada halaman Penjelasan kode.' },
-      { t: 'Di mana letak ruangan?', j: 'Lipatan "Denah sekolah dan ruang per gedung" di bawah tabel. Sentuh gambar untuk layar penuh; cubit atau tombol + / − untuk memperbesar.' },
+      { t: 'Di mana letak ruangan?', j: 'Di tab Semua, bagian "Denah sekolah" di bawah penjelasan kode. Di tab Ruang, lipatan "Denah sekolah dan ruang per gedung" (gedung ruang yang dipilih disorot). Sentuh gambar untuk layar penuh; cubit atau tombol + / − untuk memperbesar.' },
+      { t: 'Apa arti huruf kecil berwarna di samping kode ruang?', j: 'Penanda jenis ruang dari Master Data: K = ruang kelas (teori), P = ruang praktik, L = laboratorium, Lp = lapangan, U = ruang lain (bukan ruang belajar). Hanya jenis yang tampil di jadwal itu yang dijelaskan di bawah daftar ruang.' },
+      { t: 'Saya sudah mengubah nama ruang di Master Data, tetapi halaman publik masih nama lama.', j: 'Halaman publik membaca data versi terbit. Nama, jenis, dan kode ruang (juga guru dan mapel) ikut berubah setelah admin menekan Terapkan; Sinkron saja tidak mengubah halaman publik.' },
+      { t: 'Kenapa keterangan di bawah tabel kadang tidak menyebut kelompok paralel?', j: 'Keterangan hanya menjelaskan yang ada di tampilan itu. Bila pada hari/pekan yang dilihat tidak ada kelompok paralel, tanda + tidak dijelaskan; begitu pula kalimat tentang jam yang digabung atau penomoran jam yang berbeda.' },
       { t: 'Bagaimana melihat skema jam (jam masuk, istirahat)?', j: 'Tekan bilah **Skema jam** di atas tabel. Pilih "Skema reguler" atau "Pekan yang dilihat" (muncul bila pekan itu memakai skema berbeda).' },
       { t: 'Apakah tautan bisa dibagikan?', j: 'Ya. Alamat halaman ikut berubah sesuai tab, kelas/guru/ruang, tanggal, dan tampilan yang dipilih. Salin alamatnya dari peramban.' },
       { t: 'Bagaimana melihat kalender akademik?', j: 'Tab Kalender. Pilih Per bulan atau Setahun. Sentuh tanggal untuk rincian. Kegiatan yang mengubah jadwal punya tombol "Lihat jadwal".' },
@@ -432,6 +437,7 @@ export const KATEGORI: KategoriTanya[] = [
     butir: [
       { t: 'Bagaimana mencetak jadwal?', j: 'Tekan ikon printer di kepala halaman. Pilih isi (yang sedang dibuka, semua, atau rekap satu halaman), tampilan (bawaan atau aSc), dan kertas (A4 atau F4), lalu Buat PDF. Unduh atau buka hasilnya.' },
       { t: 'Apa itu rekap satu halaman?', j: 'Semua kelas × semua hari dalam satu halaman landscape (guru dibagi ke beberapa halaman bila tidak muat), ditambah halaman Penjelasan kode dan denah.' },
+      { t: 'Bagaimana susunan halaman Penjelasan kode di PDF?', j: 'Satu halaman penuh: daftar guru paling kiri, lalu ruang (dengan penanda jenis) yang bersambung ke mapel/kegiatan dan kelas tidak belajar, dipisah garis tegas. Denah sekolah di kanan atas sebesar mungkin, dan sambungan daftar mengisi ruang di bawah denah. Ukuran huruf dipilih otomatis agar semua muat; bila data sangat banyak, sisanya berlanjut ke halaman berikutnya.' },
       { t: 'Apa beda tampilan bawaan dan aSc?', j: 'Bawaan mengikuti tabel di layar (hari ke samping, warna per mapel). aSc meniru tata letak aSc Timetable (hari ke bawah, kotak bergaris hitam).' },
       { t: 'Kelas yang sedang PKL ikut tercetak?', j: 'Bawaannya dilewati. Pilih "Sertakan" pada opsi kelas yang tidak belajar di sekolah bila ingin ikut.' },
       { t: 'Ikon printer tidak muncul.', j: 'Ikon itu disembunyikan di tab Kalender. Pindah ke tab lain.' },
