@@ -937,7 +937,8 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   lapisSambut.addEventListener('click', (e) => {
     if (!sambut) return;
     const t = e.target as HTMLElement;
-    if (t.hasAttribute('data-sambut-latar')) return tutupSambutan(true);
+    // menutup tanpa memilih (sentuh di luar jendela, Esc) tidak dicatat: jendela muncul lagi saat halaman dibuka berikutnya
+    if (t.hasAttribute('data-sambut-latar')) return tutupSambutan(false);
     const el = t.closest<HTMLElement>('[data-sambut]');
     if (!el) return;
     const d = el.dataset;
@@ -948,11 +949,6 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       case 'tingkat': sambut = { ...sambut, tingkat: d.nilai as string }; break;
       case 'ruangTukar': sambut = { ...sambut, pilihRuang: !sambut.pilihRuang }; break;
       case 'nanti': return tutupSambutan(true);
-      case 'tidakLagi':
-        simpanSambutan({ tidakLagi: true });
-        sambut = null;
-        gambarSambutan();
-        return;
       case 'pilih': {
         if (d.tab === 'semua') {
           const baris = d.baris as ModeP;
@@ -1143,7 +1139,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       if (sheet) sheet.innerHTML = '';
       tutupDialog();
       tutupTanya();
-      tutupSambutan(true);
+      tutupSambutan(false);
     }
   });
   saatPasangBerubah(gambar);

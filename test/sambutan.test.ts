@@ -8,10 +8,9 @@ if (!t.ok) throw new Error(t.galat);
 const p = t.terbit.proyek;
 
 describe('modal sambutan pilih peran', () => {
-  it('tampil otomatis hanya bila belum ada tampilan awal, tidak ditolak, dan masa tunda lewat', () => {
+  it('tampil otomatis hanya bila belum ada tampilan awal dan masa tunda Nanti saja lewat', () => {
     expect(perluSambutan({}, false, '2026-12-08')).toBe(true);
     expect(perluSambutan({}, true, '2026-12-08')).toBe(false);
-    expect(perluSambutan({ tidakLagi: true }, false, '2026-12-08')).toBe(false);
     expect(perluSambutan({ ingatkan: '2026-12-09' }, false, '2026-12-08')).toBe(false);
     expect(perluSambutan({ ingatkan: '2026-12-09' }, false, '2026-12-09')).toBe(true);
     expect(JEDA_HARI_SAMBUTAN).toBeGreaterThan(0);
@@ -21,7 +20,7 @@ describe('modal sambutan pilih peran', () => {
     const h = htmlSambutan(p, {}, true);
     for (const peran of ['siswa', 'guru', 'lainnya']) expect(h).toContain(`data-peran="${peran}"`);
     expect(h).toContain('Nanti saja');
-    expect(h).toContain('Jangan tampilkan lagi');
+    expect(h).not.toContain('Jangan tampilkan lagi');
     expect(h).toContain('muncul lagi besok');
     // dibuka sendiri lewat tombol: tanpa pengingat dan tanpa "Jangan tampilkan lagi"
     expect(htmlSambutan(p, {}, false)).not.toContain('Jangan tampilkan lagi');

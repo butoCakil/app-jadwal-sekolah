@@ -93,7 +93,7 @@ Alat lain di kepala halaman:
 - **Guru**: ketik nama atau kode, lalu pilih nama Anda.
 - **Lainnya**: semua kelas, semua guru, semua ruang, atau satu ruang tertentu.
 
-Pilihan itu langsung menjadi tampilan awal (bintang ★). **Nanti saja** menutup jendela; jendela muncul lagi besok (hari berikutnya) sampai Anda memilih peran. **Jangan tampilkan lagi** menghentikan pengingat itu. Jendela bisa dibuka kapan saja dengan tombol **Pilih peran** di atas tabel.
+Pilihan itu langsung menjadi tampilan awal (bintang ★). **Nanti saja** menutup jendela; jendela muncul lagi besok (hari berikutnya) sampai Anda memilih peran. Bila jendela ditutup tanpa memilih apa pun (menyentuh di luar jendela atau tombol Esc), jendela muncul lagi saat halaman dibuka berikutnya. Tidak ada pilihan untuk menyembunyikannya selamanya. Jendela bisa dibuka kapan saja dengan tombol **Pilih peran** di atas tabel.
 
 Tombol **☆ Jadikan tampilan awal** (tab Semua, Kelas, Guru, Ruang) membuat halaman langsung membuka tampilan itu setiap kali Anda datang; di tab Semua yang diingat adalah jenis barisnya (semua kelas/guru/ruang). Tekan **Lepas** untuk membatalkan; setelah dilepas, jendela pilih peran mengingatkan lagi besok. Semua pengaturan ini hanya tersimpan di perangkat itu. Alamat halaman ikut berubah saat Anda memilih, jadi tautannya bisa dibagikan.`,
   },
@@ -408,7 +408,7 @@ export const KATEGORI: KategoriTanya[] = [
     butir: [
       { t: 'Bagaimana melihat jadwal kelas saya saja?', j: 'Buka tab Kelas, lalu pilih kelas Anda. Panah ◀ ▶ di sampingnya berpindah ke kelas sebelum/sesudahnya.' },
       { t: 'Bagaimana agar halaman langsung membuka kelas saya?', j: 'Tekan **Pilih peran** di atas tabel (atau pilih di jendela Selamat datang): Siswa › jurusan › tingkat › kelas. Bisa juga dari tab Kelas: pilih kelas lalu tekan **☆ Jadikan tampilan awal**. Setiap kali halaman dibuka tanpa tautan khusus, kelas itu yang tampil. Tekan Lepas untuk membatalkan. Pengaturan ini hanya di perangkat itu.' },
-      { t: 'Jendela "Selamat datang" muncul terus. Bagaimana menghentikannya?', j: 'Pilih peran (Siswa, Guru, atau Lainnya), maka jendela tidak muncul lagi selama tampilan awal masih ada. **Nanti saja** hanya menunda sampai besok. **Jangan tampilkan lagi** menghentikannya sama sekali di perangkat itu; jendela tetap bisa dibuka dengan tombol Pilih peran.' },
+      { t: 'Jendela "Selamat datang" muncul terus. Bagaimana menghentikannya?', j: 'Pilih peran (Siswa, Guru, atau Lainnya), maka jendela tidak muncul lagi selama tampilan awal masih ada. **Nanti saja** menunda sampai besok. Menutup jendela tanpa memilih (sentuh di luar atau Esc) tidak menunda, jadi jendela muncul lagi saat halaman dibuka berikutnya. Jendela juga bisa dibuka kapan saja dengan tombol Pilih peran.' },
       { t: 'Saya bukan siswa atau guru. Pilih apa?', j: '**Lainnya**: semua kelas, semua guru, semua ruang, atau satu ruang tertentu. Pilihan itu menjadi tampilan awal seperti bintang.' },
       { t: 'Bagaimana melihat jadwal guru tertentu?', j: 'Tab Guru, lalu pilih nama guru. Kotak berisi kelas, mapel, dan ruang.' },
       { t: 'Bagaimana tahu ruang mana yang kosong?', j: 'Tab Ruang untuk satu ruang, atau tab Semua dengan baris Ruang. Bisa juga bertanya lewat kaca pembesar: "ruang yang kosong jam ke-3".' },

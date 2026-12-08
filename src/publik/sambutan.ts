@@ -12,14 +12,13 @@ export const JEDA_HARI_SAMBUTAN = 1;
 export interface CatatanSambutan {
   /** tanggal (YYYY-MM-DD) paling awal modal boleh muncul lagi */
   ingatkan?: string;
-  /** pengunjung memilih "Jangan tampilkan lagi" */
-  tidakLagi?: boolean;
 }
 
 export function bacaSambutan(): CatatanSambutan {
   try {
     const c = JSON.parse(localStorage.getItem(KUNCI) ?? '{}') as CatatanSambutan;
-    return { ...(typeof c.ingatkan === 'string' ? { ingatkan: c.ingatkan } : {}), ...(c.tidakLagi === true ? { tidakLagi: true } : {}) };
+    // catatan lama "tidakLagi" (tautan Jangan tampilkan lagi, sudah dihapus) sengaja diabaikan
+    return typeof c.ingatkan === 'string' ? { ingatkan: c.ingatkan } : {};
   } catch {
     return {};
   }
@@ -33,9 +32,12 @@ export function simpanSambutan(c: CatatanSambutan): void {
   }
 }
 
-/** Modal tampil otomatis bila: belum ada tampilan awal, tidak ditolak ("Jangan tampilkan lagi"), dan masa tunda sudah lewat. */
+/**
+ * Modal tampil otomatis bila belum ada tampilan awal dan masa tunda "Nanti saja" sudah lewat.
+ * Menutup jendela tanpa memilih (sentuh di luar, Esc) tidak menunda: jendela muncul lagi saat halaman dibuka berikutnya.
+ */
 export function perluSambutan(c: CatatanSambutan, adaAwal: boolean, hariIni: string): boolean {
-  if (adaAwal || c.tidakLagi) return false;
+  if (adaAwal) return false;
   return !c.ingatkan || c.ingatkan <= hariIni;
 }
 
@@ -98,7 +100,7 @@ export function htmlSambutan(p: Proyek, s: KeadaanSambutan, otomatis: boolean): 
   const kembali = s.peran ? '<button type="button" data-sambut="kembali" class="pk-btn !h-8 !px-3 text-xs">‹ Kembali</button>' : '';
   const tunda = JEDA_HARI_SAMBUTAN === 1 ? 'besok' : `${JEDA_HARI_SAMBUTAN} hari lagi`;
   const kaki = `<div class="border-t border-garis px-4 py-3">
-      <div class="flex items-center gap-3"><button type="button" data-sambut="nanti" class="pk-btn !h-9 !px-4 text-sm">Nanti saja</button>${otomatis ? '<button type="button" data-sambut="tidakLagi" class="ml-auto text-xs text-abu underline">Jangan tampilkan lagi</button>' : ''}</div>
+      <div class="flex items-center gap-3"><button type="button" data-sambut="nanti" class="pk-btn !h-9 !px-4 text-sm">Nanti saja</button></div>
       <p class="mt-2 text-[11px] leading-snug text-abu">${otomatis ? `Bila dilewati, pengingat ini muncul lagi ${tunda}. ` : ''}Bisa diubah kapan saja lewat tombol <b>Pilih peran</b> atau bintang <b>☆ Jadikan tampilan awal</b>.</p></div>`;
   return `<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" data-sambut-latar>
     <div class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" role="dialog" aria-modal="true" aria-label="Pilih peran">
