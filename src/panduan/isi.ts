@@ -189,7 +189,7 @@ Cara mengubah:
 
 1. Pilih **kuas** (Utama, Boleh, Cadangan, Tidak, atau Ikut induk untuk menghapus pengaturan sel di lapisan ini).
 2. Klik atau seret di atas sel. Klik nama kelas = satu baris, kode ruang = satu kolom, baris jurusan = semua kelas jurusan itu.
-3. Kuas **Lihat** (bawaan): klik sel untuk melihat dari mana status itu berasal dan mengubahnya dari panel penjelasan.
+3. Kuas **Lihat** (bawaan): klik sel: jendela detail (pop-up) menunjukkan dari mana status itu berasal dan tombol untuk mengubahnya. Tutup dengan Esc, Tutup, atau klik di luar jendela.
 
 Saringan angkatan (Semua/X/XI/XII) memperkecil tabel. Kelas yang tidak di sekolah pada kegiatan disembunyikan.
 
@@ -539,7 +539,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Halaman Ruang terasa penuh. Dari mana mulai membaca?', j: 'Mulai dari peta [[Periode & Jadwal › Ruang › Kelas × ruang]]: satu baris per kelas, satu kolom per ruang. Kepala halaman menyebut lapisan yang diubah dan jumlah pengaturan khususnya. Daftar aturan mentah sengaja dipindah ke Lanjutan.' },
       { t: 'Apa arti sel berbingkai kuning di peta?', j: 'Sel itu diatur di lapisan yang sedang dibuka (Master, semester, atau kegiatan ini). Sel tanpa bingkai mewarisi induk atau tidak diatur.' },
       { t: 'Apa arti sel abu-abu kosong?', j: 'Tidak ada aturan untuk kelas dan ruang itu. Penyusun memilih ruang menurut jenis ruang mapel (lihat Master Data › Mapel).' },
-      { t: 'Bagaimana tahu sel ini diatur dari mana?', j: 'Pilih kuas Lihat lalu klik sel. Panel penjelasan menyebut status, aturan asalnya (Master, semester, atau kegiatan), dan tombol untuk mengubahnya di lapisan ini.' },
+      { t: 'Bagaimana tahu sel ini diatur dari mana?', j: 'Pilih kuas Lihat lalu klik sel. Jendela detail (pop-up) menyebut status, aturan asalnya (Master, semester, atau kegiatan), dan tombol untuk mengubahnya di lapisan ini.' },
       { t: 'Bagaimana mengubah banyak sel sekaligus?', j: 'Pilih kuas, lalu seret di atas sel. Klik nama kelas untuk satu baris, kode ruang untuk satu kolom, atau tombol di baris jurusan untuk semua kelas jurusan itu. Bisa diurungkan dengan Urungkan.' },
       { t: 'Kuas "Ikut induk" untuk apa?', j: 'Menghapus pengaturan sel di lapisan ini sehingga sel kembali mengikuti induk (semester atau Master). Aturan di induk tidak tersentuh.' },
       { t: 'Kenapa kuas Utama tidak bisa dipakai untuk satu kolom atau jurusan?', j: 'Satu ruang Utama hanya untuk satu kelas, jadi kuas Utama hanya untuk satu sel. Gunakan kolom Ruang utama per kelas.' },

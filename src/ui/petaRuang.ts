@@ -147,12 +147,12 @@ function penjelasan(k: Konteks, l: Lapisan, efektif: ReturnType<typeof selesaika
   const induk = lapisInduk(l);
   const sInduk = induk ? selesaikanAkses(p, induk[0], induk[1]).sel.get(r)?.get(u) : undefined;
   const rebut = s === 'utama' ? (kembar.get(u) ?? []).filter((x) => x !== r).map((x) => p.master.rombel.find((y) => y.id === x)?.kode ?? '?') : [];
-  const tombol = (['utama', 'boleh', 'cadangan', 'tidak'] as StatusAkses[]).map((v) => `<button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="petaSet" data-r="${esc(r)}" data-u="${esc(u)}" data-v="${v}" ${s === v ? 'disabled' : ''}>${HURUF[v]} ${NAMA_STATUS[v]}</button>`).join('');
-  return `<div class="mb-3 rounded-xl border border-sky-200 bg-sky-50/60 p-3 text-sm"><div class="flex flex-wrap items-center gap-2"><b>${esc(kelas.kode)} · ${esc(ruang.kode)}</b><span class="text-slate-500">${esc(ruang.nama)}</span><button class="tombol ml-auto !px-2 !py-0 !text-xs" data-aksi="petaTutup">Tutup</button></div>
+  const tombol = (['utama', 'boleh', 'cadangan', 'tidak'] as StatusAkses[]).map((v) => `<button class="tombol" data-aksi="petaSet" data-r="${esc(r)}" data-u="${esc(u)}" data-v="${v}" ${s === v ? 'disabled' : ''}>${HURUF[v]} ${NAMA_STATUS[v]}</button>`).join('');
+  return `<div class="modal-latar" data-aksi="petaTutup"><div class="modal-isi text-sm" data-aksi="petaDiam" role="dialog" aria-modal="true"><div class="flex flex-wrap items-center gap-2"><b class="text-base">${esc(kelas.kode)} · ${esc(ruang.kode)}</b><span class="text-slate-500">${esc(ruang.nama)}</span><button class="tombol ml-auto" data-aksi="petaTutup">Tutup</button></div>
     <div class="mt-1">${s ? `Status: <b>${NAMA_STATUS[s]}</b>${asal ? ` · diatur di <b>${namaLapis}</b>: ${esc(aturanGuru(asal.aturan) ? `aturan guru (${ringkasSubjek(p, asal.aturan.subjek)})` : ringkasSubjek(p, asal.aturan.subjek))}${asal.aturan.catatan ? ` <span class="text-slate-500">(${esc(asal.aturan.catatan)})</span>` : ''}` : ''}` : 'Tidak diatur: ruang ini dipakai bila jenis ruang mapelnya cocok (mis. teori untuk mapel umum), sesuai Master Data › Mapel.'}</div>
     ${induk ? `<div class="mt-0.5 text-slate-600">Tanpa pengaturan di sini: <b>${sInduk ? NAMA_STATUS[sInduk] : 'tidak diatur'}</b>.</div>` : ''}
     ${rebut.length ? `<div class="mt-0.5 font-semibold text-red-700">${esc(ruang.kode)} juga ruang Utama untuk ${esc(rebut.join(', '))}: kelas-kelas itu berebut ruang.</div>` : ''}
-    <div class="mt-2 flex flex-wrap gap-1.5">${tombol}<button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="petaSet" data-r="${esc(r)}" data-u="${esc(u)}" data-v="hapus">⌫ ${l.master ? 'Hapus pengaturan kelas' : 'Ikut induk'}</button></div></div>`;
+    <div class="mt-2 flex flex-wrap gap-1.5">${tombol}<button class="tombol" data-aksi="petaSet" data-r="${esc(r)}" data-u="${esc(u)}" data-v="hapus">⌫ ${l.master ? 'Hapus pengaturan kelas' : 'Ikut induk'}</button></div></div></div>`;
 }
 
 function petaHtml(k: Konteks, l: Lapisan): string {
@@ -203,7 +203,7 @@ function petaHtml(k: Konteks, l: Lapisan): string {
       <span class="flex items-center gap-1"><i class="peta-ubah inline-block h-3.5 w-3.5 rounded bg-white"></i>diatur ${l.master ? 'per kelas' : 'di sini'}</span>
       <span class="flex items-center gap-1"><i class="inline-block h-3.5 w-3.5 rounded bg-red-600"></i>Utama berebut</span>
       ${nSembunyi ? `<span class="text-slate-500">${nSembunyi} kelas tidak di sekolah disembunyikan</span>` : ''}</div>
-    <div class="mt-3">${penjelasan(k, l, efektif, kembar)}</div>
+    ${penjelasan(k, l, efektif, kembar)}
     <div class="overflow-auto" data-gulir="peta-ruang"><table class="border-separate" style="border-spacing:2px">${kepalaKolom}${badan}</table></div>
     ${l.master ? '' : sakelarUtama(k, l.sem, l.g)}
     ${kembar.size ? '<div class="mt-2"><button class="tombol" data-aksi="aksesBagi">Bagi ruang Utama tanpa berebut</button></div>' : ''}
@@ -315,12 +315,15 @@ export function klikPeta(k: Konteks, el: HTMLElement): boolean {
       k.gambar();
       return true;
     }
+    case 'petaDiam':
+      return true;
     case 'petaTutup':
       st.pilih = null;
       k.gambar();
       return true;
     case 'petaSet': {
       const v = d.v === 'hapus' ? null : (d.v as StatusAkses);
+      st.pilih = null;
       terapkanSel(k, master, [{ rombelId: d.r ?? '', ruangId: d.u ?? '', status: v }]);
       return true;
     }
@@ -476,4 +479,11 @@ export function pasangPetaRuang(akar: HTMLElement, k: Konteks): void {
 }
 
 /** Untuk tes: keadaan tampilan. */
+/** Esc: menutup jendela detail sel bila terbuka. */
+export function tutupPeta(): boolean {
+  if (!st.pilih) return false;
+  st.pilih = null;
+  return true;
+}
+
 export const keadaanPeta = st;

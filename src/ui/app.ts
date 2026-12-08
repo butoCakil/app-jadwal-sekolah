@@ -29,7 +29,7 @@ import { klikDataset, muatDaftarDataset, ubahDataset } from './dataset';
 import { bulanDari, renderDlgKegiatan, tanggalUntukPeriode } from './kalenderTab';
 import { esc, isoLokal } from './util';
 import { panduanHtml, pasangPanduan } from '../panduan/tampil';
-import { pasangPetaRuang } from './petaRuang';
+import { pasangPetaRuang, tutupPeta } from './petaRuang';
 import { identitasEfektif, pertahankanIdentitas } from '../model/identitas';
 import { logoHtml, namaSekolahKapital, terapkanKeDokumen } from './identitasHtml';
 
@@ -357,7 +357,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
 
   document.addEventListener('keydown', (e) => {
     const t = e.target as HTMLElement;
-    if (e.key === 'Escape' && (tutupSinkron() || tutupBawaan() || tutupCadangan())) return gambar();
+    if (e.key === 'Escape' && (tutupSinkron() || tutupBawaan() || tutupCadangan() || tutupPeta())) return gambar();
     if (e.key === 'Escape' && (ui.modal || ui.pemilih || ui.dlg || ui.dlgSkema)) {
       ui.modal = null;
       ui.dlgSkema = null;

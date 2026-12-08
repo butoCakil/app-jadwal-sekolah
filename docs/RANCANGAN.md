@@ -817,3 +817,4 @@ Ditinjau 29 Nov 2026 terhadap data dan PDF di proyek.
 - **Profil ruang** (`Proyek.profilRuang`): Simpan sebagai profil (nama sama = menimpa), Pakai profil…, Salin dari… (semester/kegiatan lain), Kembalikan ke induk. Isi profil: akses, ruangKunci, ruangBuka, abaikanPrioritas, ruangKelasMutlak (dari Master hanya akses). Memasang profil mengganti seluruh pengaturan khusus lapisan itu; bisa diurungkan. Profil tidak ikut diterbitkan.
 - **Perbaikan Sinkron:** akses ruang tingkat Master dan preferensi penyusun sebelumnya tidak ikut dibandingkan/digabung per bagian; kini masuk (bagian Ruang dan Lainnya), begitu juga profil ruang.
 - Panduan bab "Mengatur ruang" dan kategori "Ruang dan Akses ruang" diperbarui (16 pertanyaan baru).
+- **Pembaruan (8 Des 2026, 12.50):** detail sel peta kini berupa jendela pop-up (modal; tutup dengan Esc, tombol Tutup, atau klik di luar) menggantikan panel di atas tabel; jendela menutup sendiri setelah status diubah. Usul Benny.
