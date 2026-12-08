@@ -28,6 +28,7 @@ import { klikIdentitas, ubahIdentitas } from './identitas';
 import { klikDataset, muatDaftarDataset, ubahDataset } from './dataset';
 import { bulanDari, renderDlgKegiatan, tanggalUntukPeriode } from './kalenderTab';
 import { esc, isoLokal } from './util';
+import { panduanHtml, pasangPanduan } from '../panduan/tampil';
 import { identitasEfektif, pertahankanIdentitas } from '../model/identitas';
 import { logoHtml, namaSekolahKapital, terapkanKeDokumen } from './identitasHtml';
 
@@ -40,6 +41,7 @@ const TAB: { id: Tab; label: string }[] = [
   { id: 'impor', label: 'Impor Excel' },
   { id: 'susun', label: 'Susun Otomatis' },
   { id: 'terapkan', label: 'Terapkan' },
+  { id: 'panduan', label: 'Panduan' },
 ];
 
 export async function mulaiApp(akar: HTMLElement): Promise<void> {
@@ -245,6 +247,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       : ui.tab === 'impor' ? renderImpor(ctx)
       : ui.tab === 'susun' ? bilahSasaran(ctx) + renderSusun(ctx)
       : ui.tab === 'terapkan' ? renderTerapkan(ctx)
+      : ui.tab === 'panduan' ? `<div class="mx-auto max-w-4xl">${panduanHtml()}</div>`
       : renderSkemaTab(ctx);
     // posisi gulir matriks/tabel hari dipertahankan (mengubah sel di Jumat tidak boleh melempar tampilan kembali ke Senin)
     const gulirGrid = new Map<string, [number, number]>();
@@ -459,6 +462,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
   akar.addEventListener('dragend', bersihkan);
 
   gambar();
+  pasangPanduan(akar);
   pasangAi(ctx);
   void muatDaftarDataset(ctx);
 }

@@ -96,6 +96,9 @@ export interface Keadaan {
 /** Lebar isi halaman: sama di semua tab agar tampilan tidak berubah ukuran saat berpindah tab. */
 const LEBAR_ISI = 'max-w-6xl';
 
+/** Ikon tanda tanya dalam lingkaran untuk tautan Panduan. */
+const IKON_PANDUAN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/></svg>';
+
 /** Ikon unduh ke perangkat (panah ke bawah di atas baki) untuk tombol Pasang. */
 const IKON_PASANG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>';
 
@@ -664,11 +667,12 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
         <div class="min-w-0 flex-1"><div class="truncate text-[10px] font-bold tracking-[0.14em] text-kuning">${namaSekolahKapital(ident)}</div><div class="truncate text-base font-bold leading-tight tracking-tight sm:text-lg">${esc(ident.aplikasi)}</div></div>
         ${k.pasang ? `<button data-aksi="pasang" class="${tombolKepala} max-sm:w-10 max-sm:justify-center max-sm:!px-0" aria-label="Pasang aplikasi" title="Pasang aplikasi di perangkat ini">${IKON_PASANG}<span class="hidden sm:inline">Pasang</span></button>` : ''}
         <button data-aksi="tanyaBuka" class="${tombolKepala} w-10 justify-center !px-0" aria-label="Tanya jadwal" title="Tanya jadwal">${IKON_TANYA}</button>
+        <a href="#/panduan" class="${tombolKepala} w-10 justify-center !px-0" aria-label="Panduan dan tanya-jawab" title="Panduan dan tanya-jawab">${IKON_PANDUAN}</a>
         ${kalender ? '' : `<button data-aksi="cetakBuka" class="${tombolKepala} w-10 justify-center !px-0" aria-label="Cetak jadwal" title="Cetak jadwal">${IKON_CETAK}</button>`}</div></header>
     ${navTab}
     ${kontrol ? `<div class="border-b border-garis bg-white"><div class="mx-auto ${LEBAR_ISI} space-y-2 px-4 py-3 sm:px-6">${kontrol}</div></div>` : ''}
     <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kalender ? '' : skemaBarHtml(p, k.tanggal, k.skema)}${isi}${blokDenah}</main>
-    <footer class="mx-auto ${LEBAR_ISI} px-4 pb-8 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `Jadwal diperbarui ${esc(diperbarui)} WIB · ` : ''}<a class="underline" href="#/admin">Admin</a></footer>
+    <footer class="mx-auto ${LEBAR_ISI} px-4 pb-8 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `Jadwal diperbarui ${esc(diperbarui)} WIB · ` : ''}<a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="#/admin">Admin</a></footer>
     <div id="rincian"></div><div id="dialogCetak"></div>`;
 }
 

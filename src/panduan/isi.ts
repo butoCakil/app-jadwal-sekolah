@@ -1,0 +1,643 @@
+// Isi Panduan dan Tanya-Jawab aplikasi. Teks ini data biasa (bukan HTML): format ringan dibaca oleh `teks.ts`.
+//   - paragraf dipisah baris kosong
+//   - baris berawalan "- " = butir, "1. " = langkah bernomor
+//   - **tebal**, dan [[Menu › Sub]] = penunjuk letak menu
+// Isi ditulis dari perilaku aplikasi yang sebenarnya; bila fitur berubah, ubah juga teks di sini (dijaga tes panduan).
+
+export type Pembaca = 'umum' | 'admin';
+
+export interface BabPanduan {
+  id: string;
+  judul: string;
+  /** satu kalimat: untuk apa bab ini */
+  ringkas: string;
+  pembaca: Pembaca;
+  isi: string;
+}
+
+export interface Tanya {
+  t: string;
+  j: string;
+}
+
+export interface KategoriTanya {
+  id: string;
+  judul: string;
+  pembaca: Pembaca;
+  butir: Tanya[];
+}
+
+// ---------------------------------------------------------------------------------------------------------------- Panduan
+
+export const BAB: BabPanduan[] = [
+  {
+    id: 'mengenal',
+    judul: 'Mengenal aplikasi',
+    ringkas: 'Dua halaman (publik dan admin), alur data, dan istilah yang dipakai di mana-mana.',
+    pembaca: 'umum',
+    isi: `Aplikasi ini punya dua halaman:
+
+- **Halaman publik** (alamat utama): untuk siswa, guru, dan siapa pun. Hanya menampilkan jadwal yang sudah **diterapkan** admin. Tidak perlu masuk.
+- **Halaman admin** (alamat yang sama ditambah \`#/admin\`): tempat menyusun dan mengubah jadwal. Halaman ini terbuka tanpa kata sandi, tetapi tindakan yang menulis ke luar perangkat (Terapkan, Sinkron, Asisten AI) dikunci dengan **token GitHub + PIN**.
+
+Alur kerjanya:
+
+1. Admin mengubah **draf** di peramban perangkatnya sendiri (tersimpan otomatis).
+2. Admin memeriksa bentrok di **Conflict Inspector**.
+3. Admin menekan **Terapkan**: versi publik dibuat, disaring dari data pribadi, lalu disimpan ke repo GitHub.
+4. Sekitar 1 sampai 2 menit kemudian halaman publik menampilkan versi baru.
+
+Selama admin mengotak-atik draf, pengunjung tetap melihat versi terakhir yang diterapkan.
+
+Istilah penting:
+
+- **Semester (periode induk)**: jadwal reguler satu semester.
+- **Kegiatan**: periode di dalam semester (TKA, ASAS, UKK, PKL, Remedial, dst.) yang bisa punya jadwal, skema jam, ruang, dan aturan sendiri. Selesai kegiatan, jadwal kembali ke induk.
+- **Agenda**: catatan kalender (rapat, upacara, libur) yang tidak mengubah jadwal, kecuali agenda berjenis libur untuk semua kelas.
+- **Beban**: guru + mapel + kelas + jumlah JP per pekan.
+- **Template skema jam**: susunan jam satu hari (mis. skema 11, 10, 9).
+- **Skema mingguan**: skema jam yang dipakai tiap hari dalam sepekan (mis. 11·10·10·11·9).
+- **JP**: jam pelajaran.`,
+  },
+  {
+    id: 'publik',
+    judul: 'Membaca jadwal di halaman publik',
+    ringkas: 'Tab Semua, Kelas, Guru, Ruang, Kalender; tanya jadwal; cetak; pasang di ponsel.',
+    pembaca: 'umum',
+    isi: `Tab di halaman publik:
+
+- **Semua**: tabel semua kelas (atau guru, atau ruang) × semua hari. Pilih baris Kelas/Guru/Ruang, zoom (Peta, Sedang, Besar), dan hari. Memilih satu hari membuat semua kelas muat di layar ponsel. Sentuh kotak untuk rincian (waktu, jam ke-, mapel, guru, ruang).
+- **Kelas / Guru / Ruang**: jadwal satu kelas, guru, atau ruang. Tampilan awalnya tabel "Semua hari" (baris = hari, kolom = jam). Chip Sen–Jum menampilkan satu hari; tombol Per pekan menampilkan tabel pekan.
+- **Kalender**: kalender akademik per bulan atau setahun, dengan titik warna per jenis kegiatan. Sentuh tanggal untuk rincian hari itu.
+
+Cara membaca kotak:
+
+- Di baris kelas: kode mapel, kode guru, kode ruang.
+- Di baris guru: kelas, mapel, ruang. Di baris ruang: kelas, mapel, guru.
+- Kode berwarna seperti PKL, UKK, ASAS, TKA berarti kelas itu tidak belajar di sekolah pada hari itu.
+- **P1** = pembiasaan pagi (jam ke-1 pada skema 11 dan 9). Pada skema tanpa pembiasaan, pelajaran pertama tampil sebagai jam 1.
+- Penjelasan semua kode (mapel, guru, ruang) ada di bawah tabel, beserta denah sekolah.
+
+Alat lain di kepala halaman:
+
+- **Kaca pembesar (Tanya jadwal)**: tulis pertanyaan seperti "Jadwal XI TE 2 hari ini", "Apakah Pak Benny sekarang kosong?", "Guru yang kosong jam ke-3", "Kapan UKK?". Jawaban dihitung di perangkat, tanpa internet dan tanpa AI.
+- **Printer (Cetak)**: membuat PDF (A4 atau F4, gaya bawaan atau gaya aSc) untuk pekan yang dilihat.
+- **Pasang**: memasang aplikasi di layar utama ponsel (muncul bila peramban mendukung dan aplikasi belum terpasang).
+- **Bilah Skema jam** di atas tabel: membuka kartu skema jam yang berlaku.
+
+Tombol **☆ Jadikan tampilan awal** (tab Kelas/Guru/Ruang) membuat halaman langsung membuka kelas/guru/ruang itu setiap kali Anda datang. Alamat halaman ikut berubah saat Anda memilih, jadi tautannya bisa dibagikan.`,
+  },
+  {
+    id: 'mulai-admin',
+    judul: 'Memulai sebagai admin',
+    ringkas: 'Membuka admin, menyiapkan brankas PIN, dan memastikan draf Anda sama dengan GitHub.',
+    pembaca: 'admin',
+    isi: `1. Buka alamat aplikasi lalu tambahkan \`#/admin\` (atau tekan tautan **Admin** di kaki halaman publik).
+2. Bila muncul spanduk **Belum ada draf**, pilih **Muat dari GitHub** agar Anda bekerja dari data admin terakhir. **Pakai data bawaan** hanya untuk mulai dari data awal aplikasi.
+3. Siapkan **brankas PIN** di [[Terapkan]] (bagian Akses ke repo): masukkan token GitHub dan buat PIN. Kunci Gemini untuk Asisten AI ditambahkan ke brankas yang sama dari jendela Asisten. Satu PIN membuka keduanya.
+4. Sebelum mulai bekerja di perangkat lain, tekan **⇅ Sinkron** agar draf di perangkat itu sama dengan GitHub.
+
+Draf tersimpan otomatis di peramban ini (IndexedDB) setiap kali ada perubahan. Draf **tidak** otomatis pindah ke perangkat atau peramban lain: gunakan Sinkron atau Ekspor/Impor JSON.
+
+Kepala halaman admin berisi: lencana jumlah bentrok, Halaman publik, Urungkan (Ctrl+Z), Ulangi (Ctrl+Y), Sinkron, Ekspor Excel, Ekspor JSON, Impor JSON. Urungkan menyimpan sampai 100 langkah terakhir pada sesi ini.`,
+  },
+  {
+    id: 'semester-baru',
+    judul: 'Menyiapkan semester baru',
+    ringkas: 'Urutan kerja dari data guru sampai jadwal reguler yang siap diterapkan.',
+    pembaca: 'admin',
+    isi: `Urutan yang disarankan:
+
+1. **Simpan dulu** keadaan sekarang: [[Master Data › Data]] › Simpan draf ini sebagai dataset, atau Ekspor JSON.
+2. **Semester**: di [[Periode & Jadwal]] tambahkan atau ubah semester (nama, tanggal mulai-selesai, skema mingguan, kelas yang tidak aktif sepanjang semester, mis. XII PKL).
+3. **Master Data**: periksa Guru, Mapel & elemen, Rombel, dan Ruang. Atau impor dari Excel PEMBAGIAN TUGAS di [[Impor Excel]].
+4. **Beban**: periksa JP per kelas di [[Periode & Jadwal › Beban]] atau matriks [[Master Data › Penugasan guru]]. Bila semester baru belum punya beban, tombol **Salin bebannya** menyalin beban semester lain.
+5. **Skema jam**: pastikan template skema jam dan skema mingguan di [[Skema & Kalender]].
+6. **Akses ruang**: atur ruang Utama kelas, ruang yang boleh/tidak boleh per angkatan, jurusan, mapel, atau guru di [[Master Data › Akses ruang]].
+7. **Kalender**: masukkan kegiatan dan agenda di [[Skema & Kalender › Kalender akademik & periode]].
+8. **Susun**: [[Susun Otomatis]] dengan cara "Susun dari nol", lalu rapikan manual di [[Periode & Jadwal › Grid jadwal]].
+9. **Periksa** [[Conflict Inspector]] sampai tidak ada bentrok (atau bentrok yang tersisa sudah diterima dengan catatan).
+10. **Sinkron** lalu **Terapkan**.
+
+Cara cepat: [[Master Data › Data]] › **Buat semester baru dari draf ini** menyalin master, beban, aturan, skema, dan skema mingguan, lalu mengosongkan jadwal dan kalender.`,
+  },
+  {
+    id: 'kegiatan',
+    judul: 'Mengatur kegiatan (TKA, ASAS, UKK, PKL, Remedial, dll.)',
+    ringkas: 'Kegiatan punya jadwal, skema jam, ruang, dan aturan sendiri tanpa mengubah induk.',
+    pembaca: 'admin',
+    isi: `Membuat kegiatan:
+
+1. Buka [[Skema & Kalender › Kalender akademik & periode]] lalu tambah kegiatan, atau dari [[Periode & Jadwal]] pada pohon semester.
+2. Isi nama, jenis, tanggal mulai-selesai, hari berlaku (kosong = setiap hari kerja), skema mingguan, keterangan untuk publik, dan catatan khusus admin.
+3. Matikan centang **agenda** bila kegiatan ini mengubah jadwal. Agenda hanya catatan kalender.
+
+Lalu atur di [[Periode & Jadwal]] dengan kegiatan itu dipilih di pohon:
+
+- **Info**: data kegiatan, aturan khusus kegiatan (mis. guru tidak tersedia), aturan Master yang diabaikan selama kegiatan ini, dan tugas mengawas (centang "Kegiatan ini memakai pengawas").
+- **Kelas**: tiap kelas berstatus **Jadwal reguler** (ikut induk), **Jadwal sendiri** (jadwal khusus kegiatan), atau **Tidak di sekolah** (PKL/PJJ/ujian di tempat lain). Alasan tidak di sekolah diisi per tingkat (mis. XII = UKK) dan tampil di halaman publik.
+- **Ruang**: ruang yang tidak dipakai pelajaran (mis. ruang ujian) sepanjang hari atau pada jam tertentu, Akses ruang khusus kegiatan, dan panel "Aturan ruang yang berlaku".
+- **Beban**: JP khusus kegiatan (mis. pemadatan TKA). Beban yang diubah di sini hanya berlaku untuk kegiatan ini.
+- **Grid**: jadwal kegiatan.
+
+Hal yang perlu diingat:
+
+- Mengubah jadwal kelas berstatus Jadwal reguler dari dalam kegiatan otomatis menyalin jadwal induk kelas itu ke kegiatan (menjadi Jadwal sendiri). Induk tidak berubah.
+- Susun Otomatis pada kegiatan hanya menyusun kelas berstatus Jadwal sendiri. Bila belum ada, muncul peringatan kuning.
+- Selesai tanggal kegiatan, jadwal kembali ke induk dengan sendirinya.`,
+  },
+  {
+    id: 'skema',
+    judul: 'Skema jam dan skema mingguan',
+    ringkas: 'Mengatur jam masuk, durasi, istirahat, pembiasaan, dan skema tiap hari.',
+    pembaca: 'admin',
+    isi: `Semua ada di [[Skema & Kalender]]:
+
+- **Template skema jam**: satu baris = satu skema (mis. 11, 10, 9, 8). Klik untuk membuka: jam mulai, warna, dan daftar baris. Tiap baris bertipe **non-KBM** (pembiasaan, upacara), **pelajaran**, atau **istirahat**, dengan durasi dalam menit.
+- **Skema mingguan**: skema jam untuk tiap hari kerja (mis. Senin 11, Selasa 10, ..., Jumat 9). Satu ditandai **Default** dan dipakai semester; yang lain dipasang pada kegiatan lewat Ubah info › Skema mingguan.
+
+Penomoran jam:
+
+- Di admin, jam pelajaran dihitung dari pelajaran pertama (non-KBM = jam ke-0, tidak dihitung JP).
+- Di halaman publik dan cetak, nomor mengikuti poster: pada skema berpembiasaan, pembiasaan = jam 1 (P1) dan pelajaran pertama = jam 2.
+
+Jumlah hari kerja (5 atau 6) dipilih lewat "Hari kerja per pekan" di sub-tab Skema mingguan. Kapasitas JP pekan = jumlah jam pelajaran semua hari; selisih dengan beban kelas tampil sebagai lencana.`,
+  },
+  {
+    id: 'akses-ruang',
+    judul: 'Mengatur ruang: Akses ruang',
+    ringkas: 'Satu tempat untuk semua aturan ruang: kelas, angkatan, jurusan, mapel, dan guru.',
+    pembaca: 'admin',
+    isi: `Semua aturan ruang dibuat di **Akses ruang**. Tempatnya berlapis:
+
+- [[Master Data › Akses ruang]]: berlaku sepanjang tahun.
+- [[Periode & Jadwal › Ruang]] pada semester: menimpa Master untuk semester itu.
+- [[Periode & Jadwal › Ruang]] pada kegiatan: menimpa semester untuk kegiatan itu saja.
+
+Empat status untuk kelas:
+
+- **Utama**: ruang induk kelas; kelas diusahakan di ruang itu sepanjang hari.
+- **Boleh**: boleh dipakai, termasuk di luar jenis ruang mapelnya.
+- **Cadangan**: hanya bila ruang lain penuh.
+- **Tidak boleh**: tidak boleh dipakai.
+
+Membuat aturan (editor empat langkah):
+
+1. **Siapa**: angkatan (X/XI/XII), jurusan, atau kelas tertentu. Bisa juga dipersempit ke **mapel** tertentu atau **guru** tertentu.
+2. **Ruang yang mana**.
+3. **Status**.
+4. **Ruang lainnya**: isi "Tidak boleh dipakai" untuk membuat aturan "hanya ruang ini".
+
+Aturan yang lebih khusus menang: kelas tertentu > angkatan + jurusan > angkatan saja atau jurusan saja > semua kelas. Dalam satu kelas hanya ada satu ruang Utama.
+
+Aturan mapel:
+
+- Status Boleh = **ruang prioritas** mapel itu, dicoba berurutan.
+- Status Tidak boleh = ruang terlarang bagi mapel itu.
+- Boleh + ruang lainnya Tidak boleh = mapel itu **hanya** di ruang tersebut.
+
+Alat bantu: **Usulkan dari jadwal**, **Periksa satu kelas**, **Periksa satu ruang**, peringatan "Ruang Utama kembar", dan sakelar "Ruang Utama mengalahkan ruang prioritas mapel dan aturan guru".
+
+Di [[Periode & Jadwal › Ruang]] juga ada daftar ruang yang dipakai pelajaran (hapus centang = ruang tidak dipakai, mis. ruang ujian) dan panel **Aturan ruang yang berlaku** yang menguraikan semua pembatas tiap mapel per kelas.`,
+  },
+  {
+    id: 'grid',
+    judul: 'Mengubah jadwal secara manual (Grid)',
+    ringkas: 'Seret-lepas, dialog slot, kantong sementara, tempel paksa.',
+    pembaca: 'admin',
+    isi: `Buka [[Periode & Jadwal › Grid jadwal]] dengan semester atau kegiatan yang dituju dipilih di pohon.
+
+- Pilih tampilan per **kelas/guru/ruang** atau **Semua** (matriks semua baris).
+- **Seret** kartu dari daftar "Belum terjadwal" ke sel. Sel hijau = boleh, merah = bentrok (alasannya tampil di bawah layar).
+- **Seret kartu jadwal** ke sel lain untuk memindah seluruh blok. Melepas di atas kartu lain = tukar posisi bila sah.
+- **Klik kartu** untuk dialog slot: ganti ruang (seluruh blok; centang "hanya jam ini" untuk satu jam), Paksa pindah ruang walau bentrok, Ke kantong, Lepas 1 JP, atau Terima… (menerima pelanggaran sebagai keputusan lapangan).
+- **Kantong sementara**: seret kartu ke panel Kantong untuk memarkir satu blok utuh, lalu seret kembali ke sel kosong. Kantong tidak terbit ke publik.
+- **Tempel paksa**: centang kotak "Tempel paksa" (atau tahan Shift saat melepas) untuk menaruh kartu walau bentrok; bentroknya lalu muncul di Inspector untuk dibereskan.
+
+Semua perubahan bisa diurungkan (Ctrl+Z).`,
+  },
+  {
+    id: 'susun',
+    judul: 'Menyusun otomatis',
+    ringkas: 'Empat cara menyusun, waktu, keberanian menggeser, dan kerapian yang diutamakan.',
+    pembaca: 'admin',
+    isi: `Buka [[Susun Otomatis]]. Sasaran (semester/kegiatan) tampil di atas; ganti di Periode & Jadwal.
+
+Cara menyusun:
+
+- **Susun dari nol**: membuang jadwal sasaran lalu menyusun semuanya.
+- **Lengkapi**: mempertahankan slot yang sudah ada, hanya mengisi sisa JP.
+- **Pertahankan jadwal saat ini**: hanya menggeser yang bentrok atau kurang.
+- **Mulai dari jadwal induk** (hanya pada kegiatan): jadwal induk menjadi titik awal.
+
+Pilihan lain:
+
+- **Waktu menyusun**: Otomatis (berhenti bila 15 detik tidak membaik, paling lama 4 menit) atau 10/20/40/120 detik.
+- **Seberapa berani menggeser** (cara Pertahankan dan Mulai dari induk): Hati-hati, Sedang, Berani.
+- **Ruang prioritas boleh diganti**: bila ruang prioritas penuh, boleh ruang lain yang diizinkan.
+- **Kerapian yang diutamakan**: tiap butir bisa Abaikan/Rendah/Sedang/Tinggi: jam kosong guru, jam kosong kelas, satu kelas satu ruang seharian, kelas tidak sering pindah ruang, mapel yang sama tidak dua kali sehari, mapel pagi sebelum batas jam (kode mapel dan jam batas bisa diisi), kelas mulai dari jam pertama, pertemuan tidak terpotong istirahat, guru tidak melebihi batas JP sehari (batas bisa diisi, bawaan 8). **Kembalikan ke bawaan** mengembalikan semuanya.
+- Lipatan **Perilaku tetap penyusun** mencantumkan ketentuan yang tidak punya tombol.
+
+Setelah selesai, hasil tampil dengan ringkasan (JP tertempatkan, sisa beserta alasan, selisih dengan jadwal sebelumnya). Tekan **Terapkan ke jadwal** untuk memakainya; bisa diurungkan.`,
+  },
+  {
+    id: 'inspektur',
+    judul: 'Memeriksa bentrok (Conflict Inspector)',
+    ringkas: 'Membaca daftar masalah dan memutuskannya.',
+    pembaca: 'admin',
+    isi: `Lencana merah "⚠ N Bentrok" di kepala halaman membuka [[Conflict Inspector]]. Isinya dikelompokkan per kategori: bentrok guru/kelas/ruang, pelanggaran aturan (ruang terlarang, guru tidak tersedia, ruang terkunci, tugas mengawas), JP kurang atau lebih, slot tanpa ruang, dan slot yang tidak muat di skema pekan.
+
+- **Lihat di grid** membuka tempat masalahnya.
+- **Terima…** menandai masalah sebagai keputusan lapangan dengan catatan (mis. "EDW memberi tugas ke siswa saat mengawas"). Masalah yang diterima tidak dihitung bentrok tetapi tetap terlihat. Bila jadwalnya berubah, penerimaan itu gugur sendiri.
+
+Bentrok yang belum diputuskan menahan tombol Terapkan (kecuali Anda sengaja mencentang "Terapkan meskipun...").`,
+  },
+  {
+    id: 'terapkan',
+    judul: 'Menerbitkan ke halaman publik (Terapkan)',
+    ringkas: 'Langkah, pemeriksaan, dan cara membuat token GitHub.',
+    pembaca: 'admin',
+    isi: `1. Buka [[Terapkan]]. Ringkasan menampilkan jumlah kelas, guru, ruang, semester, kegiatan, dan versi yang sedang tayang.
+2. Pemeriksaan memakai validator yang sama dengan Conflict Inspector untuk semua pekan yang belum berakhir (centang untuk ikut memeriksa pekan lampau).
+3. Buka brankas dengan PIN (token GitHub harus sudah tersimpan).
+4. Isi catatan perubahan (opsional, masuk ke pesan commit), lalu tekan **Terapkan ke halaman publik**.
+5. Setelah 1 sampai 2 menit, halaman publik memuat versi baru. Tombol **Lihat commit** menunjukkan catatannya di GitHub.
+
+Membuat token GitHub (sekali saja):
+
+1. Buka github.com › Settings › Developer settings › Personal access tokens › **Fine-grained tokens** › Generate new token.
+2. Repository access: **Only select repositories**, pilih repo aplikasi ini.
+3. Permissions › Repository permissions › **Contents: Read and write**. Izin lain tidak perlu.
+4. Pilih masa berlaku (mis. 90 hari), buat, salin, lalu tempel di [[Terapkan]] › Akses ke repo.
+
+Yang **tidak** ikut terbit: NIP dan tanggal lahir (tidak pernah disimpan), aturan dan akses ruang, catatan admin kegiatan, pelanggaran yang diterima, ruang terkunci, tugas mengawas, kantong sementara, preferensi penyusun.`,
+  },
+  {
+    id: 'sinkron',
+    judul: 'Bekerja di beberapa perangkat (Sinkron, cadangan)',
+    ringkas: 'Menyamakan draf dengan GitHub, mengamankan data, dan kembali ke bawaan.',
+    pembaca: 'admin',
+    isi: `**⇅ Sinkron** membandingkan draf di peramban ini dengan berkas admin di GitHub per bagian (Skema jam, Skema mingguan, Kalender, Semester, Guru, Mapel, Kelas, Ruang, Beban, Aturan, Jadwal, Lainnya). Pilih satu cara lalu tekan **Terapkan pilihan**:
+
+- **Ambil semua dari GitHub**
+- **Kirim semua dari sini**
+- **Gabung otomatis**: yang hanya berubah di satu sisi diambil; yang berubah di kedua sisi dipilih satu per satu.
+- Per bagian: **Pakai GitHub** / **Pakai di sini**.
+
+Bila admin lain menyimpan di antaranya, GitHub menolak dan perbandingan dimuat ulang, jadi tidak ada yang tertimpa diam-diam.
+
+Cadangan:
+
+- **Ekspor JSON** mengunduh paket lengkap: draf, semua dataset tersimpan, pengaturan dan riwayat Asisten AI. Brankas hanya ikut bila dicentang (tetap terenkripsi PIN).
+- **Impor JSON** memulihkan paket itu (juga menerima berkas admin dari GitHub dan ekspor lama) setelah konfirmasi.
+- [[Master Data › Data]]: dataset tersimpan di peramban, buat semester baru, dan **Kembali ke bawaan** (per bagian atau semuanya).
+
+Ingat: repo ini publik. Berkas admin (\`data/admin/proyek.json\`) dan riwayat Asisten AI (\`data/admin/ai.json\`) dapat dibaca siapa pun yang tahu alamatnya.`,
+  },
+  {
+    id: 'ai',
+    judul: 'Asisten AI',
+    ringkas: 'Bertanya dan mengubah data dengan bahasa sehari-hari; tidak ada yang berubah tanpa persetujuan.',
+    pembaca: 'admin',
+    isi: `Balon bulat berlogo di pojok kanan bawah halaman admin membuka jendela Asisten.
+
+Persiapan (sekali per perangkat): buat kunci API Gemini di Google AI Studio, lalu masukkan di jendela Asisten bersama PIN (PIN sama dengan brankas token GitHub). Pilih berapa lama PIN diingat perangkat: 0, 1, 7, atau 30 hari.
+
+Cara memakai:
+
+1. Pilih **Sasaran** percakapan (ikuti tampilan, atau semester/kegiatan tertentu).
+2. Tulis pertanyaan atau permintaan, mis. "Berapa JP DAT kelas X di Genap?", "Geser UKK satu pekan", "XII TE 1 ruang utamanya D1", "Susun ulang kegiatan ini, pertahankan jadwal".
+3. Asisten menjawab dari data, atau menampilkan **kartu usulan** berisi daftar perubahan. Centang yang ingin dipakai, lalu **Terapkan** atau **Tolak**.
+4. Setelah diterapkan, **Urungkan** tersedia selama data belum berubah lagi.
+
+Asisten bisa: mengubah, menambah, menghapus, menyamakan beban (termasuk lintas periode), mengatur akses ruang (kelas, angkatan, jurusan, mapel, guru), ruang Utama kelas, kunci ruang kegiatan, guru tidak tersedia, menambah/mengubah/menggeser/menghapus kegiatan, memindah slot atau ruang, mengatur preferensi penyusun dan jenis ruang mapel, serta menjalankan Susun Otomatis di dalam chat.
+
+Asisten tidak pernah menulis jadwal langsung: usulannya diperiksa kode dulu, lalu Anda yang memutuskan. Yang dikirim ke Google adalah ringkasan data jadwal (kode dan nama guru, kelas, mapel, ruang, aturan), tanpa NIP atau tanggal lahir.`,
+  },
+  {
+    id: 'master',
+    judul: 'Master Data',
+    ringkas: 'Guru, mapel, rombel, ruang, akses, penugasan, aturan, identitas, data.',
+    pembaca: 'admin',
+    isi: `Sub-tab di [[Master Data]]:
+
+- **Guru**: kode (tampil di jadwal), nama, mapel yang diampu.
+- **Mapel & elemen**: kode (≤ 3 huruf disarankan), nama, induk (untuk elemen, mis. DLE di bawah DTE), kategori, dan **jenis ruang (berurutan)**, mis. "teori, praktik". Kosong = teori, praktik, lab. Lapangan hanya dipakai bila disebut.
+- **Rombel**: kode, tingkat, jurusan, nomor, JP data sumber (pembanding dari Excel).
+- **Ruang**: kode, nama, jenis (teori, praktik, lab, lapangan, bukan ruang belajar), kategori, **ikut dijadwalkan**, dan **boleh dipakai bersama** (mis. lapangan). Denah sekolah tampil di sini.
+- **Akses ruang**: aturan ruang lapisan Master (lihat bab Akses ruang).
+- **Penugasan guru**: matriks guru × kelas × mapel × JP per semester. Mengganti guru di sini ikut merambat ke kegiatan.
+- **Aturan & kondisi**: guru tidak tersedia (hari/jam). Aturan ruang dibuat di Akses ruang.
+- **Identitas**: nama sekolah, nama aplikasi, logo, favicon. Ikut terbit setelah Terapkan.
+- **Data**: dataset tersimpan, semester baru, kembali ke bawaan, data contoh fiktif, isi ruang dari site plan.`,
+  },
+  {
+    id: 'impor-ekspor',
+    judul: 'Impor Excel dan ekspor',
+    ringkas: 'Membaca PEMBAGIAN TUGAS, mengekspor Excel jadwal, dan PDF.',
+    pembaca: 'admin',
+    isi: `**Impor Excel** ([[Impor Excel]]): membaca sheet berformat PEMBAGIAN TUGAS. Baris judul dicari lewat tulisan "MATA PELAJARAN"; sel nama yang kosong = guru di baris atasnya; hanya baris pertama sel nama yang dibaca, jadi NIP dan tanggal lahir tidak ikut. Di pratinjau, kode mapel dan guru bisa diubah; kode kosong atau kembar ditandai merah. Menerapkan impor mengganti guru, mapel, rombel, dan beban, serta mengosongkan jadwal. Ruang, skema, dan kalender dipertahankan.
+
+Aturan impor: PKL = beban non-tatap-muka (masuk beban guru, tidak menempati jam). PABP yang diajar beberapa guru di satu kelas = kelompok paralel "PA".
+
+**Ekspor Excel** (kepala admin): jadwal pekan acuan dengan lembar Kelas, Guru, Ruang, Daftar, Beban guru, dan Kode.
+
+**PDF** dibuat dari halaman publik (ikon printer), sehingga yang dicetak selalu versi terbit.`,
+  },
+];
+
+// ---------------------------------------------------------------------------------------------------------------- Tanya-jawab
+
+export const KATEGORI: KategoriTanya[] = [
+  {
+    id: 'umum',
+    judul: 'Umum',
+    pembaca: 'umum',
+    butir: [
+      { t: 'Aplikasi ini untuk apa?', j: 'Untuk menyusun, mengelola, dan menampilkan jadwal pelajaran seluruh kelas dan jurusan, termasuk perubahan jadwal saat ada kegiatan (TKA, ASAS, UKK, PKL, dll.).' },
+      { t: 'Apa beda halaman publik dan halaman admin?', j: 'Halaman publik hanya menampilkan jadwal yang sudah diterapkan admin dan bisa dibuka siapa pun. Halaman admin (`#/admin`) dipakai untuk menyusun dan mengubah jadwal.' },
+      { t: 'Apakah perlu login untuk melihat jadwal?', j: 'Tidak. Halaman publik terbuka untuk siapa pun.' },
+      { t: 'Apakah data pribadi guru ikut tampil?', j: 'Tidak. Yang tampil hanya kode dan nama guru. NIP dan tanggal lahir tidak pernah disimpan di aplikasi (pembaca Excel membuangnya), dan pemeriksa privasi menolak menerbitkan angka yang mirip NIP.' },
+      { t: 'Seberapa cepat perubahan admin tampil di halaman publik?', j: 'Setelah admin menekan Terapkan, biasanya 1 sampai 2 menit. Selama admin masih mengubah draf, pengunjung tetap melihat versi terakhir yang diterapkan.' },
+      { t: 'Kenapa jadwal saya masih yang lama?', j: 'Kemungkinan admin belum menekan Terapkan, atau peramban Anda memegang versi lama. Halaman memeriksa versi baru saat dibuka dan saat kembali ke layar; bila muncul tombol Muat ulang, tekan tombol itu. Menarik layar ke bawah (memuat ulang) juga cukup.' },
+      { t: 'Apa itu P1?', j: 'Pembiasaan pagi. Pada skema berpembiasaan (mis. skema 11 dan 9) pembiasaan adalah jam 1 dan pelajaran pertama jam 2. Pada skema tanpa pembiasaan, pelajaran pertama jam 1.' },
+      { t: 'Apa arti JP?', j: 'Jam pelajaran. Durasinya mengikuti skema jam hari itu (mis. 45 menit).' },
+      { t: 'Apa beda semester, kegiatan, dan agenda?', j: 'Semester = jadwal reguler. Kegiatan = periode di dalam semester yang bisa mengubah jadwal (TKA, ASAS, UKK, PKL). Agenda = catatan kalender yang tidak mengubah jadwal, kecuali agenda libur untuk semua kelas.' },
+      { t: 'Siapa yang bisa saya hubungi bila jadwal keliru?', j: 'Admin jadwal sekolah (bagian kurikulum). Aplikasi ini tidak punya formulir pesan ke admin.' },
+    ],
+  },
+  {
+    id: 'publik-lihat',
+    judul: 'Melihat jadwal (halaman publik)',
+    pembaca: 'umum',
+    butir: [
+      { t: 'Bagaimana melihat jadwal kelas saya saja?', j: 'Buka tab Kelas, lalu pilih kelas Anda. Panah ◀ ▶ di sampingnya berpindah ke kelas sebelum/sesudahnya.' },
+      { t: 'Bagaimana agar halaman langsung membuka kelas saya?', j: 'Di tab Kelas (atau Guru/Ruang), pilih kelas Anda lalu tekan **☆ Jadikan tampilan awal**. Setiap kali halaman dibuka tanpa tautan khusus, kelas itu yang tampil. Tekan Lepas untuk membatalkan. Pengaturan ini hanya di perangkat itu.' },
+      { t: 'Bagaimana melihat jadwal guru tertentu?', j: 'Tab Guru, lalu pilih nama guru. Kotak berisi kelas, mapel, dan ruang.' },
+      { t: 'Bagaimana tahu ruang mana yang kosong?', j: 'Tab Ruang untuk satu ruang, atau tab Semua dengan baris Ruang. Bisa juga bertanya lewat kaca pembesar: "ruang yang kosong jam ke-3".' },
+      { t: 'Apa beda zoom Peta, Sedang, dan Besar?', j: 'Peta memuat seluruh tabel dalam satu layar (hanya warna). Sedang dan Besar menampilkan kode di dalam kotak dengan ukuran berbeda.' },
+      { t: 'Tabel tab Semua terlalu lebar di ponsel.', j: 'Pilih satu hari (chip hari): semua kelas muat di layar tanpa geser. Atau geser tabel ke samping; kepala tabel dan kolom nama tetap menempel.' },
+      { t: 'Bagaimana melihat jadwal pekan depan atau tanggal tertentu?', j: 'Pakai panah tanggal atau pemilih tanggal di atas tabel. Akhir pekan dilewati otomatis. "Hari ini" kembali ke tanggal sekarang.' },
+      { t: 'Kenapa kelas saya diarsir atau berlabel PKL/UKK/ASAS?', j: 'Pada hari itu kelas Anda tidak belajar di sekolah sesuai jadwal. Labelnya alasan yang diisi admin.' },
+      { t: 'Kenapa hari tertentu tidak ada jadwal sama sekali?', j: 'Hari itu libur untuk semua kelas menurut kalender akademik, atau di luar rentang semester. Spanduk di atas tabel menjelaskan alasannya.' },
+      { t: 'Bagaimana membaca isi kotak?', j: 'Baris kelas: mapel, guru, ruang. Baris guru: kelas, mapel, ruang. Baris ruang: kelas, mapel, guru. Sentuh kotak untuk rincian lengkap (waktu, jam ke-, nama).' },
+      { t: 'Di mana arti kode guru, mapel, dan ruang?', j: 'Di bawah tabel ada penjelasan kode untuk yang tampil di layar, dan pada PDF ada halaman Penjelasan kode.' },
+      { t: 'Di mana letak ruangan?', j: 'Lipatan "Denah sekolah dan ruang per gedung" di bawah tabel. Sentuh gambar untuk layar penuh; cubit atau tombol + / − untuk memperbesar.' },
+      { t: 'Bagaimana melihat skema jam (jam masuk, istirahat)?', j: 'Tekan bilah **Skema jam** di atas tabel. Pilih "Skema reguler" atau "Pekan yang dilihat" (muncul bila pekan itu memakai skema berbeda).' },
+      { t: 'Apakah tautan bisa dibagikan?', j: 'Ya. Alamat halaman ikut berubah sesuai tab, kelas/guru/ruang, tanggal, dan tampilan yang dipilih. Salin alamatnya dari peramban.' },
+      { t: 'Bagaimana melihat kalender akademik?', j: 'Tab Kalender. Pilih Per bulan atau Setahun. Sentuh tanggal untuk rincian. Kegiatan yang mengubah jadwal punya tombol "Lihat jadwal".' },
+    ],
+  },
+  {
+    id: 'publik-tanya',
+    judul: 'Tanya jadwal (kaca pembesar)',
+    pembaca: 'umum',
+    butir: [
+      { t: 'Pertanyaan apa saja yang dimengerti?', j: 'Jadwal kelas/guru/ruang (hari ini, besok, nama hari, tanggal, pekan ini), apakah seseorang atau ruang sedang kosong, guru atau ruang yang kosong pada jam tertentu, guru di kelas tertentu, jam mengajar dan jumlah JP, serta kegiatan dan libur dari kalender. Contoh: "Jadwal XI TE 2 hari ini", "Apakah Pak Benny sekarang kosong?", "Guru yang kosong jam ke-3", "Ruang G3 besok jam 08.00", "Kapan UKK?", "Libur bulan Desember".' },
+      { t: 'Apakah Tanya jadwal memakai AI atau internet?', j: 'Tidak. Jawaban dihitung di perangkat dari data jadwal yang sama dengan tabel, jadi tetap bekerja saat luring (bila halaman sudah pernah dibuka).' },
+      { t: 'Bagaimana tahu pertanyaan saya dipahami dengan benar?', j: 'Setiap jawaban memuat "Dipahami sebagai ..." yang menyebut kelas/guru/ruang dan waktu yang dibaca.' },
+      { t: 'Pertanyaan saya tidak dimengerti.', j: 'Tanya jadwal mengenali pola kalimat, bukan bahasa bebas. Sebut nama kelas persis (mis. XI TE 2), kode atau nama guru, kode ruang, dan waktu. Salah ketik kecil pada kata perintah dikoreksi, tetapi nama orang dan ruang tidak.' },
+      { t: '"Minggu ini" dibaca hari Minggu?', j: 'Tidak. "Minggu ini", "pekan ini", dan "minggu depan" dibaca sebagai pekan. Hari Minggu hanya bila ditulis "hari minggu" atau "ahad".' },
+    ],
+  },
+  {
+    id: 'publik-cetak',
+    judul: 'Cetak, PDF, dan pasang aplikasi',
+    pembaca: 'umum',
+    butir: [
+      { t: 'Bagaimana mencetak jadwal?', j: 'Tekan ikon printer di kepala halaman. Pilih isi (yang sedang dibuka, semua, atau rekap satu halaman), tampilan (bawaan atau aSc), dan kertas (A4 atau F4), lalu Buat PDF. Unduh atau buka hasilnya.' },
+      { t: 'Apa itu rekap satu halaman?', j: 'Semua kelas × semua hari dalam satu halaman landscape (guru dibagi ke beberapa halaman bila tidak muat), ditambah halaman Penjelasan kode dan denah.' },
+      { t: 'Apa beda tampilan bawaan dan aSc?', j: 'Bawaan mengikuti tabel di layar (hari ke samping, warna per mapel). aSc meniru tata letak aSc Timetable (hari ke bawah, kotak bergaris hitam).' },
+      { t: 'Kelas yang sedang PKL ikut tercetak?', j: 'Bawaannya dilewati. Pilih "Sertakan" pada opsi kelas yang tidak belajar di sekolah bila ingin ikut.' },
+      { t: 'Ikon printer tidak muncul.', j: 'Ikon itu disembunyikan di tab Kalender. Pindah ke tab lain.' },
+      { t: 'Bagaimana memasang aplikasi di ponsel?', j: 'Android/Chrome: tekan tombol Pasang di kepala halaman. iPhone/iPad: buka di Safari, ketuk Bagikan, lalu Tambahkan ke Layar Utama. Tombol Pasang hilang bila aplikasi sudah terpasang.' },
+      { t: 'Apakah bisa dibuka tanpa sinyal?', j: 'Bisa, untuk jadwal terakhir yang pernah dimuat di perangkat itu. Saat daring, aplikasi selalu mengambil data terbaru lebih dulu.' },
+    ],
+  },
+  {
+    id: 'admin-akses',
+    judul: 'Masuk admin, brankas, dan PIN',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Bagaimana masuk ke halaman admin?', j: 'Tambahkan `#/admin` di akhir alamat, atau tekan tautan Admin di kaki halaman publik.' },
+      { t: 'Halaman admin tanpa kata sandi, apa aman?', j: 'Siapa pun bisa membuka dan mengotak-atik draf di perangkatnya sendiri, tetapi tidak bisa mengubah halaman publik atau data di GitHub tanpa token GitHub yang tersimpan di brankas berkunci PIN. Draf orang lain tidak pernah menyentuh data Anda.' },
+      { t: 'Apa itu brankas?', j: 'Tempat penyimpanan terenkripsi di peramban untuk token GitHub dan kunci API Gemini. Satu PIN membukanya. Isinya tidak pernah dikirim ke mana pun dalam bentuk terbuka.' },
+      { t: 'Di mana membuat brankas?', j: 'Di [[Terapkan]] (bagian Akses ke repo) dengan token GitHub, atau di jendela Asisten AI dengan kunci Gemini. Yang lain bisa ditambahkan belakangan ke brankas yang sama.' },
+      { t: 'Bagaimana agar PIN tidak diminta terus?', j: 'Pilih lama "PIN diingat perangkat ini": 0, 1, 7, atau 30 hari. Yang diingat hanya kunci turunan yang tidak bisa dibaca keluar, bukan PIN.' },
+      { t: 'Saya lupa PIN.', j: 'PIN tidak bisa dipulihkan. Pakai "Lupa PIN: hapus brankas", lalu masukkan lagi token GitHub dan kunci Gemini dengan PIN baru. Draf jadwal tidak ikut terhapus.' },
+      { t: 'Bagaimana mengunci brankas saat meninggalkan perangkat?', j: 'Tombol "Kunci brankas" di [[Terapkan]] atau "Kunci sekarang" di pengaturan Asisten. Ingatan perangkat ikut dihapus.' },
+      { t: 'Token GitHub kedaluwarsa atau ditolak.', j: 'Buat token baru (lihat bab Terapkan), lalu "Ganti token" di [[Terapkan]]. Pesan galat menyebut sebabnya: token ditolak (401), izin kurang (403), atau repo tidak ditemukan (404).' },
+      { t: 'Apakah token tampil di layar?', j: 'Tidak utuh; hanya 4 huruf awal dan akhir. Token juga tidak pernah ikut pesan galat atau berkas sinkron.' },
+    ],
+  },
+  {
+    id: 'admin-draf',
+    judul: 'Draf, simpan, dan urungkan',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Apakah perubahan saya tersimpan otomatis?', j: 'Ya, di peramban perangkat ini, sesaat setelah tiap perubahan. Tidak ada tombol Simpan.' },
+      { t: 'Kenapa perubahan saya tidak ada di laptop lain?', j: 'Draf hanya tersimpan di peramban tempat Anda bekerja. Tekan ⇅ Sinkron dan kirim ke GitHub, lalu di laptop lain Sinkron dan ambil dari GitHub. Atau pakai Ekspor JSON / Impor JSON.' },
+      { t: 'Bagaimana membatalkan perubahan?', j: 'Tombol ↶ Urungkan atau Ctrl+Z; ↷ Ulangi atau Ctrl+Y (Ctrl+Shift+Z). Sampai 100 langkah terakhir pada sesi ini. Memuat ulang halaman menghapus riwayat urungkan, tetapi tidak menghapus draf.' },
+      { t: 'Bagaimana bila draf saya rusak atau hilang?', j: 'Aplikasi tidak lagi diam-diam memakai data bawaan. Spanduk menawarkan "Muat dari GitHub" atau "Pakai data bawaan". Draf yang rusak diamankan lebih dulu. Paket Ekspor JSON yang pernah Anda unduh juga bisa diimpor.' },
+      { t: 'Membersihkan data situs di peramban, apa akibatnya?', j: 'Draf, dataset tersimpan, brankas, dan riwayat Asisten di perangkat itu terhapus. Data di GitHub (yang pernah disinkron atau diterapkan) tetap ada. Biasakan Sinkron atau Ekspor JSON sebelumnya.' },
+      { t: 'Apa itu dataset tersimpan?', j: 'Salinan draf bernama di peramban ini ([[Master Data › Data]]), mis. untuk menyimpan semester lama. Bisa dimuat, ditimpa, diganti nama, dan dihapus. Dataset tidak ikut Sinkron, tetapi ikut paket Ekspor JSON.' },
+      { t: 'Bagaimana mengembalikan sebagian data ke bawaan?', j: '[[Master Data › Data]] › Kembali ke bawaan › pilih bagian yang dicentang (mis. hanya Skema jam). Bagian lain tidak berubah. Kombinasi yang tidak konsisten (mis. jadwal tanpa beban) ditolak dengan penjelasan. Bisa diurungkan.' },
+      { t: 'Bagaimana mencoba fitur tanpa merusak data sekolah?', j: 'Simpan draf sebagai dataset atau Ekspor JSON dulu, lalu [[Master Data › Data]] › Muat data contoh (data rekaan). Kembalikan dengan memuat dataset atau Impor JSON.' },
+    ],
+  },
+  {
+    id: 'admin-periode',
+    judul: 'Semester, kegiatan, dan kalender',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Bagaimana membuat semester baru?', j: 'Cara cepat: [[Master Data › Data]] › Buat semester baru dari draf ini (master, beban, aturan, skema dipertahankan; jadwal dan kalender dikosongkan). Atau tambahkan semester di [[Periode & Jadwal]] lalu "Salin bebannya" dari semester lain.' },
+      { t: 'Bagaimana menandai kelas XII PKL sepanjang semester?', j: 'Di Info semester ([[Periode & Jadwal]], pilih semesternya), isi "Kelas tidak aktif" dengan kelas XII. Isi alasan per tingkat (mis. XII = PKL) agar halaman publik menampilkannya.' },
+      { t: 'Bagaimana membuat kegiatan seperti ASAS atau UKK?', j: 'Tambah kegiatan di [[Skema & Kalender › Kalender akademik & periode]], matikan centang agenda, isi tanggal dan skema mingguan. Lalu atur kelas, ruang, beban, dan jadwalnya di [[Periode & Jadwal]] dengan kegiatan itu dipilih.' },
+      { t: 'Kegiatan hanya pada hari tertentu (mis. Senin-Kamis)?', j: 'Isi "Hari berlaku" di modal kegiatan. Hari lain dalam rentangnya mengikuti induk.' },
+      { t: 'Apa beda Jadwal reguler, Jadwal sendiri, dan Tidak di sekolah?', j: 'Jadwal reguler = kelas mengikuti jadwal induk selama kegiatan. Jadwal sendiri = kelas punya jadwal khusus kegiatan. Tidak di sekolah = kelas tidak belajar di sekolah (PKL, PJJ, ujian di tempat lain). Diatur di tab Kelas kegiatan.' },
+      { t: 'Saya mengubah jadwal satu kelas di kegiatan, kenapa statusnya berubah?', j: 'Kelas yang tadinya Jadwal reguler otomatis disalin menjadi Jadwal sendiri agar induk tidak ikut berubah. Pesan di bawah layar memberi tahu. Kembalikan lewat tab Kelas bila tidak sengaja.' },
+      { t: 'Apa yang terjadi setelah kegiatan selesai?', j: 'Jadwal kembali ke induk dengan sendirinya mulai hari setelah tanggal selesai.' },
+      { t: 'Bagaimana memindah kegiatan satu pekan?', j: 'Ubah tanggal di Ubah info kegiatan, atau minta Asisten AI "geser UKK satu pekan". Asisten ikut menggeser tugas mengawas; jadwal khusus kegiatan ikut karena terikat pada kegiatannya.' },
+      { t: 'Agenda libur, tetapi siswa tetap masuk (mis. upacara 17 Agustus).', j: 'Pada agenda berjenis libur ada tombol cepat "Libur, tanpa KBM" / "KBM tetap berjalan" di daftar kegiatan dan kartu tanggal kalender. Pilih KBM tetap berjalan agar jadwal tampil.' },
+      { t: 'Apa beda "Keterangan untuk publik" dan "Catatan khusus admin"?', j: 'Keterangan publik tampil di halaman publik (spanduk hari kegiatan dan kalender). Catatan admin tidak pernah diterbitkan.' },
+      { t: 'Bagaimana mencatat guru yang mengawas ujian?', j: 'Di Info kegiatan, centang "Kegiatan ini memakai pengawas", lalu tambah tugas (guru, tanggal, jam, ruang). Guru itu tidak dijadwalkan mengajar pada jam yang beririsan.' },
+      { t: 'Bagaimana mengabaikan aturan Master selama satu kegiatan?', j: 'Di Info kegiatan, bagian aturan guru dari Master Data: hilangkan centang aturan itu. Hanya berlaku selama kegiatan tersebut.' },
+      { t: 'Bisakah memuat kalender dari berkas?', j: 'Bisa: tombol "Baca dari berkas…" di kalender. Format kolomnya ditebak (Kegiatan + Tanggal, atau Mulai/Selesai). Periksa hasilnya sebelum disimpan.' },
+      { t: 'Bagaimana membuat agenda menjadi kegiatan yang punya jadwal?', j: 'Buka agenda itu, matikan centang agenda, Simpan. Kelas yang disebut di "untuk" (kosong = semua tingkat) dijadikan Jadwal sendiri yang masih kosong, siap disusun.' },
+    ],
+  },
+  {
+    id: 'admin-skema',
+    judul: 'Skema jam dan kapasitas',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Bagaimana mengubah jam masuk atau durasi pelajaran?', j: '[[Skema & Kalender › Template skema jam]], klik skemanya, ubah jam mulai dan durasi tiap baris.' },
+      { t: 'Bagaimana menambah skema jam baru?', j: 'Di Template skema jam, tekan "+ Skema baru" (ditambahkan di akhir daftar), lalu ubah nama, baris (non-KBM, pelajaran, istirahat), dan durasinya.' },
+      { t: 'Bagaimana mengatur skema per hari?', j: '[[Skema & Kalender › Skema mingguan]]. Pilih skema untuk tiap hari. "+ Skema mingguan baru" membuat kombinasi baru, mis. untuk pekan TKA.' },
+      { t: 'Bagaimana memakai skema mingguan berbeda untuk satu kegiatan?', j: 'Buka kegiatan › Ubah info… › Skema mingguan.' },
+      { t: 'Kenapa ada lencana selisih kapasitas?', j: 'Jumlah JP beban kelas melebihi jumlah jam pelajaran sepekan menurut skema mingguan. JP yang berlebih pasti tidak muat. Kurangi beban atau ubah skema.' },
+      { t: 'Bagaimana mengubah warna skema?', j: 'Di modal template skema jam, pilihan Warna.' },
+      { t: 'Bisakah 6 hari kerja?', j: 'Bisa. Pilih "Hari kerja per pekan" di [[Skema & Kalender › Skema mingguan]]. Semua skema mingguan, penyusun, grid, dan kalender ikut; hari baru memakai skema pertama.' },
+      { t: 'Berapa jam pelajaran maksimal sehari?', j: '15 (batas grid). Ini ketentuan tetap aplikasi.' },
+    ],
+  },
+  {
+    id: 'admin-master',
+    judul: 'Master data, beban, dan penugasan',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Bagaimana menambah atau mengganti guru?', j: '[[Master Data › Guru]]. Kode guru tampil di jadwal, jadi buat unik dan singkat.' },
+      { t: 'Bagaimana mengganti guru pengampu sebuah mapel di satu kelas?', j: '[[Master Data › Penugasan guru]] atau [[Periode & Jadwal › Beban]]. Perubahan di induk merambat ke salinan beban di kegiatan yang belum diubah khusus.' },
+      { t: 'Apa itu elemen mapel?', j: 'Sub-mapel di bawah mapel induk (mis. DLE, DRE, TKB di bawah DTE). Isi kolom Induk di [[Master Data › Mapel & elemen]]. Beban boleh dipasang pada induk atau elemennya.' },
+      { t: 'Apa itu kelompok paralel?', j: 'Beberapa beban di satu kelas yang boleh berjalan bersamaan dengan guru dan ruang berbeda, mis. PA Islam/Kristen/Katolik. Bentrok kelas tidak dihitung, bentrok guru dan ruang tetap dihitung. Isi nama kelompok yang sama di detail beban.' },
+      { t: 'Apa itu team teaching?', j: 'Guru tambahan pada satu beban. Isi "Guru tim teaching" di detail beban; jadwal guru-guru itu ikut diperiksa bentroknya.' },
+      { t: 'Apa itu pola pertemuan?', j: 'Cara JP dipecah per pertemuan, mis. "2,2" untuk 4 JP dalam dua pertemuan. Kosong = penyusun memecah sendiri (4 = 2+2, 5 = 3+2, 6 = 3+3, dst.).' },
+      { t: 'Apa itu beban non-tatap-muka?', j: 'Beban yang dihitung dalam JP guru tetapi tidak menempati jam di jadwal, mis. pembimbing PKL.' },
+      { t: 'Bagaimana melihat total JP per guru?', j: '[[Periode & Jadwal › Beban]] › Rekap JP per guru, atau Ekspor Excel lembar Beban guru.' },
+      { t: 'Apa arti "JP data sumber" di Rombel?', j: 'JP yang tercatat di Excel sumber, hanya sebagai pembanding agar selisih dengan beban di aplikasi terlihat.' },
+      { t: 'Bagaimana kategori mapel ditentukan?', j: 'Isian Kategori di Master Data menang. Bila kosong: elemen mengikuti induknya; kode tertentu dikenali sebagai Normatif (PA, PP, BI, PJO, SJR, SEN, JAW, dll.) atau Adaptif (MTK, ENG, IPA, IPAS, KKA, dll.); kode kejuruan yang dikenal (mis. DAT, TAT untuk AT; DKV, DDK untuk DKV; DTE, TAV, P4E dan elemennya untuk TE) menjadi "Jurusan ..."; selain itu "Belum dikategorikan". Daftar kode yang dikenal ini ketentuan tetap; isi Kategori secara manual untuk mapel lain. Kategori hanya untuk pengelompokan tampilan.' },
+      { t: 'Bagaimana mengganti logo dan nama sekolah?', j: '[[Master Data › Identitas]]. Unggah PNG, JPG, atau SVG. Tekan Terapkan agar halaman publik ikut berubah.' },
+      { t: 'Ruang yang tidak dipakai pelajaran (ruang guru, gudang)?', j: 'Hapus centang "Ikut dijadwalkan" atau beri jenis "bukan ruang belajar" di [[Master Data › Ruang]].' },
+      { t: 'Ruang yang boleh dipakai banyak kelas sekaligus (lapangan)?', j: 'Centang "Boleh dipakai bersama" di [[Master Data › Ruang]].' },
+    ],
+  },
+  {
+    id: 'admin-ruang',
+    judul: 'Ruang dan Akses ruang',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Di mana semua aturan ruang diatur sekarang?', j: 'Di Akses ruang: [[Master Data › Akses ruang]] untuk sepanjang tahun, dan [[Periode & Jadwal › Ruang]] untuk semester atau kegiatan tertentu. Aturan guru-ruang, ruang terlarang, ruang prioritas mapel, dan ruang tetap kelas semuanya dibuat di sini.' },
+      { t: 'Bagaimana membuat kelas XII TE 1 selalu di D1?', j: 'Akses ruang › tambah aturan › Siapa: kelas XII TE 1 › Ruang: D1 › Status: Utama. Kelas itu diusahakan di D1 sepanjang hari.' },
+      { t: 'Bagaimana melarang jurusan TE memakai lab AT?', j: 'Akses ruang › Siapa: jurusan TE › Ruang: lab AT › Status: Tidak boleh.' },
+      { t: 'Bagaimana membuat kelas X dan XI hanya memakai ruang teori?', j: 'Siapa: angkatan X dan XI › Ruang: semua ruang teori › Status: Boleh › Ruang lainnya: Tidak boleh dipakai.' },
+      { t: 'Bagaimana membuat mapel tertentu memakai ruang tertentu lebih dulu?', j: 'Aturan mapel: Siapa (kelas/angkatan/jurusan) + Mapel › Ruang › Status: Boleh. Urutan ruang yang dipilih = urutan prioritas.' },
+      { t: 'Bagaimana membuat mapel hanya boleh di satu ruang?', j: 'Aturan mapel dengan status Boleh, lalu langkah 4 "Tidak boleh dipakai mapel ini (hanya ruang ini)".' },
+      { t: 'Bagaimana aturan untuk guru tertentu (mis. Pak X selalu di B3)?', j: 'Akses ruang › isi Guru di langkah Siapa › Ruang › Status Boleh atau Tidak boleh. Ruang yang Boleh bagi guru juga otomatis tersedia bagi kelasnya.' },
+      { t: 'Apa beda Utama, Boleh, Cadangan, dan Tidak boleh?', j: 'Utama = ruang induk kelas sepanjang hari. Boleh = boleh dipakai, termasuk di luar jenis ruang mapel. Cadangan = hanya bila ruang lain penuh. Tidak boleh = dilarang.' },
+      { t: 'Aturan mana yang menang bila bertentangan?', j: 'Lapisan kegiatan menimpa semester, semester menimpa Master. Dalam satu lapisan: kelas tertentu > angkatan + jurusan > angkatan saja atau jurusan saja > semua kelas. Bila aturan guru bertentangan dengan aturan kelas, muncul peringatan "Perlu diperiksa".' },
+      { t: 'Apa arti peringatan "Ruang Utama kembar"?', j: 'Beberapa kelas punya ruang Utama yang sama sehingga berebut. Tombol "Bagi ruang tetap tanpa kembar" membantu membaginya.' },
+      { t: 'Apa fungsi sakelar "Ruang Utama mengalahkan ruang prioritas mapel dan aturan guru"?', j: 'Bila menyala, kelas tetap di ruang Utamanya walau mapel atau gurunya punya ruang prioritas. Matikan bila mapel praktik harus tetap ke bengkel/lab.' },
+      { t: 'Bagaimana mengisi aturan dari jadwal yang sudah ada?', j: 'Tombol "Usulkan dari jadwal": Utama = ruang non-teori paling sering dipakai kelas, Boleh = ruang lain yang pernah dipakai. Periksa sebelum disimpan.' },
+      { t: 'Bagaimana tahu kenapa mapel tertentu selalu di ruang tertentu?', j: '[[Periode & Jadwal › Ruang]] › Aturan ruang yang berlaku › pilih kelas. Semua pembatas tiap mapel diuraikan beserta asalnya, dengan tombol Lepas, Hapus aturan, atau Abaikan di kegiatan ini.' },
+      { t: 'Bagaimana menutup ruang untuk ujian selama kegiatan?', j: 'Di [[Periode & Jadwal › Ruang]] kegiatan itu, hapus centang ruang tersebut (sepanjang hari) atau atur jendela hari dan jam. Ruang lain tetap mengikuti induk.' },
+      { t: 'Muncul kartu "Masih ada pengaturan ruang lama".', j: 'Data (mis. berkas lama atau data bawaan aSc) masih membawa pengaturan ruang cara lama. Tekan "Lihat apa yang akan dipindah", lalu "Pindahkan sekarang". Bisa diurungkan.' },
+      { t: 'Apa itu kolom "Hanya ruang… (cara lama)" di Mapel/Rombel?', j: 'Pengaturan lama yang masih terbaca. Kolom itu hanya tampil bila masih ada isinya; pindahkan ke Akses ruang dengan kartu Pindahkan.' },
+      { t: 'Ruang prioritas yang menempel di beban?', j: 'Ruang prioritas per beban kini disimpan sebagai aturan mapel di Akses ruang. Di detail beban tampil nilai yang berlaku; mengubahnya menulis aturan mapel pada periode itu. Sakelar "Abaikan ruang prioritas semua beban pada periode ini" ada di panel Aturan ruang yang berlaku.' },
+    ],
+  },
+  {
+    id: 'admin-grid',
+    judul: 'Mengubah jadwal manual',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Kenapa sel berwarna merah saat menyeret?', j: 'Menempatkan di sana akan bentrok atau melanggar aturan. Alasannya tampil di kotak bawah layar.' },
+      { t: 'Bagaimana tetap menaruh walau bentrok?', j: 'Centang "Tempel paksa" (sel merah menjadi kuning) atau tahan Shift saat melepas. Bentroknya muncul di Inspector. "Tidak muat melewati jam terakhir" tetap ditolak.' },
+      { t: 'Bagaimana memindah satu blok utuh?', j: 'Seret kartunya: seluruh JP berurutan ikut pindah.' },
+      { t: 'Bagaimana menukar dua pelajaran?', j: 'Seret satu kartu ke atas kartu lain; bila sah, keduanya bertukar.' },
+      { t: 'Bagaimana mengganti ruang satu pelajaran?', j: 'Klik kartunya, pilih ruang di dialog. Seluruh blok berurutan ikut; centang "hanya jam ini" untuk satu jam saja.' },
+      { t: 'Bagaimana memarkir pelajaran sementara?', j: 'Seret ke panel Kantong, atau tombol "Ke kantong" di dialog slot. Di kantong, ruang dan JP bisa diubah; seret kembali ke sel untuk menaruh seluruh blok.' },
+      { t: 'Apa beda "Lepas 1 JP" dan "Ke kantong"?', j: 'Lepas 1 JP mengembalikan satu jam ke daftar Belum terjadwal. Ke kantong memarkir seluruh blok agar mudah ditaruh kembali utuh.' },
+      { t: 'Kartu di "Belum terjadwal" bertuliskan tidak muat pada skema pekan ini.', j: 'Jumlah jam pekan itu lebih kecil daripada beban. Seret ke sel yang tersedia, atau ganti skema mingguan pekan itu.' },
+      { t: 'Posisi gulir melompat setelah mengubah sel?', j: 'Seharusnya tidak: posisi gulir grid dan halaman dipertahankan. Bila masih terjadi, laporkan langkahnya.' },
+    ],
+  },
+  {
+    id: 'admin-susun',
+    judul: 'Susun Otomatis',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Cara menyusun mana yang saya pilih?', j: 'Awal semester: Susun dari nol. Ada jadwal dan hanya kurang sedikit: Lengkapi. Ada perubahan aturan dan ingin sedikit bergeser: Pertahankan jadwal saat ini. Kegiatan yang mirip induk: Mulai dari jadwal induk.' },
+      { t: 'Susun Otomatis selesai sangat cepat dan tidak ada yang berubah.', j: 'Pada kegiatan, hanya kelas berstatus Jadwal sendiri yang disusun. Bila semua kelas Jadwal reguler, tidak ada yang disusun. Ubah status kelas di tab Kelas kegiatan.' },
+      { t: 'Kenapa ada JP yang tidak tertempatkan?', j: 'Hasil menyebut alasan per beban: kapasitas pekan, guru sudah mengajar, ruang penuh atau terlarang, guru mengawas, dsb. Penyusun tidak pernah melanggar aturan wajib demi menempatkan JP.' },
+      { t: 'Apakah aturan wajib bisa dilanggar penyusun?', j: 'Tidak. Guru, kelas, dan ruang tidak ganda (kecuali ruang dipakai bersama dan kelompok paralel), guru tidak tersedia, ruang terkunci, tugas mengawas, akses Tidak boleh, dan kapasitas hari selalu ditaati.' },
+      { t: 'Apa arti tingkat Abaikan/Rendah/Sedang/Tinggi?', j: 'Seberapa kuat penyusun mengusahakan kerapian itu. Abaikan = tidak dipedulikan. Bawaan aplikasi ada pada Sedang atau Tinggi.' },
+      { t: 'Bagaimana agar guru tidak punya banyak jam kosong?', j: '"Jam kosong guru seminim mungkin" ke Tinggi.' },
+      { t: 'Bagaimana agar kelas tidak berpindah-pindah ruang?', j: '"Satu kelas satu ruang seharian" dan "Kelas tidak sering pindah ruang" ke Tinggi, ditambah ruang Utama di Akses ruang.' },
+      { t: 'Bagaimana agar PJOK pagi?', j: 'Isi "Kode mapel pagi" dengan PJO dan "Batas pagi" (mis. 11:00), lalu atur tingkat "Mapel pagi diselesaikan sebelum batas jam". Ini diusahakan, bukan wajib.' },
+      { t: 'Bagaimana membatasi JP guru per hari?', j: 'Isi "Batas JP guru per hari" (bawaan 8) dan atur tingkat "Guru tidak mengajar melebihi batas JP sehari". Batas ini diusahakan, bukan wajib.' },
+      { t: 'Apa arti "Seberapa berani menggeser"?', j: 'Untuk cara Pertahankan dan Mulai dari induk: Hati-hati hanya menggeser yang perlu; Sedang dan Berani makin leluasa memindahkan pelajaran lain demi kerapian dan agar sisa JP tertampung.' },
+      { t: 'Apa arti "Ruang prioritas boleh diganti"?', j: 'Bila ruang prioritas penuh atau terkunci, penyusun boleh memakai ruang lain yang diizinkan (dihitung kurang rapi). Bila dimatikan, ruang prioritas menjadi syarat.' },
+      { t: 'Kenapa hasilnya sama setiap kali?', j: 'Penyusun memakai benih acak tetap: data dan pengaturan yang sama menghasilkan jadwal yang sama. Ubah pengaturan, cara, atau waktu untuk hasil lain.' },
+      { t: 'Berapa lama penyusunan?', j: 'Pilihan Otomatis berhenti bila 15 detik tidak ada perbaikan, paling lama 4 menit. Pilihan 10–120 detik adalah batas keras.' },
+      { t: 'Apakah hasil langsung mengganti jadwal?', j: 'Tidak. Tekan Terapkan ke jadwal untuk memakainya; bisa diurungkan.' },
+      { t: 'Apa itu laporan ruang?', j: 'Lipatan di Susun Otomatis: kebutuhan JP per jenis ruang lawan kapasitas, pemakai terbesar, peta pemakaian hari × jam, dan titik penuh.' },
+    ],
+  },
+  {
+    id: 'admin-inspektur',
+    judul: 'Bentrok dan pemeriksaan',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Apa yang dihitung di lencana "Bentrok"?', j: 'Bentrok guru/kelas/ruang dan pelanggaran aturan (ruang terlarang, guru tidak tersedia, ruang terkunci, pengawas, JP melebihi beban). Kurang JP, slot tanpa ruang, dan slot tidak muat dilaporkan sebagai peringatan (angka kuning di tab).' },
+      { t: 'Bagaimana menerima bentrok sebagai keputusan lapangan?', j: 'Tombol Terima… di Conflict Inspector atau dialog slot, isi catatan. Masalah itu tidak dihitung bentrok tetapi tetap terlihat. Bila jadwal berubah, penerimaan gugur sendiri.' },
+      { t: 'Kenapa Terapkan tidak bisa ditekan?', j: 'Masih ada pelanggaran yang belum diputuskan pada pekan yang belum berakhir. Bereskan atau terima, atau centang "Terapkan meskipun masih ada N pelanggaran" sebagai keputusan sadar.' },
+      { t: 'Inspector memeriksa pekan yang mana?', j: 'Sasaran yang sedang dipilih (semester atau kegiatan) pada pekan acuan. Pemeriksaan Terapkan memeriksa semua pekan yang belum berakhir di semua semester.' },
+    ],
+  },
+  {
+    id: 'admin-terbit',
+    judul: 'Terapkan dan Sinkron',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Apa beda Terapkan dan Sinkron?', j: 'Terapkan menerbitkan versi publik yang tersaring (data/terbit/jadwal.json). Sinkron menyimpan seluruh data kerja admin (data/admin/proyek.json) agar bisa dipakai di perangkat lain. Keduanya ke repo GitHub yang sama, tetapi berkas berbeda.' },
+      { t: 'Apakah Terapkan juga menyimpan draf saya ke GitHub?', j: 'Tidak. Lakukan Sinkron terpisah agar data kerja tersimpan.' },
+      { t: 'Apa saja yang tidak ikut terbit?', j: 'Aturan dan akses ruang, catatan admin kegiatan, pelanggaran yang diterima, ruang terkunci, tugas mengawas, kelas tanpa ruang, kantong sementara, preferensi penyusun, dan pengaturan Asisten.' },
+      { t: 'Terapkan berhasil tetapi tidak ada commit baru.', j: 'Isi versi terbit sama dengan yang sudah ada di repo, jadi tidak perlu commit.' },
+      { t: 'Muncul galat 409 atau 422 saat Terapkan/Sinkron.', j: 'Berkas di GitHub berubah sejak dibaca (mis. admin lain menyimpan). Ulangi; Sinkron memuat ulang perbandingan dan tidak menimpa apa pun.' },
+      { t: 'Bagaimana kembali ke versi publik sebelumnya?', j: 'Semua versi yang pernah diterapkan atau disinkron tersimpan di riwayat commit GitHub. Ambil berkas lamanya dari sana dan Impor JSON, lalu Terapkan lagi.' },
+      { t: 'Bisakah dua admin bekerja bersamaan?', j: 'Bisa, dengan disiplin: masing-masing Sinkron sebelum dan sesudah bekerja. Gabung otomatis mengambil yang hanya berubah di satu sisi; yang berubah di kedua sisi dipilih manual.' },
+      { t: 'Apakah data admin di GitHub bisa dibaca orang lain?', j: 'Ya, repo ini publik. Jangan menulis data pribadi di catatan atau di chat Asisten.' },
+    ],
+  },
+  {
+    id: 'admin-ai',
+    judul: 'Asisten AI',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Apa yang dibutuhkan untuk memakai Asisten?', j: 'Kunci API Gemini (gratis dari Google AI Studio) dan PIN brankas. Bisa memakai beberapa kunci dari akun berbeda agar jatah harian lebih longgar.' },
+      { t: 'Apakah Asisten bisa langsung mengubah jadwal?', j: 'Tidak. Asisten mengusulkan perubahan, kode memeriksanya, lalu Anda memilih dan menekan Terapkan. Setelah itu masih bisa Urungkan.' },
+      { t: 'Bagaimana menerapkan sebagian usulan saja?', j: 'Hilangkan centang butir yang tidak diinginkan; tombol berubah menjadi "Terapkan N dari M". Sisa usulan diperiksa ulang sebelum dipakai.' },
+      { t: 'Apa itu Sasaran percakapan?', j: 'Periode yang dibicarakan: ikuti tampilan, atau semester/kegiatan tertentu. Perubahan beban berlaku pada sasaran, kecuali Anda menyebut "semua periode", "semua semester", atau periode tertentu.' },
+      { t: 'Contoh permintaan yang bisa dikerjakan?', j: '"Kurangi kelebihan JP di Genap", "Samakan beban Genap dengan Gasal", "XII TE 1 ruang utama D1", "Jurusan TE tidak boleh memakai lab AT", "PSRT hanya di D1 dan B3", "Pak X tidak bisa Jumat", "Tambah agenda rapat 12 Januari", "Geser ASAS satu pekan", "Susun ulang kegiatan ini, pertahankan jadwal", "Jam kosong guru seminim mungkin".' },
+      { t: 'Bisakah Asisten menyusun jadwal?', j: 'Bisa. Penyusunan berjalan di dalam chat dengan bilah progres; hasilnya dipakai lewat "Terapkan jadwal ini". Jendela boleh ditutup selama berjalan.' },
+      { t: 'Muncul "Semua kunci sedang di batas per menit".', j: 'Batas permintaan per menit model gratis tercapai. Tunggu sebentar atau tambah kunci dari akun lain. Model cadangan dicoba berurutan otomatis.' },
+      { t: 'Muncul "Tidak bisa menghubungi Google".', j: 'Koneksi internet terputus. Periksa sinyal lalu tekan Coba lagi.' },
+      { t: 'Apa yang dikirim ke Google?', j: 'Ringkasan data jadwal (kode dan nama guru, kelas, mapel, ruang, beban, aturan, kalender) dan pesan Anda. Tidak ada NIP, tanggal lahir, token, atau PIN.' },
+      { t: 'Di mana riwayat percakapan disimpan?', j: 'Di peramban (IndexedDB), dan bila sinkron menyala, di data/admin/ai.json di GitHub (otomatis 45 detik setelah perubahan). Repo publik: isi percakapan dapat dibaca siapa pun yang tahu alamatnya.' },
+      { t: 'Bagaimana mengatur model dan batas?', j: 'Pengaturan di jendela Asisten: model utama, model cadangan (satu per baris, berurutan), batas per menit dan per hari, serta catatan pemakaian hari ini.' },
+      { t: 'Berapa banyak percakapan yang disimpan?', j: 'Sampai 150 percakapan; yang lebih lama dibuang otomatis.' },
+      { t: 'Asisten tidak paham permintaan saya.', j: 'Sebut kode kelas, mapel, guru, dan ruang persis seperti di aplikasi, dan periode yang dimaksud. Bila operasinya belum ada, Asisten menyatakan "Belum didukung".' },
+    ],
+  },
+  {
+    id: 'admin-impor',
+    judul: 'Impor dan ekspor',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Format Excel apa yang bisa diimpor?', j: 'Sheet PEMBAGIAN TUGAS: baris judul berisi "MATA PELAJARAN", kolom tingkat/jurusan/nomor rombel, isi sel = JP. Satu guru boleh beberapa baris mapel (sel nama digabung).' },
+      { t: 'Apa yang diganti saat menerapkan impor Excel?', j: 'Guru, mapel, rombel, dan beban diganti; jadwal dikosongkan. Ruang, skema, dan kalender dipertahankan. Simpan dataset atau Ekspor JSON dulu.' },
+      { t: 'Bagaimana mengubah kode guru/mapel hasil impor?', j: 'Di pratinjau impor, sebelum Terapkan. Setelahnya di Master Data.' },
+      { t: 'Bagaimana mengekspor jadwal ke Excel?', j: 'Tombol Ekspor Excel di kepala admin: lembar Kelas, Guru, Ruang, Daftar, Beban guru, Kode untuk pekan acuan.' },
+      { t: 'Apa isi Ekspor JSON?', j: 'Paket cadangan lengkap: draf, dataset tersimpan, pengaturan dan riwayat Asisten, penanda sinkron, dan (bila dicentang) brankas terenkripsi.' },
+      { t: 'Bagaimana memindah semua data ke perangkat baru?', j: 'Ekspor JSON di perangkat lama (centang brankas bila ingin membawa token dan kunci), lalu Impor JSON di perangkat baru. Atau cukup Sinkron bila hanya draf.' },
+    ],
+  },
+  {
+    id: 'tetap',
+    judul: 'Ketentuan tetap aplikasi (tanpa tombol)',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Apakah ada aturan tersembunyi di kode?', j: 'Semua aturan yang bisa berbeda antarsekolah atau antarsemester dapat diatur di layar. Yang tetap (tanpa tombol) dicantumkan di sini, di lipatan "Perilaku tetap penyusun" (Susun Otomatis), dan "Perilaku tetap sistem" (panel Aturan ruang yang berlaku).' },
+      { t: 'Ketentuan tetap penyusun apa saja?', j: '@@PENYUSUN@@' },
+      { t: 'Ketentuan tetap soal ruang apa saja?', j: '@@RUANG@@' },
+      { t: 'Batas lain yang tetap?', j: `- Urungkan menyimpan 100 langkah terakhir per sesi.
+- Satu hari paling banyak 15 jam pelajaran.
+- Asisten AI: paling banyak 150 percakapan tersimpan; satu beban yang dibuat atau diubah Asisten paling banyak 20 JP.
+- Kategori mapel yang tidak diisi manual ditebak dari daftar kode yang dikenal (lihat Tanya-jawab Master data).
+- Lama PIN diingat: 0, 1, 7, atau 30 hari.
+- Riwayat Asisten disinkron otomatis 45 detik setelah perubahan (bisa dimatikan).
+- Penerimaan bentrok (Terima…) dikenali dari pesannya; bila jadwal berubah, penerimaan gugur.
+- Logo dikecilkan ke sisi terpanjang 256 px; favicon 64×64 px.` },
+    ],
+  },
+];
