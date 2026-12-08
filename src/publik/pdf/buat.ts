@@ -7,7 +7,7 @@ import { halamanAsc } from './asc';
 import { halamanBawaan } from './bawaan';
 import { halamanPoster } from './poster';
 import { PenulisPdf } from './penulis';
-import { rekapPdf } from './rekap';
+import { halamanKodePdf, rekapPdf } from './rekap';
 import { JUDUL_MODE, KERTAS, type UkuranKertas } from './umum';
 
 export type Gaya = 'bawaan' | 'asc';
@@ -29,8 +29,12 @@ export interface OpsiPdf {
   diperbarui?: string;
   /** logo (JPEG) untuk kop halaman; kosong = tanpa logo */
   logo?: Uint8Array;
-  /** gambar site plan (JPEG) yang dilampirkan pada halaman penjelasan kode rekap; kosong = tanpa denah */
+  /** gambar site plan (JPEG) yang dilampirkan pada halaman penjelasan kode; kosong = tanpa denah */
   denah?: Uint8Array;
+  /** satu/semua: lampirkan rekap semua kelas (satu lembar penuh) di akhir. Bawaan: tidak */
+  lampiranRekap?: boolean;
+  /** halaman penjelasan kode (+ denah bila `denah` diisi) di akhir PDF. Bawaan: ya untuk rekap, tidak untuk satu/semua */
+  lampiranKode?: boolean;
 }
 
 export function buatPdf(p: Proyek, o: OpsiPdf): Uint8Array<ArrayBuffer> {
@@ -52,7 +56,7 @@ export function buatPdf(p: Proyek, o: OpsiPdf): Uint8Array<ArrayBuffer> {
   if (o.lingkup === 'rekap') {
     // rekap hanya bergaya bawaan (matriks padat)
     pen.halamanBaru();
-    rekapPdf(pen, p, o.mode, o.tanggal, o.kertas, o.diperbarui, o.denah, lewati);
+    rekapPdf(pen, p, o.mode, o.tanggal, o.kertas, o.diperbarui, o.denah, lewati, o.lampiranKode !== false);
     return pen.hasil();
   }
   const ids = o.lingkup === 'satu' ? [o.id] : daftarEntitasP(p, o.mode).map((e) => e.id).filter((id) => !lewati.has(id));
@@ -61,5 +65,15 @@ export function buatPdf(p: Proyek, o: OpsiPdf): Uint8Array<ArrayBuffer> {
     if (o.gaya === 'asc') halamanAsc(pen, p, o.mode, id, o.tanggal, { diperbarui: o.diperbarui });
     else halamanBawaan(pen, p, o.mode, id, o.tanggal, { diperbarui: o.diperbarui });
   });
+  // lampiran di akhir: rekap semua kelas satu lembar, lalu penjelasan kode + denah
+  if (o.lampiranRekap) {
+    pen.halamanBaru();
+    const lewatiKelas = o.sertakanTidakAktif ? new Set<string>() : rombelTidakAktifPekan(p, o.tanggal);
+    rekapPdf(pen, p, 'rombel', o.tanggal, o.kertas, o.diperbarui, undefined, lewatiKelas, false);
+  }
+  if (o.lampiranKode) {
+    pen.halamanBaru();
+    halamanKodePdf(pen, p, o.lampiranRekap ? 'rombel' : o.mode, o.tanggal, o.diperbarui, o.denah);
+  }
   return pen.hasil();
 }

@@ -83,7 +83,7 @@ Cara membaca kotak:
 Alat lain di kepala halaman:
 
 - **Kaca pembesar (Tanya jadwal)**: tulis pertanyaan seperti "Jadwal XI TE 2 hari ini", "Apakah Pak Benny sekarang kosong?", "Guru yang kosong jam ke-3", "Kapan UKK?". Jawaban dihitung di perangkat, tanpa internet dan tanpa AI.
-- **Printer (Cetak)**: membuat PDF (A4 atau F4, gaya bawaan atau gaya aSc) untuk pekan yang dilihat.
+- **Printer (Cetak)**: membuat PDF (A4 atau F4, gaya bawaan atau gaya aSc) untuk pekan yang dilihat. Di bagian **Lampiran di akhir PDF** Anda memilih sertakan atau tidak: rekap semua kelas (satu lembar penuh) dan denah + keterangan (guru, mapel, ruang, denah sekolah).
 - **Pasang**: memasang aplikasi di layar utama ponsel (muncul bila peramban mendukung dan aplikasi belum terpasang).
 - **Bilah Skema jam** di atas tabel: membuka kartu skema jam yang berlaku.
 
@@ -445,9 +445,9 @@ export const KATEGORI: KategoriTanya[] = [
     judul: 'Cetak, PDF, dan pasang aplikasi',
     pembaca: 'umum',
     butir: [
-      { t: 'Bagaimana mencetak jadwal?', j: 'Tekan ikon printer di kepala halaman. Pilih isi (yang sedang dibuka, semua, atau rekap satu halaman), tampilan (bawaan atau aSc), dan kertas (A4 atau F4), lalu Buat PDF. Unduh atau buka hasilnya.' },
-      { t: 'Apa itu rekap satu halaman?', j: 'Semua kelas × semua hari dalam satu halaman landscape (guru dibagi ke beberapa halaman bila tidak muat), ditambah halaman Penjelasan kode dan denah.' },
-      { t: 'Bagaimana susunan halaman Penjelasan kode di PDF?', j: 'Satu halaman penuh: daftar guru paling kiri, lalu ruang (dengan penanda jenis) yang bersambung ke mapel/kegiatan dan kelas tidak belajar, dipisah garis tegas. Denah sekolah di kanan atas sebesar mungkin, dan sambungan daftar mengisi ruang di bawah denah. Ukuran huruf dipilih otomatis agar semua muat; bila data sangat banyak, sisanya berlanjut ke halaman berikutnya.' },
+      { t: 'Bagaimana mencetak jadwal?', j: 'Tekan ikon printer di kepala halaman. Pilih isi (yang sedang dibuka, semua, atau rekap satu halaman), tampilan (bawaan atau aSc), lampiran di akhir PDF (rekap semua kelas satu lembar, denah + keterangan; masing-masing Sertakan atau Tanpa), dan kertas (A4 atau F4), lalu Buat PDF. Unduh atau buka hasilnya.' },
+      { t: 'Apa itu rekap satu halaman?', j: 'Semua kelas × semua hari dalam satu halaman landscape; tinggi baris direnggangkan agar tabel mengisi satu lembar penuh (guru dibagi ke beberapa halaman bila tidak muat). Halaman Penjelasan kode dan denah ikut di belakangnya bila lampiran denah + keterangan disertakan.' },
+      { t: 'Bagaimana susunan halaman Penjelasan kode di PDF?', j: 'Satu halaman penuh, dibaca dari kiri: Guru, lalu Mapel dan kegiatan (disusul kelas tidak belajar di sekolah), lalu denah sekolah sebesar mungkin dengan daftar Ruang beserta penanda jenisnya tepat di bawah denah. Tiap kelompok dipisah garis tegas. Ukuran huruf dipilih otomatis agar semua muat; bila data sangat banyak, sisanya berlanjut ke halaman berikutnya.' },
       { t: 'Apa beda tampilan bawaan dan aSc?', j: 'Bawaan mengikuti tabel di layar (hari ke samping, warna per mapel). aSc meniru tata letak aSc Timetable (hari ke bawah, kotak bergaris hitam).' },
       { t: 'Kelas yang sedang PKL ikut tercetak?', j: 'Bawaannya dilewati. Pilih "Sertakan" pada opsi kelas yang tidak belajar di sekolah bila ingin ikut.' },
       { t: 'Ikon printer tidak muncul.', j: 'Ikon itu disembunyikan di tab Kalender. Pindah ke tab lain.' },

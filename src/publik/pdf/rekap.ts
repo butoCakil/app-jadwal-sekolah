@@ -17,9 +17,10 @@ function kolomJam(h: HariP): HariP['kolom'][number][] {
   return h.kolom.filter((c) => c.tipe !== 'istirahat');
 }
 
-export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: string, ukuran: UkuranKertas, diperbarui?: string, denah?: Uint8Array, lewati?: ReadonlySet<string>): void {
+/** `kode` = sambung halaman penjelasan kode (+ denah bila ada) setelah rekap. */
+export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: string, ukuran: UkuranKertas, diperbarui?: string, denah?: Uint8Array, lewati?: ReadonlySet<string>, kode = true): void {
   const kertas = KERTAS[ukuran];
-  const { tinggi: tBaris, huruf } = UKURAN[ukuran];
+  const { tinggi: tDasar, huruf: hurufDasar } = UKURAN[ukuran];
   const m = 22;
   const lebarIsi = kertas.lebar - 2 * m;
   const mt = matriksP(p, tanggal, mode);
@@ -28,9 +29,13 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
   const tKop = 30;
   const tHead = 26;
   const tKaki = 12;
-  const perHalaman = Math.max(1, Math.floor((kertas.tinggi - 2 * m - tKop - tHead - tKaki) / tBaris));
+  const ruangBaris = kertas.tinggi - 2 * m - tKop - tHead - tKaki;
+  const perHalaman = Math.max(1, Math.floor(ruangBaris / tDasar));
   const jumlah = Math.max(1, Math.ceil(ids.length / perHalaman));
   const rata = Math.ceil(ids.length / jumlah);
+  // baris direnggangkan agar tabel mengisi satu lembar penuh (paling banyak 1,8 kali), huruf ikut sedikit membesar
+  const tBaris = Math.max(tDasar, Math.min(tDasar * 1.8, ruangBaris / Math.max(1, rata)));
+  const huruf = hurufDasar * Math.min(1.3, tBaris / tDasar);
 
   const wLabel = mode === 'rombel' ? 42 : 34;
   const bobot = (h: HariP) => (h.status === 'normal' ? kolomJam(h).length : 1.5);
@@ -123,11 +128,12 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
         }
       });
     });
-    pen.teks(`${jumlah > 1 ? `Halaman ${hal + 1} dari ${jumlah} · ` : ''}penjelasan kode ada di halaman berikutnya`, m, kertas.tinggi - m + 6, { ukuran: 6.5, warna: '#64748b' });
+    const kaki = [jumlah > 1 ? `Halaman ${hal + 1} dari ${jumlah}` : '', kode && hal === jumlah - 1 ? 'penjelasan kode ada di halaman berikutnya' : ''].filter(Boolean).join(' · ');
+    if (kaki) pen.teks(kaki, m, kertas.tinggi - m + 6, { ukuran: 6.5, warna: '#64748b' });
     if (diperbarui) pen.teks(`Jadwal diperbarui ${diperbarui} WIB`, kertas.lebar - m, kertas.tinggi - m + 6, { ukuran: 6.5, rata: 'kanan', warna: '#64748b' });
   }
 
-  // penjelasan kode
+  if (!kode) return;
   pen.halamanBaru();
   halamanKodePdf(pen, p, mode, tanggal, diperbarui, denah);
 }
@@ -191,10 +197,12 @@ function alirkan(k: Kelompok, lebar: (l: number) => number, wKode: number, f: nu
   const tEntri = (e: Entri): number => Math.max(1, bungkus(e.teks, lebar(lajur) - wKode, f).length) * lh;
   for (const b of k) {
     if (!b.entri.length) continue;
-    if (y > 0) y += JEDA_BAGIAN;
-    muat(tinggiJudul(lh) + lh);
-    gambar?.(lajur, y, { judul: b.judul });
-    y += tinggiJudul(lh);
+    if (b.judul) {
+      if (y > 0) y += JEDA_BAGIAN;
+      muat(tinggiJudul(lh) + lh);
+      gambar?.(lajur, y, { judul: b.judul });
+      y += tinggiJudul(lh);
+    }
     for (const e of b.entri) {
       muat(tEntri(e));
       gambar?.(lajur, y, { entri: e });
@@ -213,9 +221,9 @@ function alirkan(k: Kelompok, lebar: (l: number) => number, wKode: number, f: nu
 }
 
 /**
- * Halaman penjelasan kode, satu halaman penuh: daftar guru paling kiri, lalu lajur ruang (dengan penanda jenis) yang
- * bersambung ke mapel/kegiatan dan alasan kelas tidak belajar; denah sekolah di kanan atas sebesar mungkin, dan sambungan
- * daftar mengisi ruang di bawah denah. Kelompok dipisah garis tegas. Ukuran huruf dicari agar semua muat.
+ * Halaman penjelasan kode, satu halaman penuh. Dibaca dari kiri: Guru, lalu Mapel dan kegiatan (disusul kelas tidak belajar),
+ * lalu di kanan denah sekolah sebesar mungkin dengan daftar Ruang (dan penanda jenisnya) tepat di bawah denah.
+ * Kelompok dipisah garis tegas. Ukuran huruf dan besar denah dicari agar semua muat.
  */
 export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: string, diperbarui?: string, denah?: Uint8Array): void {
   const m = 22;
@@ -238,109 +246,134 @@ export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal:
 
   const petaRuang = petaRuangKode(p.master.ruang);
   const jenisAda = new Set<Ruang['jenis']>();
-  const ruang: Bagian = {
-    judul: 'Ruang',
-    entri: kode.ruang.map(([k, n]) => {
-      const r = petaRuang.get(k.trim().toUpperCase());
-      if (r) jenisAda.add(r.jenis);
-      return { kode: k, teks: n || k, tanda: r ? TANDA_JENIS_RUANG[r.jenis] : undefined };
-    }),
-  };
-  ruang.tanda = URUT_JENIS_RUANG.filter((j) => jenisAda.has(j)).map((j) => TANDA_JENIS_RUANG[j]);
+  const entriRuang: Entri[] = kode.ruang.map(([k, n]) => {
+    const r = petaRuang.get(k.trim().toUpperCase());
+    if (r) jenisAda.add(r.jenis);
+    return { kode: k, teks: n || k, tanda: r ? TANDA_JENIS_RUANG[r.jenis] : undefined };
+  });
+  const tandaAda = URUT_JENIS_RUANG.filter((j) => jenisAda.has(j)).map((j) => TANDA_JENIS_RUANG[j]);
   const ada = (k: Kelompok): Kelompok => k.filter((b) => b.entri.length);
-  const guru: Kelompok = ada([{ judul: 'Guru', entri: kode.guru.map(([k, n]) => ({ kode: k, teks: n })) }]);
-  // aliran kedua: ruang lalu mapel lalu alasan; lajur pertamanya di kiri (setinggi halaman), lanjutannya di bawah denah
-  const aliran: Kelompok = ada([
-    ruang,
-    { judul: 'Mapel dan kegiatan', entri: kode.mapel.map(([k, n]) => ({ kode: k, teks: n })) },
-    { judul: 'Kelas tidak belajar di sekolah', entri: kode.alasan.map(([k, n]) => ({ kode: k, teks: n })) },
-  ]);
+  const kelompokKiri: Kelompok[] = [
+    ada([{ judul: 'Guru', entri: kode.guru.map(([k, n]) => ({ kode: k, teks: n })) }]),
+    ada([
+      { judul: 'Mapel dan kegiatan', entri: kode.mapel.map(([k, n]) => ({ kode: k, teks: n })) },
+      { judul: 'Kelas tidak belajar di sekolah', entri: kode.alasan.map(([k, n]) => ({ kode: k, teks: n })) },
+    ]),
+  ].filter((k) => k.length);
+  // ruang: judul (dengan penjelasan penanda di kanannya) digambar sekali selebar blok, entri mengalir ke beberapa lajur seimbang
+  const ruang: Kelompok = entriRuang.length ? [{ judul: '', entri: entriRuang }] : [];
+  // tanpa denah: ruang menjadi kelompok ketiga di kiri, setinggi halaman
+  if (!denah && ruang.length) kelompokKiri.push([{ judul: 'Ruang', entri: entriRuang, tanda: tandaAda }]);
 
+  interface Kiri {
+    k: Kelompok;
+    w: number;
+    wKode: number;
+    lajur: number;
+  }
+  const lebarKiri = (t: Kiri): number => t.lajur * t.w + (t.lajur - 1) * CELAH_LAJUR;
   interface Rencana {
     f: number;
-    wGuru: number;
-    lajurGuru: number;
-    wAliran: number;
-    /** lebar panel kanan: denah di atas, sambungan aliran di bawahnya */
+    kiri: Kiri[];
     wKanan: number;
     hDenah: number;
-    /** jumlah lajur sambungan di bawah denah */
-    lajurBawah: number;
+    lajurRuang: number;
+    wRuang: number;
+    /** tinggi satu lajur entri ruang (tanpa judul) */
+    hLajurRuang: number;
+    /** penjelasan penanda di baris tersendiri di bawah judul ruang (tidak muat di sebelah judul) */
+    tandaBaris: boolean;
     skor: number;
+    /** ruang ditumpuk di bawah mapel (bukan di bawah denah) */
+    tumpuk?: boolean;
   }
-  const rencanaPada = (f: number): Rencana | null => {
+  const lebarTandaSemua = (f: number): number => tandaAda.reduce((a, t) => a + lebarTanda(t, f) + 2 + lebarTeks(`= ${t.nama}`, f * 0.92) + 8, 0);
+  // susunan kedua: ruang langsung di bawah mapel (lajur kiri), denah bisa setinggi halaman
+  const kiriTumpuk: Kelompok[] | null = denah && ruang.length && kelompokKiri.length ? [...kelompokKiri.slice(0, -1), [...(kelompokKiri[kelompokKiri.length - 1] as Kelompok), { judul: 'Ruang', entri: entriRuang, tanda: tandaAda }]] : null;
+  const rencanaPada = (f: number, tumpuk: boolean): Rencana | null => {
     const lh = f * 1.32;
-    const wGuru = guru.length ? lebarAlami(guru, f) : 0;
-    const kGuru = guru.length ? lebarKode(guru, f) : 0;
-    const lajurGuru = guru.length ? alirkan(guru, () => wGuru, kGuru, f, () => tinggi) : 0;
-    const wAliran = aliran.length ? lebarAlami(aliran, f) : 0;
-    const kAliran = aliran.length ? lebarKode(aliran, f) : 0;
-    const wKiri = (guru.length ? lajurGuru * wGuru + (lajurGuru - 1) * CELAH_LAJUR + CELAH_KELOMPOK : 0) + (aliran.length ? wAliran + CELAH_KELOMPOK : 0);
-    const wKanan = lebarIsi - wKiri;
-    if (wKanan < lebarIsi * 0.25) return null;
-    if (!denah) {
-      // tanpa denah: aliran memakai lajur-lajur setinggi halaman di kanan
-      const maks = 1 + Math.floor((wKanan + CELAH_LAJUR) / (wAliran + CELAH_LAJUR));
-      const n = alirkan(aliran, () => wAliran, kAliran, f, () => tinggi);
-      return n <= maks ? { f, wGuru, lajurGuru, wAliran, wKanan, hDenah: 0, lajurBawah: n - 1, skor: f } : null;
+    const kel = tumpuk && kiriTumpuk ? kiriTumpuk : kelompokKiri;
+    const kiri = kel.map((k) => {
+      const w = lebarAlami(k, f);
+      const wKode = lebarKode(k, f);
+      return { k, w, wKode, lajur: alirkan(k, () => w, wKode, f, () => tinggi) };
+    });
+    const wKanan = lebarIsi - kiri.reduce((a, t) => a + lebarKiri(t) + CELAH_KELOMPOK, 0);
+    if (!denah) return wKanan >= -0.5 ? { f, kiri, wKanan: Math.max(0, wKanan), hDenah: 0, lajurRuang: 0, wRuang: 0, hLajurRuang: 0, tandaBaris: false, skor: f } : null;
+    if (wKanan < lebarIsi * 0.3) return null;
+    let lajurRuang = 0;
+    let wRuang = 0;
+    let hLajurRuang = 0;
+    let tandaBaris = false;
+    let hBlok = 0;
+    if (ruang.length && !tumpuk) {
+      wRuang = lebarAlami(ruang, f);
+      const wKode = lebarKode(ruang, f);
+      lajurRuang = Math.max(1, Math.floor((wKanan + CELAH_LAJUR) / (wRuang + CELAH_LAJUR)));
+      // lajur seimbang: tinggi terkecil yang memuat semua entri dalam jumlah lajur itu
+      hLajurRuang = Math.ceil(entriRuang.length / lajurRuang) * lh;
+      while (alirkan(ruang, () => wRuang, wKode, f, () => hLajurRuang) > lajurRuang) hLajurRuang += lh;
+      lajurRuang = alirkan(ruang, () => wRuang, wKode, f, () => hLajurRuang);
+      tandaBaris = lebarTeks('RUANG', f * 0.95, true) + 12 + lebarTandaSemua(f) > wKanan;
+      hBlok = tinggiJudul(lh) + (tandaBaris ? lh : 0) + hLajurRuang;
     }
-    const maksBawah = Math.max(1, Math.floor((wKanan + CELAH_LAJUR) / (wAliran + CELAH_LAJUR)));
-    // tinggi blok bawah sekecil mungkin agar denah sebesar mungkin
-    let hBawah = tinggiJudul(lh) + lh * 2;
-    while (hBawah <= tinggi * 0.55 && alirkan(aliran, () => wAliran, kAliran, f, (l) => (l === 0 ? tinggi : hBawah)) > 1 + maksBawah) hBawah += lh;
-    if (hBawah > tinggi * 0.55) return null;
-    const lajurBawah = alirkan(aliran, () => wAliran, kAliran, f, (l) => (l === 0 ? tinggi : hBawah)) - 1;
-    const hDenah = Math.min(tinggi - (lajurBawah > 0 ? hBawah + 10 : 0), wKanan / RASIO_DENAH);
+    const hDenah = Math.min(tinggi - (hBlok ? hBlok + 10 : 0), wKanan / RASIO_DENAH);
+    if (hDenah < tinggi * 0.45) return null;
     // skor: denah sebesar mungkin dan huruf sebesar mungkin; huruf di bawah 5,6 pt dihindari
     const skor = (hDenah * hDenah * RASIO_DENAH) / (lebarIsi * tinggi) + 0.06 * f - (f < 5.6 ? 0.3 : 0);
-    return { f, wGuru, lajurGuru, wAliran, wKanan, hDenah, lajurBawah, skor };
+    return { f, kiri, wKanan, hDenah, lajurRuang, wRuang, hLajurRuang, tandaBaris, skor, tumpuk };
   };
   let rencana: Rencana | null = null;
   for (let f = 7.6; f >= 4.6; f -= 0.2) {
-    const r = rencanaPada(f);
-    if (r && (!rencana || r.skor > rencana.skor)) rencana = r;
-  }
-  // data sangat banyak sehingga tidak muat: huruf terkecil, sisa lajur berlanjut ke halaman berikutnya
-  const f = rencana?.f ?? 4.6;
-  const lh = f * 1.32;
-  let wGuru = rencana?.wGuru ?? (guru.length ? lebarAlami(guru, f) : 0);
-  const lajurGuru = rencana?.lajurGuru ?? 1;
-  let wAliran = rencana?.wAliran ?? (aliran.length ? lebarAlami(aliran, f) : 0);
-  let wKanan = rencana?.wKanan ?? lebarIsi * 0.3;
-  const hDenah = denah ? (rencana?.hDenah ?? Math.min(tinggi * 0.6, wKanan / RASIO_DENAH)) : 0;
-  const lajurBawah = rencana?.lajurBawah ?? 1;
-  // panel kanan cukup selebar yang dipakai (denah atau sambungan daftar); sisa lebar dibagi ke lajur kiri agar tanpa celah
-  if (rencana) {
-    const butuhBawah = lajurBawah > 0 ? lajurBawah * wAliran + (lajurBawah - 1) * CELAH_LAJUR : 0;
-    const butuh = Math.max(hDenah * RASIO_DENAH, butuhBawah);
-    const sisa = wKanan - butuh;
-    const nKiri = (guru.length ? lajurGuru : 0) + (aliran.length ? 1 : 0);
-    if (sisa > 0 && nKiri) {
-      wGuru += sisa / nKiri;
-      wAliran += sisa / nKiri;
-      wKanan = butuh;
+    for (const tumpuk of kiriTumpuk ? [false, true] : [false]) {
+      const r = rencanaPada(f, tumpuk);
+      if (r && (!rencana || r.skor > rencana.skor)) rencana = r;
     }
   }
-  const kGuru = guru.length ? lebarKode(guru, f) : 0;
-  const kAliran = aliran.length ? lebarKode(aliran, f) : 0;
-  const xKanan = m + lebarIsi - wKanan;
-  const yBawah = yMulai + (denah ? hDenah + 10 : 0);
-  const wBawah = lajurBawah > 0 ? (wKanan - (lajurBawah - 1) * CELAH_LAJUR) / lajurBawah : wAliran;
-
-  if (denah) {
-    const wDenah = hDenah * RASIO_DENAH;
-    const xd = xKanan + (wKanan - wDenah) / 2;
-    pen.daftarkanJpeg('Denah', denah);
-    pen.gambar('Denah', xd, yMulai, wDenah, hDenah);
-    pen.persegi(xd, yMulai, wDenah, hDenah, { garis: '#cbd5e1', tebal: 0.5 });
+  // data sangat banyak sehingga tidak muat: huruf terkecil, lajur yang tidak muat berlanjut ke halaman berikutnya
+  const f = rencana?.f ?? 4.6;
+  const lh = f * 1.32;
+  const kiri = rencana?.kiri ?? kelompokKiri.map((k) => ({ k, w: lebarAlami(k, f), wKode: lebarKode(k, f), lajur: 1 }));
+  let wKanan = rencana?.wKanan ?? (denah ? lebarIsi * 0.3 : 0);
+  const hDenah = denah ? (rencana?.hDenah ?? Math.min(tinggi * 0.6, wKanan / RASIO_DENAH)) : 0;
+  const lajurRuang = rencana?.lajurRuang ?? 1;
+  const hLajurRuang = rencana?.hLajurRuang ?? tinggi;
+  const tandaBaris = rencana?.tandaBaris ?? true;
+  // panel kanan cukup selebar denah atau daftar ruang; sisa lebar dibagi ke lajur kiri agar tanpa celah
+  if (rencana && denah) {
+    const butuhRuang = rencana.tumpuk ? 0 : lajurRuang * rencana.wRuang + (lajurRuang - 1) * CELAH_LAJUR;
+    const butuh = Math.max(hDenah * RASIO_DENAH, butuhRuang);
+    const sisa = wKanan - butuh;
+    const nKiri = kiri.reduce((a, t) => a + t.lajur, 0);
+    if (sisa > 0 && nKiri) {
+      for (const t of kiri) t.w += sisa / nKiri;
+      wKanan = butuh;
+    }
+  } else if (rencana && !denah && wKanan > 0) {
+    const nKiri = kiri.reduce((a, t) => a + t.lajur, 0);
+    for (const t of kiri) t.w += wKanan / nKiri;
+    wKanan = 0;
   }
+  const xKanan = m + lebarIsi - wKanan;
+  const wRuang = lajurRuang > 0 ? (wKanan - (lajurRuang - 1) * CELAH_LAJUR) / lajurRuang : 0;
 
   const garisPisah = (x: number): void => pen.garis(x, yMulai, x, yAkhir, { warna: '#64748b', tebal: 1 });
+  const judul = (teks: string, x: number, y: number, w: number): void => {
+    pen.teks(teks.toUpperCase(), x, y + f, { ukuran: f * 0.95, tebal: true, warna: '#1e3a8a' });
+    pen.garis(x, y + f + 2, x + w, y + f + 2, { warna: '#1e3a8a', tebal: 0.7 });
+  };
+  const keteranganTanda = (x: number, y: number, xKananMaks?: number): void => {
+    let cx = xKananMaks !== undefined ? xKananMaks - lebarTandaSemua(f) + 8 : x;
+    for (const t of tandaAda) {
+      gambarTanda(pen, t, cx, y, f);
+      cx += lebarTanda(t, f) + 2;
+      pen.teks(`= ${t.nama}`, cx, y + f, { ukuran: f * 0.92, warna: '#475569' });
+      cx += lebarTeks(`= ${t.nama}`, f * 0.92) + 8;
+    }
+  };
   const tulisButir = (x: number, yy: number, w: number, wKode: number, butir: Butir): void => {
-    if ('judul' in butir) {
-      pen.teks(butir.judul.toUpperCase(), x, yy + f, { ukuran: f * 0.95, tebal: true, warna: '#1e3a8a' });
-      pen.garis(x, yy + f + 2, x + w, yy + f + 2, { warna: '#1e3a8a', tebal: 0.7 });
-    } else if ('entri' in butir) {
+    if ('judul' in butir) judul(butir.judul, x, yy, w);
+    else if ('entri' in butir) {
       const e = butir.entri;
       pen.teks(e.kode, x, yy + f, { ukuran: f, tebal: true });
       if (e.tanda) gambarTanda(pen, e.tanda, x + lebarTeks(e.kode, f, true) + 2, yy, f);
@@ -350,39 +383,52 @@ export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal:
       pen.teks(`= ${butir.tanda.nama}`, x + lebarTanda(butir.tanda, f) + 2, yy + f, { ukuran: f * 0.92, warna: '#475569' });
     }
   };
-  // lajur yang tidak muat di halaman pertama (hanya bila data sangat banyak) pindah ke halaman lanjutan, lajur setinggi halaman
-  let halamanLanjut = -1;
-  const lanjut = (): void => {
-    pen.halamanBaru();
-    kopBawaan(pen, m, m, lebarIsi, 'Penjelasan kode (lanjutan)', rentangPekan(p, tanggal), [], 0.85);
-  };
 
-  // 1) Guru paling kiri
+  // kiri: Guru lalu Mapel (dan ruang bila tanpa denah); lajur yang melewati batas pindah ke halaman lanjutan
   let x = m;
-  if (guru.length) {
-    alirkan(guru, () => wGuru, kGuru, f, () => tinggi, (l, y, b) => tulisButir(m + l * (wGuru + CELAH_LAJUR), yMulai + y, wGuru, kGuru, b));
-    x = m + lajurGuru * wGuru + (lajurGuru - 1) * CELAH_LAJUR + CELAH_KELOMPOK;
-  }
-  // 2) Ruang (lalu mapel) di lajur berikutnya, dipisah garis; sambungannya di bawah denah
-  if (aliran.length) {
-    if (guru.length) garisPisah(x - CELAH_KELOMPOK / 2);
-    const xAliran = x;
-    const lebar = (l: number): number => (l === 0 ? wAliran : wBawah);
-    const tinggiL = (l: number): number => (l === 0 ? tinggi : l <= lajurBawah ? yAkhir - yBawah : tinggi);
-    alirkan(aliran, lebar, kAliran, f, tinggiL, (l, y, b) => {
-      if (l === 0) return tulisButir(xAliran, yMulai + y, wAliran, kAliran, b);
-      if (l <= lajurBawah) return tulisButir(xKanan + (l - 1) * (wBawah + CELAH_LAJUR), yBawah + y, wBawah, kAliran, b);
-      // luapan
-      const ke = l - lajurBawah - 1;
-      const per = Math.max(1, Math.floor((lebarIsi + CELAH_LAJUR) / (wBawah + CELAH_LAJUR)));
-      const hal = Math.floor(ke / per);
-      while (halamanLanjut < hal) {
-        lanjut();
-        halamanLanjut++;
+  let halamanKe = 0;
+  const batas = (): number => (halamanKe === 0 ? xKanan - (wKanan > 0 ? CELAH_KELOMPOK : 0) : m + lebarIsi) + 0.5;
+  kiri.forEach((t, i) => {
+    if (i > 0) garisPisah(x - CELAH_KELOMPOK / 2);
+    let lajurKini = 0;
+    let xl = x;
+    alirkan(t.k, () => t.w, t.wKode, f, () => tinggi, (l, y, b) => {
+      while (lajurKini < l) {
+        lajurKini++;
+        xl += t.w + CELAH_LAJUR;
+        if (xl + t.w > batas()) {
+          pen.halamanBaru();
+          halamanKe++;
+          kopBawaan(pen, m, m, lebarIsi, 'Penjelasan kode (lanjutan)', rentangPekan(p, tanggal), [], 0.85);
+          xl = m;
+        }
       }
-      tulisButir(m + (ke % per) * (wBawah + CELAH_LAJUR), yMulai + y, wBawah, kAliran, b);
+      tulisButir(xl, yMulai + y, t.w, t.wKode, b);
     });
-    garisPisah(xKanan - CELAH_KELOMPOK / 2);
+    x = xl + t.w + CELAH_KELOMPOK;
+  });
+
+  // kanan: denah, lalu daftar ruang tepat di bawahnya (hanya di halaman pertama)
+  if (denah && wKanan > 0 && halamanKe === 0) {
+    if (kiri.length) garisPisah(xKanan - CELAH_KELOMPOK / 2);
+    const wDenah = hDenah * RASIO_DENAH;
+    const xd = xKanan + (wKanan - wDenah) / 2;
+    pen.daftarkanJpeg('Denah', denah);
+    pen.gambar('Denah', xd, yMulai, wDenah, hDenah);
+    pen.persegi(xd, yMulai, wDenah, hDenah, { garis: '#cbd5e1', tebal: 0.5 });
+    if (ruang.length && !rencana?.tumpuk) {
+      // blok ruang menempel ke bawah halaman agar sisa ruang kosong ada di antara denah dan daftar, bukan di bawah
+      const hBlok = tinggiJudul(lh) + (tandaBaris ? lh : 0) + hLajurRuang;
+      const yJudul = Math.max(yMulai + hDenah + 10, yAkhir - hBlok);
+      judul('Ruang', xKanan, yJudul, wKanan);
+      if (tandaAda.length) {
+        if (tandaBaris) keteranganTanda(xKanan, yJudul + tinggiJudul(lh));
+        else keteranganTanda(xKanan, yJudul - 0.5, xKanan + wKanan);
+      }
+      const yIsi = yJudul + tinggiJudul(lh) + (tandaBaris ? lh : 0);
+      const wKode = lebarKode(ruang, f);
+      alirkan(ruang, () => wRuang, wKode, f, () => hLajurRuang, (l, y, b) => tulisButir(xKanan + l * (wRuang + CELAH_LAJUR), yIsi + y, wRuang, wKode, b));
+    }
   }
   if (diperbarui) pen.teks(`Jadwal diperbarui ${diperbarui} WIB`, pen.lebar - m, pen.tinggi - m + 6, { ukuran: 6.5, rata: 'kanan', warna: '#64748b' });
 }

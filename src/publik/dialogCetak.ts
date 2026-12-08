@@ -10,6 +10,10 @@ export interface KeadaanCetak {
   kertas: UkuranKertas;
   /** sertakan kelas yang sepekan penuh tidak belajar di sekolah (bawaan: tidak) */
   tidakAktif?: boolean;
+  /** lampirkan rekap semua kelas satu lembar penuh di akhir (cetak satu/semua). Kosong = ya */
+  lampiranRekap?: boolean;
+  /** lampirkan denah + penjelasan kode di akhir. Kosong = ya */
+  lampiranKode?: boolean;
   status: 'pilih' | 'membuat' | 'selesai' | 'galat';
   /** alamat blob PDF yang sudah jadi */
   url?: string;
@@ -54,6 +58,8 @@ export function htmlDialogCetak(c: KeadaanCetak, o: { semua: boolean; jenis: str
       ${judulBagian('Tampilan')}<div class="flex gap-2">${gaya}</div>${rekap ? '<p class="mt-1 text-[11px] text-slate-500">Rekap memakai tampilan bawaan (tabel padat semua baris).</p>' : ''}
       <p class="mt-1 text-[11px] text-slate-500">Halaman pertama setiap cetakan = poster skema jam (waktu tiap jam); halaman berikutnya jadwal tanpa kolom istirahat.</p>
       ${o.rombel && c.lingkup !== 'satu' ? `${judulBagian('Kelas yang tidak belajar di sekolah')}<div class="flex gap-2">${pil('tidakAktif', 'tidak', 'Lewati<span class="block text-[11px] font-normal opacity-80">PKL, PJJ, dll. sepekan penuh</span>', !c.tidakAktif)}${pil('tidakAktif', 'ya', 'Sertakan<span class="block text-[11px] font-normal opacity-80">tampil dengan alasannya</span>', !!c.tidakAktif)}</div>` : ''}
+      ${judulBagian('Lampiran di akhir PDF')}<div class="flex flex-col gap-2">${rekap ? '' : `<div class="flex gap-2">${pil('lampiranRekap', 'ya', 'Sertakan rekap<span class="block text-[11px] font-normal opacity-80">semua kelas, 1 lembar penuh</span>', c.lampiranRekap !== false)}${pil('lampiranRekap', 'tidak', 'Tanpa rekap', c.lampiranRekap === false)}</div>`}
+        <div class="flex gap-2">${pil('lampiranKode', 'ya', 'Sertakan denah + keterangan<span class="block text-[11px] font-normal opacity-80">guru, mapel, ruang, denah sekolah</span>', c.lampiranKode !== false)}${pil('lampiranKode', 'tidak', 'Tanpa denah + keterangan', c.lampiranKode === false)}</div></div>
       ${judulBagian('Kertas (mendatar)')}<div class="flex gap-2">${kertas}</div>
       <button data-aksi="cetakBuat" ${c.status === 'membuat' ? 'disabled' : ''} class="mt-4 w-full rounded-xl bg-amber-500 px-4 py-3 text-base font-bold text-white disabled:opacity-50">Buat PDF</button>
       <div class="mt-3">${hasil}</div>

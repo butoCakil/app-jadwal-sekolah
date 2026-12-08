@@ -61,3 +61,24 @@ describe('denah dan halaman penjelasan kode PDF', () => {
     });
   }
 });
+
+describe('lampiran PDF', () => {
+  const jpeg = new Uint8Array(readFileSync(`public/${BERKAS_DENAH}`));
+  const id = p.master.rombel.find((r) => r.kode.startsWith('X '))!.id;
+  const dasar = { tanggal: '2026-12-07', diperbarui: '8 Des 2026', mode: 'rombel' as const, lingkup: 'satu' as const, id, gaya: 'bawaan' as const, kertas: 'A4' as const, denah: jpeg };
+  it('cetak satu kelas: rekap 1 lembar dan denah + keterangan bisa disertakan atau tidak', () => {
+    const tanpa = halaman(buatPdf(p, dasar));
+    expect(halaman(buatPdf(p, { ...dasar, lampiranRekap: true }))).toBe(tanpa + 1);
+    expect(halaman(buatPdf(p, { ...dasar, lampiranKode: true }))).toBe(tanpa + 1);
+    const dua = buatPdf(p, { ...dasar, lampiranRekap: true, lampiranKode: true });
+    expect(halaman(dua)).toBe(tanpa + 2);
+    const s = new TextDecoder('latin1').decode(dua);
+    expect(s).toContain('/Denah Do');
+    expect(s).toContain('Rekap semua kelas');
+    expect(new TextDecoder('latin1').decode(buatPdf(p, dasar))).not.toContain('/Denah Do');
+  });
+  it('rekap tanpa lampiran keterangan: hanya poster + rekap', () => {
+    const o = { ...dasar, lingkup: 'rekap' as const };
+    expect(halaman(buatPdf(p, { ...o, lampiranKode: false }))).toBe(halaman(buatPdf(p, o)) - 1);
+  });
+});

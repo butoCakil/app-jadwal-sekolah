@@ -50,7 +50,8 @@ describe('denah sekolah', () => {
     expect(halaman(dengan)).toBe(halaman(tanpa));
     // byte JPEG masuk utuh (penanda awal dan akhir)
     expect(dengan).toContain('\xff\xd8\xff');
-    expect(dengan.length).toBeGreaterThan(tanpa.length + jpeg.length - 10);
+    // seluruh byte JPEG masuk utuh (tata letak halaman keterangan berbeda dengan/tanpa denah, jadi panjang lain tidak dibandingkan)
+    expect(dengan.includes(new TextDecoder('latin1').decode(jpeg))).toBe(true);
   });
 
   it('PDF dengan denah: tabel xref menunjuk ke objek yang benar', () => {

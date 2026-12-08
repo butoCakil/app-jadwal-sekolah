@@ -1033,7 +1033,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         return;
       case 'cetakBuka': {
         const semuaTab = k.tab === 'semua';
-        if (!cetak || (semuaTab ? cetak.lingkup === 'satu' : cetak.lingkup === 'rekap')) cetak = { lingkup: semuaTab ? 'rekap' : 'satu', gaya: cetak?.gaya ?? 'bawaan', kertas: cetak?.kertas ?? 'A4', status: 'pilih' };
+        if (!cetak || (semuaTab ? cetak.lingkup === 'satu' : cetak.lingkup === 'rekap')) cetak = { lingkup: semuaTab ? 'rekap' : 'satu', gaya: cetak?.gaya ?? 'bawaan', kertas: cetak?.kertas ?? 'A4', ...(cetak?.lampiranRekap === false ? { lampiranRekap: false } : {}), ...(cetak?.lampiranKode === false ? { lampiranKode: false } : {}), status: 'pilih' };
         else cetak = { ...cetak, status: 'pilih' };
         gambarDialog();
         return;
@@ -1047,6 +1047,8 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         else if (d.kunci === 'gaya') cetak.gaya = d.nilai as Gaya;
         else if (d.kunci === 'kertas') cetak.kertas = d.nilai as UkuranKertas;
         else if (d.kunci === 'tidakAktif') cetak.tidakAktif = d.nilai === 'ya';
+        else if (d.kunci === 'lampiranRekap') cetak.lampiranRekap = d.nilai === 'ya';
+        else if (d.kunci === 'lampiranKode') cetak.lampiranKode = d.nilai === 'ya';
         cetak.status = 'pilih';
         delete cetak.url;
         gambarDialog();
@@ -1060,13 +1062,13 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         // beri kesempatan layar menampilkan "Membuat PDF…" sebelum perhitungan
         setTimeout(async () => {
           if (!cetak) return;
-          const denah = pilihan.lingkup === 'rekap' ? await muatDenah(ambil) : undefined;
+          const denah = pilihan.lampiranKode !== false ? await muatDenah(ambil) : undefined;
           const logo = await logoUntukPdf(identitasEfektif(p).logo);
           if (!cetak) return;
           try {
             const mode = modeAktif();
             const diperbarui = t.diterapkan ? new Date(t.diterapkan).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }) : '';
-            const byte = buatPdf(p, { mode, lingkup: pilihan.lingkup, id: k.id, tanggal: k.tanggal, gaya: pilihan.gaya, kertas: pilihan.kertas, sertakanTidakAktif: !!pilihan.tidakAktif, diperbarui, ...(denah ? { denah } : {}), ...(logo ? { logo } : {}) });
+            const byte = buatPdf(p, { mode, lingkup: pilihan.lingkup, id: k.id, tanggal: k.tanggal, gaya: pilihan.gaya, kertas: pilihan.kertas, sertakanTidakAktif: !!pilihan.tidakAktif, lampiranRekap: pilihan.lingkup !== 'rekap' && pilihan.lampiranRekap !== false, lampiranKode: pilihan.lampiranKode !== false, diperbarui, ...(denah ? { denah } : {}), ...(logo ? { logo } : {}) });
             if (cetak.url) URL.revokeObjectURL(cetak.url);
             cetak = { ...cetak, status: 'selesai', url: URL.createObjectURL(new Blob([byte], { type: 'application/pdf' })), berkas: namaBerkas(pilihan.lingkup, mode, k.tanggal), halaman: (new TextDecoder('latin1').decode(byte).match(/\/Type \/Page /g) ?? []).length };
           } catch (err) {
