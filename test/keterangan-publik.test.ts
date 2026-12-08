@@ -82,3 +82,24 @@ describe('lampiran PDF', () => {
     expect(halaman(buatPdf(p, { ...o, lampiranKode: false }))).toBe(halaman(buatPdf(p, o)) - 1);
   });
 });
+
+describe('kotak per pekan: satu baris satu kode', () => {
+  for (const mode of ['rombel', 'guru', 'ruang'] as const) {
+    it(`tab ${mode}`, async () => {
+      const { tabelPekan, tabelHariBaris } = await import('../src/publik/halaman');
+      const { daftarEntitasP } = await import('../src/publik/tampil');
+      const id = daftarEntitasP(p, mode)[0]!.id;
+      const kk: Keadaan = { ...k, tab: mode, id, tata: 'pekan' };
+      for (const h of [tabelPekan(p, kk, '2026-12-07'), tabelHariBaris(p, { ...kk, tata: 'hari', semuaHari: true }, '2026-12-07')]) {
+        // tiap kotak: isinya hanya div satu-kode, tanpa dua kode dalam satu baris
+        const kotak = [...h.matchAll(/data-aksi="det"[^>]*>(.*?)<\/td>/g)].map((m) => m[1]!);
+        expect(kotak.length).toBeGreaterThan(0);
+        for (const isi of kotak) {
+          const baris = [...isi.matchAll(/<div class="truncate[^"]*">([^<]*)<\/div>/g)].map((m) => m[1]!);
+          expect(baris.length).toBeGreaterThanOrEqual(2);
+          expect(isi).not.toMatch(/<b>|<span class="font-mono/);
+        }
+      }
+    });
+  }
+});

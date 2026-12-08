@@ -251,11 +251,18 @@ function tampilanHari(p: Proyek, k: Keadaan, hariIni: string): string {
 
 // ------------------------------------------------------------------ tabel pekan satu kelas/guru/ruang (bentuk grid: pagi, jam ke-n; istirahat tidak punya baris sendiri)
 
+/**
+ * Isi satu kotak di tabel Per pekan / Semua hari: satu baris satu kode, urutannya sama dengan tab Semua dan PDF
+ * (kelas: mapel, guru, ruang; guru: kelas, mapel, ruang; ruang: kelas, mapel, guru).
+ */
 function isiSel(mode: ModeP, it: ItemP): string {
-  const guru = it.guru.map((g) => g.kode).join('+');
-  if (mode === 'ruang') return `<b>${esc(it.rombel)}</b><div class="text-[9.5px] text-slate-600">${esc(it.mapel.kode)} ${esc(guru)}</div>`;
-  const ruang = it.ruang ? ` <span class="font-mono font-semibold">${esc(it.ruang)}</span>` : '';
-  return `<b>${esc(it.mapel.kode)}</b>${ruang}<div class="text-[9.5px] text-slate-600">${esc(mode === 'rombel' ? guru : it.rombel)}</div>`;
+  const guru = it.guru.map((g) => g.kode).join('/');
+  const baris: [string, 'judul' | 'biasa' | 'ruang'][] =
+    mode === 'rombel' ? [[it.mapel.kode, 'judul'], [guru, 'biasa'], [it.ruang, 'ruang']]
+    : mode === 'guru' ? [[it.rombel, 'judul'], [it.mapel.kode, 'biasa'], [it.ruang, 'ruang']]
+    : [[it.rombel, 'judul'], [it.mapel.kode, 'biasa'], [guru, 'biasa']];
+  const kelas = { judul: 'font-bold', biasa: 'text-[9.5px] text-slate-600', ruang: 'font-mono text-[9.5px] font-semibold text-slate-700' };
+  return baris.filter(([t]) => t).map(([t, j]) => `<div class="truncate ${kelas[j]}">${esc(t)}</div>`).join('');
 }
 
 /** Tabel satu pekan untuk satu kelas/guru/ruang. */
@@ -355,6 +362,7 @@ export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
   return `${kegiatan.length ? `<div class="mb-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">Pekan ini: <b>${esc(kegiatan.join(', '))}</b></div>` : ''}
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="w-full table-fixed border-collapse"><colgroup><col style="width:4%">${hari.map(() => '<col>').join('')}</colgroup><thead><tr>${kepala}</tr></thead><tbody>${isi}${kosongSemua}</tbody></table></div>
     ${catatanTabel([
+      ciri.blok && `Isi kotak dari atas: ${JUDUL_BARIS[mode]}.`,
       baris.length > 0 && `Angka di lajur kiri = jam ke- menurut poster skema${adaPagi ? ' (baris paling atas = kegiatan sebelum pelajaran, lihat keterangan)' : ''}.`,
       bedaNomor.some((x) => !!x) && 'Hari yang penomorannya berbeda diberi penanda di judul harinya.',
       ciri.paralel && 'Kotak bergaris putus-putus = kelompok paralel (beberapa pelajaran pada jam yang sama).',
@@ -429,6 +437,7 @@ export function tabelHariBaris(p: Proyek, k: Keadaan, hariIni: string): string {
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="w-full table-fixed border-collapse" style="min-width:${Math.max(560, 56 + lajur.length * 58)}px"><colgroup><col style="width:56px">${lajur.map(() => '<col>').join('')}</colgroup><thead><tr>${kepala}</thead><tbody>${baris}${kosongSemua}</tbody></table></div>
     ${catatanTabel([
       lajur.length > 0 && 'Baris = hari, kolom = jam ke- menurut poster skema.',
+      ciri.blok && `Isi kotak dari atas: ${JUDUL_BARIS[mode]}.`,
       bedaNomor && 'Ada hari yang nomor jamnya berbeda dari kepala kolom, jadi kolom dibaca menurut urutan pelajaran, bukan menurut waktu.',
       ciri.gabung && 'Jam berurutan dengan guru dan mapel yang sama digabung; istirahat tidak diberi kolom.',
       ciri.blok && 'Sentuh kotak untuk detail.',
