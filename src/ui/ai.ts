@@ -29,7 +29,7 @@ import type { Konteks } from './konteks';
  * mengingatnya beberapa hari agar PIN tidak diminta berulang).
  */
 
-type Layar = 'chat' | 'riwayat' | 'pengaturan';
+type Layar = 'chat' | 'riwayat' | 'pengaturan' | 'catatan';
 
 interface StatusSinkron {
   fase: 'diam' | 'jalan' | 'ok' | 'galat';
@@ -418,7 +418,7 @@ function kepala(): string {
   const kiri = dalam
     ? `<button class="${KELAS_TOMBOL_IKON}" data-aksi="aiLayar" data-layar="chat" title="Kembali ke percakapan" aria-label="Kembali ke percakapan">${IKON.kembali}</button>`
     : logoAi(34, 'shrink-0');
-  const judul = st.layar === 'riwayat' ? 'Riwayat percakapan' : st.layar === 'pengaturan' ? 'Pengaturan asisten' : 'Asisten Jadwal';
+  const judul = st.layar === 'catatan' ? 'Catatan: belum bisa' : st.layar === 'riwayat' ? 'Riwayat percakapan' : st.layar === 'pengaturan' ? 'Pengaturan asisten' : 'Asisten Jadwal';
   return `<div class="flex shrink-0 items-center gap-2 bg-navy-800 px-3 py-2.5 text-white">
     ${kiri}
     <div class="min-w-0 flex-1"><div class="truncate text-[15px] font-bold leading-tight">${judul}</div><div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-300"><span class="min-w-0 truncate">${statusKepala()}</span>${chipSinkron()}</div></div>
@@ -472,7 +472,7 @@ function giliranHtml(g: Giliran, terakhir: boolean): string {
     return `<div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"><div class="font-semibold">Pesan belum terkirim</div><div class="mt-0.5">${formatTeks(g.teks)}</div>${terakhir ? '<div class="mt-2"><button class="rounded-lg border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-800 hover:bg-red-100" data-aksi="aiUlang">Coba lagi</button></div>' : ''}</div>`;
   const galat = g.galat.length ? `<div class="mt-2 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-800"><div class="font-semibold">Usulan belum bisa dipakai</div>${g.galat.map((x) => `<div>${esc(x)}</div>`).join('')}</div>` : '';
   const tanya = g.pertanyaan ? `<div class="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900"><span class="font-semibold">Asisten bertanya:</span> ${esc(g.pertanyaan)}</div>` : '';
-  const tb = g.tidakBisa?.length ? `<div class="mt-2 rounded-lg bg-slate-100 p-2 text-xs text-slate-700"><div class="font-semibold">Belum didukung:</div>${g.tidakBisa.map((x) => `<div>• ${esc(x)}</div>`).join('')}</div>` : '';
+  const tb = g.tidakBisa?.length ? `<div class="mt-2 rounded-lg bg-slate-100 p-2 text-xs text-slate-700"><div class="font-semibold">Belum bisa, dicatat untuk dibahas:</div>${g.tidakBisa.map((x) => `<div>• ${esc(x)}</div>`).join('')}</div>` : '';
   const kartu = g.rencana
     ? kartuUsulan(g, { dikecualikan: st.dikecualikan.get(g.id) ?? new Set(), bisaUrungkan: st.terakhir?.id === g.id && !!kRef && JSON.stringify(kRef.p) === st.terakhir.snap, waktu: jam })
     : '';
@@ -499,6 +499,40 @@ function renderChat(k: Konteks): string {
       <div class="mt-1 text-[10px] leading-snug text-slate-400">Yang dikirim ke Google hanya kode guru, mapel, kelas, ruang, beban, aturan, dan kalender; nama lengkap, NIP, dan tanggal lahir tidak ikut.</div></div>`;
 }
 
+interface EntriCatatan {
+  id: string;
+  judul: string;
+  waktu: number;
+  permintaan: string;
+  daftar: string[];
+}
+
+/** Permintaan yang dijawab asisten dengan "belum bisa", dikumpulkan dari semua percakapan (ikut tersinkron bersama riwayat). */
+function kumpulCatatan(): EntriCatatan[] {
+  const hasil: EntriCatatan[] = [];
+  for (const c of daftarAktif(st.daftar)) {
+    let admin = '';
+    for (const g of c.tampil) {
+      if (g.peran === 'admin') admin = g.teks;
+      else if (g.peran === 'ai' && g.tidakBisa?.length) hasil.push({ id: c.id, judul: judulTampil(c), waktu: g.waktu ?? c.diubah, permintaan: admin, daftar: g.tidakBisa });
+    }
+  }
+  return hasil.sort((a, b) => b.waktu - a.waktu);
+}
+
+function teksCatatan(daftar: EntriCatatan[]): string {
+  return daftar.map((e) => `[${new Date(e.waktu).toLocaleString('id-ID')}] Permintaan: ${e.permintaan}\n${e.daftar.map((x) => `- ${x}`).join('\n')}`).join('\n\n');
+}
+
+function renderCatatan(): string {
+  const daftar = kumpulCatatan();
+  const kartu = daftar.map((e) => `<div class="rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-sm"><div class="flex items-center gap-2 text-[11px] text-slate-400"><span>${esc(new Date(e.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}</span><span class="min-w-0 flex-1 truncate">${esc(e.judul)}</span><button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="aiBukaPercakapan" data-id="${esc(e.id)}">Buka</button></div>
+    <div class="mt-1 whitespace-pre-wrap break-words font-semibold">${esc(e.permintaan || '(permintaan tidak tercatat)')}</div>
+    <ul class="mt-1 list-disc pl-4 text-slate-700">${e.daftar.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+  return `<div class="shrink-0 border-b border-slate-200 p-3 text-xs text-slate-600">Permintaan yang dijawab asisten dengan "belum bisa". Tidak perlu dicatat manual: semuanya diambil dari riwayat percakapan (ikut tersinkron ke repo), jadi bisa dibedah bersama nanti.<div class="mt-2 flex items-center gap-2"><span class="text-slate-500">${daftar.length} catatan</span>${daftar.length ? '<button class="tombol !py-0.5 !text-xs" data-aksi="aiSalinCatatan">Salin semua</button>' : ''}</div></div>
+    <div class="min-h-0 flex-1 space-y-2 overflow-y-auto bg-slate-100/70 p-3">${kartu || '<p class="py-6 text-center text-sm text-slate-500">Belum ada permintaan yang tidak bisa dipenuhi.</p>'}</div>`;
+}
+
 function renderRiwayat(): string {
   const q = st.cari.trim().toLowerCase();
   const semua = daftarAktif(st.daftar).filter(adaIsi).filter((c) => !q || judulTampil(c).toLowerCase().includes(q) || c.tampil.some((g) => g.teks.toLowerCase().includes(q)));
@@ -513,7 +547,7 @@ function renderRiwayat(): string {
     })
     .join('');
   return `<div class="shrink-0 border-b border-slate-200 p-3"><div class="flex gap-2"><input id="aiCari" class="isian min-w-0 flex-1" placeholder="Cari percakapan…" value="${esc(st.cari)}"><button class="tombol !bg-navy-600 !text-white" data-aksi="aiBaru">+ Baru</button></div>
-      <div class="mt-1 text-[11px] text-slate-500">${semua.length} percakapan${st.sinkron.fase === 'ok' ? ` · tersinkron ${jam(st.sinkron.waktu ?? Date.now())}` : vs.token ? ' · belum disinkron' : ''}</div></div>
+      <div class="mt-1 text-[11px] text-slate-500"><button class="mr-2 underline" data-aksi="aiLayar" data-layar="catatan">Catatan: belum bisa (${kumpulCatatan().length})</button>${semua.length} percakapan${st.sinkron.fase === 'ok' ? ` · tersinkron ${jam(st.sinkron.waktu ?? Date.now())}` : vs.token ? ' · belum disinkron' : ''}</div></div>
     <div class="min-h-0 flex-1 space-y-2 overflow-y-auto bg-slate-100/70 p-3">${baris || '<p class="py-6 text-center text-sm text-slate-500">Belum ada percakapan tersimpan.</p>'}</div>`;
 }
 
@@ -577,6 +611,7 @@ export function renderAi(k: Konteks): string {
   else if (!vs.terbuka) badan = `<div class="min-h-0 flex-1 overflow-y-auto">${banner}${formBuka()}</div>`;
   else if (st.layar === 'pengaturan') badan = renderPengaturan();
   else if (st.layar === 'riwayat') badan = renderRiwayat();
+  else if (st.layar === 'catatan') badan = renderCatatan();
   else badan = renderChat(k);
   return `${kepala()}${badan}`;
 }
@@ -1067,7 +1102,7 @@ export function klikAi(k: Konteks, el: HTMLElement): boolean {
     case 'aiLayar':
     case 'aiSub': {
       const tujuan = el.dataset.layar ?? el.dataset.sub;
-      st.layar = tujuan === 'pengaturan' ? 'pengaturan' : tujuan === 'riwayat' ? 'riwayat' : 'chat';
+      st.layar = tujuan === 'pengaturan' ? 'pengaturan' : tujuan === 'riwayat' ? 'riwayat' : tujuan === 'catatan' ? 'catatan' : 'chat';
       st.info = '';
       st.gulirBawah = st.layar === 'chat';
       gambarAi();
@@ -1162,6 +1197,9 @@ export function klikAi(k: Konteks, el: HTMLElement): boolean {
     }
     case 'aiBukaPercakapan':
       bukaPercakapan(el.dataset.id ?? '');
+      return true;
+    case 'aiSalinCatatan':
+      void navigator.clipboard?.writeText(teksCatatan(kumpulCatatan())).then(() => { st.info = 'Catatan disalin.'; gambarAi(); });
       return true;
     case 'aiGantiNama': {
       const c = st.daftar.find((x) => x.id === el.dataset.id);

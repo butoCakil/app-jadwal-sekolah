@@ -7,6 +7,7 @@ import { jpRombel } from '../model/jp';
 import { setRuangKelasMutlak } from '../model/ruangKelas';
 import { DAFTAR_OP_PENGATURAN, terapkanPengaturan, uraiPengaturan, type OpPengaturan } from './pengaturanAi';
 import { DAFTAR_OP_SLOT, terapkanSlot, uraiSlot, type OpSlot } from './slotAi';
+import { DAFTAR_OP_RUANG, terapkanRuang, tulisAksesSederhana, uraiRuang, type OpRuang } from './ruangAi';
 import { DAFTAR_OP_KALENDER, terapkanKalender, uraiKalender, type OpKalender } from './kalenderAi';
 import { ubahBebanWaris, bebanInduk, bebanKegiatan, bebanUntukDiubah, hapusBebanKegiatan, jadikanTerdampak, modelWarisan, semesterKegiatan, tandaBebanInduk, daftarSemester } from '../model/simpul';
 
@@ -54,9 +55,10 @@ export type Instruksi =
   | { op: 'ruangKelas'; kelas?: Record<string, string>; mutlak?: boolean; abaikanPrioritas?: boolean }
   | OpKalender
   | OpSlot
+  | OpRuang
   | OpPengaturan;
 
-export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'aksesRuang', 'kunciRuang', 'susun', 'ruangKelas', ...DAFTAR_OP_SLOT, ...DAFTAR_OP_PENGATURAN, ...DAFTAR_OP_KALENDER] as const;
+export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'aksesRuang', 'kunciRuang', 'susun', 'ruangKelas', ...DAFTAR_OP_SLOT, ...DAFTAR_OP_RUANG, ...DAFTAR_OP_PENGATURAN, ...DAFTAR_OP_KALENDER] as const;
 
 /** Di mana instruksi diterapkan: kegiatan (bila diisi) atau induk semester. */
 export interface KonteksInstruksi {
@@ -289,6 +291,13 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         if (sl) hasil.push(sl);
         break;
       }
+      case 'hapusAkses':
+      case 'profilRuang':
+      case 'bagiUtama': {
+        const rg2 = uraiRuang(x, t, galat);
+        if (rg2) hasil.push(rg2);
+        break;
+      }
       case 'aturPreferensi':
       case 'jenisRuangMapel': {
         const pg = uraiPengaturan(x, t, galat);
@@ -459,6 +468,9 @@ const JENIS_OP: Partial<Record<Instruksi['op'], JenisPerubahan>> = {
   ruangBeban: 'ubah',
   guruTidakTersedia: 'tambah',
   aksesRuang: 'tambah',
+  hapusAkses: 'hapus',
+  profilRuang: 'ubah',
+  bagiUtama: 'ubah',
   kunciRuang: 'tambah',
   ruangKelas: 'ubah',
   tambahKegiatan: 'tambah',
@@ -794,7 +806,10 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         const tingkat = (ins.tingkat ?? []).map((v) => p.master.rombel.find((r) => norm(r.tingkat) === norm(v))?.tingkat ?? (gl.push(`Angkatan tidak dikenal: "${v}".`), ''));
         const jurusan = (ins.jurusan ?? []).map((v) => p.master.rombel.find((r) => norm(r.jurusan) === norm(v))?.jurusan ?? (gl.push(`Jurusan tidak dikenal: "${v}".`), ''));
         if (gl.length) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
-        t2.akses = [...(t2.akses ?? []), { id: idAkses(), subjek: { ...(mapelIds.length ? { mapelIds } : {}), ...(guruIds.length ? { guruIds } : {}), ...(rombelIds.length ? { rombelIds } : {}), ...(tingkat.length ? { tingkat } : {}), ...(jurusan.length ? { jurusan } : {}) }, ruangIds, status: ins.status as StatusAkses, ...(ins.lainnya ? { lainnya: ins.lainnya } : {}) }];
+        // bentuk sederhana ditulis sebagai sel matriks (kelas/guru/mapel × ruang) supaya tidak menumpuk aturan kembar; selebihnya satu aturan baru
+        if (!tulisAksesSederhana(t2, { mapelIds, guruIds, rombelIds, tingkat, jurusan }, ruangIds, ins.status as StatusAkses, ins.lainnya)) {
+          t2.akses = [...(t2.akses ?? []), { id: idAkses(), subjek: { ...(mapelIds.length ? { mapelIds } : {}), ...(guruIds.length ? { guruIds } : {}), ...(rombelIds.length ? { rombelIds } : {}), ...(tingkat.length ? { tingkat } : {}), ...(jurusan.length ? { jurusan } : {}) }, ruangIds, status: ins.status as StatusAkses, ...(ins.lainnya ? { lainnya: ins.lainnya } : {}) }];
+        }
         const siapaKelas = ins.rombel?.length ? ins.rombel.join(', ') : `${ins.tingkat?.length ? `kelas ${ins.tingkat.join('+')}` : 'semua kelas'}${ins.jurusan?.length ? ` jurusan ${ins.jurusan.join('+')}` : ''}`;
         const siapaGuru = ins.guru?.length ? `guru ${ins.guru.join(', ')} di ${ins.rombel?.length || ins.tingkat?.length || ins.jurusan?.length ? siapaKelas : 'semua kelas yang diajarnya'}` : siapaKelas;
         const siapa = ins.mapel?.length ? `mapel ${ins.mapel.join(', ')}${ins.guru?.length ? ` (guru ${ins.guru.join(', ')})` : ''} di ${siapaKelas}` : siapaGuru;
@@ -819,6 +834,11 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
       case 'pindahRuang':
       case 'pindahSlot':
         terapkanSlot(p, g, sem, ins, idx, hasil);
+        break;
+      case 'hapusAkses':
+      case 'profilRuang':
+      case 'bagiUtama':
+        terapkanRuang(p, g, sem, ins, t, peta, hasil);
         break;
       case 'aturPreferensi':
       case 'jenisRuangMapel': {

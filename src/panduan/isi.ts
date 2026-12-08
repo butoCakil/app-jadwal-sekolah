@@ -333,6 +333,8 @@ Cara memakai:
 
 Asisten bisa: mengubah, menambah, menghapus, menyamakan beban (termasuk lintas periode), mengatur akses ruang (kelas, angkatan, jurusan, mapel, guru), ruang Utama kelas, kunci ruang kegiatan, guru tidak tersedia, menambah/mengubah/menggeser/menghapus kegiatan, memindah slot atau ruang, mengatur preferensi penyusun dan jenis ruang mapel, serta menjalankan Susun Otomatis di dalam chat.
 
+Pengaturan ruang lewat asisten sama dengan yang di matriks: sel kelas, guru, dan mapel × ruang yang ditulis asisten langsung tampil di matriks (dan sebaliknya). Asisten juga bisa menghapus pengaturan satu sel (kembali ke induk), menyimpan/memakai/menyalin profil ruang, dan membagi ruang Utama yang berebut. Permintaan yang belum bisa dipenuhi dicatat otomatis: buka **Riwayat** di jendela Asisten lalu "Catatan: belum bisa" (ikut tersinkron, jadi bisa dibahas bersama).
+
 Asisten tidak pernah menulis jadwal langsung: usulannya diperiksa kode dulu, lalu Anda yang memutuskan. Yang dikirim ke Google adalah ringkasan data jadwal (kode dan nama guru, kelas, mapel, ruang, aturan), tanpa NIP atau tanggal lahir.`,
   },
   {
@@ -646,6 +648,8 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Di mana riwayat percakapan disimpan?', j: 'Di peramban (IndexedDB), dan bila sinkron menyala, di data/admin/ai.json di GitHub (otomatis 45 detik setelah perubahan). Repo publik: isi percakapan dapat dibaca siapa pun yang tahu alamatnya.' },
       { t: 'Bagaimana mengatur model dan batas?', j: 'Pengaturan di jendela Asisten: model utama, model cadangan (satu per baris, berurutan), batas per menit dan per hari, serta catatan pemakaian hari ini.' },
       { t: 'Berapa banyak percakapan yang disimpan?', j: 'Sampai 150 percakapan; yang lebih lama dibuang otomatis.' },
+      { t: 'Di mana melihat permintaan yang dijawab asisten dengan "belum bisa"?', j: 'Jendela Asisten › Riwayat › "Catatan: belum bisa". Daftar diambil otomatis dari riwayat percakapan (ikut tersinkron). Tombol Salin semua menyalinnya untuk dibahas.' },
+      { t: 'Bisakah asisten mengubah matriks ruang (kelas, guru, mapel × ruang)?', j: 'Bisa. Contoh: "XII TE 1 ruang utamanya D1", "Pak ADN boleh di B3", "mapel PRE kelas XII TE hanya di B3", "hapus pengaturan B3 untuk ADN", "simpan pengaturan ruang ini sebagai profil Ujian", "pakai profil Ujian di kegiatan ini", "bagi ruang Utama yang berebut". Hasilnya langsung terlihat di matriks setelah Terapkan.' },
       { t: 'Asisten tidak paham permintaan saya.', j: 'Sebut kode kelas, mapel, guru, dan ruang persis seperti di aplikasi, dan periode yang dimaksud. Bila operasinya belum ada, Asisten menyatakan "Belum didukung".' },
     ],
   },
