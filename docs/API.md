@@ -4,7 +4,7 @@ API baca-saja berupa berkas JSON statis. Dibangun otomatis setiap admin menekan 
 `data/terbit/jadwal.json` lalu menulis `api/v1/`). Jadwal per tanggal dihitung dengan fungsi yang sama dengan halaman publik
 (`jadwalHariP()` di `src/publik/tampil.ts`), jadi isi API selalu sama dengan yang tampil di halaman publik.
 
-Kode pembangun: `src/api/bangun.ts`. Tes: `test/api.test.ts`.
+Kode pembangun: `src/api/bangun.ts`. Tes: `test/api.test.ts`. Halaman dokumentasi interaktif: `api/` (sumber `public/api/index.html`).
 
 ## Alamat
 
@@ -160,8 +160,9 @@ Data baru paling lambat terlihat kira-kira 15 menit setelah Terapkan.
 
 ## Contoh: jadwal satu pekan dengan satu permintaan
 
-Demo di peramban: `api/demo.html` (mis. https://butocakil.github.io/app-jadwal-sekolah/api/demo.html). Pilih semua kelas,
-satu kelas, satu guru, atau satu ruang; halaman menampilkan permintaan yang dikirim, JSON aslinya, tabel, dan kodenya.
+Halaman **Dokumentasi API Developer**: `api/` (mis. https://butocakil.github.io/app-jadwal-sekolah/api/; `api/demo.html` lama dialihkan ke sana).
+Isinya: mulai cepat, coba langsung (JSON asli dan tabel), kode siap tempel (JavaScript, Google Apps Script, Python, PHP, curl) dengan
+tombol Salin, daftar endpoint, struktur data, aturan dan privasi. Sumbernya `public/api/index.html`.
 
 Langkahnya: hitung tanggal Senin pekan itu (zona WIB; Sabtu dan Minggu dianggap pekan berikutnya), lalu satu permintaan:
 

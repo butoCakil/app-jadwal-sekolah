@@ -672,7 +672,7 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
     ${navTab}
     ${kontrol ? `<div class="border-b border-garis bg-white"><div class="mx-auto ${LEBAR_ISI} space-y-2 px-4 py-3 sm:px-6">${kontrol}</div></div>` : ''}
     <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kalender ? '' : skemaBarHtml(p, k.tanggal, k.skema)}${isi}${blokDenah}</main>
-    <footer class="mx-auto ${LEBAR_ISI} px-4 pb-8 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `Jadwal diperbarui ${esc(diperbarui)} WIB · ` : ''}<a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="#/admin">Admin</a></footer>
+    <footer class="mx-auto ${LEBAR_ISI} px-4 pb-8 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `Jadwal diperbarui ${esc(diperbarui)} WIB · ` : ''}<a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a></footer>
     <div id="rincian"></div><div id="dialogCetak"></div>`;
 }
 
