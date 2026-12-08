@@ -15,6 +15,10 @@ npm run build    # hasil di dist/
 
 Data awal aplikasi = **data sekolah** (`data/sekolah/genap-2027.json` bawaan; `data/sekolah/gasal-2026.json` = Gasal jadi dari jadwal-te; `data/sekolah/gasal-asc-2026.json` = referensi aSc semua jurusan): 62 guru, 30 rombel, 42 ruang site plan 2026, aturan ruang per jurusan, dan **jadwal reguler Gasal 2026/2027** dari aSc (25 rombel x 48 JP = 1200 JP, tanpa bentrok) beserta beban turunannya (guru, mapel/elemen, JP, pola pertemuan, ruang). Lima rombel XI yang tidak ada di PDF aSc memakai beban dari Excel dan belum terjadwal. Tidak memuat NIP. Sumber: `data/sekolah/sumber/reguler-gasal-2026.json` (diekstrak dari PDF Jadwal Kelas dan Jadwal Guru oleh `tools/ekstrak-asc-pdf.py`); data dibangun ulang dengan `TULIS_DATA=1 npx vitest run test/bangun-data.test.ts`. Data contoh fiktif untuk demo/tes ada di `data/contoh/contoh.json` (tombol **Ganti dengan data contoh fiktif** di Master Data).
 
+## API untuk aplikasi lain
+
+Setiap Terapkan juga menerbitkan API JSON baca-saja di `api/v1/` (jadwal per tanggal, per kelas, guru, ruang, plus master dan kalender). Spesifikasi: [docs/API.md](docs/API.md).
+
 ## Yang sudah ada (tahap 5: master data dan kalender)
 
 - **Dua dataset sekolah**, dipilih lewat tombol **Muat data ini** di Master Data > Data: **Genap 2026/2027** (bawaan: guru dari sheet Genap, tanpa Laila Zuhaida; 61 guru, 30 rombel, 316 beban, jadwal kosong, kelas XII PKL) dan **Gasal 2026/2027 (fase ASAJ)** (jadwal jadi dari jadwal-te: 5 periode, tiap periode dengan beban dan jadwal sendiri lewat `Beban.versiId`). Referensi aSc semua jurusan (1200 JP) tersedia sebagai **Gasal 2026/2027 (referensi aSc)**. Berkas jadwal-te lain dibaca dengan `dariJadwalTe` (`src/io/imporJadwalTe.ts`). Draf lama di browser tidak ikut berganti otomatis: pakai tombol itu.

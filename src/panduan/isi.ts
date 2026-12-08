@@ -291,7 +291,9 @@ Membuat token GitHub (sekali saja):
 3. Permissions › Repository permissions › **Contents: Read and write**. Izin lain tidak perlu.
 4. Pilih masa berlaku (mis. 90 hari), buat, salin, lalu tempel di [[Terapkan]] › Akses ke repo.
 
-Yang **tidak** ikut terbit: NIP dan tanggal lahir (tidak pernah disimpan), aturan dan akses ruang, catatan admin kegiatan, pelanggaran yang diterima, ruang terkunci, tugas mengawas, kantong sementara, preferensi penyusun.`,
+Yang **tidak** ikut terbit: NIP dan tanggal lahir (tidak pernah disimpan), aturan dan akses ruang, catatan admin kegiatan, pelanggaran yang diterima, ruang terkunci, tugas mengawas, kantong sementara, preferensi penyusun.
+
+**API untuk aplikasi lain.** Terapkan yang sama juga memperbarui API baca-saja di alamat situs ditambah \`/api/v1/\` (mis. \`api/v1/hari/2026-12-07.json\`, \`api/v1/guru/nur.json\`). Isinya dihitung dari data terbit dengan cara yang sama seperti halaman publik, jadi selalu sama dengan yang tampil di sana. API dipakai SIMbioTE, TIM IT, dan aplikasi lain; spesifikasinya ada di docs/API.md di repo. Tidak ada tombol tambahan: API dibangun otomatis saat situs dipasang ulang setelah Terapkan.`,
   },
   {
     id: 'sinkron',
@@ -628,6 +630,9 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Muncul galat 409 atau 422 saat Terapkan/Sinkron.', j: 'Berkas di GitHub berubah sejak dibaca (mis. admin lain menyimpan). Ulangi; Sinkron memuat ulang perbandingan dan tidak menimpa apa pun.' },
       { t: 'Bagaimana kembali ke versi publik sebelumnya?', j: 'Semua versi yang pernah diterapkan atau disinkron tersimpan di riwayat commit GitHub. Ambil berkas lamanya dari sana dan Impor JSON, lalu Terapkan lagi.' },
       { t: 'Bisakah dua admin bekerja bersamaan?', j: 'Bisa, dengan disiplin: masing-masing Sinkron sebelum dan sesudah bekerja. Gabung otomatis mengambil yang hanya berubah di satu sisi; yang berubah di kedua sisi dipilih manual.' },
+      { t: 'Bagaimana aplikasi lain (SIMbioTE, TIM IT) mengambil data jadwal?', j: 'Lewat API baca-saja: alamat situs ditambah /api/v1/. Mulai dari meta.json (versi, waktu Terapkan, rentang tanggal, daftar berkas), lalu ambil yang perlu: hari/TANGGAL.json untuk semua kelas pada satu tanggal, atau kelas/, guru/, ruang/ untuk jadwal satu entitas sepanjang semester. Spesifikasi lengkap ada di docs/API.md di repo.' },
+      { t: 'Kapan API ikut berubah setelah Terapkan?', j: 'Otomatis, bersamaan dengan halaman publik: setelah Terapkan, GitHub membangun ulang situs (beberapa menit), lalu cache GitHub Pages bisa menahan berkas lama sampai sekitar 10 menit. Aplikasi lain cukup memeriksa idTerbit di meta.json; bila berubah, data baru sudah tersedia.' },
+      { t: 'Apa saja yang ada di API?', j: 'Kode dan nama guru (dengan gelar, sama seperti di halaman publik), kelas, ruang, mapel, skema jam, kalender kegiatan, dan jadwal per tanggal. Yang tidak ada: NIP, tanggal lahir, aturan dan akses ruang, catatan admin, tugas mengawas, dan id internal aplikasi.' },
       { t: 'Apakah data admin di GitHub bisa dibaca orang lain?', j: 'Ya, repo ini publik. Jangan menulis data pribadi di catatan atau di chat Asisten.' },
     ],
   },
