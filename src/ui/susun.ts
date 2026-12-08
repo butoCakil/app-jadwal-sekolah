@@ -12,7 +12,7 @@ import { laporanRuang, type LaporanJenis } from '../mesin/laporanRuang';
 import { NAMA_HARI } from '../model/tipe';
 import { abaikanPrioritasEfektif, ruangKelasEfektif } from '../model/ruangKelas';
 import { denganPrioritas, kompilasiAkses } from '../model/akses';
-import { NAMA_TINGKAT, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot } from '../mesin/preferensi';
+import { NAMA_TINGKAT, PERILAKU_TETAP_PENYUSUN, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot } from '../mesin/preferensi';
 
 /** Biaya menggeser pertemuan dari jadwal awal menurut tingkat keberanian (0 hati-hati … 2 berani). */
 export const BIAYA_BERANI = [40, 12, 3];
@@ -117,8 +117,13 @@ export function renderSusun(k: Konteks): string {
         ${pilih('mapelSamaSehari', 'Mapel yang sama tidak dua kali sehari', 'Mapel yang sama di satu kelas diusahakan tersebar di hari berbeda (kecuali satu pertemuan berurutan).')}
         ${pilih('mapelPagi', 'Mapel pagi diselesaikan sebelum batas jam', 'Mapel di bawah ini diusahakan selesai sebelum batas jam; jam yang melewati batas dihitung kurang rapi.')}
         <label class="block text-sm"><span class="block font-medium">Kode mapel pagi</span><input class="isian mt-1" data-pref="kodeMapelPagi" value="${esc(pref.kodeMapelPagi.join(', '))}" placeholder="mis. PJO"><span class="mt-0.5 block text-xs ${kodeTakDikenal.length ? 'text-amber-700' : 'text-slate-500'}">${kodeTakDikenal.length ? `Kode tidak ada di data mapel: ${esc(kodeTakDikenal.join(', '))}. ` : ''}Pisahkan dengan koma. PJOK memakai kode PJO.</span></label>
-        <label class="block text-sm"><span class="block font-medium">Batas pagi (jam)</span><input class="isian mt-1" type="time" data-pref="batasPagi" value="${esc(pref.batasPagi)}"><span class="mt-0.5 block text-xs text-slate-500">Pelajaran diusahakan berakhir paling lambat jam ini.</span></label></div>
-      ${p.preferensiSusun ? '<div class="mt-3"><button class="tombol" data-aksi="prefBawaan">Kembalikan ke bawaan</button></div>' : ''}</details>`;
+        <label class="block text-sm"><span class="block font-medium">Batas pagi (jam)</span><input class="isian mt-1" type="time" data-pref="batasPagi" value="${esc(pref.batasPagi)}"><span class="mt-0.5 block text-xs text-slate-500">Pelajaran diusahakan berakhir paling lambat jam ini.</span></label>
+        ${pilih('kelasMulaiAwal', 'Kelas mulai dari jam pertama', 'Kelas tidak punya jam kosong di awal hari; pelajaran sedikit didorong ke jam-jam awal.')}
+        ${pilih('potongIstirahat', 'Pertemuan tidak terpotong istirahat', 'Dua JP atau lebih yang berurutan diusahakan tidak dipisah jam istirahat.')}
+        ${pilih('guruPenuh', 'Guru tidak mengajar melebihi batas JP sehari', 'Tiap JP guru di atas batas di bawah ini dihitung kurang rapi (tidak dilarang).')}
+        <label class="block text-sm"><span class="block font-medium">Batas JP guru per hari</span><input class="isian mt-1" type="number" min="1" max="14" data-pref="batasJpGuru" value="${pref.batasJpGuru}"><span class="mt-0.5 block text-xs text-slate-500">Bawaan 8 JP.</span></label></div>
+      ${p.preferensiSusun ? '<div class="mt-3"><button class="tombol" data-aksi="prefBawaan">Kembalikan ke bawaan</button></div>' : ''}
+      <details class="mt-3 rounded-lg bg-slate-50 p-2 text-xs"><summary class="cursor-pointer font-semibold text-slate-700">Perilaku tetap penyusun (tanpa tombol)</summary><ul class="mt-1 list-disc pl-5 text-slate-600">${PERILAKU_TETAP_PENYUSUN.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details></details>`;
   let bagian = '';
   if (st.jalan) {
     bagian = `<div class="mt-4 rounded-lg bg-slate-50 p-3" id="kemajuanSusun">${bar(st.kemajuan)}</div>
@@ -389,7 +394,11 @@ export function ubahSusun(k: Konteks, el: HTMLInputElement & HTMLSelectElement):
   if (kunci) {
     const sekarang = preferensiEfektif(k.p.preferensiSusun);
     if (kunci === 'kodeMapelPagi') sekarang.kodeMapelPagi = el.value.split(/[,\s]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
-    else if (kunci === 'batasPagi') {
+    else if (kunci === 'batasJpGuru') {
+      const n = Number(el.value);
+      if (!Number.isInteger(n) || n < 1 || n > 14) return true;
+      sekarang.batasJpGuru = n;
+    } else if (kunci === 'batasPagi') {
       if (!/^\d{1,2}:\d{2}$/.test(el.value)) return true;
       sekarang.batasPagi = el.value;
     } else if (kunci in TINGKAT_BOBOT) sekarang[kunci as KunciBobot] = TINGKAT_BOBOT[kunci as KunciBobot][Number(el.value)] ?? sekarang[kunci as KunciBobot];

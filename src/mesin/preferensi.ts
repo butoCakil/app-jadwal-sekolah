@@ -20,13 +20,21 @@ export interface PreferensiSusun {
   kodeMapelPagi: string[];
   /** batas pagi (HH:MM): pelajaran mapel pagi diusahakan sudah selesai pada jam ini */
   batasPagi: string;
+  /** biaya tiap jam kosong di awal hari sebuah kelas (kelas diusahakan mulai dari jam pertama); juga sedikit mendorong pelajaran ke jam awal */
+  kelasMulaiAwal: number;
+  /** biaya bila satu pertemuan berurutan terpotong jam istirahat */
+  potongIstirahat: number;
+  /** biaya tiap JP guru di atas batas JP per hari */
+  guruPenuh: number;
+  /** batas JP mengajar seorang guru dalam sehari sebelum dihitung kurang rapi */
+  batasJpGuru: number;
 }
 
 /** Bobot lama solver (sebelum preferensi bisa diatur): guru 3, rombel 10, mapel sama 20, tanpa mapel pagi. */
-export const PREFERENSI_LAMA: PreferensiSusun = { lubangGuru: 3, lubangRombel: 10, gantiRuang: 0, ruangTetap: 0, mapelSamaSehari: 20, mapelPagi: 0, kodeMapelPagi: [], batasPagi: '11:00' };
+export const PREFERENSI_LAMA: PreferensiSusun = { lubangGuru: 3, lubangRombel: 10, gantiRuang: 0, ruangTetap: 0, mapelSamaSehari: 20, mapelPagi: 0, kodeMapelPagi: [], batasPagi: '11:00', kelasMulaiAwal: 1.5, potongIstirahat: 4, guruPenuh: 6, batasJpGuru: 8 };
 
 /** Bawaan: jam kosong guru diutamakan, mapel sama tidak dua kali sehari, PJOK (PJO) selesai sebelum 11.00. */
-export const PREFERENSI_BAWAAN: PreferensiSusun = { lubangGuru: 8, lubangRombel: 10, gantiRuang: 6, ruangTetap: 120, mapelSamaSehari: 40, mapelPagi: 20, kodeMapelPagi: ['PJO'], batasPagi: '11:00' };
+export const PREFERENSI_BAWAAN: PreferensiSusun = { lubangGuru: 8, lubangRombel: 10, gantiRuang: 6, ruangTetap: 120, mapelSamaSehari: 40, mapelPagi: 20, kodeMapelPagi: ['PJO'], batasPagi: '11:00', kelasMulaiAwal: 1.5, potongIstirahat: 4, guruPenuh: 6, batasJpGuru: 8 };
 
 const angka = (v: unknown, bawaan: number): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(v, 1000) : bawaan);
 
@@ -43,10 +51,15 @@ export function preferensiEfektif(simpan?: Partial<PreferensiSusun> | null): Pre
     mapelPagi: angka(s.mapelPagi, PREFERENSI_BAWAAN.mapelPagi),
     kodeMapelPagi: kode,
     batasPagi: typeof s.batasPagi === 'string' && /^\d{1,2}:\d{2}$/.test(s.batasPagi) ? s.batasPagi : PREFERENSI_BAWAAN.batasPagi,
+    kelasMulaiAwal: angka(s.kelasMulaiAwal, PREFERENSI_BAWAAN.kelasMulaiAwal),
+    potongIstirahat: angka(s.potongIstirahat, PREFERENSI_BAWAAN.potongIstirahat),
+    guruPenuh: angka(s.guruPenuh, PREFERENSI_BAWAAN.guruPenuh),
+    batasJpGuru: typeof s.batasJpGuru === 'number' && Number.isInteger(s.batasJpGuru) && s.batasJpGuru >= 1 && s.batasJpGuru <= 14 ? s.batasJpGuru : PREFERENSI_BAWAAN.batasJpGuru,
   };
 }
 
-export type KunciBobot = 'lubangGuru' | 'lubangRombel' | 'gantiRuang' | 'ruangTetap' | 'mapelSamaSehari' | 'mapelPagi';
+export type KunciBobot = 'lubangGuru' | 'lubangRombel' | 'gantiRuang' | 'ruangTetap' | 'mapelSamaSehari' | 'mapelPagi' | 'kelasMulaiAwal' | 'potongIstirahat' | 'guruPenuh';
+export const KUNCI_BOBOT: KunciBobot[] = ['lubangGuru', 'lubangRombel', 'gantiRuang', 'ruangTetap', 'mapelSamaSehari', 'mapelPagi', 'kelasMulaiAwal', 'potongIstirahat', 'guruPenuh'];
 export const NAMA_TINGKAT = ['Abaikan', 'Rendah', 'Sedang', 'Tinggi'] as const;
 /** Nilai bobot untuk tiap tingkat pilihan di layar (Abaikan, Rendah, Sedang, Tinggi); bawaan aplikasi ada pada tingkat Sedang atau Tinggi. */
 export const TINGKAT_BOBOT: Record<KunciBobot, readonly [number, number, number, number]> = {
@@ -56,6 +69,9 @@ export const TINGKAT_BOBOT: Record<KunciBobot, readonly [number, number, number,
   ruangTetap: [0, 30, 60, 120],
   mapelSamaSehari: [0, 10, 20, 40],
   mapelPagi: [0, 8, 20, 40],
+  kelasMulaiAwal: [0, 0.75, 1.5, 3],
+  potongIstirahat: [0, 2, 4, 8],
+  guruPenuh: [0, 3, 6, 12],
 };
 
 /** Indeks tingkat (0..3) yang paling dekat dengan nilai bobot. */
@@ -69,8 +85,24 @@ export function tingkatDari(kunci: KunciBobot, nilai: number): number {
 /** Menyimpan perubahan: hanya nilai yang berbeda dari bawaan yang disimpan; bila tidak ada yang beda, undefined. */
 export function ringkasPreferensi(pref: PreferensiSusun): Partial<PreferensiSusun> | undefined {
   const hasil: Partial<PreferensiSusun> = {};
-  for (const k of ['lubangGuru', 'lubangRombel', 'gantiRuang', 'ruangTetap', 'mapelSamaSehari', 'mapelPagi'] as const) if (pref[k] !== PREFERENSI_BAWAAN[k]) hasil[k] = pref[k];
+  for (const k of KUNCI_BOBOT) if (pref[k] !== PREFERENSI_BAWAAN[k]) hasil[k] = pref[k];
+  if (pref.batasJpGuru !== PREFERENSI_BAWAAN.batasJpGuru) hasil.batasJpGuru = pref.batasJpGuru;
   if (pref.batasPagi !== PREFERENSI_BAWAAN.batasPagi) hasil.batasPagi = pref.batasPagi;
   if (pref.kodeMapelPagi.join(',') !== PREFERENSI_BAWAAN.kodeMapelPagi.join(',')) hasil.kodeMapelPagi = pref.kodeMapelPagi;
   return Object.keys(hasil).length ? hasil : undefined;
 }
+
+/**
+ * Perilaku tetap penyusun otomatis (bukan data, tidak ada tombolnya), ditampilkan apa adanya di layar Susun Otomatis dan Panduan
+ * supaya tidak ada ketentuan yang tersembunyi di kode. Bila salah satu perlu diubah, jadikan pengaturan dulu.
+ */
+export const PERILAKU_TETAP_PENYUSUN: string[] = [
+  'Aturan wajib tidak pernah dilanggar: guru, kelas, dan ruang tidak ganda pada jam yang sama (kecuali ruang "dipakai bersama" dan kelompok paralel), guru tidak tersedia, ruang terkunci, tugas mengawas, akses ruang "Tidak boleh", dan jumlah jam pelajaran per hari menurut skema jam.',
+  'JP yang tidak muat tidak dipaksakan: dilaporkan sebagai sisa beserta alasannya.',
+  'Urutan penempatan: pertemuan yang paling sulit dulu (pertemuan panjang, kelas yang punya ruang Utama, guru dengan beban terbanyak, beban dengan pilihan ruang paling sedikit).',
+  'Ruang Cadangan dan ruang di luar daftar prioritas dipakai hanya bila ruang pilihan utama penuh, dan dihitung kurang rapi. Pada jadwal reguler ini tahap kedua (hanya bila tahap pertama menyisakan JP); pada kegiatan langsung.',
+  'Mode waktu Otomatis berhenti bila 15 detik tidak ada perbaikan, paling lama 4 menit; pilihan detik adalah batas keras.',
+  'Mode Pertahankan dan Mulai dari jadwal induk menghitung biaya untuk tiap pertemuan yang bergeser dari posisi awal (diatur lewat "Seberapa berani menggeser"); ganti ruang dari posisi awal berbiaya tiga perempat dari itu.',
+  'Pengacakan memakai benih tetap: data dan pengaturan yang sama menghasilkan jadwal yang sama.',
+  'Satu hari paling banyak 15 jam pelajaran (batas grid).',
+];

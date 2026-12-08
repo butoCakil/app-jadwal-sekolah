@@ -580,7 +580,7 @@ class Mesin {
   }
   private biayaRombelHari(ri: number, hari: number): number {
     const ro = this.rombelOcc[ri] as Int32Array;
-    return this.lubang(ro, hari) * this.pref.lubangRombel + this.awal(ro, hari) * 1.5 + this.gantiRuangHari(ri, hari) * this.pref.gantiRuang + this.ruangTambahanHari(ri, hari) * this.pref.ruangTetap;
+    return this.lubang(ro, hari) * this.pref.lubangRombel + this.awal(ro, hari) * this.pref.kelasMulaiAwal + this.gantiRuangHari(ri, hari) * this.pref.gantiRuang + this.ruangTambahanHari(ri, hari) * this.pref.ruangTetap;
   }
   /**
    * Ruang tambahan yang dipakai kelas pada hari itu: jumlah ruang berbeda dikurangi ruang yang memang tak terhindarkan
@@ -686,14 +686,14 @@ class Mesin {
     return n;
   }
   private biayaGuruHari(go: Int32Array, hari: number): number {
-    return this.lubang(go, hari) * this.pref.lubangGuru + Math.max(0, this.muatanGuru(go, hari) - 8) * 6;
+    return this.lubang(go, hari) * this.pref.lubangGuru + Math.max(0, this.muatanGuru(go, hari) - this.pref.batasJpGuru) * this.pref.guruPenuh;
   }
   /** Biaya yang melekat pada chunk bila ditaruh di (hari, mulai): terpotong istirahat, sehari dengan pertemuan beban yang sama, jam akhir. */
   biayaChunk(c: Chunk, hari: number, mulai: number): number {
-    let b = mulai * 0.15;
+    let b = mulai * 0.1 * this.pref.kelasMulaiAwal;
     if (c.awal && (c.awal.h !== hari || c.awal.m !== mulai)) b += this.biayaGeser;
     const ist = this.istirahat[hari] as Set<number>;
-    for (let j = mulai; j < mulai + c.size - 1; j++) if (ist.has(j)) b += 4;
+    for (let j = mulai; j < mulai + c.size - 1; j++) if (ist.has(j)) b += this.pref.potongIstirahat;
     for (const o of this.chunks) if (o !== c && o.hari === hari && o.unit.kunciMapel === c.unit.kunciMapel) b += this.pref.mapelSamaSehari;
     if (c.unit.pagi) {
       const selesai = this.selesaiJam[hari] as number[];
