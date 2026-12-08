@@ -1,14 +1,15 @@
 // Tampilan utama pengaturan ruang: peta kelas × ruang yang menunjukkan HASIL AKHIR (bukan daftar aturan), disunting dengan "kuas".
 // Dipakai di Periode & Jadwal > Ruang (semester atau kegiatan) dan Master Data > Akses ruang. Daftar aturan mentah tetap ada di Lanjutan.
 
-import type { AturanAkses, Kegiatan, Proyek, Ruang, Semester, StatusAkses } from '../model/tipe';
+import type { Proyek, StatusAkses } from '../model/tipe';
 import { NAMA_STATUS, aturanGuru, aturanMapel, cariAkses, idAkses, kekhususan, ringkasSubjek, selesaikanAkses, utamaKembar } from '../model/akses';
 import { ambilIsiRuang, hitungIsiRuang, kosongkanIsiRuang, pasangIsiRuang, ringkasProfil, simpanProfil, ubahSel, type UbahanSel } from '../model/petaAkses';
-import { kategoriRuang, ruangDijadwalkan, urutKategoriRuang } from '../model/ruang';
-import { daftarSemester, kegiatanFokus, pastikanSemester, semesterFokus, semesterKegiatan } from '../model/simpul';
+import { daftarSemester } from '../model/simpul';
 import type { Konteks } from './konteks';
-import { aturModeAkses, barisAturan, kartuAkses, kartuKonflik, sakelarUtama } from './aksesRuang';
+import { aturModeAkses, kartuAkses, sakelarUtama } from './aksesRuang';
 import { esc } from './util';
+import { klikMatriks, pasangMatriks, renderGuruMatriks, renderMapelMatriks, tutupMatriks, ubahMatriks } from './matriksRuang';
+import { lapisInduk, lapisResolusi, lapisan, kelompokRuang, tidakAktif, ubahWadah, type Lapisan } from './lapisanRuang';
 
 export type SubPeta = 'peta' | 'mapel' | 'pakai' | 'guru' | 'lanjutan';
 type Kuas = 'lihat' | StatusAkses | 'hapus';
@@ -36,46 +37,6 @@ const KUAS: { v: Kuas; label: string; kelas: string; ket: string }[] = [
   { v: 'tidak', label: '× Tidak', kelas: 'text-red-600', ket: 'Tidak boleh dipakai' },
   { v: 'hapus', label: '⌫ Ikut induk', kelas: 'text-slate-500', ket: 'Hapus pengaturan sel di sini' },
 ];
-
-interface Lapisan {
-  master: boolean;
-  sem?: Semester;
-  g?: Kegiatan;
-  /** wadah tempat perubahan disimpan */
-  wadah: { akses?: AturanAkses[] };
-  nama: string;
-}
-
-function lapisan(k: Konteks, master: boolean): Lapisan {
-  const p = k.p;
-  if (master) return { master, wadah: p, nama: 'Master' };
-  const g = kegiatanFokus(p, k.ui.fokus);
-  const sem = g ? semesterKegiatan(p, g) : semesterFokus(p, k.ui.fokus) ?? daftarSemester(p)[0];
-  return { master, sem, g, wadah: (g ?? sem ?? p) as { akses?: AturanAkses[] }, nama: g ? `kegiatan ${g.nama}` : `semester ${sem?.nama ?? ''}` };
-}
-
-const lapisResolusi = (l: Lapisan): [Semester | undefined, Kegiatan | undefined] => (l.master ? [undefined, undefined] : [l.sem, l.g]);
-const lapisInduk = (l: Lapisan): [Semester | undefined, Kegiatan | undefined] | null => (l.master ? null : l.g ? [l.sem, undefined] : [undefined, undefined]);
-
-function kelompokRuang(p: Proyek): { kategori: string; ruang: Ruang[] }[] {
-  const peta = new Map<string, Ruang[]>();
-  for (const r of p.master.ruang) if (ruangDijadwalkan(r)) peta.set(kategoriRuang(r), [...(peta.get(kategoriRuang(r)) ?? []), r]);
-  return [...peta].map(([kategori, ruang]) => ({ kategori, ruang })).sort((a, b) => urutKategoriRuang(a.kategori, b.kategori));
-}
-
-const tidakAktif = (k: Konteks, l: Lapisan): ReadonlySet<string> => (l.master ? new Set<string>() : k.turunan.rombelTidakAktif);
-
-/** Mengubah wadah lapisan pada salinan proyek (dengan Urungkan). */
-function ubahWadah(k: Konteks, master: boolean, fn: (w: { akses?: AturanAkses[] } & Record<string, unknown>, x: Proyek) => void): void {
-  const l = lapisan(k, master);
-  k.ubah((x) => {
-    if (master) return fn(x as unknown as { akses?: AturanAkses[] } & Record<string, unknown>, x);
-    const g = l.g ? x.kalender.find((y) => y.id === l.g!.id) : undefined;
-    const sem = g ? undefined : pastikanSemester(x, l.sem?.id);
-    const w = g ?? sem;
-    if (w) fn(w as unknown as { akses?: AturanAkses[] } & Record<string, unknown>, x);
-  });
-}
 
 function terapkanSel(k: Konteks, master: boolean, ubahan: UbahanSel[]): void {
   if (!ubahan.length) return;
@@ -210,36 +171,6 @@ function petaHtml(k: Konteks, l: Lapisan): string {
     <div class="mt-3 flex flex-wrap gap-2"><button class="tombol" data-aksi="aksesUsul" title="${l.master ? 'Mengisi Utama dan Boleh tiap kelas dari ruang yang dipakai semua jadwal yang ada' : 'Mengisi Utama dan Boleh tiap kelas dari ruang yang dipakai jadwal yang tampil'}">${l.master ? 'Isi dari riwayat aSc' : 'Isi dari jadwal yang tampil'}</button></div></div>`;
 }
 
-function mapelHtml(k: Konteks, l: Lapisan): string {
-  const p = k.p;
-  const sendiri = (l.wadah.akses ?? []).filter(aturanMapel);
-  const warisan: { a: AturanAkses; asal: string }[] = l.master ? [] : [
-    ...(p.akses ?? []).filter(aturanMapel).map((a) => ({ a, asal: 'dari Master' })),
-    ...(l.g ? (l.sem?.akses ?? []).filter(aturanMapel).map((a) => ({ a, asal: 'dari induk' })) : []),
-  ];
-  const lepas = (a: AturanAkses) => a.status !== 'tidak' && !a.lainnya && a.ruangIds.length;
-  return `<div class="kartu min-w-0 p-4"><div class="text-base font-bold">Mapel terikat ruang</div>
-    <div class="mt-0.5 text-xs text-slate-500">Satu baris per mapel: ruang dicoba berurutan (Prioritas), dilarang (Tidak boleh), atau "hanya ruang ini". Berlaku untuk kelas yang disebut, siapa pun gurunya (kecuali guru disebut).</div>
-    ${l.master ? '' : `<label class="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" data-aksi="ruangAbaikanPrio" ${(l.g ?? l.sem)?.abaikanPrioritas ? 'checked' : ''}><span><b>Abaikan semua ruang prioritas mapel selama ${l.g ? 'kegiatan' : 'semester'} ini</b><br><span class="text-xs text-slate-500">Ruang lalu ditentukan peta kelas × ruang dan jenis ruang mapel. Larangan tetap berlaku.</span></span></label>`}
-    <div class="mt-3 grid gap-1.5">${sendiri.map((a) => barisAturan(p, a, true)).join('') || '<div class="rounded-lg border border-dashed border-slate-300 p-3 text-center text-xs text-slate-500">Belum ada mapel terikat ruang di sini.</div>'}
-      ${warisan.map((w) => `<div class="flex items-start gap-2"><div class="min-w-0 flex-1">${barisAturan(p, w.a, false, w.asal)}</div>${lepas(w.a) ? `<button class="tombol mt-1 !px-2 !py-0 !text-[11px]" data-aksi="petaLepasMapel" data-id="${esc(w.a.id)}" title="Mapel ini tanpa ruang prioritas selama periode ini saja">Lepas di sini</button>` : ''}</div>`).join('')}</div>
-    <div class="mt-3"><button class="tombol-utama" data-aksi="aksesTambahMapel">+ Mapel terikat ruang</button></div></div>`;
-}
-
-function guruHtml(k: Konteks, l: Lapisan): string {
-  const p = k.p;
-  const sendiri = (l.wadah.akses ?? []).filter(aturanGuru);
-  const warisan: { a: AturanAkses; asal: string }[] = l.master ? [] : [
-    ...(p.akses ?? []).filter(aturanGuru).map((a) => ({ a, asal: 'dari Master' })),
-    ...(l.g ? (l.sem?.akses ?? []).filter(aturanGuru).map((a) => ({ a, asal: 'dari induk' })) : []),
-  ];
-  return `<div class="kartu min-w-0 p-4"><div class="text-base font-bold">Aturan ruang untuk guru</div>
-    <div class="mt-0.5 text-xs text-slate-500">Mis. "Pak Adin boleh di B3" atau "hanya di B3". Ruang yang Boleh bagi guru otomatis tersedia bagi kelas yang diajarnya.</div>
-    <div class="mt-3 grid gap-1.5">${sendiri.map((a) => barisAturan(p, a, true)).join('') || '<div class="rounded-lg border border-dashed border-slate-300 p-3 text-center text-xs text-slate-500">Belum ada aturan guru di sini.</div>'}${warisan.map((w) => barisAturan(p, w.a, false, w.asal)).join('')}</div>
-    ${kartuKonflik(k, l.sem, l.g)}
-    <div class="mt-3"><button class="tombol-utama" data-aksi="aksesTambahGuru">+ Aturan untuk guru</button></div></div>`;
-}
-
 export interface BagianLama {
   /** kartu "Ruang yang dipakai" (hanya periode) */
   pakai?: string;
@@ -252,8 +183,8 @@ export function renderPetaRuang(k: Konteks, master: boolean, lama: BagianLama): 
   aturModeAkses(master);
   const l = lapisan(k, master);
   if (st.pilih && !k.p.master.rombel.some((r) => r.id === st.pilih?.r)) st.pilih = null;
-  const isi = st.sub === 'mapel' ? mapelHtml(k, l)
-    : st.sub === 'guru' ? guruHtml(k, l)
+  const isi = st.sub === 'mapel' ? renderMapelMatriks(k, l)
+    : st.sub === 'guru' ? renderGuruMatriks(k, l)
     : st.sub === 'pakai' && lama.pakai ? lama.pakai
     : st.sub === 'lanjutan' ? `<div class="grid gap-3"><div class="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">Bagian ini untuk pemeriksaan rinci: daftar aturan apa adanya (termasuk aturan angkatan/jurusan dan "hanya ruang ini"), uraian semua pembatas per mapel, dan ketentuan tetap sistem.</div>${kartuAkses(k, l.sem, l.g, master)}${lama.lanjutan}</div>`
     : petaHtml(k, l);
@@ -292,6 +223,7 @@ function sumberIsi(p: Proyek, id: string) {
 const tanya = (pesan: string): boolean => typeof window === 'undefined' || typeof window.confirm !== 'function' || window.confirm(pesan);
 
 export function klikPeta(k: Konteks, el: HTMLElement): boolean {
+  if (klikMatriks(k, el)) return true;
   const d = el.dataset;
   const master = masterDari(k);
   switch (d.aksi) {
@@ -399,6 +331,7 @@ export function klikPeta(k: Konteks, el: HTMLElement): boolean {
 }
 
 export function ubahPeta(k: Konteks, el: HTMLInputElement | HTMLSelectElement): boolean {
+  if (ubahMatriks(k, el)) return true;
   const d = el.dataset;
   const master = masterDari(k);
   switch (d.aksi) {
@@ -450,6 +383,7 @@ export function ubahPeta(k: Konteks, el: HTMLInputElement | HTMLSelectElement): 
 
 /** Pengecatan dengan menyeret: dipasang sekali pada akar aplikasi. */
 export function pasangPetaRuang(akar: HTMLElement, k: Konteks): void {
+  pasangMatriks(akar, k);
   let lukis: Map<string, [string, string]> | null = null;
   const tandai = (td: HTMLElement) => {
     const key = td.dataset.psel ?? '';
@@ -481,6 +415,7 @@ export function pasangPetaRuang(akar: HTMLElement, k: Konteks): void {
 /** Untuk tes: keadaan tampilan. */
 /** Esc: menutup jendela detail sel bila terbuka. */
 export function tutupPeta(): boolean {
+  if (tutupMatriks()) return true;
   if (!st.pilih) return false;
   st.pilih = null;
   return true;

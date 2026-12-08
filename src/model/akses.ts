@@ -24,7 +24,7 @@ export const aturanGuru = (a: AturanAkses): boolean => !!a.subjek.guruIds?.lengt
 export const aturanMapel = (a: AturanAkses): boolean => !!a.subjek.mapelIds?.length;
 
 /** Pasangan guru + kelas yang benar-benar ada bebannya (guru utama atau tim). */
-function pasanganGuruKelas(p: Dasar): Map<string, Set<string>> {
+export function pasanganGuruKelas(p: Dasar): Map<string, Set<string>> {
   const m = new Map<string, Set<string>>();
   for (const b of p.beban ?? []) for (const g of [b.guruId, ...b.timGuruIds]) (m.get(g) ?? m.set(g, new Set()).get(g))!.add(b.rombelId);
   return m;
