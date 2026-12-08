@@ -20,7 +20,7 @@ domain (CORS), jadi `fetch()` dari aplikasi web di domain lain bisa langsung dip
 
 | Berkas | Isi |
 | --- | --- |
-| `meta.json` | Versi API, `idTerbit`, waktu Terapkan, sekolah, zona waktu, hari kerja, rentang tanggal, jumlah entitas, daftar berkas |
+| `meta.json` | Versi API, `idTerbit`, waktu Terapkan, sekolah, zona waktu, hari kerja, rentang tanggal, `pekan[]` (semua Senin), jumlah entitas, daftar berkas |
 | `kelas.json` | `kelas[]`: `kode`, `slug`, `tingkat`, `jurusan`, `nomor` |
 | `guru.json` | `guru[]`: `kode`, `slug`, `nama` (guru yang punya jam tatap muka) |
 | `ruang.json` | `ruang[]`: `kode`, `slug`, `nama`, `jenis` (ruang yang ikut dijadwalkan) |
@@ -31,9 +31,16 @@ domain (CORS), jadi `fetch()` dari aplikasi web di domain lain bisa langsung dip
 | `kelas/{slug}.json` | Jadwal satu kelas, semua hari kerja dalam rentang |
 | `guru/{slug}.json` | Jadwal mengajar satu guru, semua hari kerja dalam rentang |
 | `ruang/{slug}.json` | Pemakaian satu ruang, semua hari kerja dalam rentang |
+| `pekan/{senin}.json` | Semua kelas satu pekan: `senin`, `sampai`, `tanggal[]`, `hari[]` (tiap hari = isi berkas `hari/` tanpa amplop) |
+| `pekan/{senin}/kelas/{slug}.json` | Satu kelas satu pekan: objek `kelas` + `hari[]` (bentuk sama dengan berkas `kelas/`) |
+| `pekan/{senin}/guru/{slug}.json` | Satu guru satu pekan |
+| `pekan/{senin}/ruang/{slug}.json` | Satu ruang satu pekan |
 
 `hari/` tersedia untuk **setiap** tanggal dalam `meta.rentang`, termasuk libur dan akhir pekan. Di luar rentang: 404.
 Berkas per kelas/guru/ruang tidak memuat hari akhir pekan.
+
+`{senin}` = tanggal Senin pekan itu (`YYYY-MM-DD`). Daftar semua Senin yang tersedia ada di `meta.pekan`. Berkas pekan hanya
+memuat hari kerja (Senin sampai Jumat bila `hariKerja` = 5) yang masuk rentang.
 
 **Slug** = kode huruf kecil, karakter selain huruf/angka menjadi `-`: `X AT 1` → `x-at-1`, `RK.P1` → `rk-p1`, `NUR` → `nur`.
 Ambil slug dari `kelas.json`/`guru.json`/`ruang.json`, jangan menebak. Build gagal bila dua kode menghasilkan slug sama.
@@ -92,7 +99,7 @@ Contoh nyata (7 Des 2026, dipotong):
 
 ```json
 {
-  "api": "jadwal-smknbansari/v1", "versiApi": "1.0", "idTerbit": "f93c0ccb139b", "diterapkan": "2026-12-07T13:01:42.357Z",
+  "api": "jadwal-smknbansari/v1", "versiApi": "1.1", "idTerbit": "f93c0ccb139b", "diterapkan": "2026-12-07T13:01:42.357Z",
   "tanggal": "2026-12-07", "hari": "Senin", "status": "normal", "keterangan": "",
   "semester": { "id": "gasal", "nama": "Gasal 2026/2027" },
   "kegiatan": { "nama": "Remidial", "jenis": "lain" },
@@ -151,28 +158,32 @@ $hari = json_decode(file_get_contents('https://jadwal.smknbansari.sch.id/api/v1/
 **Jeda pembaruan:** setelah Terapkan, build dan deploy butuh beberapa menit, dan GitHub Pages menyimpan cache sekitar 10 menit.
 Data baru paling lambat terlihat kira-kira 15 menit setelah Terapkan.
 
-## Contoh: jadwal semua kelas pekan ini
+## Contoh: jadwal satu pekan dengan satu permintaan
 
-Demo yang bisa dibuka di peramban: `api/demo.html` (mis. https://butocakil.github.io/app-jadwal-sekolah/api/demo.html).
-Halaman itu hanya memanggil API dengan `fetch()` dan menampilkan tabel kelas × hari; kodenya tampil di bawah tabel.
+Demo di peramban: `api/demo.html` (mis. https://butocakil.github.io/app-jadwal-sekolah/api/demo.html). Pilih semua kelas,
+satu kelas, satu guru, atau satu ruang; halaman menampilkan permintaan yang dikirim, JSON aslinya, tabel, dan kodenya.
 
-Langkahnya: ambil `meta.json` (untuk `hariKerja`), hitung Senin pekan itu di zona WIB, lalu ambil satu berkas
-`hari/{tanggal}.json` per hari kerja. Lima berkas = jadwal semua kelas sepekan. Untuk satu kelas saja, cukup satu berkas
-`kelas/{slug}.json` lalu saring `hari[]` pada tanggal pekan itu.
+Langkahnya: hitung tanggal Senin pekan itu (zona WIB; Sabtu dan Minggu dianggap pekan berikutnya), lalu satu permintaan:
+
+| Yang dicari | Alamat (di belakang akar API) |
+| --- | --- |
+| Semua kelas pekan ini | `pekan/2026-12-07.json` |
+| Kelas X AT 1 pekan ini | `pekan/2026-12-07/kelas/x-at-1.json` |
+| Guru NUR pekan ini | `pekan/2026-12-07/guru/nur.json` |
+| Ruang RK.P1 pekan ini | `pekan/2026-12-07/ruang/rk-p1.json` |
 
 **JavaScript (peramban atau Node 18+)**
 
 ```js
 const AKAR = 'https://butocakil.github.io/app-jadwal-sekolah/api/v1/';
-const ambil = async (j) => (await fetch(AKAR + j)).json();
-const meta = await ambil('meta.json');
+const hariKerja = 5; // dari meta.json; cukup dibaca sekali
 const hariIni = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 const d = new Date(hariIni + 'T00:00:00Z');
 const h = (d.getUTCDay() + 6) % 7; // 0 = Senin; Sabtu/Minggu → pekan berikutnya
-d.setUTCDate(d.getUTCDate() + (h >= meta.hariKerja ? 7 - h : -h));
-const tanggal = Array.from({ length: meta.hariKerja }, (_, i) => new Date(d.getTime() + i * 864e5).toISOString().slice(0, 10));
-const pekan = await Promise.all(tanggal.map((t) => ambil(`hari/${t}.json`)));
-for (const hari of pekan) console.log(hari.tanggal, hari.status, hari.sesi.length, 'sesi');
+d.setUTCDate(d.getUTCDate() + (h >= hariKerja ? 7 - h : -h));
+const senin = d.toISOString().slice(0, 10);
+const pekan = await (await fetch(`${AKAR}pekan/${senin}/guru/nur.json`)).json(); // atau pekan/${senin}.json
+for (const hari of pekan.hari) for (const s of hari.sesi) console.log(hari.tanggal, s.mulai, s.selesai, s.kelas, s.mapel.kode);
 ```
 
 **Python 3 (tanpa pustaka tambahan)**
@@ -181,24 +192,24 @@ for (const hari of pekan) console.log(hari.tanggal, hari.status, hari.sesi.lengt
 import json, urllib.request
 from datetime import datetime, timedelta, timezone
 AKAR = "https://butocakil.github.io/app-jadwal-sekolah/api/v1/"
-ambil = lambda j: json.load(urllib.request.urlopen(AKAR + j))
-meta = ambil("meta.json")
+hari_kerja = 5
 hari_ini = datetime.now(timezone(timedelta(hours=7))).date()
 h = hari_ini.weekday()
-senin = hari_ini + timedelta(days=(7 - h) if h >= meta["hariKerja"] else -h)
-for i in range(meta["hariKerja"]):
-    hari = ambil(f"hari/{senin + timedelta(days=i)}.json")
+senin = hari_ini + timedelta(days=(7 - h) if h >= hari_kerja else -h)
+pekan = json.load(urllib.request.urlopen(f"{AKAR}pekan/{senin}.json"))  # semua kelas
+for hari in pekan["hari"]:
     for s in hari["sesi"]:
         print(hari["tanggal"], s["kelas"], f"{s['mulai']}-{s['selesai']}", s["mapel"]["kode"], "+".join(g["kode"] for g in s["guru"]))
 ```
 
-**curl** (satu tanggal):
+**curl**
 
 ```sh
-curl -s https://butocakil.github.io/app-jadwal-sekolah/api/v1/hari/2026-12-08.json
+curl -s https://butocakil.github.io/app-jadwal-sekolah/api/v1/pekan/2026-12-07/kelas/x-at-1.json
 ```
 
-Hasil nyata pekan 7 sampai 11 Desember 2026 (data terbit `f93c0ccb139b`): 5 berkas, 417 sesi, 1.200 JP, 30 kelas.
+Hasil nyata pekan 7 sampai 11 Desember 2026 (data terbit `f93c0ccb139b`): `pekan/2026-12-07.json` berisi 417 sesi, 1.200 JP,
+122 KB mentah (±8 KB terkompresi). `pekan/2026-12-07/guru/nur.json` berisi 6 sesi, 24 JP, 2,5 KB.
 
 ## Aturan versi
 
@@ -218,4 +229,5 @@ bila ada yang lolos.
 
 | Versi | Perubahan |
 | --- | --- |
+| 1.1 | Berkas per pekan `pekan/{senin}.json` dan `pekan/{senin}/{kelas\|guru\|ruang}/{slug}.json`; `meta.pekan` |
 | 1.0 | Rilis pertama |

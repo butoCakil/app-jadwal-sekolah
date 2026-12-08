@@ -59,6 +59,26 @@ describe('API /api/v1 dari data terbit nyata', () => {
     for (const s of darinya('ruang')) expect(semua.has(kunciSesi(s))).toBe(true);
   });
 
+  it('berkas pekan memuat hari-hari kerja pekan itu dalam satu permintaan', () => {
+    const meta = ambil('meta.json') as Isi & { pekan: string[]; hariKerja: number };
+    expect(meta.pekan).toContain('2026-12-07');
+    const pekan = ambil('pekan/2026-12-07.json') as Isi & { senin: string; sampai: string; hari: Isi[] };
+    expect(pekan).toMatchObject({ senin: '2026-12-07', sampai: '2026-12-11' });
+    expect(pekan.hari.length).toBe(meta.hariKerja);
+    pekan.hari.forEach((h, i) => {
+      const satu = ambil(`hari/${['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'][i]}.json`);
+      expect(JSON.stringify(h.sesi)).toBe(JSON.stringify(satu.sesi));
+    });
+    for (const [jenis, kunci] of [['kelas', slug('X AT 1')], ['guru', 'nur'], ['ruang', slug('RK.P1')]] as const) {
+      const mingguan = ambil(`pekan/2026-12-07/${jenis}/${kunci}.json`);
+      const setahun = ambil(`${jenis}/${kunci}.json`);
+      const harap = setahun.hari!.filter((h) => h.tanggal >= '2026-12-07' && h.tanggal <= '2026-12-11');
+      expect(mingguan.hari).toEqual(harap);
+      expect(mingguan[jenis]).toEqual(setahun[jenis]);
+    }
+    expect(api.has('api/v1/pekan/2026-12-07/kelas/x-at-1.json')).toBe(true);
+  });
+
   it('memakai nomor jam poster dan nomor jam pelajaran (KBM)', () => {
     const s = (ambil('hari/2026-12-07.json').sesi ?? []).find((x) => x.kelas === 'X AT 2' && x.mapel.kode === 'BI')!;
     expect(s).toMatchObject({ jamKe: { dari: 2, sampai: 3 }, kbm: { dari: 1, sampai: 2 }, jp: 2, mulai: '07:40', selesai: '09:00' });

@@ -9,9 +9,9 @@ import { daftarEntitasP, infoHariUmum, jadwalHariP, type ElemenHari, type HariP 
 import { hitungSkema } from '../model/skema';
 import { identitasEfektif } from '../model/identitas';
 import { daftarSemester } from '../model/simpul';
-import { tambahHari } from '../ui/util';
+import { seninPekan, tambahHari } from '../ui/util';
 
-export const VERSI_API = '1.0';
+export const VERSI_API = '1.1';
 export const NAMA_API = 'jadwal-smknbansari/v1';
 export const AKAR_API = 'api/v1';
 export const ZONA_WAKTU = 'Asia/Jakarta';
@@ -206,8 +206,12 @@ export function bangunApi(t: Terbit, idTerbit: string): Map<string, unknown> {
   const hariRuang = perEntitas(ruang.map((r) => r.id));
   const tanggal: string[] = [];
 
-  const taruhHari = (tgl: string, umum: HariP, tidakAktif: { kelas: string; alasan: { kode: string; nama: string } }[] = [], sesi: SesiApi[] = []) =>
-    taruh(`hari/${tgl}.json`, { ...dasar(umum), jam: jamDari(umum.kolom), kelasTidakAktif: tidakAktif, sesi });
+  const isiHari = new Map<string, object>();
+  const taruhHari = (tgl: string, umum: HariP, tidakAktif: { kelas: string; alasan: { kode: string; nama: string } }[] = [], sesi: SesiApi[] = []) => {
+    const isi = { ...dasar(umum), jam: jamDari(umum.kolom), kelasTidakAktif: tidakAktif, sesi };
+    isiHari.set(tgl, isi);
+    taruh(`hari/${tgl}.json`, isi);
+  };
   if (rentang) {
     for (let tgl = rentang.mulai; tgl <= rentang.selesai; tgl = tambahHari(tgl, 1)) {
       tanggal.push(tgl);
@@ -239,6 +243,27 @@ export function bangunApi(t: Terbit, idTerbit: string): Map<string, unknown> {
       taruhHari(tgl, umum, tidakAktif, sesi);
     }
   }
+  // ------------------------------------------------------------------ per pekan (satu permintaan untuk satu pekan)
+  const hariKerja = p.polaReguler.length;
+  const daftarPekan = [...new Set(tanggal.map((t) => seninPekan(t, hariKerja)))].sort();
+  const tglPekan = (senin: string) => Array.from({ length: hariKerja }, (_, i) => tambahHari(senin, i)).filter((t) => isiHari.has(t));
+  const kepalaPekan = (senin: string) => {
+    const t = tglPekan(senin);
+    return { senin, sampai: t.at(-1) ?? senin, tanggal: t };
+  };
+  for (const senin of daftarPekan) taruh(`pekan/${senin}.json`, { ...kepalaPekan(senin), hari: tglPekan(senin).map((t) => isiHari.get(t)) });
+  const pekanEntitas = (jenis: 'kelas' | 'guru' | 'ruang', kunci: string, entitas: unknown, hari: unknown[]) => {
+    const olehSenin = new Map<string, unknown[]>();
+    for (const h of hari as { tanggal: string }[]) {
+      const s = seninPekan(h.tanggal, hariKerja);
+      olehSenin.set(s, [...(olehSenin.get(s) ?? []), h]);
+    }
+    for (const senin of daftarPekan) taruh(`pekan/${senin}/${jenis}/${kunci}.json`, { ...kepalaPekan(senin), [jenis]: entitas, hari: olehSenin.get(senin) ?? [] });
+  };
+  for (const k of kelas) pekanEntitas('kelas', slug(k.kode), kelasApi.find((x) => x.kode === k.kode), hariKelas.get(k.id)!);
+  for (const g of guru) pekanEntitas('guru', slug(g.kode), guruApi.find((x) => x.kode === g.kode), hariGuru.get(g.id)!);
+  for (const r of ruang) pekanEntitas('ruang', slug(r.kode), ruangApi.find((x) => x.kode === r.kode), hariRuang.get(r.id)!);
+
   for (const k of kelas) taruh(`kelas/${slug(k.kode)}.json`, { kelas: kelasApi.find((x) => x.kode === k.kode), hari: hariKelas.get(k.id) });
   for (const g of guru) taruh(`guru/${slug(g.kode)}.json`, { guru: guruApi.find((x) => x.kode === g.kode), hari: hariGuru.get(g.id) });
   for (const r of ruang) taruh(`ruang/${slug(r.kode)}.json`, { ruang: ruangApi.find((x) => x.kode === r.kode), hari: hariRuang.get(r.id) });
@@ -250,7 +275,8 @@ export function bangunApi(t: Terbit, idTerbit: string): Map<string, unknown> {
     zonaWaktu: ZONA_WAKTU,
     hariKerja: p.polaReguler.length,
     rentang: rentang ?? null,
-    jumlah: { tanggal: tanggal.length, kelas: kelas.length, guru: guru.length, ruang: ruang.length },
+    pekan: daftarPekan,
+    jumlah: { tanggal: tanggal.length, pekan: daftarPekan.length, kelas: kelas.length, guru: guru.length, ruang: ruang.length },
     berkas: {
       meta: 'meta.json',
       kelas: 'kelas.json',
@@ -260,6 +286,10 @@ export function bangunApi(t: Terbit, idTerbit: string): Map<string, unknown> {
       skema: 'skema.json',
       kalender: 'kalender.json',
       hari: 'hari/{YYYY-MM-DD}.json',
+      pekan: 'pekan/{senin}.json',
+      pekanKelas: 'pekan/{senin}/kelas/{slug}.json',
+      pekanGuru: 'pekan/{senin}/guru/{slug}.json',
+      pekanRuang: 'pekan/{senin}/ruang/{slug}.json',
       jadwalKelas: 'kelas/{slug}.json',
       jadwalGuru: 'guru/{slug}.json',
       jadwalRuang: 'ruang/{slug}.json',
