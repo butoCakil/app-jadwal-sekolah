@@ -6,7 +6,7 @@ import { KATEGORI_MAPEL_BAWAAN, kategoriMapel } from '../model/kategoriMapel';
 import type { Mapel, Proyek } from '../model/tipe';
 import { kodeGuruBerikut, usulKodeMapel } from '../model/kode';
 import { renderDataTab } from './dataset';
-import { kartuAkses } from './aksesRuang';
+import { renderPetaRuang } from './petaRuang';
 import { kartuInventaris } from './ruangTab';
 import { renderIdentitas } from './identitas';
 import type { Konteks, SubMaster } from './konteks';
@@ -149,7 +149,7 @@ function kartuAturan(k: Konteks): string {
 
 export function renderMaster(k: Konteks): string {
   const t = k.ui.masterTab;
-  const isi = t === 'penugasan' ? renderPenugasan(k) : t === 'akses' ? `<div class="grid gap-3">${kartuAkses(k, undefined, undefined, true)}${kartuInventaris(k.p, undefined, undefined)}</div>` : t === 'aturan' ? kartuAturan(k) : t === 'data' ? renderDataTab(k) : t === 'identitas' ? renderIdentitas(k) : kartuTabel(k, t);
+  const isi = t === 'penugasan' ? renderPenugasan(k) : t === 'akses' ? renderPetaRuang(k, true, { lanjutan: kartuInventaris(k.p, undefined, undefined) }) : t === 'aturan' ? kartuAturan(k) : t === 'data' ? renderDataTab(k) : t === 'identitas' ? renderIdentitas(k) : kartuTabel(k, t);
   return `<div class="mb-3 text-lg font-semibold">Master Data</div>
     <div class="mb-3 flex flex-wrap gap-1 border-b border-slate-200">${SUB.map((s) => {
       const n = s.id === 'aturan' ? k.p.aturan.length : s.id === 'penugasan' ? '' : s.id === 'akses' ? (k.p.akses?.length ?? 0) : s.id === 'data' || s.id === 'identitas' ? '' : daftar(k.p, s.id).length;

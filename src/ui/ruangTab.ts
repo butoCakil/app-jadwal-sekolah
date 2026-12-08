@@ -15,7 +15,8 @@ import type { Beban } from '../model/tipe';
 import { abaikanPrioritasEfektif, setRuangKelasMutlak } from '../model/ruangKelas';
 import { aturMapelBeban, kompilasiAkses } from '../model/akses';
 import type { Konteks } from './konteks';
-import { kartuAkses, klikAkses, ubahAksesInput } from './aksesRuang';
+import { klikAkses, ubahAksesInput } from './aksesRuang';
+import { klikPeta, renderPetaRuang, ubahPeta } from './petaRuang';
 import { esc } from './util';
 
 const HARI_PENDEK = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
@@ -133,8 +134,8 @@ function kartuAturanRuang(k: Konteks, sem: Semester | undefined, g: Kegiatan | u
     <div class="mt-2 grid gap-1.5 lg:grid-cols-2">${baris || '<div class="text-xs text-slate-400">Kelas ini tidak punya beban pada periode ini.</div>'}</div></div>`;
 }
 
-/** Isi tab Ruang untuk kegiatan `g` atau semester `sem` (induk). */
-export function ruangTab(k: Konteks, g: Kegiatan | undefined, sem: Semester | undefined): string {
+/** Kartu "Ruang tidak dipakai": ruang yang dipakai pelajaran pada periode ini (centang) beserta jendela hari/jam. */
+export function kartuRuangDipakai(k: Konteks, g: Kegiatan | undefined, sem: Semester | undefined): string {
   const p = k.p;
   const grup = kelompok(p);
   const semua = grup.flatMap((x) => x.ruang);
@@ -153,10 +154,14 @@ export function ruangTab(k: Konteks, g: Kegiatan | undefined, sem: Semester | un
   const intro = g
     ? 'Centang = ruang dipakai pelajaran kelas selama kegiatan ini. Hilangkan centang untuk ruang yang dipakai kegiatan (mis. ruang ujian) atau tidak dipakai kelas; atur hari dan jam bila hanya sebagian waktu. Pengaturan mengikuti jadwal induk sampai Anda mengubahnya di sini.'
     : 'Centang = ruang dipakai pelajaran kelas pada jadwal reguler. Hilangkan centang untuk ruang yang tidak dipakai kelas; atur hari dan jam bila hanya sebagian waktu. Kegiatan di bawah semester ini mengikuti pengaturan ini kecuali diubah sendiri.';
-  return `<div class="grid content-start gap-3">${kartuAkses(k, sem, g)}${kartuInventaris(p, sem, g)}<div class="kartu p-4"><div class="text-base font-bold">Ruang yang dipakai${g ? ' selama kegiatan ini' : ''}</div>
+  return `<div class="kartu p-4"><div class="text-base font-bold">Ruang yang dipakai${g ? ' selama kegiatan ini' : ''}</div>
       <div class="mt-0.5 text-xs text-slate-500">${intro}</div><div class="mt-2 flex flex-wrap gap-1.5">${ringkas}</div>
-      <div class="mt-3 grid gap-2">${daftar || '<div class="text-xs text-slate-400">Belum ada ruang di Master Data.</div>'}</div></div>
-    ${kartuAturanRuang(k, sem, g)}</div>`;
+      <div class="mt-3 grid gap-2">${daftar || '<div class="text-xs text-slate-400">Belum ada ruang di Master Data.</div>'}</div></div>`;
+}
+
+/** Isi tab Ruang untuk kegiatan `g` atau semester `sem` (induk): peta kelas × ruang, bagian lain di sub-tab. */
+export function ruangTab(k: Konteks, g: Kegiatan | undefined, sem: Semester | undefined): string {
+  return renderPetaRuang(k, false, { pakai: kartuRuangDipakai(k, g, sem), lanjutan: `${kartuInventaris(k.p, sem, g)}${kartuAturanRuang(k, sem, g)}` });
 }
 
 // ------------------------------------------------------------------ aksi
@@ -179,6 +184,7 @@ function ubahPeriode(k: Konteks, isi: (sem: Semester | undefined, g: Kegiatan | 
 }
 
 export function klikRuang(k: Konteks, el: HTMLElement): boolean {
+  if (klikPeta(k, el)) return true;
   if (klikAkses(k, el)) return true;
   const d = el.dataset;
   const n = jumlahHariKerja(k.p);
@@ -266,6 +272,7 @@ export function klikRuang(k: Konteks, el: HTMLElement): boolean {
 }
 
 export function ubahRuang(k: Konteks, el: HTMLInputElement): boolean {
+  if (ubahPeta(k, el)) return true;
   if (ubahAksesInput(k, el)) return true;
   const d = el.dataset;
   switch (d.aksi) {

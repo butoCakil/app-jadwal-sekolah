@@ -91,7 +91,7 @@ function editor(p: Proyek, a: AturanAkses): string {
     <div class="flex justify-end gap-2"><button class="tombol" data-aksi="aksesHapus" data-id="${esc(a.id)}">Hapus aturan</button><button class="tombol-utama" data-aksi="aksesSelesai">Selesai</button></div></div>`;
 }
 
-function barisAturan(p: Proyek, a: AturanAkses, boleh: boolean, asal?: string): string {
+export function barisAturan(p: Proyek, a: AturanAkses, boleh: boolean, asal?: string): string {
   const buka = sedangUbah === a.id;
   return `<div class="rounded-lg border ${buka ? 'border-slate-400' : 'border-slate-200'} bg-slate-50 px-2.5 py-2 text-sm">
     <div class="flex flex-wrap items-center gap-2"><div class="min-w-0 flex-1">${kalimat(p, a)}</div>
@@ -172,7 +172,7 @@ function kartuKembar(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefi
   return `<div class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"><div class="font-bold">Ruang Utama kembar: kelas-kelas ini saling berebut ruang</div><ul class="mt-1 list-disc pl-4">${baris}</ul><div class="mt-1">Selama ruang Utama kembar, kelas tidak bisa menetap di satu ruang; penyusun hanya menempatkan sebagian JP.${kembar.size > 6 ? ` (${kembar.size - 6} ruang kembar lain tidak ditampilkan)` : ''}</div><button class="tombol-utama mt-2" data-aksi="aksesBagi" title="Kelas yang Utama-nya sudah unik tidak diubah; sisanya dibagi dari ruang yang boleh bagi masing-masing kelas (ruang teori lebih dulu)">Bagi ruang tetap tanpa kembar</button></div>`;
 }
 
-function kartuKonflik(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
+export function kartuKonflik(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
   const p = k.p;
   const daftar = konflikAkses(p, sem, g).filter((x) => !tidakAktif(k).has(x.rombelId));
   if (!daftar.length) return '';
@@ -191,10 +191,12 @@ function kartuKonflik(k: Konteks, sem: Semester | undefined, g: Kegiatan | undef
 /** Sedang menampilkan aturan tingkat Master (Master Data > Akses ruang), bukan satu periode. */
 let modeMaster = false;
 export const aksesModeMaster = (): boolean => modeMaster;
+/** Dipanggil tampilan peta: menentukan lapisan yang diubah tombol-tombol Akses ruang (Master atau periode). */
+export const aturModeAkses = (master: boolean): void => void (modeMaster = master);
 const tidakAktif = (k: Konteks): ReadonlySet<string> => (modeMaster ? new Set<string>() : k.turunan.rombelTidakAktif);
 
 /** Sakelar periode: apakah ruang Utama kelas mengalahkan ruang prioritas mapel dan aturan guru (hanya tampil bila ada kelas ber-Utama). */
-function sakelarUtama(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
+export function sakelarUtama(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
   const { peta, mutlak } = ruangKelasEfektif(sem, g, k.p);
   const n = Object.keys(peta).filter((r) => !tidakAktif(k).has(r)).length;
   if (!n) return '';

@@ -36,6 +36,9 @@ export function urai(p: Proyek): Unit[] {
   const u: Unit[] = [];
   u.push(unit('meta', 'Lainnya', 'Nama proyek dan versi data', { nama: p.nama, versiSkemaData: p.versiSkemaData }));
   u.push(unit('identitas', 'Lainnya', 'Identitas (nama sekolah, nama aplikasi, logo, favicon)', p.identitas ?? null));
+  u.push(unit('akses:master', 'Ruang', 'Akses ruang tingkat Master', p.akses ?? null));
+  u.push(unit('preferensi', 'Lainnya', 'Kerapian yang diutamakan (preferensi penyusun)', p.preferensiSusun ?? null));
+  for (const x of p.profilRuang ?? []) u.push(unit(`profilRuang:${x.id}`, 'Ruang', `Profil ruang: ${x.nama}`, x));
   for (const s of p.skema) u.push(unit(`skema:${s.id}`, 'Skema jam', s.nama, s));
   u.push(unit('mingguan:default', 'Skema mingguan', `${p.polaRegulerNama ?? 'Skema reguler'} (default)`, { polaReguler: p.polaReguler, polaRegulerId: p.polaRegulerId ?? null, polaRegulerNama: p.polaRegulerNama ?? null }));
   u.push(unit('mingguan:manual', 'Skema mingguan', 'Penggantian manual', p.penggantiManual));
@@ -133,6 +136,15 @@ export function gabung(lokal: Proyek, remote: Proyek, pilih: Map<string, Pilihan
     if (ident) p.identitas = ident;
     else delete p.identitas;
   }
+  const akses = hasil.get('akses:master') as Proyek['akses'] | null | undefined;
+  if (akses?.length) p.akses = akses;
+  else delete p.akses;
+  const pref = hasil.get('preferensi') as Proyek['preferensiSusun'] | null | undefined;
+  if (pref) p.preferensiSusun = pref;
+  else delete p.preferensiSusun;
+  const profil = ambil<NonNullable<Proyek['profilRuang']>[number]>('profilRuang:');
+  if (profil.length) p.profilRuang = profil;
+  else delete p.profilRuang;
   p.skema = ambil<Skema>('skema:');
   const def = hasil.get('mingguan:default') as { polaReguler: Proyek['polaReguler']; polaRegulerId: string | null; polaRegulerNama: string | null } | undefined;
   if (def) {

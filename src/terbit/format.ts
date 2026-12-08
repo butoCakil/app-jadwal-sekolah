@@ -29,6 +29,7 @@ export function bangunTerbit(p: Proyek, waktu: Date = new Date()): Terbit {
     diterima: [],
     periodeAktifId: undefined,
     preferensiSusun: undefined,
+    profilRuang: undefined,
     identitas: bersihkanIdentitas(s.identitas),
     versi: s.versi.map(({ kantong: _k, ...v }) => v),
     // pengaturan ruang induk adalah data admin: tidak ikut terbit

@@ -364,6 +364,8 @@ export interface Proyek {
   preferensiSusun?: Partial<import('../mesin/preferensi').PreferensiSusun>;
   /** Nama sekolah, nama aplikasi, logo, dan favicon yang diubah admin (kosong = bawaan); ikut terbit. Lihat `model/identitas.ts`. */
   identitas?: import('./identitas').Identitas;
+  /** Profil pengaturan ruang bernama (akses, ruang tidak dipakai, sakelar) yang bisa dipasang ke periode mana pun; data admin, tidak terbit. */
+  profilRuang?: import('./petaAkses').ProfilRuang[];
 }
 
 export const VERSI_DATA_SAAT_INI = 2;

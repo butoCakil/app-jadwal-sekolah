@@ -136,7 +136,7 @@ Lalu atur di [[Periode & Jadwal]] dengan kegiatan itu dipilih di pohon:
 
 - **Info**: data kegiatan, aturan khusus kegiatan (mis. guru tidak tersedia), aturan Master yang diabaikan selama kegiatan ini, dan tugas mengawas (centang "Kegiatan ini memakai pengawas").
 - **Kelas**: tiap kelas berstatus **Jadwal reguler** (ikut induk), **Jadwal sendiri** (jadwal khusus kegiatan), atau **Tidak di sekolah** (PKL/PJJ/ujian di tempat lain). Alasan tidak di sekolah diisi per tingkat (mis. XII = UKK) dan tampil di halaman publik.
-- **Ruang**: ruang yang tidak dipakai pelajaran (mis. ruang ujian) sepanjang hari atau pada jam tertentu, Akses ruang khusus kegiatan, dan panel "Aturan ruang yang berlaku".
+- **Ruang**: peta kelas × ruang khusus kegiatan, mapel terikat ruang, ruang yang tidak dipakai pelajaran (mis. ruang ujian), dan panel "Aturan ruang yang berlaku" di Lanjutan. Untuk kegiatan yang berulang (ujian, PKL), pasang profil ruang tersimpan lewat **Pakai profil…** atau **Salin dari…** kegiatan sebelumnya.
 - **Beban**: JP khusus kegiatan (mis. pemadatan TKA). Beban yang diubah di sini hanya berlaku untuk kegiatan ini.
 - **Grid**: jadwal kegiatan.
 
@@ -174,31 +174,47 @@ Jumlah hari kerja (5 atau 6) dipilih lewat "Hari kerja per pekan" di sub-tab Ske
 - [[Periode & Jadwal › Ruang]] pada semester: menimpa Master untuk semester itu.
 - [[Periode & Jadwal › Ruang]] pada kegiatan: menimpa semester untuk kegiatan itu saja.
 
-Empat status untuk kelas:
+Kepala halaman selalu menyebut lapisan yang sedang diubah, induk yang diikuti, dan berapa **pengaturan khusus** ada di lapisan ini.
 
-- **Utama**: ruang induk kelas; kelas diusahakan di ruang itu sepanjang hari.
-- **Boleh**: boleh dipakai, termasuk di luar jenis ruang mapelnya.
-- **Cadangan**: hanya bila ruang lain penuh.
-- **Tidak boleh**: tidak boleh dipakai.
+**Peta kelas × ruang** (sub-tab [[Periode & Jadwal › Ruang › Kelas × ruang]]): baris = kelas, kolom = ruang dikelompokkan per kategori. Tiap sel menunjukkan status yang berlaku:
 
-Membuat aturan (editor empat langkah):
+- **U Utama**: ruang induk kelas; kelas diusahakan di ruang itu sepanjang hari. Satu kelas hanya satu Utama, dipilih di kolom **Ruang utama**.
+- **✓ Boleh**: boleh dipakai, termasuk di luar jenis ruang mapelnya.
+- **C Cadangan**: hanya bila ruang lain penuh.
+- **× Tidak**: tidak boleh dipakai.
+- Sel abu-abu kosong: tidak diatur, ruang dipilih menurut jenis ruang mapel.
+- Sel berbingkai kuning: diatur di lapisan ini (bukan warisan induk). Sel merah: ruang Utama berebut.
 
-1. **Siapa**: angkatan (X/XI/XII), jurusan, atau kelas tertentu. Bisa juga dipersempit ke **mapel** tertentu atau **guru** tertentu.
-2. **Ruang yang mana**.
-3. **Status**.
-4. **Ruang lainnya**: isi "Tidak boleh dipakai" untuk membuat aturan "hanya ruang ini".
+Cara mengubah:
 
-Aturan yang lebih khusus menang: kelas tertentu > angkatan + jurusan > angkatan saja atau jurusan saja > semua kelas. Dalam satu kelas hanya ada satu ruang Utama.
+1. Pilih **kuas** (Utama, Boleh, Cadangan, Tidak, atau Ikut induk untuk menghapus pengaturan sel di lapisan ini).
+2. Klik atau seret di atas sel. Klik nama kelas = satu baris, kode ruang = satu kolom, baris jurusan = semua kelas jurusan itu.
+3. Kuas **Lihat** (bawaan): klik sel untuk melihat dari mana status itu berasal dan mengubahnya dari panel penjelasan.
 
-Aturan mapel:
+Saringan angkatan (Semua/X/XI/XII) memperkecil tabel. Kelas yang tidak di sekolah pada kegiatan disembunyikan.
+
+**Mapel terikat ruang** ([[Periode & Jadwal › Ruang › Mapel terikat ruang]]): daftar aturan mapel.
 
 - Status Boleh = **ruang prioritas** mapel itu, dicoba berurutan.
 - Status Tidak boleh = ruang terlarang bagi mapel itu.
 - Boleh + ruang lainnya Tidak boleh = mapel itu **hanya** di ruang tersebut.
+- Aturan warisan induk tampil terpisah dengan tombol **Lepas di sini** (mapel itu bebas dari ruang prioritas selama periode ini saja).
 
-Alat bantu: **Usulkan dari jadwal**, **Periksa satu kelas**, **Periksa satu ruang**, peringatan "Ruang Utama kembar", dan sakelar "Ruang Utama mengalahkan ruang prioritas mapel dan aturan guru".
+**Guru**: aturan ruang per guru beserta peringatan "Perlu diperiksa" bila bertentangan dengan aturan kelas.
 
-Di [[Periode & Jadwal › Ruang]] juga ada daftar ruang yang dipakai pelajaran (hapus centang = ruang tidak dipakai, mis. ruang ujian) dan panel **Aturan ruang yang berlaku** yang menguraikan semua pembatas tiap mapel per kelas.`,
+**Ruang tidak dipakai** (hanya semester/kegiatan): hapus centang ruang yang tidak boleh dipakai pelajaran (mis. ruang ujian), sepanjang hari atau pada jam tertentu.
+
+**Lanjutan**: daftar aturan lengkap dengan editor empat langkah (Siapa, Ruang, Status, Ruang lainnya), inventaris ruang, dan panel **Aturan ruang yang berlaku** yang menguraikan semua pembatas tiap mapel per kelas. Aturan yang lebih khusus menang: kelas tertentu > angkatan + jurusan > angkatan saja atau jurusan saja > semua kelas.
+
+**Membangun ulang untuk kegiatan baru** (kepala halaman):
+
+- **Simpan sebagai profil**: menyimpan seluruh pengaturan ruang lapisan ini (peta, mapel, guru, ruang tidak dipakai, sakelar) dengan nama, mis. "Ujian" atau "PKL XII".
+- **Pakai profil…**: memasang profil tersimpan ke semester/kegiatan yang sedang dibuka (menggantikan pengaturan khusus di sini, bisa diurungkan).
+- **Salin dari…**: menyalin pengaturan ruang dari semester atau kegiatan lain.
+- **Kembalikan ke induk**: menghapus semua pengaturan khusus di lapisan ini.
+- Profil tersimpan bisa dihapus dari lipatan "Profil tersimpan" dan ikut Sinkron.
+
+Alat bantu lain: tombol **Isi dari jadwal yang tampil** (Master: **Isi dari riwayat aSc**), **Bagi ruang Utama tanpa berebut**, dan sakelar "Ruang Utama mengalahkan ruang prioritas mapel dan aturan guru".`,
   },
   {
     id: 'grid',
@@ -507,19 +523,35 @@ export const KATEGORI: KategoriTanya[] = [
     pembaca: 'admin',
     butir: [
       { t: 'Di mana semua aturan ruang diatur sekarang?', j: 'Di Akses ruang: [[Master Data › Akses ruang]] untuk sepanjang tahun, dan [[Periode & Jadwal › Ruang]] untuk semester atau kegiatan tertentu. Aturan guru-ruang, ruang terlarang, ruang prioritas mapel, dan ruang tetap kelas semuanya dibuat di sini.' },
-      { t: 'Bagaimana membuat kelas XII TE 1 selalu di D1?', j: 'Akses ruang › tambah aturan › Siapa: kelas XII TE 1 › Ruang: D1 › Status: Utama. Kelas itu diusahakan di D1 sepanjang hari.' },
-      { t: 'Bagaimana melarang jurusan TE memakai lab AT?', j: 'Akses ruang › Siapa: jurusan TE › Ruang: lab AT › Status: Tidak boleh.' },
+      { t: 'Bagaimana membuat kelas XII TE 1 selalu di D1?', j: 'Di peta [[Periode & Jadwal › Ruang › Kelas × ruang]] (atau Master), pilih D1 pada kolom Ruang utama baris XII TE 1. Bisa juga dengan kuas Utama lalu klik sel D1. Kelas itu diusahakan di D1 sepanjang hari.' },
+      { t: 'Bagaimana melarang jurusan TE memakai lab AT?', j: 'Di peta, pilih kuas Tidak lalu klik tombol tipis di baris "Jurusan TE" pada tiap kolom lab AT (atau seret di atas sel kelas TE). Alternatif: [[Periode & Jadwal › Ruang › Lanjutan]] › aturan Siapa: jurusan TE › Ruang: lab AT › Status: Tidak boleh.' },
       { t: 'Bagaimana membuat kelas X dan XI hanya memakai ruang teori?', j: 'Siapa: angkatan X dan XI › Ruang: semua ruang teori › Status: Boleh › Ruang lainnya: Tidak boleh dipakai.' },
       { t: 'Bagaimana membuat mapel tertentu memakai ruang tertentu lebih dulu?', j: 'Aturan mapel: Siapa (kelas/angkatan/jurusan) + Mapel › Ruang › Status: Boleh. Urutan ruang yang dipilih = urutan prioritas.' },
       { t: 'Bagaimana membuat mapel hanya boleh di satu ruang?', j: 'Aturan mapel dengan status Boleh, lalu langkah 4 "Tidak boleh dipakai mapel ini (hanya ruang ini)".' },
       { t: 'Bagaimana aturan untuk guru tertentu (mis. Pak X selalu di B3)?', j: 'Akses ruang › isi Guru di langkah Siapa › Ruang › Status Boleh atau Tidak boleh. Ruang yang Boleh bagi guru juga otomatis tersedia bagi kelasnya.' },
       { t: 'Apa beda Utama, Boleh, Cadangan, dan Tidak boleh?', j: 'Utama = ruang induk kelas sepanjang hari. Boleh = boleh dipakai, termasuk di luar jenis ruang mapel. Cadangan = hanya bila ruang lain penuh. Tidak boleh = dilarang.' },
       { t: 'Aturan mana yang menang bila bertentangan?', j: 'Lapisan kegiatan menimpa semester, semester menimpa Master. Dalam satu lapisan: kelas tertentu > angkatan + jurusan > angkatan saja atau jurusan saja > semua kelas. Bila aturan guru bertentangan dengan aturan kelas, muncul peringatan "Perlu diperiksa".' },
-      { t: 'Apa arti peringatan "Ruang Utama kembar"?', j: 'Beberapa kelas punya ruang Utama yang sama sehingga berebut. Tombol "Bagi ruang tetap tanpa kembar" membantu membaginya.' },
+      { t: 'Apa arti lencana "ruang Utama dipakai lebih dari satu kelas" dan sel merah?', j: 'Beberapa kelas punya ruang Utama yang sama sehingga berebut; selnya merah dan pilihan Ruang utama kelas itu bergaris merah. Tombol "Bagi ruang Utama tanpa berebut" di bawah peta membantu membaginya.' },
       { t: 'Apa fungsi sakelar "Ruang Utama mengalahkan ruang prioritas mapel dan aturan guru"?', j: 'Bila menyala, kelas tetap di ruang Utamanya walau mapel atau gurunya punya ruang prioritas. Matikan bila mapel praktik harus tetap ke bengkel/lab.' },
-      { t: 'Bagaimana mengisi aturan dari jadwal yang sudah ada?', j: 'Tombol "Usulkan dari jadwal": Utama = ruang non-teori paling sering dipakai kelas, Boleh = ruang lain yang pernah dipakai. Periksa sebelum disimpan.' },
-      { t: 'Bagaimana tahu kenapa mapel tertentu selalu di ruang tertentu?', j: '[[Periode & Jadwal › Ruang]] › Aturan ruang yang berlaku › pilih kelas. Semua pembatas tiap mapel diuraikan beserta asalnya, dengan tombol Lepas, Hapus aturan, atau Abaikan di kegiatan ini.' },
-      { t: 'Bagaimana menutup ruang untuk ujian selama kegiatan?', j: 'Di [[Periode & Jadwal › Ruang]] kegiatan itu, hapus centang ruang tersebut (sepanjang hari) atau atur jendela hari dan jam. Ruang lain tetap mengikuti induk.' },
+      { t: 'Bagaimana mengisi aturan dari jadwal yang sudah ada?', j: 'Tombol "Isi dari jadwal yang tampil" di bawah peta (di Master: "Isi dari riwayat aSc"): Utama = ruang non-teori paling sering dipakai kelas, Boleh = ruang lain yang pernah dipakai. Periksa sebelum disimpan.' },
+      { t: 'Bagaimana tahu kenapa mapel tertentu selalu di ruang tertentu?', j: '[[Periode & Jadwal › Ruang › Lanjutan]] › Aturan ruang yang berlaku › pilih kelas. Semua pembatas tiap mapel diuraikan beserta asalnya, dengan tombol Lepas, Hapus aturan, atau Abaikan di kegiatan ini.' },
+      { t: 'Bagaimana menutup ruang untuk ujian selama kegiatan?', j: 'Di [[Periode & Jadwal › Ruang › Ruang tidak dipakai]] kegiatan itu, hapus centang ruang tersebut (sepanjang hari) atau atur jendela hari dan jam. Ruang lain tetap mengikuti induk.' },
+      { t: 'Halaman Ruang terasa penuh. Dari mana mulai membaca?', j: 'Mulai dari peta [[Periode & Jadwal › Ruang › Kelas × ruang]]: satu baris per kelas, satu kolom per ruang. Kepala halaman menyebut lapisan yang diubah dan jumlah pengaturan khususnya. Daftar aturan mentah sengaja dipindah ke Lanjutan.' },
+      { t: 'Apa arti sel berbingkai kuning di peta?', j: 'Sel itu diatur di lapisan yang sedang dibuka (Master, semester, atau kegiatan ini). Sel tanpa bingkai mewarisi induk atau tidak diatur.' },
+      { t: 'Apa arti sel abu-abu kosong?', j: 'Tidak ada aturan untuk kelas dan ruang itu. Penyusun memilih ruang menurut jenis ruang mapel (lihat Master Data › Mapel).' },
+      { t: 'Bagaimana tahu sel ini diatur dari mana?', j: 'Pilih kuas Lihat lalu klik sel. Panel penjelasan menyebut status, aturan asalnya (Master, semester, atau kegiatan), dan tombol untuk mengubahnya di lapisan ini.' },
+      { t: 'Bagaimana mengubah banyak sel sekaligus?', j: 'Pilih kuas, lalu seret di atas sel. Klik nama kelas untuk satu baris, kode ruang untuk satu kolom, atau tombol di baris jurusan untuk semua kelas jurusan itu. Bisa diurungkan dengan Urungkan.' },
+      { t: 'Kuas "Ikut induk" untuk apa?', j: 'Menghapus pengaturan sel di lapisan ini sehingga sel kembali mengikuti induk (semester atau Master). Aturan di induk tidak tersentuh.' },
+      { t: 'Kenapa kuas Utama tidak bisa dipakai untuk satu kolom atau jurusan?', j: 'Satu ruang Utama hanya untuk satu kelas, jadi kuas Utama hanya untuk satu sel. Gunakan kolom Ruang utama per kelas.' },
+      { t: 'Apakah mengecat peta menghapus aturan mapel atau guru?', j: 'Tidak. Peta hanya menulis aturan per kelas sederhana. Aturan mapel, guru, angkatan, jurusan, dan "hanya ruang ini" tetap utuh dan terlihat di sub-tab masing-masing atau di Lanjutan.' },
+      { t: 'Bagaimana mengatur ruang untuk kegiatan baru tanpa mengulang dari nol?', j: 'Di kepala [[Periode & Jadwal › Ruang]] kegiatan baru, pilih "Pakai profil…" (profil tersimpan) atau "Salin dari…" (semester/kegiatan lain). Lalu sesuaikan sel yang berbeda saja.' },
+      { t: 'Bagaimana membuat profil ruang?', j: 'Setelah pengaturan ruang sebuah semester/kegiatan sesuai, tekan "Simpan sebagai profil", beri nama (mis. Ujian), lalu Simpan. Nama yang sama menimpa profil lama.' },
+      { t: 'Apa saja yang ikut dalam profil ruang?', j: 'Semua pengaturan ruang lapisan itu: peta kelas × ruang, aturan mapel dan guru, ruang tidak dipakai beserta jendela jamnya, sakelar abaikan prioritas, dan sakelar Ruang Utama mengalahkan. Profil dari Master hanya berisi aturan akses.' },
+      { t: 'Apakah "Pakai profil" atau "Salin dari" menghapus pengaturan yang ada?', j: 'Ya, pengaturan khusus di lapisan ini diganti seluruhnya dengan isi profil/sumber. Induk tidak berubah. Bisa diurungkan dengan Urungkan.' },
+      { t: 'Bagaimana menghapus profil ruang?', j: 'Buka lipatan "Profil tersimpan" di kepala halaman Ruang, lalu Hapus pada profil itu. Pengaturan yang sudah dipasang di periode tidak ikut terhapus.' },
+      { t: 'Apa fungsi "Kembalikan ke induk"?', j: 'Menghapus semua pengaturan ruang khusus di semester/kegiatan yang dibuka sehingga sepenuhnya mengikuti induk. Bisa diurungkan.' },
+      { t: 'Apakah profil ruang ikut Sinkron ke GitHub?', j: 'Ya. Profil tampil sebagai butir bagian Ruang di jendela Sinkron, sama seperti Akses ruang Master.' },
+      { t: 'Bagaimana melepas ruang prioritas mapel warisan hanya untuk kegiatan ini?', j: '[[Periode & Jadwal › Ruang › Mapel terikat ruang]] › aturan warisan › "Lepas di sini". Mapel itu bebas memilih ruang selama kegiatan ini; induk tidak berubah.' },
       { t: 'Muncul kartu "Masih ada pengaturan ruang lama".', j: 'Data (mis. berkas lama atau data bawaan aSc) masih membawa pengaturan ruang cara lama. Tekan "Lihat apa yang akan dipindah", lalu "Pindahkan sekarang". Bisa diurungkan.' },
       { t: 'Apa itu kolom "Hanya ruang… (cara lama)" di Mapel/Rombel?', j: 'Pengaturan lama yang masih terbaca. Kolom itu hanya tampil bila masih ada isinya; pindahkan ke Akses ruang dengan kartu Pindahkan.' },
       { t: 'Ruang prioritas yang menempel di beban?', j: 'Ruang prioritas per beban kini disimpan sebagai aturan mapel di Akses ruang. Di detail beban tampil nilai yang berlaku; mengubahnya menulis aturan mapel pada periode itu. Sakelar "Abaikan ruang prioritas semua beban pada periode ini" ada di panel Aturan ruang yang berlaku.' },

@@ -29,6 +29,7 @@ import { klikDataset, muatDaftarDataset, ubahDataset } from './dataset';
 import { bulanDari, renderDlgKegiatan, tanggalUntukPeriode } from './kalenderTab';
 import { esc, isoLokal } from './util';
 import { panduanHtml, pasangPanduan } from '../panduan/tampil';
+import { pasangPetaRuang } from './petaRuang';
 import { identitasEfektif, pertahankanIdentitas } from '../model/identitas';
 import { logoHtml, namaSekolahKapital, terapkanKeDokumen } from './identitasHtml';
 
@@ -463,6 +464,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
 
   gambar();
   pasangPanduan(akar);
+  pasangPetaRuang(akar, ctx);
   pasangAi(ctx);
   void muatDaftarDataset(ctx);
 }

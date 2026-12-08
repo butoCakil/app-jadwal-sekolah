@@ -38,7 +38,7 @@ describe('UI ruang: satu konsep (data admin nyata sesudah dipindah)', () => {
     const sem = daftarSemester(q)[0];
     const k = konteks(q, `sem:${sem?.id}`, '2026-09-14');
     const html = ruangTab(k, undefined, sem);
-    expect(html).toContain('Akses ruang');
+    expect(html).toContain('data-aksi="petaSel"');
     expect(html).not.toContain('data-aksi="ruangKelas"');
     expect(html).not.toContain('Ruang menurut jurusan');
     const kr = konteks(q, rem.id, rem.mulai);
