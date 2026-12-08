@@ -19,6 +19,7 @@ import { skemaBarHtml } from './skemaJam';
 import { CONTOH_TANYA, kiniJakarta, tanya, type HasilTanya, type Jawaban } from './tanya';
 import { caraPasang, jalankanPasang, saatPasangBerubah } from './pasang';
 import { logoUntukPdf } from './logoPdf';
+import { JEDA_HARI_SAMBUTAN, bacaSambutan, daftarGuru, htmlSambutan, perluSambutan, simpanSambutan, type KeadaanSambutan, type Peran } from './sambutan';
 import { BERKAS_DENAH } from '../model/denah';
 import { identitasEfektif } from '../model/identitas';
 import { logoHtml, namaSekolahKapital, terapkanKeDokumen } from '../ui/identitasHtml';
@@ -42,8 +43,12 @@ const KUNCI_SIMPAN = 'jadwal-publik';
 const KUNCI_AWAL = 'jadwal-publik-awal';
 
 export interface TampilanAwal {
-  tab: 'rombel' | 'guru' | 'ruang';
+  /** tab Kelas/Guru/Ruang dengan satu kelas/guru/ruang, atau tab Semua dengan jenis baris tertentu */
+  tab: 'rombel' | 'guru' | 'ruang' | 'semua';
+  /** kosong untuk tab Semua */
   id: string;
+  /** jenis baris tab Semua */
+  baris?: ModeP;
   tata: 'hari' | 'pekan';
   zoom: Zoom;
 }
@@ -51,14 +56,17 @@ export interface TampilanAwal {
 export function bacaAwal(): TampilanAwal | undefined {
   try {
     const a = JSON.parse(localStorage.getItem(KUNCI_AWAL) ?? 'null') as Partial<TampilanAwal> | null;
-    if (!a || (a.tab !== 'rombel' && a.tab !== 'guru' && a.tab !== 'ruang') || typeof a.id !== 'string' || !a.id) return undefined;
-    return { tab: a.tab, id: a.id, tata: a.tata === 'hari' ? 'hari' : 'pekan', zoom: a.zoom === 'peta' || a.zoom === 'besar' ? a.zoom : 'sedang' };
+    if (!a) return undefined;
+    const zoom: Zoom = a.zoom === 'peta' || a.zoom === 'besar' ? a.zoom : 'sedang';
+    if (a.tab === 'semua') return a.baris === 'rombel' || a.baris === 'guru' || a.baris === 'ruang' ? { tab: 'semua', id: '', baris: a.baris, tata: 'pekan', zoom } : undefined;
+    if ((a.tab !== 'rombel' && a.tab !== 'guru' && a.tab !== 'ruang') || typeof a.id !== 'string' || !a.id) return undefined;
+    return { tab: a.tab, id: a.id, tata: a.tata === 'hari' ? 'hari' : 'pekan', zoom };
   } catch {
     return undefined;
   }
 }
 
-function simpanAwal(a: TampilanAwal | undefined): void {
+export function simpanAwal(a: TampilanAwal | undefined): void {
   try {
     if (a) localStorage.setItem(KUNCI_AWAL, JSON.stringify(a));
     else localStorage.removeItem(KUNCI_AWAL);
@@ -131,7 +139,11 @@ function bacaPilihan(): Partial<Keadaan> {
     const terakhir = JSON.parse(localStorage.getItem(KUNCI_SIMPAN) ?? '{}') as Partial<Keadaan>;
     // tanpa tautan khusus (tanpa m=), tampilan awal pilihan pengunjung didahulukan daripada yang terakhir dilihat
     const awal = dariHash.has('m') ? undefined : bacaAwal();
-    const simpan: Partial<Keadaan> = awal ? { ...terakhir, tab: awal.tab, baris: awal.tab, id: awal.id, tata: awal.tata, zoom: awal.zoom } : terakhir;
+    const simpan: Partial<Keadaan> = awal
+      ? awal.tab === 'semua'
+        ? { ...terakhir, tab: 'semua', baris: awal.baris ?? 'rombel', zoom: awal.zoom }
+        : { ...terakhir, tab: awal.tab, baris: awal.tab, id: awal.id, tata: awal.tata, zoom: awal.zoom }
+      : terakhir;
     const ambil = (kunci: string, lama: unknown): string | undefined => dariHash.get(kunci) ?? (typeof lama === 'string' ? lama : undefined);
     const m = ambil('m', simpan.tab);
     if (m === 'semua' || m === 'kalender' || m === 'rombel' || m === 'guru' || m === 'ruang') o.tab = m;
@@ -699,11 +711,13 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
 
   const navTab = `<nav class="bg-navy-800"><div class="mx-auto flex ${LEBAR_ISI} overflow-x-auto px-2 sm:px-6" role="tablist" aria-label="Tampilan jadwal">${segTab('semua', 'Semua')}${segTab('rombel', 'Kelas')}${segTab('guru', 'Guru')}${segTab('ruang', 'Ruang')}${segTab('kalender', 'Kalender')}</div></nav>`;
   const awal = bacaAwal();
-  const jadiAwal = !!awal && awal.tab === k.tab && awal.id === k.id;
-  const tombolAwal = k.tab === 'rombel' || k.tab === 'guru' || k.tab === 'ruang'
+  const jadiAwal = !!awal && awal.tab === k.tab && (k.tab === 'semua' ? awal.baris === k.baris : awal.id === k.id);
+  const namaAwal = semua ? `semua ${NAMA_MODE[k.baris].toLowerCase()}` : `${NAMA_MODE[mode]} ini`;
+  const tombolPeran = '<button data-aksi="peranBuka" class="pk-btn !h-8 !px-2.5 text-xs" title="Pilih peran: siswa, guru, atau lainnya">Pilih peran</button>';
+  const tombolAwal = k.tab === 'rombel' || k.tab === 'guru' || k.tab === 'ruang' || k.tab === 'semua'
     ? jadiAwal
       ? `<span class="font-semibold text-navy-700">★ Tampilan awal Anda</span><button data-aksi="awalTukar" class="pk-btn !h-8 !px-2.5 text-xs">Lepas</button>`
-      : `<button data-aksi="awalTukar" class="pk-btn !h-8 !px-2.5 text-xs" title="Saat halaman ini dibuka lagi, langsung menampilkan ${esc(NAMA_MODE[mode])} ini">☆ Jadikan tampilan awal</button>`
+      : `<button data-aksi="awalTukar" class="pk-btn !h-8 !px-2.5 text-xs" title="Saat halaman ini dibuka lagi, langsung menampilkan ${esc(namaAwal)}">☆ Jadikan tampilan awal</button>`
     : '';
   const kontrol = kalender
     ? ''
@@ -713,14 +727,15 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
          ${tombolTgl}
          <button data-aksi="hariIni" class="pk-btn">Pekan ini</button>
          <div class="pk-seg sm:ml-auto">${segZoom('peta', 'Peta')}${segZoom('sedang', 'Sedang')}${segZoom('besar', 'Besar')}</div></div>
-       <div class="flex gap-1.5"><button data-aksi="hariSemua" data-i="-1" aria-pressed="${k.hariSemua < 0}" class="pk-chip !flex-none px-3 text-xs font-semibold leading-tight">Semua<br>hari</button>${chipHari(true)}</div>`
+       <div class="flex gap-1.5"><button data-aksi="hariSemua" data-i="-1" aria-pressed="${k.hariSemua < 0}" class="pk-chip !flex-none px-3 text-xs font-semibold leading-tight">Semua<br>hari</button>${chipHari(true)}</div>
+       <div class="flex flex-wrap items-center justify-end gap-2 text-xs">${tombolPeran}${tombolAwal}</div>`
     : `<div class="flex flex-wrap items-center gap-2">
          <div class="flex w-full items-center gap-1.5 sm:w-72">${panah('sebelumnya', '‹', `${NAMA_MODE[mode]} sebelumnya`)}<select id="pilih" class="pk-isian min-w-0 flex-1 py-2.5" aria-label="Pilih ${NAMA_MODE[mode]}">${pilihan}</select>${panah('berikutnya', '›', `${NAMA_MODE[mode]} berikutnya`)}</div>
          ${tombolTgl}
          <button data-aksi="hariIni" class="pk-btn">Hari ini</button>
          <div class="pk-seg sm:ml-auto">${segTata('hari', 'Per hari')}${segTata('pekan', 'Per pekan')}</div></div>
        ${k.tata === 'hari' ? `<div class="flex gap-1.5"><button data-aksi="semuaHari" aria-pressed="${!!k.semuaHari}" class="pk-chip !flex-none px-3 text-xs font-semibold leading-tight">Semua<br>hari</button>${chipHari(false)}</div>` : ''}
-       <div class="flex items-center justify-end gap-2 text-xs">${tombolAwal}</div>`;
+       <div class="flex flex-wrap items-center justify-end gap-2 text-xs">${tombolPeran}${tombolAwal}</div>`;
 
   const isi = kalender ? gambarKalender(p, k.bulan ?? k.tanggal.slice(0, 7), k.tanggal, hariIni, !!k.kalTahun) : semua ? tabelSemua(p, k, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? tabelHariBaris(p, k, hariIni) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
   const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
@@ -900,6 +915,79 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     jalankanTanya((document.getElementById('tanyaIsi') as HTMLInputElement | null)?.value ?? '');
   });
 
+  // Modal sambutan (pilih peran): lapisan sendiri agar isian pencarian tidak hilang saat halaman digambar ulang
+  const lapisSambut = document.createElement('div');
+  document.body.appendChild(lapisSambut);
+  let sambut: KeadaanSambutan | null = null;
+  let sambutOtomatis = false;
+  const gambarSambutan = () => {
+    lapisSambut.innerHTML = sambut ? htmlSambutan(p, sambut, sambutOtomatis) : '';
+  };
+  const bukaSambutan = (otomatis: boolean) => {
+    sambut = {};
+    sambutOtomatis = otomatis;
+    gambarSambutan();
+  };
+  const tutupSambutan = (nanti: boolean) => {
+    if (!sambut) return;
+    if (nanti && sambutOtomatis) simpanSambutan({ ...bacaSambutan(), ingatkan: tambahHari(hariIni, JEDA_HARI_SAMBUTAN) });
+    sambut = null;
+    gambarSambutan();
+  };
+  lapisSambut.addEventListener('click', (e) => {
+    if (!sambut) return;
+    const t = e.target as HTMLElement;
+    if (t.hasAttribute('data-sambut-latar')) return tutupSambutan(true);
+    const el = t.closest<HTMLElement>('[data-sambut]');
+    if (!el) return;
+    const d = el.dataset;
+    switch (d.sambut) {
+      case 'peran': sambut = { peran: d.peran as Peran }; break;
+      case 'kembali': sambut = {}; break;
+      case 'jurusan': sambut = { ...sambut, jurusan: d.nilai as string }; break;
+      case 'tingkat': sambut = { ...sambut, tingkat: d.nilai as string }; break;
+      case 'ruangTukar': sambut = { ...sambut, pilihRuang: !sambut.pilihRuang }; break;
+      case 'nanti': return tutupSambutan(true);
+      case 'tidakLagi':
+        simpanSambutan({ tidakLagi: true });
+        sambut = null;
+        gambarSambutan();
+        return;
+      case 'pilih': {
+        if (d.tab === 'semua') {
+          const baris = d.baris as ModeP;
+          simpanAwal({ tab: 'semua', id: '', baris, tata: 'pekan', zoom: k.zoom });
+          k.tab = 'semua';
+          k.baris = baris;
+          k.hariSemua = -1;
+        } else {
+          const tab = d.tab as 'rombel' | 'guru' | 'ruang';
+          simpanAwal({ tab, id: d.id as string, tata: k.tata, zoom: k.zoom });
+          k.tab = tab;
+          k.id = d.id as string;
+          k.semuaHari = true;
+        }
+        k.tanggal = hariKerjaTerdekat(hariIni, n);
+        sambut = null;
+        gambarSambutan();
+        gambar();
+        window.scrollTo(0, 0);
+        return;
+      }
+      default: return;
+    }
+    gambarSambutan();
+    if (sambut?.peran === 'guru') document.getElementById('sambutCari')?.focus();
+  });
+  lapisSambut.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.id !== 'sambutCari' || !sambut) return;
+    sambut.cari = el.value;
+    const q = el.value.trim().toLowerCase();
+    const daftar = document.getElementById('sambutDaftar');
+    if (daftar) daftar.innerHTML = daftarGuru(daftarEntitasP(p, 'guru').filter((g) => !q || g.label.toLowerCase().includes(q)));
+  });
+
   akar.addEventListener('click', (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-aksi]');
     if (!el) return;
@@ -998,9 +1086,17 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       case 'pasangTutup': delete k.petunjukPasang; break;
       case 'awalTukar': {
         const a = bacaAwal();
-        if (a && a.tab === k.tab && a.id === k.id) simpanAwal(undefined);
-        else if (k.tab === 'rombel' || k.tab === 'guru' || k.tab === 'ruang') simpanAwal({ tab: k.tab, id: k.id, tata: k.tata, zoom: k.zoom });
+        if (a && a.tab === k.tab && (k.tab === 'semua' ? a.baris === k.baris : a.id === k.id)) {
+          simpanAwal(undefined);
+          // dilepas: modal sambutan baru mengingatkan lagi setelah masa tunda, bukan saat itu juga
+          simpanSambutan({ ...bacaSambutan(), ingatkan: tambahHari(hariIni, JEDA_HARI_SAMBUTAN) });
+        } else if (k.tab === 'rombel' || k.tab === 'guru' || k.tab === 'ruang') simpanAwal({ tab: k.tab, id: k.id, tata: k.tata, zoom: k.zoom });
+        else if (k.tab === 'semua') simpanAwal({ tab: 'semua', id: '', baris: k.baris, tata: 'pekan', zoom: k.zoom });
         break;
+      }
+      case 'peranBuka': {
+        bukaSambutan(false);
+        return;
       }
       case 'denahTukar': k.denah = !k.denah; break;
       case 'skemaTukar': if (k.skema) delete k.skema; else k.skema = 'reguler'; break;
@@ -1045,8 +1141,10 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       if (sheet) sheet.innerHTML = '';
       tutupDialog();
       tutupTanya();
+      tutupSambutan(true);
     }
   });
   saatPasangBerubah(gambar);
   gambar();
+  if (perluSambutan(bacaSambutan(), !!bacaAwal(), hariIni)) bukaSambutan(true);
 }
