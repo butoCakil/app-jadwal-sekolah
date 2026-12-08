@@ -22,6 +22,12 @@
   .sesi { margin-bottom: 3px; white-space: nowrap; }
   .jam { color: #555; }
   .redup { color: #888; font-style: italic; }
+  .blok { margin: 10px 0 16px; }
+  .blok-kepala { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .blok-kepala b { font-size: 13px; }
+  .blok-kepala span { color: #555; font-size: 12.5px; }
+  .salin { padding: 3px 10px; font-size: 12.5px; }
+  .salin.ok { border-color: #11753a; color: #11753a; }
   .gulir { overflow: auto; max-height: 70vh; border: 1px solid #ddd; border-radius: 8px; }
 </style>
 </head>
@@ -45,15 +51,99 @@
 <main>
   <h2 style="font-size:16px">1. Permintaan yang dikirim</h2>
   <ol id="log"></ol>
-  <p id="alamat"></p>
+  <div id="alamat"></div>
   <h2 style="font-size:16px">2. JSON asli (persis jawaban API)</h2>
-  <details open><summary id="ukuran">JSON</summary><pre id="mentah"></pre></details>
+  <details open><summary id="ukuran">JSON</summary>
+    <div class="blok-kepala"><span>Isi berkas apa adanya</span><button class="salin" data-salin="mentah">Salin JSON</button></div>
+    <pre id="mentah"></pre>
+  </details>
   <h2 style="font-size:16px">3. Hasil dibaca sebagai tabel</h2>
   <div id="ringkas"></div>
   <div class="gulir"><table id="tabel"></table></div>
-  <h2 style="font-size:16px">4. Kode yang dijalankan halaman ini</h2>
-  <pre id="kode"></pre>
+  <h2 style="font-size:16px">4. Kode siap tempel untuk pilihan ini</h2>
+  <p>Kode lengkap dari awal: menghitung Senin pekan berjalan (WIB), mengambil satu berkas dari API, lalu mencetak sesinya. Ganti <code>JALUR</code> untuk kelas, guru, atau ruang lain (slug ada di <code>kelas.json</code>, <code>guru.json</code>, <code>ruang.json</code>). Setelah subdomain aktif, cukup ganti <code>AKAR</code>.</p>
+  <div class="blok"><div class="blok-kepala"><b>JavaScript</b><span>konsol peramban, atau simpan sebagai jadwal.mjs lalu <code>node jadwal.mjs</code> (Node 18+)</span><button class="salin" data-salin="kode-js">Salin</button></div><pre id="kode-js"></pre></div>
+  <div class="blok"><div class="blok-kepala"><b>Python 3</b><span>tanpa pustaka tambahan: <code>python3 jadwal.py</code></span><button class="salin" data-salin="kode-py">Salin</button></div><pre id="kode-py"></pre></div>
+  <div class="blok"><div class="blok-kepala"><b>PHP 7.4+</b><span>mis. di server sekolah: <code>php jadwal.php</code></span><button class="salin" data-salin="kode-php">Salin</button></div><pre id="kode-php"></pre></div>
+  <div class="blok"><div class="blok-kepala"><b>curl</b><span>pekan yang sedang ditampilkan</span><button class="salin" data-salin="kode-curl">Salin</button></div><pre id="kode-curl"></pre></div>
+  <h2 style="font-size:16px">5. Fungsi yang dipakai halaman ini</h2>
+  <div class="blok"><div class="blok-kepala"><span>Sumber JavaScript halaman demo ini</span><button class="salin" data-salin="kode">Salin</button></div><pre id="kode"></pre></div>
 </main>
+<script type="text/plain" id="tpl-js">// Jadwal {{LABEL}} pekan berjalan dari API Jadwal SMKN Bansari
+const AKAR = '{{AKAR}}';
+const JALUR = '{{JALUR}}'; // '' = semua kelas; contoh lain: 'kelas/x-at-1', 'guru/nur', 'ruang/rk-p1'
+const HARI_KERJA = 5;      // sesuai meta.json (hariKerja)
+
+function seninPekanIni() {
+  const hariIni = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date()); // YYYY-MM-DD WIB
+  const d = new Date(hariIni + 'T00:00:00Z');
+  const h = (d.getUTCDay() + 6) % 7; // 0 = Senin
+  d.setUTCDate(d.getUTCDate() + (h >= HARI_KERJA ? 7 - h : -h)); // Sabtu/Minggu: pekan berikutnya
+  return d.toISOString().slice(0, 10);
+}
+
+async function jadwalPekanIni() {
+  const alamat = AKAR + 'pekan/' + seninPekanIni() + (JALUR ? '/' + JALUR : '') + '.json';
+  const r = await fetch(alamat); // satu permintaan
+  if (!r.ok) throw new Error(alamat + ' -> ' + r.status);
+  return r.json();
+}
+
+const pekan = await jadwalPekanIni();
+console.log('Pekan', pekan.senin, 's.d.', pekan.sampai, '| data terbit', pekan.idTerbit);
+for (const hari of pekan.hari) {
+  for (const s of hari.sesi) {
+    console.log(hari.tanggal, s.mulai + '-' + s.selesai, s.kelas, s.mapel.kode, s.guru.map((g) => g.kode).join('+'), s.ruang ? s.ruang.kode : '-');
+  }
+}
+</script>
+<script type="text/plain" id="tpl-py"># Jadwal {{LABEL}} pekan berjalan dari API Jadwal SMKN Bansari
+import json
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+AKAR = "{{AKAR}}"
+JALUR = "{{JALUR}}"  # "" = semua kelas; contoh lain: "kelas/x-at-1", "guru/nur", "ruang/rk-p1"
+HARI_KERJA = 5       # sesuai meta.json (hariKerja)
+
+hari_ini = datetime.now(timezone(timedelta(hours=7))).date()  # WIB
+h = hari_ini.weekday()  # 0 = Senin
+senin = hari_ini + timedelta(days=(7 - h) if h >= HARI_KERJA else -h)  # Sabtu/Minggu: pekan berikutnya
+
+alamat = f"{AKAR}pekan/{senin}" + (f"/{JALUR}" if JALUR else "") + ".json"
+pekan = json.load(urllib.request.urlopen(alamat))  # satu permintaan
+
+print("Pekan", pekan["senin"], "s.d.", pekan["sampai"], "| data terbit", pekan["idTerbit"])
+for hari in pekan["hari"]:
+    for s in hari["sesi"]:
+        guru = "+".join(g["kode"] for g in s["guru"])
+        ruang = s["ruang"]["kode"] if s["ruang"] else "-"
+        print(hari["tanggal"], f"{s['mulai']}-{s['selesai']}", s["kelas"], s["mapel"]["kode"], guru, ruang)
+</script>
+<script type="text/plain" id="tpl-php"><?php
+// Jadwal {{LABEL}} pekan berjalan dari API Jadwal SMKN Bansari
+$akar = '{{AKAR}}';
+$jalur = '{{JALUR}}'; // '' = semua kelas; contoh lain: 'kelas/x-at-1', 'guru/nur', 'ruang/rk-p1'
+$hariKerja = 5;       // sesuai meta.json (hariKerja)
+
+$d = new DateTime('today', new DateTimeZone('Asia/Jakarta'));
+$h = (int) $d->format('N') - 1; // 0 = Senin
+$d->modify(($h >= $hariKerja ? '+' . (7 - $h) : '-' . $h) . ' days'); // Sabtu/Minggu: pekan berikutnya
+
+$alamat = $akar . 'pekan/' . $d->format('Y-m-d') . ($jalur !== '' ? '/' . $jalur : '') . '.json';
+$teks = file_get_contents($alamat); // satu permintaan
+if ($teks === false) { exit("Gagal mengambil $alamat\n"); }
+$pekan = json_decode($teks, true);
+
+echo 'Pekan ', $pekan['senin'], ' s.d. ', $pekan['sampai'], ' | data terbit ', $pekan['idTerbit'], PHP_EOL;
+foreach ($pekan['hari'] as $hari) {
+    foreach ($hari['sesi'] as $s) {
+        $guru = implode('+', array_column($s['guru'], 'kode'));
+        $ruang = $s['ruang']['kode'] ?? '-';
+        echo $hari['tanggal'], ' ', $s['mulai'], '-', $s['selesai'], ' ', $s['kelas'], ' ', $s['mapel']['kode'], ' ', $guru, ' ', $ruang, PHP_EOL;
+    }
+}
+</script>
 <script>
 // Akar API relatif terhadap halaman ini: jalan di github.io maupun jadwal.smknbansari.sch.id tanpa diubah.
 const AKAR = new URL('./v1/', location.href).href;
@@ -157,13 +247,42 @@ async function muat() {
     document.getElementById('mentah').textContent = teks;
     document.getElementById('ukuran').textContent = `JSON (${(new Blob([JSON.stringify(hasil)]).size / 1024).toFixed(1)} KB, klik untuk melipat)`;
     const url = log.lastChild.dataset.url;
-    document.getElementById('alamat').innerHTML = `Buka langsung di tab baru: <a href="${esc(url)}" target="_blank">${esc(url)}</a>`;
+    document.getElementById('alamat').innerHTML = `<p>Alamat berkas: <a href="${esc(url)}" target="_blank">${esc(url)}</a> <button class="salin" data-teks="${esc(url)}">Salin tautan</button></p>`;
+    isiKode();
     document.getElementById('unduh').disabled = false;
     gambar();
   } catch (e) {
     document.getElementById('ringkas').innerHTML = `<p class="gagal">Gagal: ${esc(e.message)}. Tanggal di luar rentang semester menghasilkan 404.</p>`;
   }
 }
+
+
+// ---- kode siap tempel dan tombol Salin ----
+function isiKode() {
+  const j = jenisEl.value, slug = entitasEl.value;
+  const jalur = j ? `${j}/${slug}` : '';
+  const label = j ? `${j} ${(persiapan[j].find((e) => e.slug === slug) || {}).kode || slug}` : 'semua kelas';
+  const ganti = (t) => t.replaceAll('{{AKAR}}', AKAR).replaceAll('{{JALUR}}', jalur).replaceAll('{{LABEL}}', label);
+  for (const k of ['js', 'py', 'php']) document.getElementById('kode-' + k).textContent = ganti(document.getElementById('tpl-' + k).textContent).trim();
+  document.getElementById('kode-curl').textContent = `curl -s "${log.lastChild.dataset.url}"`;
+}
+async function salin(teks, tombol) {
+  try {
+    await navigator.clipboard.writeText(teks);
+  } catch {
+    const t = document.createElement('textarea');
+    t.value = teks; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+  }
+  const asal = tombol.textContent;
+  tombol.textContent = 'Tersalin ✓'; tombol.classList.add('ok');
+  setTimeout(() => { tombol.textContent = asal; tombol.classList.remove('ok'); }, 1500);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.salin');
+  if (!b) return;
+  const teks = b.dataset.teks ?? document.getElementById(b.dataset.salin).textContent;
+  salin(teks, b);
+});
 
 document.getElementById('tgl').value = hariIniWib();
 document.getElementById('muat').onclick = muat;
