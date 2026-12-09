@@ -1,5 +1,5 @@
 // Tampilan utama pengaturan ruang: peta kelas × ruang yang menunjukkan HASIL AKHIR (bukan daftar aturan), disunting dengan "kuas".
-// Dipakai di Periode & Jadwal > Ruang (semester atau kegiatan) dan Master Data > Akses ruang. Daftar aturan mentah tetap ada di Lanjutan.
+// Dipakai di Periode & Jadwal > Ruang (semester atau kegiatan) dan Master Data > Akses ruang. Aturan yang belum punya tempat di matriks ada di Pemeriksaan.
 
 import type { Proyek, StatusAkses } from '../model/tipe';
 import { NAMA_STATUS, aturanGuru, aturanMapel, cariAkses, idAkses, kekhususan, ringkasSubjek, selesaikanAkses, utamaKembar } from '../model/akses';
@@ -88,7 +88,7 @@ function tabSub(l: Lapisan, k: Konteks): string {
     ['mapel', `Mapel terikat ruang <b>${nMapel}</b>`],
     ...(l.master ? [] : [['pakai', 'Ruang dipakai'] as [SubPeta, string]]),
     ['guru', `Guru <b>${nGuru}</b>`],
-    ['lanjutan', 'Lanjutan'],
+    ['lanjutan', 'Pemeriksaan'],
   ];
   if (l.master && st.sub === 'pakai') st.sub = 'peta';
   return `<div class="pk-seg flex-wrap">${daftar.map(([v, t]) => `<button data-aksi="petaSub" data-v="${v}" aria-pressed="${st.sub === v}">${t}</button>`).join('')}</div>`;
@@ -186,7 +186,7 @@ export function renderPetaRuang(k: Konteks, master: boolean, lama: BagianLama): 
   const isi = st.sub === 'mapel' ? renderMapelMatriks(k, l)
     : st.sub === 'guru' ? renderGuruMatriks(k, l)
     : st.sub === 'pakai' && lama.pakai ? lama.pakai
-    : st.sub === 'lanjutan' ? `<div class="grid gap-3"><div class="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">Bagian ini untuk pemeriksaan rinci: daftar aturan apa adanya (termasuk aturan angkatan/jurusan dan "hanya ruang ini"), uraian semua pembatas per mapel, dan ketentuan tetap sistem.</div>${kartuAkses(k, l.sem, l.g, master)}${lama.lanjutan}</div>`
+    : st.sub === 'lanjutan' ? `<div class="grid gap-3"><div class="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">Bagian ini untuk memeriksa, bukan mengatur: semua pengaturan dibuat di matriks. Tampil aturan yang belum punya tempat di matriks, hasil akhir per kelas/ruang, uraian pembatas per mapel, dan ketentuan tetap sistem.</div>${kartuAkses(k, l.sem, l.g, master)}${lama.lanjutan}</div>`
     : petaHtml(k, l);
   return `<div class="grid content-start gap-3">${kepala(k, l)}<div>${tabSub(l, k)}</div>${isi}</div>`;
 }

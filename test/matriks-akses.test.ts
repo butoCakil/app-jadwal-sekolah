@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { geserPrioritas, keadaanMapel, kosongkanMapel, petaGuruLapis, tulisMapel, ubahSelGuru, ubahSelMapel } from '../src/model/matriksAkses';
+import { aturanSisa, geserPrioritas, hanyaGuruLapis, keadaanMapel, kosongkanMapel, mapelPadaKelas, pecahAturanKelompok, petaGuruLapis, tulisMapel, ubahSelGuru, ubahSelMapel } from '../src/model/matriksAkses';
 import type { AturanAkses } from '../src/model/tipe';
 
 describe('Guru × Ruang', () => {
@@ -45,5 +45,43 @@ describe('Mapel × Ruang', () => {
   it('lepas = aturan tanpa ruang prioritas', () => {
     const d = tulisMapel([], 'p', {}, { lepas: true });
     expect(keadaanMapel(d, 'p', {})).toMatchObject({ lepas: true, prio: [] });
+  });
+});
+
+describe('Hanya, lingkup, dan rapikan', () => {
+  it('guru Hanya: ruang Boleh + ruang lain tertutup; tanpa ruang Boleh tanda dibuang', () => {
+    let d = ubahSelGuru([], [{ guruId: 'g', ruangId: 'b3', status: 'boleh' }], {}, [{ guruId: 'g', hanya: true }]);
+    expect(d).toHaveLength(1);
+    expect(d[0]).toMatchObject({ status: 'boleh', lainnya: 'tidak', ruangIds: ['b3'] });
+    expect(hanyaGuruLapis(d).has('g')).toBe(true);
+    expect(aturanSisa(d[0]!)).toBe(false);
+    d = ubahSelGuru(d, [{ guruId: 'g', ruangId: 'b3', status: null }]);
+    expect(d).toEqual([]);
+  });
+  it('lingkup kelas dan guru terpisah dari lingkup umum', () => {
+    const umum = ubahSelGuru([], [{ guruId: 'g', ruangId: 'a', status: 'boleh' }]);
+    const d = ubahSelGuru(umum, [{ guruId: 'g', ruangId: 'c', status: 'tidak' }], { rombelId: 'r1' });
+    expect(d).toHaveLength(2);
+    expect(petaGuruLapis(d).get('g')?.has('c')).toBeFalsy();
+    expect(petaGuruLapis(d, { rombelId: 'r1' }).get('g')?.get('c')).toBe('tidak');
+    const m = ubahSelMapel([], { rombelId: 'r1', guruId: 'g' }, [{ mapelId: 'p', ruangId: 'u', aksi: 'prioritas' }]);
+    expect(m[0]!.subjek).toEqual({ mapelIds: ['p'], rombelIds: ['r1'], guruIds: ['g'] });
+    expect(aturanSisa(m[0]!)).toBe(false);
+  });
+  it('aturan kelompok dipecah per kelas/mapel tanpa kehilangan isi', () => {
+    const k: AturanAkses = { id: 'k', subjek: { mapelIds: ['p'], rombelIds: ['r1', 'r2'] }, ruangIds: ['z'], status: 'boleh', catatan: 'c' };
+    expect(aturanSisa(k)).toBe(true);
+    const h = pecahAturanKelompok([k]);
+    expect(h).toMatchObject({ dipecah: 1, jadi: 2 });
+    expect(h.daftar.map((a) => a.subjek.rombelIds)).toEqual([['r1'], ['r2']]);
+    expect(h.daftar.every((a) => a.catatan === 'c' && !aturanSisa(a))).toBe(true);
+  });
+  it('mapelPadaKelas: aturan kelas menimpa aturan angkatan', () => {
+    const p = { master: { rombel: [{ id: 'r1', kode: 'X TE 1', tingkat: 'X', jurusan: 'TE' }], ruang: [], guru: [], mapel: [] } } as never;
+    const d = [
+      { id: 'a', subjek: { mapelIds: ['p'], tingkat: ['X'] }, ruangIds: ['u1'], status: 'boleh' },
+      { id: 'b', subjek: { mapelIds: ['p'], rombelIds: ['r1'] }, ruangIds: ['u2'], status: 'boleh' },
+    ] as AturanAkses[];
+    expect(mapelPadaKelas(p, [d], 'p', 'r1').prio).toEqual(['u2']);
   });
 });

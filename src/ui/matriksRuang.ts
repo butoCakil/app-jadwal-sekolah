@@ -4,15 +4,16 @@
 import type { AturanAkses, Proyek, Ruang } from '../model/tipe';
 import { aturanGuru, aturanMapel, pasanganGuruKelas } from '../model/akses';
 import {
-  aturanSelGuru, cocokLingkup, efektifGuru, geserPrioritas, keadaanMapel, kosongkanMapel, petaGuruLapis, tulisMapel, ubahSelGuru, ubahSelMapel,
-  type AksiMapel, type KeadaanMapel, type LingkupMapel, type UbahanGuru, type UbahanMapel,
+  aturanSisa, cocokLingkup, efektifGuru, geserPrioritas, guruPadaLingkup, hanyaGuruLapis, keadaanMapel, kosongkanMapel, mapelPadaKelas, namaLingkup as namaLingkupModel, pecahAturanKelompok,
+  petaGuruLapis, tulisMapel, ubahSelGuru, ubahSelMapel,
+  type AksiMapel, type KeadaanMapel, type Lingkup, type UbahanGuru, type UbahanHanya, type UbahanMapel,
 } from '../model/matriksAkses';
 import type { Konteks } from './konteks';
 import { barisAturan, kartuKonflik } from './aksesRuang';
 import { kelompokRuang, lapisResolusi, lapisan, tidakAktif, ubahWadah, type Lapisan } from './lapisanRuang';
 import { esc } from './util';
 
-type KuasGuru = 'lihat' | 'boleh' | 'tidak' | 'hapus';
+type KuasGuru = 'lihat' | 'boleh' | 'hanya' | 'tidak' | 'hapus';
 type KuasMapel = 'lihat' | 'prioritas' | 'tidak' | 'hapus';
 
 const mx = {
@@ -22,16 +23,40 @@ const mx = {
   hanyaAturan: false,
   tingkat: '',
   jurusan: '',
+  rombel: '',
+  guruM: '',
   pilihG: null as { g: string; u: string } | null,
   pilihM: null as { m: string; u: string } | null,
 };
 
 const masterDari = (k: Konteks): boolean => k.ui.tab === 'master';
+
+/** Lingkup kelas yang sedang dipilih. Satu kelas mengabaikan angkatan/jurusan; guru hanya untuk matriks Mapel. */
+const lingkupG = (): Lingkup => (mx.rombel ? { rombelId: mx.rombel } : { ...(mx.tingkat ? { tingkat: mx.tingkat } : {}), ...(mx.jurusan ? { jurusan: mx.jurusan } : {}) });
+const lingkup = (): Lingkup => ({ ...lingkupG(), ...(mx.guruM ? { guruId: mx.guruM } : {}) });
+const namaLingkup = (p: Proyek, guru = true): string => namaLingkupModel(p, guru ? lingkup() : lingkupG());
+const lapisList = (p: Proyek, l: Lapisan): (AturanAkses[] | undefined)[] => lapisanAkses(p, l).map((x) => x.akses);
+
+function pilihLingkup(p: Proyek, k: Konteks, denganGuru: boolean): string {
+  const tingkat = [...new Set(p.master.rombel.map((r) => r.tingkat))];
+  const jurusan = [...new Set(p.master.rombel.map((r) => r.jurusan))];
+  const aktif = tidakAktif(k, lapisan(k, masterDari(k)));
+  const kelas = p.master.rombel.filter((r) => !aktif.has(r.id) && (!mx.tingkat || r.tingkat === mx.tingkat) && (!mx.jurusan || r.jurusan === mx.jurusan));
+  const ajar = pasanganGuruKelas(p);
+  const guru = p.master.guru.filter((g) => ajar.has(g.id)).sort((a, b) => a.kode.localeCompare(b.kode, 'id', { numeric: true }));
+  const opsi = <T,>(daftar: T[], v: (x: T) => string, t: (x: T) => string, pilih: string): string => daftar.map((x) => `<option value="${esc(v(x))}" ${pilih === v(x) ? 'selected' : ''}>${esc(t(x))}</option>`).join('');
+  return `<label class="flex min-w-0 flex-wrap items-center gap-1 font-bold">Berlaku untuk
+      <select class="isian !w-auto max-w-full" data-aksi="mxTingkat"><option value="">Semua angkatan</option>${opsi(tingkat, (t) => t, (t) => t, mx.tingkat)}</select>
+      <select class="isian !w-auto max-w-full" data-aksi="mxJurusan"><option value="">Semua jurusan</option>${opsi(jurusan, (t) => t, (t) => t, mx.jurusan)}</select>
+      <select class="isian !w-auto max-w-full" data-aksi="mxKelas"><option value="">Semua kelas</option>${opsi(kelas, (r) => r.id, (r) => r.kode, mx.rombel)}</select>
+      ${denganGuru ? `<select class="isian !w-auto max-w-full" data-aksi="mxGuruM"><option value="">Siapa pun gurunya</option>${opsi(guru, (g) => g.id, (g) => `${g.kode} ${g.nama}`, mx.guruM)}</select>` : ''}</label>`;
+}
 const kodeRuang = (r: Ruang): string => r.kode.replace(/^RK\./, '');
 
 const KUAS_G: { v: KuasGuru; label: string; kelas: string; ket: string }[] = [
   { v: 'lihat', label: '🔍 Lihat', kelas: 'text-slate-700', ket: 'Klik sel untuk membuka detailnya' },
   { v: 'boleh', label: '✓ Boleh', kelas: 'text-emerald-700', ket: 'Guru boleh memakai ruang ini; ruang itu juga tersedia bagi kelas yang diajarnya' },
+  { v: 'hanya', label: '★ Hanya', kelas: 'text-violet-700', ket: 'Guru HANYA boleh di ruang yang dicat ini; semua ruang lain tidak boleh (mis. Pak Adin hanya di B3)' },
   { v: 'tidak', label: '× Tidak', kelas: 'text-red-600', ket: 'Beban guru ini tidak boleh di ruang ini' },
   { v: 'hapus', label: '⌫ Ikut induk', kelas: 'text-slate-500', ket: 'Hapus pengaturan sel di sini' },
 ];
@@ -79,9 +104,32 @@ function guruTampil(k: Konteks, l: Lapisan): Proyek['master']['guru'] {
   for (const x of lapisanAkses(p, l)) for (const a of x.akses ?? []) if (aturanGuru(a)) for (const g of a.subjek.guruIds ?? []) punya.add(g);
   const q = mx.cari.trim().toLowerCase();
   return p.master.guru
-    .filter((g) => (ajar.has(g.id) || punya.has(g.id)) && (!mx.hanyaAturan || punya.has(g.id)) && (!q || `${g.kode} ${g.nama}`.toLowerCase().includes(q)))
+    .filter((g) => (mx.rombel ? ajar.get(g.id)?.has(mx.rombel) : ajar.has(g.id) || punya.has(g.id)) && (!mx.hanyaAturan || punya.has(g.id)) && (!q || `${g.kode} ${g.nama}`.toLowerCase().includes(q)))
     .sort((a, b) => a.kode.localeCompare(b.kode, 'id', { numeric: true }));
 }
+
+interface IsiGuru {
+  sel: Map<string, Map<string, { status: string; campur: boolean }>>;
+  hanya: Set<string>;
+}
+/** Isi sel guru pada lingkup yang dipilih: semua kelas = hasil gabungan (ada ~ bila antarkelas berbeda); lingkup lain = aturan lingkup itu. */
+function isiGuru(p: Proyek, l: Lapisan): IsiGuru {
+  const [s1, g1] = lapisResolusi(l);
+  const lap = lapisList(p, l);
+  if (lingkupKosongG()) {
+    const hanya = new Set<string>();
+    for (const d of lap) for (const g of hanyaGuruLapis(d)) hanya.add(g);
+    return { sel: efektifGuru(p, s1, g1), hanya };
+  }
+  const sel: IsiGuru['sel'] = new Map();
+  const hanya = new Set<string>();
+  for (const [gid, e] of guruPadaLingkup(p, lap, lingkupG(), s1, g1)) {
+    sel.set(gid, new Map([...e.sel].map(([u, status]) => [u, { status, campur: false }])));
+    if (e.hanya) hanya.add(gid);
+  }
+  return { sel, hanya };
+}
+const lingkupKosongG = (): boolean => !mx.rombel && !mx.tingkat && !mx.jurusan;
 
 function detailGuru(k: Konteks, l: Lapisan): string {
   if (!mx.pilihG) return '';
@@ -90,64 +138,72 @@ function detailGuru(k: Konteks, l: Lapisan): string {
   const guru = p.master.guru.find((x) => x.id === gid);
   const ruang = p.master.ruang.find((x) => x.id === u);
   if (!guru || !ruang) return '';
-  const [s1, g1] = lapisResolusi(l);
-  const ef = efektifGuru(p, s1, g1).get(gid)?.get(u);
-  const sini = petaGuruLapis(l.wadah.akses).get(gid)?.get(u);
+  const isi = isiGuru(p, l);
+  const ef = isi.sel.get(gid)?.get(u);
+  const sini = petaGuruLapis(l.wadah.akses, lingkupG()).get(gid)?.get(u);
+  const hanyaSini = hanyaGuruLapis(l.wadah.akses, lingkupG()).has(gid);
   const nama = (s?: string) => (s === 'boleh' ? 'Boleh' : s === 'tidak' ? 'Tidak boleh' : 'tidak diatur');
   const tombol = (v: 'boleh' | 'tidak', t: string) => `<button class="tombol" data-aksi="mxSetG" data-v="${v}" ${sini === v ? 'disabled' : ''}>${t}</button>`;
-  return modal(`<div class="flex flex-wrap items-center gap-2"><b class="text-base">${esc(guru.kode)} · ${esc(ruang.kode)}</b><span class="text-slate-500">${esc(guru.nama)} → ${esc(ruang.nama)}</span><button class="tombol ml-auto" data-aksi="mxTutup">Tutup</button></div>
-    <div class="mt-1">Status berlaku: <b>${nama(ef?.status)}</b>${ef?.campur ? ' <span class="text-amber-700">(berbeda antarkelas: ada aturan khusus kelas, lihat di bawah)</span>' : ''}</div>
-    <div class="mt-0.5 text-slate-600">${sini ? `Diatur di <b>${l.master ? 'Master' : l.g ? 'kegiatan ini' : 'semester ini'}</b>: ${nama(sini)}.` : `Tanpa pengaturan di ${l.master ? 'Master' : 'sini'}: mengikuti ${l.master ? 'aturan kelas' : 'induk'}.`} Ruang yang Boleh bagi guru otomatis tersedia bagi kelas yang diajarnya.</div>
+  const dibuka = l.master ? 'Master' : l.g ? 'kegiatan ini' : 'semester ini';
+  return modal(`<div class="flex flex-wrap items-center gap-2"><b class="text-base">${esc(guru.kode)} · ${esc(ruang.kode)}</b><span class="text-slate-500">${esc(guru.nama)} → ${esc(ruang.nama)} · ${esc(namaLingkup(p, false))}</span><button class="tombol ml-auto" data-aksi="mxTutup">Tutup</button></div>
+    <div class="mt-1">Status berlaku: <b>${nama(ef?.status)}</b>${ef?.campur ? ' <span class="text-amber-700">(berbeda antarkelas: pilih kelas di "Berlaku untuk" untuk melihat tiap kelas)</span>' : ''}${isi.hanya.has(gid) ? ' · <b class="text-violet-700">★ hanya di ruang Boleh</b>' : ''}</div>
+    <div class="mt-0.5 text-slate-600">${sini ? `Diatur di <b>${dibuka}</b>: ${nama(sini)}.` : `Tanpa pengaturan di ${l.master ? 'Master' : 'sini'} untuk lingkup ini: mengikuti ${l.master ? 'aturan kelas' : 'induk'}.`} Ruang yang Boleh bagi guru otomatis tersedia bagi kelas yang diajarnya.</div>
     <div class="mt-2 flex flex-wrap gap-1.5">${tombol('boleh', '✓ Boleh')}${tombol('tidak', '× Tidak boleh')}<button class="tombol" data-aksi="mxSetG" data-v="hapus" ${sini ? '' : 'disabled'}>⌫ ${l.master ? 'Hapus pengaturan' : 'Ikut induk'}</button></div>
-    ${bukaLain(k, l, (a) => aturanGuru(a) && !!a.subjek.guruIds?.includes(gid))}`);
+    <label class="mt-3 flex items-start gap-2"><input type="checkbox" data-aksi="mxHanyaG" ${hanyaSini ? 'checked' : ''}><span><b>Hanya di ruang yang Boleh</b><br><span class="text-xs text-slate-500">Semua ruang lain tidak boleh bagi ${esc(guru.kode)} (${esc(namaLingkup(p, false))}). Butuh minimal satu ruang Boleh di ${dibuka}.</span></span></label>
+    ${bukaLain(k, l, (a) => aturanGuru(a) && !!a.subjek.guruIds?.includes(gid) && aturanSisa(a))}`);
 }
 
 export function renderGuruMatriks(k: Konteks, l: Lapisan): string {
   const p = k.p;
-  const [s1, g1] = lapisResolusi(l);
-  const efektif = efektifGuru(p, s1, g1);
-  const sini = petaGuruLapis(l.wadah.akses);
+  const isi0 = isiGuru(p, l);
+  const sini = petaGuruLapis(l.wadah.akses, lingkupG());
+  const hanyaSini = hanyaGuruLapis(l.wadah.akses, lingkupG());
   const grup = kelompokRuang(p);
   const kolom = grup.flatMap((x) => x.ruang);
   const baris = guruTampil(k, l);
-  const jumlahAturan = lapisanAkses(p, l).flatMap((x) => x.akses ?? []).filter(aturanGuru).length;
-  const lain = (gid: string): number => lapisanAkses(p, l).flatMap((x) => x.akses ?? []).filter((a) => aturanGuru(a) && a.subjek.guruIds?.includes(gid) && !aturanSelGuru(a)).length;
+  const semua = lapisanAkses(p, l).flatMap((x) => x.akses ?? []);
+  const jumlahAturan = semua.filter(aturanGuru).length;
+  const lain = (gid: string): number => semua.filter((a) => aturanGuru(a) && a.subjek.guruIds?.includes(gid) && aturanSisa(a)).length;
   const isi = baris.map((g) => {
-    const e = efektif.get(g.id);
+    const e = isi0.sel.get(g.id);
     const n = lain(g.id);
+    const hanya = isi0.hanya.has(g.id);
     const sel = kolom.map((r) => {
       const x = e?.get(r.id);
       const s = sini.get(g.id)?.get(r.id);
-      const warna = !x ? 'bg-slate-100 text-transparent' : x.status === 'tidak' ? 'bg-red-100 text-red-500' : 'bg-emerald-200 text-emerald-900';
-      const huruf = !x ? '·' : x.campur ? '~' : x.status === 'tidak' ? '×' : '✓';
+      const tutup = !x && hanya && !!e && [...e.values()].some((v) => v.status === 'boleh');
+      const warna = x ? (x.status === 'tidak' ? 'bg-red-100 text-red-500' : hanya ? 'bg-violet-200 text-violet-900' : 'bg-emerald-200 text-emerald-900') : tutup ? 'bg-red-50 text-red-300' : 'bg-slate-100 text-transparent';
+      const huruf = x ? (x.campur ? '~' : x.status === 'tidak' ? '×' : hanya ? '★' : '✓') : tutup ? '×' : '·';
       const pilih = mx.pilihG?.g === g.id && mx.pilihG?.u === r.id;
       return `<td data-msel="g|${esc(g.id)}|${esc(r.id)}" data-aksi="mxSel" class="${SEL} ${warna} ${s ? 'peta-ubah' : ''} ${x?.campur ? 'border border-dashed border-amber-600' : ''} ${pilih ? 'ring-2 ring-navy-600' : ''}">${huruf}</td>`;
     }).join('');
-    return `<tr><th class="sticky left-0 z-10 w-[10.5rem] min-w-[10.5rem] bg-white pr-1 text-left"><button data-aksi="mxBarisG" data-g="${esc(g.id)}" class="block w-full truncate text-left text-xs font-bold hover:text-navy-700" title="${esc(g.nama)}: klik untuk mengecat satu baris">${esc(g.kode)} <span class="font-normal text-slate-500">${esc(g.nama)}</span>${n ? ` <span class="rounded bg-amber-100 px-1 text-[10px] font-semibold text-amber-800" title="${n} aturan rinci (khusus kelas/ruang lainnya/catatan), lihat jendela detail atau Lanjutan">+${n}</span>` : ''}</button></th>${sel}</tr>`;
+    return `<tr><th class="sticky left-0 z-10 w-[10.5rem] min-w-[10.5rem] bg-white pr-1 text-left"><button data-aksi="mxBarisG" data-g="${esc(g.id)}" class="block w-full truncate text-left text-xs font-bold hover:text-navy-700" title="${esc(g.nama)}: klik untuk mengecat satu baris (kuas Hanya: menandai guru ini hanya di ruang Boleh)">${esc(g.kode)} <span class="font-normal text-slate-500">${esc(g.nama)}</span>${hanya ? ' <span class="rounded bg-violet-100 px-1 text-[10px] font-semibold text-violet-800" title="Hanya di ruang yang Boleh">hanya</span>' : ''}${n ? ` <span class="rounded bg-amber-100 px-1 text-[10px] font-semibold text-amber-800" title="${n} aturan di luar matriks (beberapa kelas sekaligus dsb.), lihat Pemeriksaan">+${n}</span>` : ''}</button></th>${sel}</tr>`;
   }).join('');
+  void hanyaSini;
   return `<div class="kartu min-w-0 p-4"><div class="text-base font-bold">Guru × ruang</div>
-    <div class="mt-0.5 text-xs text-slate-500">Mis. "Pak Adin boleh di B3" atau "tidak di lab AT". Ruang yang Boleh bagi guru otomatis tersedia bagi kelas yang diajarnya. ${jumlahAturan} aturan guru di lapisan yang terlihat.</div>
-    <div class="mt-3 flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-slate-700">Kuas:</span>${kuasHtml(KUAS_G, mx.kuasG, 'mxKuasG')}</div>
-    <div class="mt-1 text-xs text-slate-500">${mx.kuasG === 'lihat' ? 'Klik sel untuk membuka detail dan mengubahnya. Pilih kuas lain untuk mengecat: klik atau seret; klik nama guru = satu baris, kode ruang = satu kolom.' : `Kuas <b>${esc(KUAS_G.find((x) => x.v === mx.kuasG)?.label ?? '')}</b>: klik atau seret di atas sel; klik nama guru = satu baris, kode ruang = satu kolom (guru yang tampil).`}</div>
+    <div class="mt-0.5 text-xs text-slate-500">Mis. "Pak Adin hanya di B3": kuas ★ Hanya pada B3. Kosong = tidak membatasi guru. Ruang yang Boleh bagi guru otomatis tersedia bagi kelas yang diajarnya. ${jumlahAturan} aturan guru di lapisan yang terlihat.</div>
+    <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">${pilihLingkup(p, k, false)}<span class="text-slate-500">Lingkup lain tetap utuh.</span></div>
+    <div class="mt-2 flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-slate-700">Kuas:</span>${kuasHtml(KUAS_G, mx.kuasG, 'mxKuasG')}</div>
+    <div class="mt-1 text-xs text-slate-500">${mx.kuasG === 'lihat' ? 'Klik sel untuk membuka detail dan mengubahnya. Pilih kuas lain untuk mengecat: klik atau seret; klik nama guru = satu baris, kode ruang = satu kolom.' : mx.kuasG === 'hanya' ? 'Kuas <b>★ Hanya</b>: klik atau seret ruang yang satu-satunya boleh bagi guru itu; ruang lain otomatis tidak boleh. Klik nama guru = tandai/lepas "hanya" tanpa mengubah ruang.' : `Kuas <b>${esc(KUAS_G.find((x) => x.v === mx.kuasG)?.label ?? '')}</b>: klik atau seret di atas sel; klik nama guru = satu baris, kode ruang = satu kolom (guru yang tampil).`}</div>
     <div class="mt-2 flex flex-wrap items-center gap-3 text-xs">
       <label class="flex items-center gap-1">Cari guru <input id="mxCari" class="isian !w-44" placeholder="kode atau nama, lalu Enter" value="${esc(mx.cari)}"></label>
       <label class="flex items-center gap-1"><input type="checkbox" data-aksi="mxHanyaAturan" ${mx.hanyaAturan ? 'checked' : ''}> hanya guru yang punya aturan</label>
       <span class="flex items-center gap-1"><i class="inline-block h-3.5 w-3.5 rounded bg-slate-100"></i>tidak diatur</span>
+      <span class="flex items-center gap-1"><i class="inline-block h-3.5 w-3.5 rounded bg-violet-200"></i>hanya</span>
       <span class="flex items-center gap-1"><i class="peta-ubah inline-block h-3.5 w-3.5 rounded bg-white"></i>diatur ${l.master ? 'di Master' : 'di sini'}</span>
       <span class="flex items-center gap-1"><b class="rounded border border-dashed border-amber-600 px-1">~</b>berbeda antarkelas</span>
       <span class="text-slate-500">${baris.length} guru</span></div>
     <div class="mt-3 overflow-auto" data-gulir="matriks-guru"><table class="border-separate" style="border-spacing:2px">${kepalaTabel(grup, kolom, 'Guru', 'mxKolomG')}${isi}</table></div>
     ${kartuKonflik(k, l.sem, l.g)}
-    <div class="mt-3 text-xs text-slate-500">Aturan yang lebih rinci (khusus kelas tertentu, "hanya ruang ini", catatan) tampil sebagai lencana +N di baris guru dan di jendela detail; daftar lengkapnya ada di <button class="underline" data-aksi="petaSub" data-v="lanjutan">Lanjutan</button>.</div>${detailGuru(k, l)}</div>`;
+    <div class="mt-3 text-xs text-slate-500">Aturan yang belum punya tempat di matriks tampil sebagai lencana +N; daftarnya ada di <button class="underline" data-aksi="petaSub" data-v="lanjutan">Pemeriksaan</button>.</div>${detailGuru(k, l)}</div>`;
 }
 
 // ------------------------------------------------------------------ Mapel × Ruang
 
-const lingkup = (): LingkupMapel => ({ ...(mx.tingkat ? { tingkat: mx.tingkat } : {}), ...(mx.jurusan ? { jurusan: mx.jurusan } : {}) });
-const namaLingkup = (): string => (mx.tingkat || mx.jurusan ? `kelas ${[mx.tingkat, mx.jurusan].filter(Boolean).join(' ')}` : 'semua kelas');
 
 /** Keadaan akhir mapel pada lingkup ini menurut semua lapisan (lapisan terdalam menimpa prioritas; larangan digabung). */
 function efektifMapel(p: Proyek, l: Lapisan, m: string): KeadaanMapel {
+  if (mx.rombel) return mapelPadaKelas(p, lapisList(p, l), m, mx.rombel, mx.guruM || undefined);
   let prio: string[] = [];
   let hanya = false;
   let lepas = false;
@@ -169,7 +225,7 @@ function mapelTampil(k: Konteks, l: Lapisan): Proyek['master']['mapel'] {
   const ada = new Set<string>();
   for (const b of p.beban ?? []) {
     const r = rombel.get(b.rombelId);
-    if (!r || aktif.has(r.id) || (mx.tingkat && r.tingkat !== mx.tingkat) || (mx.jurusan && r.jurusan !== mx.jurusan)) continue;
+    if (!r || aktif.has(r.id) || (mx.rombel && r.id !== mx.rombel) || (mx.tingkat && r.tingkat !== mx.tingkat) || (mx.jurusan && r.jurusan !== mx.jurusan) || (mx.guruM && b.guruId !== mx.guruM && !b.timGuruIds.includes(mx.guruM))) continue;
     ada.add(b.mapelId);
   }
   for (const x of lapisanAkses(p, l)) for (const a of x.akses ?? []) if (aturanMapel(a) && a.subjek.mapelIds?.length === 1 && cocokLingkup(a, a.subjek.mapelIds[0]!, lingkup())) ada.add(a.subjek.mapelIds[0]!);
@@ -177,7 +233,7 @@ function mapelTampil(k: Konteks, l: Lapisan): Proyek['master']['mapel'] {
 }
 
 const lainMapel = (p: Proyek, l: Lapisan, m: string): AturanAkses[] =>
-  lapisanAkses(p, l).flatMap((x) => x.akses ?? []).filter((a) => aturanMapel(a) && a.subjek.mapelIds?.includes(m) && !cocokLingkup(a, m, lingkup()));
+  lapisanAkses(p, l).flatMap((x) => x.akses ?? []).filter((a) => aturanMapel(a) && a.subjek.mapelIds?.includes(m) && aturanSisa(a));
 
 function detailMapel(k: Konteks, l: Lapisan): string {
   if (!mx.pilihM) return '';
@@ -196,18 +252,16 @@ function detailMapel(k: Konteks, l: Lapisan): string {
     ? `<div class="mt-3 text-xs font-bold text-slate-600">Urutan prioritas di sini (dicoba dari atas)</div><div class="mt-1 grid gap-1">${sini.prio.map((id, i) => `<div class="flex items-center gap-1 rounded bg-slate-50 px-2 py-1"><b class="w-5">${i + 1}</b><span class="font-mono">${esc(kode(id))}</span><button class="tombol ml-auto !px-2 !py-0 !text-[11px]" data-aksi="mxGeser" data-u="${esc(id)}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button><button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="mxGeser" data-u="${esc(id)}" data-d="1" ${i === sini.prio.length - 1 ? 'disabled' : ''}>↓</button><button class="tombol !px-2 !py-0 !text-[11px] !text-red-600" data-aksi="mxGeser" data-u="${esc(id)}" data-d="0">Buang</button></div>`).join('')}</div>
       <label class="mt-2 flex items-start gap-2"><input type="checkbox" data-aksi="mxHanya" ${sini.hanya ? 'checked' : ''}><span><b>Hanya ruang prioritas ini</b><br><span class="text-xs text-slate-500">Semua ruang lain tidak boleh dipakai mapel ini.</span></span></label>`
     : `<div class="mt-3 text-xs text-slate-500">${ef.prio.length ? `Mengikuti induk: prioritas ${esc(ef.prio.map(kode).join(', '))}.` : 'Belum ada ruang prioritas.'}${ef.prio.length && !sini.lepas && !l.master ? ' <button class="underline" data-aksi="mxLepas">Lepas prioritas induk di sini</button>' : ''}${sini.lepas ? ' Dilepas di sini: <button class="underline" data-aksi="mxKosongM">batalkan</button>' : ''}</div>`;
-  return modal(`<div class="flex flex-wrap items-center gap-2"><b class="text-base">${esc(mapel.kode)}</b><span class="text-slate-500">${esc(mapel.nama)} · ${esc(namaLingkup())}</span><button class="tombol ml-auto" data-aksi="mxTutup">Tutup</button></div>
+  return modal(`<div class="flex flex-wrap items-center gap-2"><b class="text-base">${esc(mapel.kode)}</b><span class="text-slate-500">${esc(mapel.nama)} · ${esc(namaLingkup(p))}</span><button class="tombol ml-auto" data-aksi="mxTutup">Tutup</button></div>
     ${sel}${urutan}
     <div class="mt-3"><button class="tombol" data-aksi="mxKosongM" ${sini.ada ? '' : 'disabled'}>${l.master ? 'Hapus semua pengaturan mapel ini' : 'Mapel ini ikut induk (hapus pengaturan di sini)'}</button></div>
-    ${bukaLain(k, l, (a) => aturanMapel(a) && !!a.subjek.mapelIds?.includes(mid) && !cocokLingkup(a, mid, lingkup()))}`);
+    ${bukaLain(k, l, (a) => aturanMapel(a) && !!a.subjek.mapelIds?.includes(mid) && aturanSisa(a))}`);
 }
 
 export function renderMapelMatriks(k: Konteks, l: Lapisan): string {
   const p = k.p;
   const grup = kelompokRuang(p);
   const kolom = grup.flatMap((x) => x.ruang);
-  const tingkat = [...new Set(p.master.rombel.map((r) => r.tingkat))];
-  const jurusan = [...new Set(p.master.rombel.map((r) => r.jurusan))];
   const baris = mapelTampil(k, l);
   const isi = baris.map((m) => {
     const ef = efektifMapel(p, l, m.id);
@@ -227,25 +281,22 @@ export function renderMapelMatriks(k: Konteks, l: Lapisan): string {
     return `<tr><th class="sticky left-0 z-10 w-[10.5rem] min-w-[10.5rem] bg-white pr-1 text-left"><div class="flex items-center gap-1"><button data-aksi="mxBarisM" data-m="${esc(m.id)}" class="min-w-0 flex-1 truncate text-left text-xs font-bold hover:text-navy-700" title="${esc(m.nama)}: klik untuk membuka pengaturan baris ini">${esc(m.kode)} <span class="font-normal text-slate-500">${esc(m.nama)}</span></button>${lencana}</div></th>${sel}</tr>`;
   }).join('');
   return `<div class="kartu min-w-0 p-4"><div class="text-base font-bold">Mapel terikat ruang</div>
-    <div class="mt-0.5 text-xs text-slate-500">Satu baris per mapel: angka = ruang prioritas (dicoba berurutan), × = tidak boleh. Berlaku untuk ${esc(namaLingkup())}, siapa pun gurunya.</div>
+    <div class="mt-0.5 text-xs text-slate-500">Satu baris per mapel: angka = ruang prioritas (dicoba berurutan), × = tidak boleh. Berlaku untuk ${esc(namaLingkup(p))}.</div>
     ${l.master ? '' : `<label class="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" data-aksi="ruangAbaikanPrio" ${(l.g ?? l.sem)?.abaikanPrioritas ? 'checked' : ''}><span><b>Abaikan semua ruang prioritas mapel selama ${l.g ? 'kegiatan' : 'semester'} ini</b><br><span class="text-xs text-slate-500">Ruang lalu ditentukan peta kelas × ruang dan jenis ruang mapel. Larangan tetap berlaku.</span></span></label>`}
-    <div class="mt-3 flex flex-wrap items-center gap-2 text-xs"><label class="flex min-w-0 flex-wrap items-center gap-1 font-bold">Berlaku untuk
-      <select class="isian !w-auto max-w-full" data-aksi="mxTingkat"><option value="">Semua angkatan</option>${tingkat.map((t) => `<option value="${esc(t)}" ${mx.tingkat === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
-      <select class="isian !w-auto max-w-full" data-aksi="mxJurusan"><option value="">Semua jurusan</option>${jurusan.map((j) => `<option value="${esc(j)}" ${mx.jurusan === j ? 'selected' : ''}>${esc(j)}</option>`).join('')}</select></label>
-      <span class="text-slate-500">Aturan untuk lingkup lain tetap utuh; ditandai +N pada baris.</span></div>
+    <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">${pilihLingkup(p, k, true)}<span class="text-slate-500">${mx.rombel ? 'Sel = hasil akhir untuk kelas itu (semua aturan yang mengenainya); mengecat menulis aturan khusus kelas itu.' : 'Aturan untuk lingkup lain tetap utuh; yang belum punya tempat ditandai +N.'}</span></div>
     <div class="mt-3 flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-slate-700">Kuas:</span>${kuasHtml(KUAS_M, mx.kuasM, 'mxKuasM')}</div>
     <div class="mt-1 text-xs text-slate-500">${mx.kuasM === 'lihat' ? 'Klik sel atau nama mapel untuk membuka detail (urutan, "hanya ruang ini", lepas dari induk). Pilih kuas untuk mengecat: klik atau seret.' : mx.kuasM === 'prioritas' ? 'Kuas Prioritas: klik atau seret; urutan klik = urutan prioritas. Mengubah urutan: buka detail baris.' : `Kuas <b>${esc(KUAS_M.find((x) => x.v === mx.kuasM)?.label ?? '')}</b>: klik atau seret; nama mapel = satu baris, kode ruang = satu kolom.`}</div>
     <div class="mt-2 flex flex-wrap items-center gap-3 text-xs"><span class="flex items-center gap-1"><i class="inline-block h-3.5 w-3.5 rounded bg-slate-100"></i>tidak diatur</span><span class="flex items-center gap-1"><i class="peta-ubah inline-block h-3.5 w-3.5 rounded bg-white"></i>diatur ${l.master ? 'di Master' : 'di sini'}</span><span class="text-slate-500">${baris.length} mapel</span></div>
     <div class="mt-3 overflow-auto" data-gulir="matriks-mapel"><table class="border-separate" style="border-spacing:2px">${kepalaTabel(grup, kolom, 'Mapel', 'mxKolomM')}${isi}</table></div>
-    <div class="mt-3 text-xs text-slate-500">Aturan yang lebih rinci (khusus satu kelas atau guru tertentu, biasanya dari tab Beban) tampil sebagai lencana +N dan di jendela detail; daftar lengkapnya ada di <button class="underline" data-aksi="petaSub" data-v="lanjutan">Lanjutan</button>.</div>${detailMapel(k, l)}</div>`;
+    <div class="mt-3 text-xs text-slate-500">Aturan yang lebih rinci (khusus satu kelas atau guru tertentu, biasanya dari tab Beban) tampil sebagai lencana +N dan di jendela detail; daftar lengkapnya ada di <button class="underline" data-aksi="petaSub" data-v="lanjutan">Pemeriksaan</button>.</div>${detailMapel(k, l)}</div>`;
 }
 
 // ------------------------------------------------------------------ aksi
 
-function terapkanGuru(k: Konteks, ubahan: UbahanGuru[]): void {
-  if (!ubahan.length) return;
+function terapkanGuru(k: Konteks, ubahan: UbahanGuru[], hanya: UbahanHanya[] = []): void {
+  if (!ubahan.length && !hanya.length) return;
   ubahWadah(k, masterDari(k), (w) => {
-    const d = ubahSelGuru(w.akses, ubahan);
+    const d = ubahSelGuru(w.akses, ubahan, lingkupG(), hanya);
     if (d.length) w.akses = d;
     else delete w.akses;
   });
@@ -261,8 +312,9 @@ function terapkanMapel(k: Konteks, fn: (d: AturanAkses[] | undefined) => AturanA
 
 function catGuru(k: Konteks, sel: [string, string][]): void {
   if (mx.kuasG === 'lihat') return;
-  const status = mx.kuasG === 'hapus' ? null : mx.kuasG;
-  terapkanGuru(k, sel.map(([guruId, ruangId]) => ({ guruId, ruangId, status })));
+  const status = mx.kuasG === 'hapus' ? null : mx.kuasG === 'hanya' ? 'boleh' : mx.kuasG;
+  const hanya: UbahanHanya[] = mx.kuasG === 'hanya' ? [...new Set(sel.map(([g]) => g))].map((guruId) => ({ guruId, hanya: true })) : [];
+  terapkanGuru(k, sel.map(([guruId, ruangId]) => ({ guruId, ruangId, status })), hanya);
 }
 
 function catMapel(k: Konteks, sel: [string, string][]): void {
@@ -325,8 +377,33 @@ export function klikMatriks(k: Konteks, el: HTMLElement): boolean {
         k.lapor('Pilih kuas dulu (Boleh, Tidak, atau Ikut induk), lalu klik lagi.');
         return true;
       }
+      if (mx.kuasG === 'hanya' && d.aksi === 'mxBarisG') {
+        const sekarang = hanyaGuruLapis(l.wadah.akses, lingkupG()).has(d.g ?? '');
+        terapkanGuru(k, [], [{ guruId: d.g ?? '', hanya: !sekarang }]);
+        return true;
+      }
       const guru = guruTampil(k, l).map((x) => x.id);
       catGuru(k, d.aksi === 'mxBarisG' ? semuaRuang(k).map((u) => [d.g ?? '', u]) : guru.map((g) => [g, d.u ?? '']));
+      return true;
+    }
+    case 'mxHanyaG': {
+      if (!mx.pilihG) return true;
+      const { g } = mx.pilihG;
+      const sekarang = hanyaGuruLapis(l.wadah.akses, lingkupG()).has(g);
+      terapkanGuru(k, [], [{ guruId: g, hanya: !sekarang }]);
+      return true;
+    }
+    case 'mxRapikan': {
+      const n = (l.wadah.akses ?? []).filter((a) => pecahAturanKelompok([a]).dipecah).length;
+      if (!n) {
+        k.lapor('Tidak ada aturan kelompok di lapisan ini.');
+        return true;
+      }
+      ubahWadah(k, masterDari(k), (w) => {
+        const h = pecahAturanKelompok(w.akses);
+        w.akses = h.daftar;
+      });
+      k.lapor(`${n} aturan kelompok dipecah per kelas/mapel/guru. Hasil jadwal tetap sama; bisa diurungkan.`);
       return true;
     }
     case 'mxBarisM':
@@ -397,15 +474,21 @@ export function ubahMatriks(k: Konteks, el: HTMLInputElement | HTMLSelectElement
   }
   switch (el.dataset.aksi) {
     case 'mxTingkat':
-      mx.tingkat = el.value;
-      mx.pilihM = null;
-      k.gambar();
-      return true;
     case 'mxJurusan':
-      mx.jurusan = el.value;
+    case 'mxKelas':
+    case 'mxGuruM': {
+      const a = el.dataset.aksi;
+      if (a === 'mxTingkat') mx.tingkat = el.value;
+      else if (a === 'mxJurusan') mx.jurusan = el.value;
+      else if (a === 'mxKelas') mx.rombel = el.value;
+      else mx.guruM = el.value;
+      if (mx.rombel && !k.p.master.rombel.some((r) => r.id === mx.rombel && (!mx.tingkat || r.tingkat === mx.tingkat) && (!mx.jurusan || r.jurusan === mx.jurusan))) mx.rombel = '';
       mx.pilihM = null;
+      mx.pilihG = null;
       k.gambar();
       return true;
+    }
+
   }
   return false;
 }

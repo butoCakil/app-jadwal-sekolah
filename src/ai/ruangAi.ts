@@ -1,7 +1,7 @@
 import type { AturanAkses, Kegiatan, Proyek, Semester, StatusAkses } from '../model/tipe';
 import { usulRuangTetap } from '../model/akses';
 import { ambilIsiRuang, kosongkanIsiRuang, pasangIsiRuang, ringkasProfil, simpanProfil, ubahSel } from '../model/petaAkses';
-import { keadaanMapel, tulisMapel, ubahSelGuru, ubahSelMapel, type LingkupMapel } from '../model/matriksAkses';
+import { keadaanMapel, tulisMapel, ubahSelGuru, ubahSelMapel, type Lingkup, type UbahanHanya } from '../model/matriksAkses';
 import { daftarSemester, semesterKegiatan, tidakAktifPada } from '../model/simpul';
 
 /**
@@ -88,10 +88,11 @@ export interface SubjekId {
 export function tulisAksesSederhana(w: Wadah, s: SubjekId, ruangIds: string[], status: StatusAkses, lainnya?: 'tidak' | 'cadangan'): boolean {
   const kosongLain = !s.mapelIds.length && !s.guruIds.length && !s.rombelIds.length && !s.tingkat.length && !s.jurusan.length;
   if (kosongLain) return false;
-  if (s.mapelIds.length && !s.guruIds.length && !s.rombelIds.length && s.tingkat.length <= 1 && s.jurusan.length <= 1 && (status === 'boleh' || status === 'tidak')) {
+  const lingkupSatu = (s.rombelIds.length === 1 && !s.tingkat.length && !s.jurusan.length) || (!s.rombelIds.length && s.tingkat.length <= 1 && s.jurusan.length <= 1);
+  if (s.mapelIds.length && s.guruIds.length <= 1 && lingkupSatu && (status === 'boleh' || status === 'tidak')) {
     if (lainnya === 'cadangan' || (lainnya === 'tidak' && status === 'tidak')) return false;
     if (status === 'tidak' && !ruangIds.length) return false;
-    const l: LingkupMapel = { ...(s.tingkat[0] ? { tingkat: s.tingkat[0] } : {}), ...(s.jurusan[0] ? { jurusan: s.jurusan[0] } : {}) };
+    const l: Lingkup = { ...(s.rombelIds[0] ? { rombelId: s.rombelIds[0] } : {}), ...(s.tingkat[0] ? { tingkat: s.tingkat[0] } : {}), ...(s.jurusan[0] ? { jurusan: s.jurusan[0] } : {}), ...(s.guruIds[0] ? { guruId: s.guruIds[0] } : {}) };
     let d = w.akses ?? [];
     for (const m of s.mapelIds) {
       const cur = keadaanMapel(d, m, l);
@@ -102,8 +103,11 @@ export function tulisAksesSederhana(w: Wadah, s: SubjekId, ruangIds: string[], s
     tutup(w, d);
     return true;
   }
-  if (s.guruIds.length && !s.mapelIds.length && !s.rombelIds.length && !s.tingkat.length && !s.jurusan.length && (status === 'boleh' || status === 'tidak') && !lainnya && ruangIds.length) {
-    tutup(w, ubahSelGuru(w.akses, s.guruIds.flatMap((guruId) => ruangIds.map((ruangId) => ({ guruId, ruangId, status })))));
+  const hanyaGuru = lainnya === 'tidak' && status === 'boleh' && s.guruIds.length === 1;
+  if (s.guruIds.length && !s.mapelIds.length && lingkupSatu && (status === 'boleh' || status === 'tidak') && (!lainnya || hanyaGuru) && ruangIds.length) {
+    const l: Lingkup = s.rombelIds[0] ? { rombelId: s.rombelIds[0] } : { ...(s.tingkat[0] ? { tingkat: s.tingkat[0] } : {}), ...(s.jurusan[0] ? { jurusan: s.jurusan[0] } : {}) };
+    const hanya: UbahanHanya[] = hanyaGuru ? [{ guruId: s.guruIds[0] as string, hanya: true }] : [];
+    tutup(w, ubahSelGuru(w.akses, s.guruIds.flatMap((guruId) => ruangIds.map((ruangId) => ({ guruId, ruangId, status }))), l, hanya));
     return true;
   }
   if (s.rombelIds.length && !s.mapelIds.length && !s.guruIds.length && !s.tingkat.length && !s.jurusan.length && !lainnya && ruangIds.length) {
@@ -173,7 +177,7 @@ export function terapkanRuang(p: Proyek, g: Kegiatan | undefined, sem: Semester 
   if (gl.length) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
   const sebelum = JSON.stringify(w.akses ?? []);
   if (mapel.length) {
-    const l: LingkupMapel = { ...(tingkat ? { tingkat } : {}), ...(jurusan ? { jurusan } : {}) };
+    const l: Lingkup = { ...(tingkat ? { tingkat } : {}), ...(jurusan ? { jurusan } : {}) };
     tutup(w, ubahSelMapel(w.akses, l, ruang.map((ruangId) => ({ mapelId: mapel[0] as string, ruangId, aksi: 'hapus' as const }))));
   } else if (guru.length) tutup(w, ubahSelGuru(w.akses, guru.flatMap((guruId) => ruang.map((ruangId) => ({ guruId, ruangId, status: null })))));
   else tutup(w, ubahSel(w.akses, rombel.flatMap((rombelId) => ruang.map((ruangId) => ({ rombelId, ruangId, status: null })))));

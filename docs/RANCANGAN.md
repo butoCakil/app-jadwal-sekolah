@@ -828,3 +828,9 @@ Ditinjau 29 Nov 2026 terhadap data dan PDF di proyek.
   - **Satu jalur tulis:** `aksesRuang` dari AI untuk bentuk sederhana (kelas, guru, atau mapel + angkatan/jurusan tunggal × ruang) kini ditulis lewat model matriks (`tulisAksesSederhana` di `src/ai/ruangAi.ts`), jadi tidak menumpuk aturan kembar, tampil persis seperti disunting di matriks, dan menimpa sel yang sama (bukan lagi menambah aturan; sebelumnya aturan mapel kembar bisa berbeda dari yang digambar matriks). Bentuk rumit tetap menjadi satu aturan baru.
   - **Operasi baru:** `hapusAkses` (satu sel kembali ke induk), `profilRuang` (simpan/pakai/salin/kosongkan), `bagiUtama`. DATA AI memuat "PROFIL RUANG". Aturan keras 2 diperlonggar: coba nyatakan lewat operasi yang ada dulu, `tidakBisa` hanya bila benar-benar tidak ada.
   - **Catatan "belum bisa":** jendela Asisten › Riwayat › "Catatan: belum bisa" mengumpulkan semua `tidakBisa` dari riwayat percakapan beserta permintaannya (ikut tersinkron ke data/admin/ai.json; tombol Salin semua). Tidak ada penyimpanan baru.
+
+## Satu tempat mengatur: matriks (9 Des 2026)
+- Atas keluhan "double standar" Benny, semua pengaturan ruang kini dibuat di matriks (Kelas × ruang, Mapel × ruang, Guru × ruang). Sub-tab "Lanjutan" menjadi "Pemeriksaan": tanpa tombol tambah aturan, hanya aturan yang belum punya tempat di matriks (`aturanSisa`), pemeriksa kelas/ruang, dan tombol "Rapikan aturan kelompok" (`pecahAturanKelompok`, hasil jadwal sama, bisa diurungkan).
+- Guru × ruang: status baru ★ Hanya (aturan guru Boleh + `lainnya:'tidak'`, satu guru). Kosong = tidak membatasi. Lingkup: angkatan, jurusan, atau satu kelas (`Lingkup`).
+- Mapel × ruang: lingkup bertambah satu kelas dan/atau guru tertentu; pada lingkup satu kelas sel = hasil akhir (`mapelPadaKelas`, meniru mesin).
+- Aturan tanpa tempat di matriks tetap tidak diubah (Cadangan kelas berlingkup angkatan, beberapa kelas sekaligus, dll.).

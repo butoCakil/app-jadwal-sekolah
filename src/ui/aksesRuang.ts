@@ -4,6 +4,7 @@
 import type { AturanAkses, Kegiatan, Proyek, Semester, StatusAkses } from '../model/tipe';
 import { adaPengaturanLama, migrasiKeAkses, type LaporanMigrasi } from '../model/migrasiAkses';
 import { KETERANGAN_STATUS, NAMA_STATUS, aturanGuru, aturanMapel, cariAkses, idAkses, konflikAkses, ringkasSubjek, selesaikanAkses, selesaikanAksesGuru, subjekCocok, usulAkses, usulRuangTetap } from '../model/akses';
+import { aturanKelompok, aturanSisa } from '../model/matriksAkses';
 import { daftarSemester, kegiatanFokus, pastikanSemester, semesterFokus, semesterKegiatan } from '../model/simpul';
 import { tombolPemilih, ringkasKode } from './pemilih';
 import { ruangKelasEfektif } from '../model/ruangKelas';
@@ -217,27 +218,29 @@ function kartuPindah(k: Konteks): string {
 export function kartuAkses(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined, master = false): string {
   modeMaster = master;
   const p = k.p;
-  const sendiri = master ? (p.akses ?? []) : (g ?? sem)?.akses ?? [];
-  const warisan: { a: AturanAkses; asal: string }[] = master ? [] : [
+  const semuaSendiri = master ? (p.akses ?? []) : (g ?? sem)?.akses ?? [];
+  const sendiri = semuaSendiri.filter(aturanSisa);
+  const terwakili = semuaSendiri.length - sendiri.length;
+  const kelompok = semuaSendiri.filter(aturanKelompok).length;
+  const warisan: { a: AturanAkses; asal: string }[] = (master ? [] : [
     ...(p.akses ?? []).map((a) => ({ a, asal: 'dari Master' })),
     ...(g ? (sem?.akses ?? []).map((a) => ({ a, asal: 'dari induk' })) : []),
-  ];
+  ]).filter((w) => aturanSisa(w.a));
   const intro = master
     ? 'Aturan dasar untuk SEMUA periode (semester dan kegiatan). Tiap semester atau kegiatan bisa mengubahnya di tab Ruang periode itu tanpa mengubah yang di sini. Tombol "Isi dari riwayat aSc" membaca ruang yang dipakai semua jadwal yang sudah ada.'
     : g
     ? 'Atur kelas mana boleh memakai ruang mana selama kegiatan ini. Aturan di sini menimpa induk; yang tidak Anda ubah mengikuti induk.'
     : 'Atur kelas mana boleh memakai ruang mana pada jadwal reguler. Kegiatan di bawah semester ini mengikuti aturan ini kecuali diubah sendiri.';
   const legenda = STATUS.map((s) => `<span class="flex items-center gap-1">${lencanaStatus(s)}<span class="text-[11px] text-slate-500">${KETERANGAN_STATUS[s]}</span></span>`).join('');
-  return `<div class="kartu p-4"><div class="flex flex-wrap items-center gap-2"><div class="text-base font-bold">Akses ruang</div><span class="lencana bg-slate-100 text-slate-700">${sendiri.length} aturan di sini</span></div>
-    <div class="mt-0.5 text-xs text-slate-500">${intro}</div>
+  return `<div class="kartu p-4"><div class="flex flex-wrap items-center gap-2"><div class="text-base font-bold">Pemeriksaan aturan</div><span class="lencana bg-slate-100 text-slate-700">${sendiri.length} aturan di luar matriks</span><span class="lencana bg-emerald-50 text-emerald-700">${terwakili} sudah terwakili matriks</span></div>
+    <div class="mt-0.5 text-xs text-slate-500">Semua pengaturan dibuat di matriks (Kelas × ruang, Mapel, Guru). Di sini hanya aturan yang belum punya tempat di matriks (mis. beberapa kelas sekaligus, angkatan/jurusan pada kelas, atau berstatus Cadangan). Ubah atau hapus bila perlu.</div>
+    ${kelompok ? `<div class="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900"><span>${kelompok} aturan menyebut beberapa kelas/mapel/guru sekaligus (hasil pemindahan data lama), sehingga tak bisa disunting per sel.</span><button class="tombol" data-aksi="mxRapikan" title="Memecah jadi satu aturan per kelas/mapel/guru. Hasil jadwal tetap sama; bisa diurungkan.">Rapikan aturan kelompok</button></div>` : ''}
+    <div class="mt-1 text-[11px] text-slate-400">${intro}</div>
     <div class="mt-2 grid gap-1 sm:grid-cols-2">${legenda}</div>
     <div class="mt-2 text-xs text-slate-500">Aturan yang lebih khusus (kelas tertentu) menimpa yang umum (angkatan atau jurusan); ${master ? 'aturan semester dan kegiatan menimpa Master.' : 'aturan periode ini menimpa induk dan Master.'}</div>
-    <div class="mt-3 grid gap-1.5">${sendiri.map((a) => barisAturan(p, a, true)).join('') || '<div class="rounded-lg border border-dashed border-slate-300 p-3 text-center text-xs text-slate-500">Belum ada aturan rinci. Peta kelas × ruang, Mapel, dan Guru menulis aturan sederhana di sini; "Tambah aturan" untuk yang lebih rumit.</div>'}
+    <div class="mt-3 grid gap-1.5">${sendiri.map((a) => barisAturan(p, a, true)).join('') || '<div class="rounded-lg border border-dashed border-slate-300 p-3 text-center text-xs text-slate-500">Tidak ada aturan di luar matriks di lapisan ini.</div>'}
       ${warisan.map((w) => barisAturan(p, w.a, false, w.asal)).join('')}</div>
     ${master ? kartuPindah(k) : sakelarUtama(k, sem, g)}${kartuKonflik(k, sem, g)}
-    <div class="mt-3 flex flex-wrap gap-2"><button class="tombol-utama" data-aksi="aksesTambah">+ Tambah aturan</button>
-      <button class="tombol" data-aksi="aksesTambahGuru" title="Aturan untuk guru tertentu, mis. Pak Adin hanya di B3 untuk kelas XI dan XII">+ Aturan untuk guru</button>
-      <button class="tombol" data-aksi="aksesTambahMapel" title="Ruang prioritas untuk mapel tertentu di kelas tertentu, mis. PSRT kelas XI TE di D1">+ Aturan untuk mapel</button></div>
     ${periksaKelas(k, sem, g)}${periksaRuang(k, sem, g)}</div>`;
 }
 
