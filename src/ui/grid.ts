@@ -16,6 +16,7 @@ import { modelWarisan, terdampak, fokusInduk } from '../model/simpul';
 import { jepitTanggal } from './hub';
 import type { Konteks, ModeLihat } from './konteks';
 import { blokSlot } from '../model/blokSlot';
+import { kosongkanJadwal, rencanaKosongkan } from '../model/kosongkan';
 
 const LABEL_SUMBER = { manual: 'manual', kegiatan: 'kalender', reguler: 'reguler' } as const;
 const NAMA_ENTITAS: Record<ModeLihat, { per: string; judul: string }> = {
@@ -443,6 +444,7 @@ export function renderGrid(k: Konteks): string {
       <select id="entitas" class="isian min-w-44">${opsi(entitas, k.ui.entitasId, (e) => e.id, (e) => e.label)}</select>
       <button class="tombol !px-2" data-aksi="geserEntitas" data-arah="1" ${idxEntitas < 0 || idxEntitas >= entitas.length - 1 ? 'disabled' : ''} title="${NAMA_ENTITAS[k.ui.mode].judul} berikutnya">▶</button></div>`}
     <label class="flex items-center gap-1.5 text-sm text-slate-600" title="Sel merah tetap menerima kartu yang diseret (juga bisa dengan menahan Shift saat melepas). Bentroknya muncul di Inspector."><input type="checkbox" data-aksi="tempelPaksa" ${k.ui.tempelPaksa ? 'checked' : ''}>Tempel paksa</label>
+    ${rencanaKosongkan(k.p, k.ui.fokus) ? `<button class="tombol !text-red-600" data-aksi="kosongkanGrid" title="Menghapus semua kartu jadwal sasaran ini (semester atau kegiatan yang dipilih di pohon) untuk mulai menyusun dari awal. Beban, aturan, kantong, dan periode lain tidak berubah. Bisa diurungkan.">Kosongkan jadwal…</button>` : ''}
     <div class="ml-auto flex items-center gap-1">
       <button class="tombol" data-aksi="pekan" data-tgl="${tambahHari(t.senin, -7)}" title="Pekan sebelumnya">◀</button>
       <label class="text-sm text-slate-600">Pekan <input type="date" id="tanggal" class="isian" value="${k.ui.tanggal}"></label>
@@ -730,6 +732,22 @@ export function klikGrid(k: Konteks, el: HTMLElement): boolean {
   switch (d.aksi) {
     case 'diam':
       return true;
+    case 'kosongkanGrid': {
+      const r = rencanaKosongkan(k.p, k.ui.fokus);
+      if (!r) return true;
+      if (!r.hapus) {
+        k.lapor(`Jadwal ${r.nama} sudah kosong.`);
+        return true;
+      }
+      const kegiatan = r.nama.startsWith('kegiatan ');
+      if (!confirm(`Kosongkan seluruh jadwal ${r.nama}?\n\n${r.hapus} slot (semua pekan, semua kelas${kegiatan ? ' berjadwal khusus; kelas yang ikut induk tidak berubah' : ''}) akan dihapus. Beban, aturan, kantong, dan periode lain tidak berubah.\n\nBisa dibatalkan dengan Urungkan (Ctrl+Z).`)) return true;
+      let n = 0;
+      k.ubah((p) => {
+        n = kosongkanJadwal(p, k.ui.fokus);
+      });
+      k.lapor(`Jadwal ${r.nama} dikosongkan (${n} slot dihapus). Susun ulang lewat Susun Otomatis atau seret dari daftar Belum terjadwal.`);
+      return true;
+    }
     case 'mode':
       k.ui.mode = d.mode as ModeLihat;
       k.ui.entitasId = daftarEntitas(k.p, k.ui.mode)[0]?.id ?? '';
