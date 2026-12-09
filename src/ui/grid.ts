@@ -141,8 +141,9 @@ interface InfoHari {
 
 function infoHari(k: Konteks): InfoHari[] {
   const skemaById = new Map(k.p.skema.map((s) => [s.id, s]));
-  return k.turunan.hari.map((h) => {
-    const skema = h.info.skemaId ? skemaById.get(h.info.skemaId) : undefined;
+  return k.turunan.hari.map((_h, i) => {
+    const id = k.turunan.skemaGrid[i];
+    const skema = id ? skemaById.get(id) : undefined;
     const baris = skema ? hitungSkema(skema) : [];
     const waktu: InfoHari['waktu'] = new Map();
     const istirahat: InfoHari['istirahat'] = new Map();
@@ -158,6 +159,11 @@ function infoHari(k: Konteks): InfoHari[] {
   });
 }
 
+/** Penanda kecil hari libur di kepala kolom grid admin; jadwal reguler tetap tampil karena berlaku sepanjang semester. */
+function tandaLibur(nama?: string): string {
+  return `<span class="ml-1 rounded bg-white/90 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-red-700" title="Libur: ${esc(nama ?? '')}. Tidak ada KBM pada tanggal ini (halaman publik menandainya libur); kartu tetap tampil karena jadwal reguler berlaku sepanjang semester.">libur</span>`;
+}
+
 function kepalaHari(k: Konteks, i: number, ih: InfoHari): string {
   const h = k.turunan.hari[i];
   if (!h) return '';
@@ -166,6 +172,7 @@ function kepalaHari(k: Konteks, i: number, ih: InfoHari): string {
     const alasan = h.info.alasan === 'libur' ? `Libur: ${esc(h.info.kegiatanLibur ?? '')}` : 'Tidak ada KBM';
     return `<div class="font-semibold">${nama}</div><div class="text-xs opacity-90">${alasan}</div>`;
   }
+  if (h.info.alasan === 'libur') return `<div class="font-semibold">${nama} ${tandaLibur(h.info.kegiatanLibur)}</div><div class="text-xs opacity-90">${esc(ih.skema.nama)}</div>`;
   return `<div class="font-semibold">${nama}</div><div class="text-xs opacity-90">${esc(ih.skema.nama)} · ${LABEL_SUMBER[h.info.sumber ?? 'reguler']}</div>`;
 }
 
@@ -316,7 +323,8 @@ function tabelSemua(k: Konteks, pk: Peta, entitas: { id: string; label: string }
   const kepala1 = ih
     .map((x, i) => {
       const h = k.turunan.hari[i];
-      const teks = x.skema ? `${NAMA_HARI[i]} ${h ? tanggalPendek(h.tgl) : ''}` : `${NAMA_HARI[i]} · libur`;
+      const libur = h?.info.alasan === 'libur';
+      const teks = x.skema ? `${NAMA_HARI[i]} ${h ? tanggalPendek(h.tgl) : ''}${libur ? ` ${tandaLibur(h?.info.kegiatanLibur)}` : ''}` : `${NAMA_HARI[i]} · ${libur ? 'libur' : 'tanpa KBM'}`;
       return `<th colspan="${Math.max(1, kolHari[i]?.length ?? 1)}" class="sticky top-0 z-20 border-l-2 border-white px-2 py-1 text-left text-xs font-semibold text-white" style="background:${esc(x.skema?.warna ?? '#64748b')}">${teks}</th>`;
     })
     .join('');
@@ -442,7 +450,7 @@ export function renderGrid(k: Konteks): string {
 
   const kapPekan = t.skemaPerHari.map((id) => (id && skemaById.get(id) ? kapasitasKbm(skemaById.get(id)!) : 0));
   const total = kapPekan.reduce((a, b) => a + b, 0);
-  const lencana: string[] = [`<span class="lencana bg-slate-200 text-slate-700">Kapasitas pekan ini ${kapPekan.join('+')} = <b>${total} JP</b></span>`];
+  const lencana: string[] = [`<span class="lencana bg-slate-200 text-slate-700">Kapasitas pekan ini ${kapPekan.join('+')} = <b>${total} JP</b>${t.hari.some((h) => h.info.alasan === 'libur') ? ' · hari libur dihitung 0' : ''}</span>`];
 
   // daftar beban yang masih perlu ditempatkan (rombel atau guru yang sedang dipilih)
   const bebanFokus =
@@ -500,7 +508,7 @@ export function renderGrid(k: Konteks): string {
     }
     const tamp = rombelMode
       ? (semua ? t.slots : milik).filter((s) => {
-          const id = t.skemaPerHari[s.hari];
+          const id = t.skemaGrid[s.hari];
           const sk = id ? skemaById.get(id) : undefined;
           return !(sk && s.jam >= 1 && s.jam <= kapasitasKbm(sk));
         })
@@ -560,7 +568,7 @@ function rencanaSeret(k: Konteks, seret: Seret, hari: number, jam: number): Renc
 export function siapkanSeret(k: Konteks, seret: Seret): PetaSel {
   const sel = new Map<string, HasilSel>();
   const skemaById = new Map(k.p.skema.map((s) => [s.id, s]));
-  k.turunan.skemaPerHari.forEach((id, hari) => {
+  k.turunan.skemaGrid.forEach((id, hari) => {
     const sk = id ? skemaById.get(id) : undefined;
     if (!sk) return;
     const kap = kapasitasKbm(sk);
@@ -666,7 +674,7 @@ function panelKantong(k: Konteks, pk: Peta): string {
 // ------------------------------------------------------------------ modal & klik
 
 function labelWaktu(k: Konteks, hari: number, jam: number): string {
-  const id = k.turunan.skemaPerHari[hari];
+  const id = k.turunan.skemaGrid[hari];
   const sk = k.p.skema.find((s) => s.id === id);
   const baris = sk ? hitungSkema(sk).find((b) => b.nomorKbm === jam) : undefined;
   return `${NAMA_HARI[hari]} · pelajaran ke-${jam}${baris ? ` · jam ${baris.label} (${baris.mulai}–${baris.selesai})` : ''}`;

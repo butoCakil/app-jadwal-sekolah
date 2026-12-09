@@ -94,6 +94,8 @@ export interface Turunan {
   senin: string;
   hari: { tgl: string; info: SkemaHari }[];
   skemaPerHari: (string | null)[];
+  /** Skema yang dipakai grid admin: sama dengan skemaPerHari, kecuali hari libur memakai skema seandainya tidak libur. */
+  skemaGrid: (string | null)[];
   slots: Slot[];
   /** beban yang berlaku pada versi jadwal tanggal acuan */
   beban: Beban[];

@@ -249,6 +249,7 @@ Alat bantu lain: tombol **Isi dari jadwal yang tampil** (Master: **Isi dari riwa
 - **Klik kartu** untuk dialog slot: ganti ruang (seluruh blok; centang "hanya jam ini" untuk satu jam), Paksa pindah ruang walau bentrok, Ke kantong, Lepas 1 JP, atau Terima… (menerima pelanggaran sebagai keputusan lapangan).
 - **Kantong sementara**: seret kartu ke panel Kantong untuk memarkir satu blok utuh, lalu seret kembali ke sel kosong. Kantong tidak terbit ke publik.
 - **Tempel paksa**: centang kotak "Tempel paksa" (atau tahan Shift saat melepas) untuk menaruh kartu walau bentrok; bentroknya lalu muncul di Inspector untuk dibereskan.
+- **Hari libur** (mis. Isra Mi'raj): kolom hari itu tetap berisi kartu jadwal reguler dengan penanda kecil **LIBUR** di kepala kolom, karena jadwal reguler berlaku sepanjang semester. Pada tanggal itu tetap tidak ada KBM: halaman publik menampilkannya libur dan kapasitas pekan menghitung hari itu 0 JP. Panel **Tampungan** hanya untuk kartu yang memang tidak muat pada skema hari itu (mis. pelajaran ke-10 pada hari berskema 9 jam).
 
 Semua perubahan bisa diurungkan (Ctrl+Z).`,
   },
@@ -257,7 +258,7 @@ Semua perubahan bisa diurungkan (Ctrl+Z).`,
     judul: 'Menyusun otomatis',
     ringkas: 'Empat cara menyusun, waktu, keberanian menggeser, dan kerapian yang diutamakan.',
     pembaca: 'admin',
-    isi: `Buka [[Susun Otomatis]]. Sasaran (semester/kegiatan) tampil di atas; ganti di Periode & Jadwal.
+    isi: `Buka [[Susun Otomatis]], atau tekan tombol **Susun otomatis** di [[Periode & Jadwal › Info]] semester induk (sasarannya langsung semester itu). Sasaran (semester/kegiatan) tampil di atas; ganti di Periode & Jadwal.
 
 Cara menyusun:
 
@@ -598,6 +599,8 @@ export const KATEGORI: KategoriTanya[] = [
     judul: 'Mengubah jadwal manual',
     pembaca: 'admin',
     butir: [
+      { t: 'Kenapa pada pekan yang ada hari libur, kartu hari itu tetap tampil di grid?', j: 'Jadwal reguler berlaku sepanjang semester, jadi grid admin tetap menampilkan kartu pada hari libur dengan penanda kecil LIBUR di kepala kolom. Mengubah kartu di kolom itu mengubah jadwal reguler hari tersebut untuk semua pekan. Pada tanggal libur sendiri tidak ada KBM: halaman publik menampilkan libur dan kapasitas pekan menghitungnya 0 JP.' },
+      { t: 'Apa itu Tampungan di bawah grid?', j: 'Kartu yang jam pelajarannya tidak muat pada skema hari itu, misalnya pelajaran ke-10 pada hari yang memakai skema 9 jam. Seret ke sel yang tersedia atau ganti skema mingguan. Hari libur tidak memindahkan kartu ke Tampungan.' },
       { t: 'Kenapa sel berwarna merah saat menyeret?', j: 'Menempatkan di sana akan bentrok atau melanggar aturan. Alasannya tampil di kotak bawah layar.' },
       { t: 'Bagaimana tetap menaruh walau bentrok?', j: 'Centang "Tempel paksa" (sel merah menjadi kuning) atau tahan Shift saat melepas. Bentroknya muncul di Inspector. "Tidak muat melewati jam terakhir" tetap ditolak.' },
       { t: 'Bagaimana memindah satu blok utuh?', j: 'Seret kartunya: seluruh JP berurutan ikut pindah.' },

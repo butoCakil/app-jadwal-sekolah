@@ -192,6 +192,8 @@ export interface SkemaHari {
   alasan: 'normal' | 'libur' | 'akhirPekan';
   sumber?: SumberPola;
   kegiatanLibur?: string;
+  /** Hanya pada hari libur: skema yang berlaku seandainya tidak libur (grid admin tetap menampilkan jadwalnya). */
+  skemaTanpaLibur?: string | null;
 }
 
 /** Skema yang dipakai pada satu tanggal; libur dan akhir pekan menghasilkan `skemaId: null`. */
@@ -199,7 +201,7 @@ export function skemaUntukTanggal(tanggal: string, p: DataPola): SkemaHari {
   const h = hariPekan(tanggal);
   if (h >= p.polaReguler.length) return { skemaId: null, alasan: 'akhirPekan' };
   const libur = p.kalender.find((k) => k.jenis === 'libur' && (berlakuPada(k, tanggal) || (liburUmum(k) && dalamRentang(tanggal, k.mulai, k.selesai))));
-  if (libur) return { skemaId: null, alasan: 'libur', kegiatanLibur: libur.nama };
+  if (libur) return { skemaId: null, alasan: 'libur', kegiatanLibur: libur.nama, skemaTanpaLibur: polaUntukTanggal(tanggal, p).pola[h] ?? null };
   const pt = polaUntukTanggal(tanggal, p);
   const id = pt.pola[h];
   return { skemaId: id ?? null, alasan: 'normal', sumber: pt.sumber };

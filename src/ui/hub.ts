@@ -176,6 +176,7 @@ function infoInduk(k: Konteks, s: Semester | undefined): string {
         <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="beban"><div class="text-xs text-slate-500">Beban</div><b>${jpRombel(beban)} JP</b></button>
         <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="grid"><div class="text-xs text-slate-500">Terjadwal</div><b>${reg?.slots.length ?? 0} slot</b></button>
         <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="kelas"><div class="text-xs text-slate-500">Kelas tidak aktif</div><b>${tdk} rombel</b></button></div>
+      <div class="mt-3 flex flex-wrap items-center gap-2"><button class="tombol-utama" data-tab="susun" title="Buka tab Susun Otomatis dengan sasaran jadwal induk semester ini">Susun otomatis</button><span class="text-xs text-slate-500">Menyusun atau melengkapi jadwal reguler semester ini.</span></div>
       ${s && daftarSemester(p).length > 1 ? `<div class="mt-3"><button class="tombol !text-red-600" data-aksi="semHapus" data-sem="${id}">Hapus semester ini</button></div>` : ''}</div>
     ${caraKerja()}</div>`;
 }
