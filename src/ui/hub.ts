@@ -74,6 +74,14 @@ export function jepitTanggal(k: Konteks, t: string): string {
 }
 
 /** Fokus bawaan halaman Periode & Jadwal: semester yang berlangsung hari ini, selain itu semester pertama. */
+/** Pohon periode: semester terlipat secara bawaan (juga setelah muat ulang) agar daftar tidak memanjang.
+ *  Dibentangkan bila dibuka pengguna, atau bila kegiatan yang sedang dibuka ada di dalamnya (kecuali diciutkan sendiri). */
+export function semesterTerlipat(k: Konteks, id: string, fokusDiDalam: boolean): boolean {
+  if (k.ui.tutup.has(id)) return true;
+  if (k.ui.buka.has(id)) return false;
+  return !fokusDiDalam;
+}
+
 export function fokusBawaan(p: Proyek): Fokus {
   const s = semesterPada(p, isoLokal(new Date())) ?? daftarSemester(p)[0];
   return s ? fokusSemester(s.id) : 'induk';
@@ -127,7 +135,7 @@ function pohon(k: Konteks): string {
     const fokus = s ? fokusSemester(s.id) : 'induk';
     const keg = semua.filter((g) => (s ? semesterKegiatan(p, g) === s : true));
     const st = s ? statusWaktu(s.mulai, s.selesai, hariIni) : { teks: 'belum bertanggal', cls: 'bg-slate-100 text-slate-500' };
-    const tutup = k.ui.tutup.has(s?.id ?? '_');
+    const tutup = semesterTerlipat(k, s?.id ?? '_', keg.some((g) => g.id === f));
     const aktifKini = keg.filter((g) => berlakuPada(g, hariIni));
     const ringkas = tutup
       ? `<div class="ml-6 text-[11px] text-slate-500">${keg.length} kegiatan${aktifKini.length ? ` · <b class="text-emerald-700">berlangsung: ${esc(aktifKini.map((g) => g.nama).join(', '))}</b>` : ''}</div>`
@@ -505,8 +513,14 @@ export function klikHub(k: Konteks, el: HTMLElement): boolean {
     }
     case 'semTutup': {
       const id = d.id ?? '_';
-      if (k.ui.tutup.has(id)) k.ui.tutup.delete(id);
-      else k.ui.tutup.add(id);
+      const fokusDi = daftarKegiatan(p).some((g) => g.id === k.ui.fokus && (semesterKegiatan(p, g)?.id ?? '_') === id);
+      if (semesterTerlipat(k, id, fokusDi)) {
+        k.ui.tutup.delete(id);
+        k.ui.buka.add(id);
+      } else {
+        k.ui.buka.delete(id);
+        k.ui.tutup.add(id);
+      }
       k.gambar();
       return true;
     }

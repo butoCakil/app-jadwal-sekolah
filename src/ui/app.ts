@@ -60,6 +60,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     fokus: 'auto',
     fokusHub: fokusBawaan(p),
     tutup: new Set(),
+    buka: new Set(),
     pohonTutup: false,
     tanggal: awalTanggal(p),
     kalBulan: bulanDari(awalTanggal(p)),

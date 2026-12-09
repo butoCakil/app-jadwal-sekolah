@@ -62,9 +62,30 @@ export function statusPola(b: Pick<Beban, 'jp' | 'pola' | 'paralel'>): { teks: s
   return { ok: true, teks: `${rumus} ✓ ${b.pola.length} pertemuan; penyusun menaruh tiap pertemuan sebagai satu blok dan mengusahakan di hari berbeda.` };
 }
 
-function editorPola(b: Beban): string {
+/** Pola yang sudah dipakai beban lain dengan JP yang sama (semua periode), paling sering dulu.
+ *  Hanya pola sah (jumlah = JP). Urutan angka dipertahankan seperti diketik pemakainya. */
+export function polaTerpakai(p: Proyek, b: Pick<Beban, 'id' | 'jp'>): { pola: number[]; jumlah: number; mapel: string[] }[] {
+  const peta = new Map<string, { pola: number[]; jumlah: number; mapel: Set<string> }>();
+  for (const x of p.beban) {
+    if (x.id === b.id || !x.pola?.length || x.jp !== b.jp) continue;
+    if (x.pola.reduce((s, n) => s + n, 0) !== x.jp) continue;
+    const kunci = x.pola.join(',');
+    const e = peta.get(kunci) ?? { pola: [...x.pola], jumlah: 0, mapel: new Set<string>() };
+    e.jumlah++;
+    e.mapel.add(p.master.mapel.find((m) => m.id === x.mapelId)?.kode ?? '?');
+    peta.set(kunci, e);
+  }
+  return [...peta.values()]
+    .sort((a, c) => c.jumlah - a.jumlah || a.pola.length - c.pola.length)
+    .map((e) => ({ pola: e.pola, jumlah: e.jumlah, mapel: [...e.mapel].sort() }));
+}
+
+function editorPola(p: Proyek, b: Beban): string {
   const st = statusPola(b);
-  const sudah = new Set<string>();
+  const kini = (b.pola ?? []).join(',');
+  const dipakai = polaTerpakai(p, b).filter((x) => x.pola.join(',') !== kini).slice(0, 8);
+  const sudah = new Set<string>([kini, ...dipakai.map((x) => x.pola.join(','))]);
+  const tombolDipakai = dipakai.map((x) => `<button class="tombol !px-2 !py-0 !text-[11px] !border-navy-600/40" data-aksi="bebanPola" data-id="${esc(b.id)}" data-pola="${x.pola.join(',')}" title="Sudah dipakai ${x.jumlah} beban ${b.jp} JP lain (${esc(x.mapel.join(', '))})">${x.pola.join('+')} <span class="text-slate-400">×${x.jumlah}</span></button>`).join('');
   const cepat = [2, 3, 4, 5, 6].filter((m) => m < b.jp).map((m) => pecahRata(b.jp, m)).filter((pola) => {
     const k = pola.join(',');
     if (sudah.has(k)) return false;
@@ -75,8 +96,9 @@ function editorPola(b: Beban): string {
     return `<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="bebanPola" data-id="${esc(b.id)}" data-pola="${pola.join(',')}" title="Pecah rata, paling banyak ${m} JP per pertemuan">${pola.join('+')}</button>`;
   }).join('');
   return `<label class="block">Pola pertemuan (pecah JP), mis. 5+5+7 atau 4,4,4,5<input class="isian mt-1 w-full" placeholder="kosong = dipecah otomatis" value="${esc((b.pola ?? []).join(' + '))}" data-aksi="bf" data-f="pola" data-id="${esc(b.id)}"></label>
-    ${st ? `<div class="mt-1 rounded px-2 py-1 text-[11px] ${st.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}">${esc(st.teks)}</div>` : `<div class="mt-1 text-[11px] text-slate-500">Kosong: penyusun memecah sendiri (mis. ${b.jp >= 8 ? '10 JP = 4+3+3' : '4 JP = 2+2'}${b.jp >= 8 ? '; dengan Hari kejuruan utuh, mapel kejuruan dipecah per hari penuh' : ''}).</div>`}
-    ${b.jp > 2 ? `<div class="mt-1 flex flex-wrap items-center gap-1 text-[11px]">Pecah rata: ${cepat}${b.pola?.length ? `<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="bebanPola" data-id="${esc(b.id)}" data-pola="" title="Kembali dipecah otomatis">Hapus pola</button>` : ''}</div>` : ''}`;
+    ${st ? `<div class="mt-1 rounded px-2 py-1 text-[11px] ${st.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}">${esc(st.teks)}</div>` : `<div class="mt-1 text-[11px] text-slate-500">Kosong: penyusun memecah sendiri${b.jp >= 8 ? '; dengan Hari kejuruan utuh, mapel kejuruan dipecah per hari penuh' : ''}.</div>`}
+    ${tombolDipakai ? `<div class="mt-1 flex flex-wrap items-center gap-1 text-[11px]">Sudah dipakai: ${tombolDipakai}</div>` : ''}
+    ${b.jp > 2 ? `<div class="mt-1 flex flex-wrap items-center gap-1 text-[11px]">${cepat ? `Pecah rata: ${cepat}` : ''}${b.pola?.length ? `<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="bebanPola" data-id="${esc(b.id)}" data-pola="" title="Kembali dipecah otomatis">Hapus pola</button>` : ''}</div>` : ''}`;
 }
 
 function barisBeban(k: Konteks, b: Beban): string {
@@ -91,7 +113,7 @@ function barisBeban(k: Konteks, b: Beban): string {
   const ruangEf = buka ? ruangBebanEfektif(p, k.turunan.semester, fokusInduk(k.ui.fokus) ? undefined : k.turunan.periode, b) : { prioritas: [], larang: [] };
   const lanjut = buka
     ? `<div class="mt-2 grid gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div class="text-xs text-slate-600 sm:col-span-2 lg:col-span-3">${editorPola(b)}</div>
+        <div class="text-xs text-slate-600 sm:col-span-2 lg:col-span-3">${editorPola(p, b)}</div>
         <div class="text-xs text-slate-600">Guru tim teaching<div class="mt-1">${tombolPemilih('bebanTim', b.id, ringkasKode(kodeGuruDari(p, b.timGuruIds), 'guru'), 'Pilih guru…', 'w-full')}</div></div>
         <label class="text-xs text-slate-600">Kelompok paralel<input class="isian mt-1 w-full" placeholder="mis. PA" value="${esc(b.paralel ?? '')}" data-aksi="bf" data-f="paralel" data-id="${esc(b.id)}"></label>
         <div class="text-xs text-slate-600">Ruang prioritas (urut)<div class="mt-1">${tombolPemilih('bebanPrio', b.id, kodeRuangDari(p, ruangEf.prioritas).join(' › '), 'Semua yang diperbolehkan', 'w-full')}</div></div>

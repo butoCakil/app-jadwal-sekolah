@@ -34,3 +34,23 @@ describe('pola pertemuan (pecah JP)', () => {
     }
   }, 30000);
 });
+
+describe('polaTerpakai', () => {
+  it('mengumpulkan pola sah dengan JP sama, paling sering dulu', async () => {
+    const { polaTerpakai } = await import('../src/ui/beban');
+    const p = {
+      master: { mapel: [{ id: 'm1', kode: 'TAV' }, { id: 'm2', kode: 'DAT' }] },
+      beban: [
+        { id: 'a', mapelId: 'm1', jp: 17, pola: [10, 7] },
+        { id: 'b', mapelId: 'm2', jp: 17, pola: [10, 7] },
+        { id: 'c', mapelId: 'm2', jp: 17, pola: [5, 5, 7] },
+        { id: 'd', mapelId: 'm2', jp: 17, pola: [5, 5] },
+        { id: 'e', mapelId: 'm2', jp: 10, pola: [5, 5] },
+        { id: 'x', mapelId: 'm1', jp: 17 },
+      ],
+    } as never;
+    const h = polaTerpakai(p, { id: 'x', jp: 17 });
+    expect(h.map((v) => v.pola.join('+'))).toEqual(['10+7', '5+5+7']);
+    expect(h[0]).toMatchObject({ jumlah: 2, mapel: ['DAT', 'TAV'] });
+  });
+});

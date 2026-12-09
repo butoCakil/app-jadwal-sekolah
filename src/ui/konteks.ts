@@ -56,8 +56,10 @@ export interface StatusUI {
   fokus: Fokus;
   /** sasaran terakhir di halaman Periode & Jadwal (dipulihkan setelah melihat Jadwal Berlangsung) */
   fokusHub: Fokus;
-  /** semester yang diciutkan di pohon */
+  /** semester yang diciutkan secara eksplisit di pohon */
   tutup: Set<string>;
+  /** semester yang dibentangkan di pohon (bawaan semua terlipat setelah muat ulang) */
+  buka: Set<string>;
   /** pohon periode disembunyikan (grid selebar layar) */
   pohonTutup: boolean;
   tanggal: string;
