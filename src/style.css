@@ -79,6 +79,10 @@ body {
 .isian {
   @apply rounded-md border border-slate-300 bg-white px-2 py-1 text-sm;
 }
+/* isian di tabel padat: tanpa bingkai sampai disorot */
+.isian-tipis {
+  @apply w-full truncate rounded-md border border-transparent bg-transparent px-1.5 py-1 text-sm hover:border-slate-300 focus:border-slate-400 focus:bg-white;
+}
 
 /* Kartu slot di sel jadwal */
 .chip {

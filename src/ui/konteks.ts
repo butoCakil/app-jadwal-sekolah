@@ -91,7 +91,14 @@ export interface StatusUI {
   dlg: DlgKegiatan | null;
   /** modal ubah satu pola mingguan atau satu skema jam (tab Skema & Kalender) */
   dlgSkema: { jenis: 'pola' | 'skema'; id: string } | null;
-  bebanTerbuka: Set<string>;
+  /** tab Beban: popover yang terbuka di satu baris (pola pertemuan atau menu ⋯) */
+  bebanPop?: { jenis: 'pola' | 'menu'; id: string };
+  /** tab Beban: beban yang detailnya tampil di panel samping */
+  bebanDetail?: string;
+  /** tab Beban: dialog konfirmasi hapus beban */
+  bebanHapus?: string;
+  /** tab Beban: dialog salin beban ke kelas lain (kelas tujuan yang dicentang) */
+  bebanSalin?: { id: string; pilih: Set<string> };
   saring: Kategori | 'semua';
 }
 

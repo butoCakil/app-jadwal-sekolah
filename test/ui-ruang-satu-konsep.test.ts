@@ -15,7 +15,7 @@ const asli = JSON.parse(readFileSync('test/fixtures/proyek-admin-8des.json', 'ut
 /** Konteks tiruan secukupnya untuk menggambar dan mengklik kartu tab Ruang tanpa peramban. */
 function konteks(p: Proyek, fokus: string, tanggal: string): Konteks {
   let t = hitungTurunan(p, tanggal, fokus);
-  const ui = { fokus, pemilih: null, bebanTerbuka: new Set<string>() } as unknown as Konteks['ui'];
+  const ui = { fokus, pemilih: null } as unknown as Konteks['ui'];
   const pesan: string[] = [];
   const k = {
     get p() { return p; },

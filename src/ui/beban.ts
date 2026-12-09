@@ -101,6 +101,37 @@ function editorPola(p: Proyek, b: Beban): string {
     ${b.jp > 2 ? `<div class="mt-1 flex flex-wrap items-center gap-1 text-[11px]">${cepat ? `Pecah rata: ${cepat}` : ''}${b.pola?.length ? `<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="bebanPola" data-id="${esc(b.id)}" data-pola="" title="Kembali dipecah otomatis">Hapus pola</button>` : ''}</div>` : ''}`;
 }
 
+/** Kolom tabel beban (lebar tetap agar semua baris sejajar). */
+const KOLOM_BEBAN = 'grid-template-columns:4px minmax(150px,1.4fr) minmax(140px,1fr) 56px 128px 104px minmax(70px,auto) 34px';
+
+/** Beban di konteks yang sama (periode ini) dengan mapel dan JP sama, untuk "terapkan pola ke semua". */
+function bebanSerupa(k: Konteks, b: Beban): Beban[] {
+  return k.turunan.beban.filter((x) => x.mapelId === b.mapelId && x.jp === b.jp && !x.paralel);
+}
+
+function popPola(k: Konteks, b: Beban): string {
+  const serupa = bebanSerupa(k, b).filter((x) => x.id !== b.id);
+  const mapelKode = k.p.master.mapel.find((m) => m.id === b.mapelId)?.kode ?? '?';
+  const sama = (x: Beban) => (x.pola ?? []).join(',') === (b.pola ?? []).join(',');
+  const beda = serupa.filter((x) => !sama(x));
+  const terapkan = fokusInduk(k.ui.fokus) && b.pola?.length && statusPola(b)?.ok && serupa.length
+    ? `<div class="mt-2 border-t border-slate-100 pt-2 text-[11px]">${beda.length
+        ? `<button class="tombol !px-2 !py-0.5 !text-[11px]" data-aksi="bebanPolaSemua" data-id="${esc(b.id)}" title="${esc(beda.map((x) => k.p.master.rombel.find((r) => r.id === x.rombelId)?.kode ?? '?').join(', '))}">Terapkan ${esc(b.pola.join('+'))} ke semua ${esc(mapelKode)} ${b.jp} JP (${beda.length} kelas lain)</button>`
+        : `<span class="text-slate-500">Semua ${esc(mapelKode)} ${b.jp} JP lain (${serupa.length} kelas) sudah memakai pola ini.</span>`}</div>`
+    : '';
+  return `<div class="absolute left-0 top-full z-30 mt-1 w-[340px] rounded-xl border border-slate-300 bg-white p-3 text-xs text-slate-600 shadow-xl">
+    <div class="mb-1 flex items-center justify-between"><b class="text-[11px] uppercase tracking-wide text-slate-500">Pola untuk ${b.jp} JP</b><button class="text-slate-400 hover:text-slate-800" data-aksi="bebanPopTutup" title="Tutup (Esc)">✕</button></div>
+    ${editorPola(k.p, b)}${terapkan}</div>`;
+}
+
+function popMenu(b: Beban): string {
+  const item = (aksi: string, teks: string, cls = '') => `<button class="block w-full rounded-md px-3 py-1.5 text-left text-sm hover:bg-slate-100 ${cls}" data-aksi="${aksi}" data-id="${esc(b.id)}">${teks}</button>`;
+  return `<div class="absolute right-0 top-full z-30 mt-1 w-52 rounded-lg border border-slate-300 bg-white p-1 shadow-xl">
+    ${item('bebanDetail', 'Detail…')}${item('bebanSalinBuka', 'Salin ke kelas lain…')}${item('bebanLihatGrid', 'Lihat di grid')}
+    <div class="my-1 border-t border-slate-100"></div>${item('bebanHapusTanya', 'Hapus beban…', 'text-red-600')}</div>`;
+}
+
+/** Satu baris beban: semua isian utama dalam satu garis; detail di panel samping, hapus lewat menu ⋯ + konfirmasi. */
 function barisBeban(k: Konteks, b: Beban): string {
   const p = k.p;
   const terjadwal = k.turunan.slots.filter((s) => s.bebanId === b.id).length;
@@ -109,27 +140,104 @@ function barisBeban(k: Konteks, b: Beban): string {
   const w = warnaMapel(mapelKode);
   const status = b.nonTatapMuka ? 'non-tatap-muka' : `${terjadwal}/${b.jp}`;
   const warnaBar = b.nonTatapMuka ? 'bg-slate-300' : terjadwal === b.jp ? 'bg-emerald-500' : terjadwal > b.jp ? 'bg-red-500' : 'bg-amber-400';
-  const buka = k.ui.bebanTerbuka.has(b.id);
-  const ruangEf = buka ? ruangBebanEfektif(p, k.turunan.semester, fokusInduk(k.ui.fokus) ? undefined : k.turunan.periode, b) : { prioritas: [], larang: [] };
-  const lanjut = buka
-    ? `<div class="mt-2 grid gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div class="text-xs text-slate-600 sm:col-span-2 lg:col-span-3">${editorPola(p, b)}</div>
-        <div class="text-xs text-slate-600">Guru tim teaching<div class="mt-1">${tombolPemilih('bebanTim', b.id, ringkasKode(kodeGuruDari(p, b.timGuruIds), 'guru'), 'Pilih guru…', 'w-full')}</div></div>
-        <label class="text-xs text-slate-600">Kelompok paralel<input class="isian mt-1 w-full" placeholder="mis. PA" value="${esc(b.paralel ?? '')}" data-aksi="bf" data-f="paralel" data-id="${esc(b.id)}"></label>
-        <div class="text-xs text-slate-600">Ruang prioritas (urut)<div class="mt-1">${tombolPemilih('bebanPrio', b.id, kodeRuangDari(p, ruangEf.prioritas).join(' › '), 'Semua yang diperbolehkan', 'w-full')}</div></div>
-        <div class="text-xs text-slate-600">Ruang terlarang<div class="mt-1">${tombolPemilih('bebanLarang', b.id, ringkasKode(kodeRuangDari(p, ruangEf.larang), 'ruang'), 'Tidak ada', 'w-full')}</div></div>
-        <div class="text-[11px] text-slate-500 sm:col-span-2 lg:col-span-3">Ruang prioritas dan terlarang disimpan sebagai aturan mapel (kelas + mapel) di Akses ruang periode ini; terlihat juga di tab Ruang.</div>
-        <label class="flex items-end gap-2 pb-1 text-xs text-slate-600"><input type="checkbox" ${b.nonTatapMuka ? 'checked' : ''} data-aksi="bf" data-f="ntm" data-id="${esc(b.id)}"> Non-tatap-muka (mis. pembimbing PKL)</label></div>`
-    : '';
-  return `<div class="rounded-lg border border-slate-200 p-2" style="border-left:4px solid ${w.garis}">
-    <div class="flex flex-wrap items-center gap-2">
-      <select class="isian min-w-40 flex-1" data-aksi="bf" data-f="mapelId" data-id="${esc(b.id)}">${opsi(p.master.mapel, b.mapelId, (m) => m.id, (m) => `${m.induk ? '   ↳ ' : ''}${m.kode} · ${m.nama}`)}</select>
-      <select class="isian min-w-36" data-aksi="bf" data-f="guruId" data-id="${esc(b.id)}">${opsiGuru(p, b.mapelId, b.guruId)}</select>
-      <label class="text-xs text-slate-500">JP <input type="number" min="0" class="isian w-14" value="${b.jp}" data-aksi="bf" data-f="jp" data-id="${esc(b.id)}"></label>
-      <div class="w-28"><div class="h-2 overflow-hidden rounded-full bg-slate-200"><div class="h-full ${warnaBar}" style="width:${persen}%"></div></div><div class="mt-0.5 text-[11px] text-slate-500">${status}${b.paralel ? ` · ${esc(b.paralel)}` : ''}</div></div>
-      ${b.pola?.length ? `<button class="lencana ${statusPola(b)?.ok ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'}" data-aksi="bebanBuka" data-id="${esc(b.id)}" title="${esc(statusPola(b)?.teks ?? '')}">${esc(b.pola.join('+'))}</button>` : ''}
-      ${tandaKhusus(k, b)}<button class="tombol !px-2" data-aksi="bebanBuka" data-id="${esc(b.id)}" title="Pengaturan lanjutan">${buka ? '▲' : '⚙'}</button>
-      <button class="tombol !px-2 !text-red-600" data-aksi="bebanHapus" data-id="${esc(b.id)}" title="Hapus beban">✕</button></div>${lanjut}</div>`;
+  const pop = k.ui.bebanPop?.id === b.id ? k.ui.bebanPop.jenis : undefined;
+  const st = statusPola(b);
+  const ruangEf = ruangBebanEfektif(p, k.turunan.semester, fokusInduk(k.ui.fokus) ? undefined : k.turunan.periode, b);
+  const lencana = (teks: string, judul: string, cls = 'bg-slate-100 text-slate-600') => `<button class="lencana !px-1.5 !py-0 !text-[10px] ${cls}" data-aksi="bebanDetail" data-id="${esc(b.id)}" title="${esc(judul)}">${teks}</button>`;
+  const lain = [
+    b.timGuruIds.length ? lencana(`👥 ${b.timGuruIds.length}`, `Tim teaching: ${kodeGuruDari(p, b.timGuruIds).join(', ')}`) : '',
+    b.paralel ? lencana(`∥ ${esc(b.paralel)}`, `Kelompok paralel ${b.paralel}`) : '',
+    ruangEf.prioritas.length || ruangEf.larang.length ? lencana('★ ruang', `${ruangEf.prioritas.length ? `Prioritas: ${kodeRuangDari(p, ruangEf.prioritas).join(' › ')}` : ''}${ruangEf.larang.length ? ` Terlarang: ${kodeRuangDari(p, ruangEf.larang).join(', ')}` : ''}`.trim()) : '',
+    b.nonTatapMuka ? lencana('NTM', 'Non-tatap-muka') : '',
+    tandaKhusus(k, b),
+  ].join('');
+  const aktif = k.ui.bebanDetail === b.id;
+  const tPola = b.pola?.length
+    ? `<span class="truncate ${st?.ok ? '' : 'text-amber-700'}">${esc(b.pola.join('+'))}</span>`
+    : '<span class="text-slate-400">otomatis</span>';
+  return `<div class="grid items-center gap-1.5 border-b border-slate-100 px-1 py-1 ${aktif ? 'bg-sky-50' : 'hover:bg-slate-50'}" style="${KOLOM_BEBAN}" data-baris-beban="${esc(b.id)}">
+    <i class="block h-7 w-1 rounded" style="background:${w.garis}"></i>
+    <select class="isian-tipis min-w-0" data-aksi="bf" data-f="mapelId" data-id="${esc(b.id)}" title="Ganti mapel">${opsi(p.master.mapel, b.mapelId, (m) => m.id, (m) => `${m.induk ? '↳ ' : ''}${m.kode} · ${m.nama}`)}</select>
+    <select class="isian-tipis min-w-0" data-aksi="bf" data-f="guruId" data-id="${esc(b.id)}" title="Ganti guru">${opsiGuru(p, b.mapelId, b.guruId)}</select>
+    <input type="number" min="0" class="isian w-14 !px-1 text-center" value="${b.jp}" data-aksi="bf" data-f="jp" data-id="${esc(b.id)}" title="JP per pekan">
+    <div class="relative" data-beban-pop><button class="flex w-full items-center justify-between gap-1 rounded-md border ${b.pola?.length ? 'border-slate-300' : 'border-dashed border-slate-300'} bg-white px-2 py-1 text-left text-sm" data-aksi="bebanPopPola" data-id="${esc(b.id)}" title="${esc(st?.teks ?? 'Pola pertemuan: kosong = penyusun memecah sendiri')}">${tPola}<span class="text-[10px] text-slate-400">▾</span></button>${pop === 'pola' ? popPola(k, b) : ''}</div>
+    <div title="Terjadwal"><div class="h-1.5 overflow-hidden rounded-full bg-slate-200"><div class="h-full ${warnaBar}" style="width:${persen}%"></div></div><div class="mt-0.5 text-[11px] text-slate-500">${status}</div></div>
+    <div class="flex flex-wrap items-center gap-1">${lain}</div>
+    <div class="relative" data-beban-pop><button class="w-8 rounded-md text-lg leading-none text-slate-500 hover:bg-slate-200" data-aksi="bebanPopMenu" data-id="${esc(b.id)}" title="Detail, salin, lihat di grid, hapus">⋯</button>${pop === 'menu' ? popMenu(b) : ''}</div>
+  </div>`;
+}
+
+/** Panel samping: pengaturan lanjutan satu beban (menggantikan rekap guru selama terbuka). */
+function panelDetail(k: Konteks, b: Beban): string {
+  const p = k.p;
+  const mapel = p.master.mapel.find((m) => m.id === b.mapelId);
+  const guru = p.master.guru.find((g) => g.id === b.guruId);
+  const rombel = p.master.rombel.find((r) => r.id === b.rombelId);
+  const ruangEf = ruangBebanEfektif(p, k.turunan.semester, fokusInduk(k.ui.fokus) ? undefined : k.turunan.periode, b);
+  return `<aside class="kartu h-fit min-w-0 p-3 xl:sticky xl:top-4"><div class="flex items-start justify-between gap-2"><div><div class="text-sm font-semibold">Detail beban · ${esc(mapel?.kode ?? '?')}</div>
+    <div class="text-[11px] text-slate-500">${esc(mapel?.nama ?? '')} · ${esc(guru?.kode ?? '?')} · ${b.jp} JP · ${esc(rombel?.kode ?? '')}</div></div>
+    <button class="text-slate-400 hover:text-slate-800" data-aksi="bebanDetailTutup" title="Tutup, kembali ke rekap JP guru">✕</button></div>
+    <div class="mt-3 space-y-3 text-xs text-slate-600">
+      <div>Guru tim teaching<div class="mt-1">${tombolPemilih('bebanTim', b.id, ringkasKode(kodeGuruDari(p, b.timGuruIds), 'guru'), 'Pilih guru…', 'w-full')}</div></div>
+      <label class="block">Kelompok paralel<input class="isian mt-1 w-full" placeholder="mis. PA" value="${esc(b.paralel ?? '')}" data-aksi="bf" data-f="paralel" data-id="${esc(b.id)}"></label>
+      <div>Ruang prioritas (urut)<div class="mt-1">${tombolPemilih('bebanPrio', b.id, kodeRuangDari(p, ruangEf.prioritas).join(' › '), 'Semua yang diperbolehkan', 'w-full')}</div></div>
+      <div>Ruang terlarang<div class="mt-1">${tombolPemilih('bebanLarang', b.id, ringkasKode(kodeRuangDari(p, ruangEf.larang), 'ruang'), 'Tidak ada', 'w-full')}</div></div>
+      <div class="text-[11px] text-slate-500">Ruang prioritas dan terlarang disimpan sebagai aturan mapel (kelas + mapel) di Akses ruang periode ini; terlihat juga di tab Ruang.</div>
+      <label class="flex items-center gap-2"><input type="checkbox" ${b.nonTatapMuka ? 'checked' : ''} data-aksi="bf" data-f="ntm" data-id="${esc(b.id)}"> Non-tatap-muka (mis. pembimbing PKL)</label>
+      <div class="border-t border-slate-100 pt-2 text-[11px] text-slate-500">Pola pertemuan diatur di kolom Pola pada barisnya. Hapus beban ada di menu ⋯ dan selalu meminta konfirmasi.</div>
+    </div></aside>`;
+}
+
+/** Dialog konfirmasi hapus beban (tidak memakai confirm() peramban). */
+function dlgHapus(k: Konteks, b: Beban): string {
+  const p = k.p;
+  const n = k.turunan.slots.filter((s) => s.bebanId === b.id).length;
+  const mapel = p.master.mapel.find((m) => m.id === b.mapelId)?.kode ?? '?';
+  const guru = p.master.guru.find((g) => g.id === b.guruId)?.kode ?? '?';
+  const rombel = p.master.rombel.find((r) => r.id === b.rombelId)?.kode ?? '?';
+  const g = kegiatanKonteks(k, p);
+  return `<div class="modal-latar" data-aksi="bebanDlgTutup"><div class="modal-isi" data-aksi="diam">
+    <div class="text-base font-semibold">Hapus beban ${esc(mapel)} · ${esc(guru)} (${b.jp} JP) dari ${esc(rombel)}?</div>
+    <p class="mt-2 text-sm text-slate-600">${n ? `Beban ini sudah terjadwal <b>${n} jam</b>; slotnya ikut dihapus.` : 'Beban ini belum terjadwal.'}${g && modelWarisan(g) ? ' Hanya berlaku di kegiatan ini; beban induk tidak berubah.' : ''} Bisa dibatalkan dengan Urungkan (Ctrl+Z).</p>
+    <div class="mt-4 flex justify-end gap-2"><button class="tombol" data-aksi="bebanDlgTutup">Batal</button><button class="tombol !border-red-600 !bg-red-600 !text-white" data-aksi="bebanHapus" data-id="${esc(b.id)}">Hapus</button></div></div></div>`;
+}
+
+/** Dialog salin beban ke kelas lain: centang kelas tujuan; kelas yang sudah punya mapel itu dilewati. */
+function dlgSalin(k: Konteks, b: Beban, pilih: Set<string>): string {
+  const p = k.p;
+  const mapel = p.master.mapel.find((m) => m.id === b.mapelId)?.kode ?? '?';
+  const guru = p.master.guru.find((g) => g.id === b.guruId)?.kode ?? '?';
+  const punya = new Set(k.turunan.beban.filter((x) => x.mapelId === b.mapelId).map((x) => x.rombelId));
+  const jur = [...new Set(p.master.rombel.map((r) => r.jurusan))];
+  const baris = (['X', 'XI', 'XII'] as const).map((t) => {
+    const daftar = jur.flatMap((j) => p.master.rombel.filter((r) => r.tingkat === t && r.jurusan === j));
+    if (!daftar.length) return '';
+    return `<div class="flex flex-wrap items-center gap-1.5"><span class="w-7 text-[11px] font-bold text-slate-500">${t}</span>${daftar.map((r) => {
+      const ada = punya.has(r.id);
+      return `<label class="flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs ${ada ? 'border-slate-100 text-slate-400' : pilih.has(r.id) ? 'border-navy-600 bg-navy-600/5' : 'border-slate-200'}" title="${ada ? `${esc(r.kode)} sudah punya ${esc(mapel)}` : esc(r.kode)}"><input type="checkbox" ${ada ? 'disabled' : ''} ${pilih.has(r.id) ? 'checked' : ''} data-aksi="bebanSalinPilih" data-rombel="${esc(r.id)}">${esc(r.kode)}</label>`;
+    }).join('')}</div>`;
+  }).join('');
+  return `<div class="modal-latar" data-aksi="bebanDlgTutup"><div class="modal-isi !max-w-3xl" data-aksi="diam">
+    <div class="text-base font-semibold">Salin ${esc(mapel)} · ${esc(guru)} · ${b.jp} JP${b.pola?.length ? ` (pola ${esc(b.pola.join('+'))})` : ''} ke kelas lain</div>
+    <p class="mt-1 text-xs text-slate-500">Yang disalin: mapel, guru, JP, pola, kelompok paralel, tim teaching. Aturan ruang tidak ikut (atur di tab Ruang). Kelas abu-abu sudah punya ${esc(mapel)}.</p>
+    <div class="mt-3 space-y-1.5">${baris}</div>
+    <div class="mt-4 flex justify-end gap-2"><button class="tombol" data-aksi="bebanDlgTutup">Batal</button><button class="tombol-utama" data-aksi="bebanSalin" ${pilih.size ? '' : 'disabled'}>Salin ke ${pilih.size} kelas</button></div></div></div>`;
+}
+
+/** Menambah beban baru pada kelas di konteks yang sedang dibuka (induk atau kegiatan). */
+function tambahBeban(k: Konteks, p: Proyek, rombelId: string, isi: Pick<Beban, 'mapelId' | 'guruId' | 'jp'> & Partial<Pick<Beban, 'pola' | 'paralel' | 'timGuruIds'>>): void {
+  const g = kegiatanKonteks(k, p);
+  // di dalam kegiatan: beban tambahan khusus kegiatan itu (rombelnya menjadi terdampak); di induk: beban induk
+  const versiId = g?.versiId && (modelWarisan(g) || p.beban.some((b) => b.versiId)) ? g.versiId : g ? undefined : tandaBebanInduk(p, (p.semesters ?? []).find((s) => s.id === k.turunan.semester?.id));
+  if (g && modelWarisan(g)) jadikanTerdampak(p, g, rombelId);
+  p.beban.push({
+    id: `b${Date.now().toString(36)}${Math.floor(Math.random() * 46656).toString(36)}`,
+    rombelId, mapelId: isi.mapelId, guruId: isi.guruId, jp: isi.jp,
+    timGuruIds: [...(isi.timGuruIds ?? [])], ruangPrioritas: [], ruangTerlarang: [],
+    ...(isi.pola?.length ? { pola: [...isi.pola] } : {}),
+    ...(isi.paralel ? { paralel: isi.paralel } : {}),
+    ...(versiId ? { versiId } : {}),
+  });
 }
 
 /** Navigasi rombel yang ringkas: satu baris per tingkat (X, XI, XII), chip kecil per rombel, plus panah ◀ ▶ untuk berpindah rombel. */
@@ -178,13 +286,17 @@ export function renderBeban(k: Konteks): string {
         const ket = r.jpButuh !== undefined ? ` · data sumber: ${r.jpButuh} JP${r.jpButuh !== total ? ` <span class="text-red-600">(selisih ${total - r.jpButuh >= 0 ? '+' : ''}${total - r.jpButuh})</span>` : ''}` : '';
         const nonaktif = k.turunan.rombelTidakAktif.has(r.id) ? ' <span class="lencana bg-amber-100 text-amber-800">tidak aktif pada tanggal acuan (mis. PKL)</span>' : '';
         return `<div class="kartu p-3"><div class="mb-2 flex flex-wrap items-baseline gap-2"><h3 class="text-base font-semibold">${esc(r.kode)}</h3>
-        <span class="text-sm text-slate-500">Beban ${total} JP · terjadwal ${jadi}${ket}</span>${nonaktif}</div>
-        <div class="space-y-2">${daftar.map((b) => barisBeban(k, b)).join('') || '<div class="text-sm text-slate-500">Belum ada beban.</div>'}</div>
-        <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3" data-form="${esc(r.id)}">
-          <select class="isian min-w-40 flex-1" data-nb="mapel">${opsi(p.master.mapel, '', (m) => m.id, (m) => `${m.induk ? '   ↳ ' : ''}${m.kode} · ${m.nama}`, '— pilih mapel —')}</select>
-          <select class="isian min-w-36" data-nb="guru">${opsiGuru(p, '', '', '— pilih guru —')}</select>
-          <label class="text-xs text-slate-500">JP <input type="number" min="0" value="2" class="isian w-14" data-nb="jp"></label>
-          <button class="tombol-utama" data-aksi="bebanTambah" data-rombel="${esc(r.id)}">+ Tambah beban</button></div></div>`;
+        <span class="text-sm text-slate-500">Beban ${total} JP · terjadwal ${jadi}${ket} · tersimpan otomatis</span>${nonaktif}</div>
+        <div class="overflow-x-auto pb-1"><div class="min-w-[780px]">
+          <div class="grid items-end gap-1.5 border-b border-slate-200 px-1 pb-1 text-[11px] font-semibold text-slate-500" style="${KOLOM_BEBAN}"><span></span><span class="px-1.5">Mapel</span><span class="px-1.5">Guru</span><span class="text-center">JP</span><span>Pola pertemuan</span><span>Terjadwal</span><span>Lainnya</span><span></span></div>
+          ${daftar.map((b) => barisBeban(k, b)).join('') || '<div class="px-2 py-3 text-sm text-slate-500">Belum ada beban.</div>'}
+          <div class="grid items-center gap-1.5 rounded-b-lg bg-slate-50 px-1 py-1.5" style="${KOLOM_BEBAN}" data-form="${esc(r.id)}">
+            <span class="text-center text-slate-400">+</span>
+            <select class="isian min-w-0" data-nb="mapel">${opsi(p.master.mapel, '', (m) => m.id, (m) => `${m.induk ? '↳ ' : ''}${m.kode} · ${m.nama}`, '— mapel baru —')}</select>
+            <select class="isian min-w-0" data-nb="guru">${opsiGuru(p, '', '', '— guru —')}</select>
+            <input type="number" min="0" value="2" class="isian w-14 !px-1 text-center" data-nb="jp" title="JP per pekan">
+            <button class="tombol-utama col-span-2 justify-center !py-1" data-aksi="bebanTambah" data-rombel="${esc(r.id)}">+ Tambah beban</button>
+          </div></div></div></div>`;
       })();
 
   const guruRekap = p.master.guru
@@ -196,6 +308,10 @@ export function renderBeban(k: Konteks): string {
     })
     .filter((x) => x.tatap + x.non > 0);
 
+  const detail = k.turunan.beban.find((b) => b.id === k.ui.bebanDetail && b.rombelId === aktif);
+  const bHapus = k.ui.bebanHapus ? k.p.beban.find((b) => b.id === k.ui.bebanHapus) : undefined;
+  const bSalin = k.ui.bebanSalin ? k.p.beban.find((b) => b.id === k.ui.bebanSalin?.id) : undefined;
+  const dlg = bHapus ? dlgHapus(k, bHapus) : bSalin && k.ui.bebanSalin ? dlgSalin(k, bSalin, k.ui.bebanSalin.pilih) : '';
   const g = fokusInduk(k.ui.fokus) ? undefined : k.turunan.periode;
   let infoVersi = '';
   if (g?.versiId && modelWarisan(g) && r) {
@@ -218,9 +334,9 @@ export function renderBeban(k: Konteks): string {
   }
   return `<div class="mb-2 text-lg font-semibold">Beban mengajar</div>${infoVersi}${tabRombel(k, aktif)}
     <div class="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1fr)_300px]"><div class="min-w-0 space-y-3">${kartu || '<div class="kartu p-6 text-center text-sm text-slate-500">Belum ada rombel. Tambahkan di Master Data.</div>'}</div>
-    <aside class="kartu h-fit min-w-0 p-3"><div class="mb-2 text-sm font-semibold">Rekap JP per guru</div>
+    ${detail ? panelDetail(k, detail) : `<aside class="kartu h-fit min-w-0 p-3"><div class="mb-2 text-sm font-semibold">Rekap JP per guru</div>
       <table class="w-full text-sm"><thead class="text-left text-xs text-slate-500"><tr><th>Guru</th><th class="text-right">JP</th><th class="text-right">Non-tatap</th><th class="text-right">Rombel</th></tr></thead>
-      <tbody>${guruRekap.map((x) => `<tr class="border-t border-slate-100"><td class="py-1">${esc(x.g.kode)} · ${esc(x.g.nama)}</td><td class="text-right font-semibold">${x.tatap}</td><td class="text-right text-slate-500">${x.non || ''}</td><td class="text-right text-slate-500">${x.rombel}</td></tr>`).join('') || '<tr><td colspan="4" class="py-2 text-slate-500">Belum ada.</td></tr>'}</tbody></table></aside></div>`;
+      <tbody>${guruRekap.map((x) => `<tr class="border-t border-slate-100"><td class="py-1">${esc(x.g.kode)} · ${esc(x.g.nama)}</td><td class="text-right font-semibold">${x.tatap}</td><td class="text-right text-slate-500">${x.non || ''}</td><td class="text-right text-slate-500">${x.rombel}</td></tr>`).join('') || '<tr><td colspan="4" class="py-2 text-slate-500">Belum ada.</td></tr>'}</tbody></table></aside>`}</div>${dlg}`;
 }
 
 export function klikBeban(k: Konteks, el: HTMLElement): boolean {
@@ -247,24 +363,103 @@ export function klikBeban(k: Konteks, el: HTMLElement): boolean {
     });
     return true;
   }
-  if (d.aksi === 'bebanBuka') {
-    const s = k.ui.bebanTerbuka;
-    if (s.has(d.id ?? '')) s.delete(d.id ?? '');
-    else s.add(d.id ?? '');
+  if (d.aksi === 'bebanPopPola' || d.aksi === 'bebanPopMenu') {
+    const jenis = d.aksi === 'bebanPopPola' ? 'pola' : 'menu';
+    const sama = k.ui.bebanPop?.id === d.id && k.ui.bebanPop?.jenis === jenis;
+    k.ui.bebanPop = sama ? undefined : { jenis, id: d.id ?? '' };
+    k.gambar();
+    return true;
+  }
+  if (d.aksi === 'bebanPopTutup') {
+    k.ui.bebanPop = undefined;
+    k.gambar();
+    return true;
+  }
+  if (d.aksi === 'bebanDetail') {
+    k.ui.bebanDetail = d.id;
+    k.ui.bebanPop = undefined;
+    k.gambar();
+    return true;
+  }
+  if (d.aksi === 'bebanDetailTutup') {
+    k.ui.bebanDetail = undefined;
+    k.gambar();
+    return true;
+  }
+  if (d.aksi === 'bebanHapusTanya') {
+    k.ui.bebanHapus = d.id;
+    k.ui.bebanPop = undefined;
+    k.gambar();
+    return true;
+  }
+  if (d.aksi === 'bebanDlgTutup') {
+    k.ui.bebanHapus = undefined;
+    k.ui.bebanSalin = undefined;
     k.gambar();
     return true;
   }
   if (d.aksi === 'bebanHapus') {
     const b = k.p.beban.find((x) => x.id === d.id);
-    if (!b) return true;
-    const n = k.turunan.slots.filter((s) => s.bebanId === b.id).length;
-    if (n > 0 && !confirm(`Beban ini sudah terjadwal ${n} slot. Hapus beban beserta slotnya?`)) return true;
+    k.ui.bebanHapus = undefined;
+    if (!b) return k.gambar(), true;
+    if (k.ui.bebanDetail === b.id) k.ui.bebanDetail = undefined;
     k.ubah((p) => {
       const g = kegiatanKonteks(k, p);
       if (g && modelWarisan(g)) return hapusBebanKegiatan(p, g, b.id);
       p.beban = p.beban.filter((x) => x.id !== b.id);
       for (const v of p.versi) v.slots = v.slots.filter((s) => s.bebanId !== b.id);
     });
+    return true;
+  }
+  if (d.aksi === 'bebanSalinBuka') {
+    k.ui.bebanSalin = { id: d.id ?? '', pilih: new Set() };
+    k.ui.bebanPop = undefined;
+    k.gambar();
+    return true;
+  }
+  if (d.aksi === 'bebanSalinPilih') {
+    const s = k.ui.bebanSalin?.pilih;
+    const r = d.rombel ?? '';
+    if (s) {
+      if (s.has(r)) s.delete(r);
+      else s.add(r);
+    }
+    k.gambar();
+    return true;
+  }
+  if (d.aksi === 'bebanSalin') {
+    const sal = k.ui.bebanSalin;
+    const b = sal ? k.p.beban.find((x) => x.id === sal.id) : undefined;
+    k.ui.bebanSalin = undefined;
+    if (!sal || !b || !sal.pilih.size) return k.gambar(), true;
+    const punya = new Set(k.turunan.beban.filter((x) => x.mapelId === b.mapelId).map((x) => x.rombelId));
+    const tujuan = [...sal.pilih].filter((r) => !punya.has(r));
+    k.ubah((p) => {
+      for (const r of tujuan) tambahBeban(k, p, r, { mapelId: b.mapelId, guruId: b.guruId, jp: b.jp, pola: b.pola, paralel: b.paralel, timGuruIds: b.timGuruIds });
+    });
+    k.lapor(`Disalin ke ${tujuan.length} kelas.`);
+    return true;
+  }
+  if (d.aksi === 'bebanLihatGrid') {
+    const b = k.p.beban.find((x) => x.id === d.id);
+    k.ui.bebanPop = undefined;
+    if (b) {
+      k.ui.mode = 'rombel';
+      k.ui.tata = 'hari';
+      k.ui.entitasId = b.rombelId;
+    }
+    k.ke('grid');
+    return true;
+  }
+  if (d.aksi === 'bebanPolaSemua') {
+    const b = k.turunan.beban.find((x) => x.id === d.id);
+    if (!b?.pola?.length) return true;
+    const pola = [...b.pola];
+    const ids = bebanSerupa(k, b).filter((x) => x.id !== b.id && (x.pola ?? []).join(',') !== pola.join(',')).map((x) => x.id);
+    k.ubah((p) => {
+      for (const id of ids) ubahBebanWaris(p, id, (x) => void (x.pola = [...pola]));
+    });
+    k.lapor(`Pola ${pola.join('+')} diterapkan ke ${ids.length} beban lain.`);
     return true;
   }
   if (d.aksi === 'bebanKembali') {
@@ -287,14 +482,7 @@ export function klikBeban(k: Konteks, el: HTMLElement): boolean {
       k.lapor('JP harus bilangan bulat 0 atau lebih.');
       return true;
     }
-    k.ubah((p) => {
-      const g = kegiatanKonteks(k, p);
-      const rombelId = d.rombel ?? '';
-      // di dalam kegiatan: beban tambahan khusus kegiatan itu (rombelnya menjadi terdampak); di induk: beban induk
-      const versiId = g?.versiId && (modelWarisan(g) || p.beban.some((b) => b.versiId)) ? g.versiId : g ? undefined : tandaBebanInduk(p, (p.semesters ?? []).find((s) => s.id === k.turunan.semester?.id));
-      if (g && modelWarisan(g)) jadikanTerdampak(p, g, rombelId);
-      p.beban.push({ id: `b${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, rombelId, mapelId, guruId, jp, timGuruIds: [], ruangPrioritas: [], ruangTerlarang: [], ...(versiId ? { versiId } : {}) });
-    });
+    k.ubah((p) => tambahBeban(k, p, d.rombel ?? '', { mapelId, guruId, jp }));
     return true;
   }
   return false;

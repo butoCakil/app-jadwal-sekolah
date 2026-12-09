@@ -75,7 +75,6 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     entitasId: p.master.rombel[0]?.id ?? '',
     modal: null,
     bebanRombel: p.master.rombel[0]?.id ?? '',
-    bebanTerbuka: new Set(),
     saring: 'semua',
   };
   const riwayat = new Riwayat<Proyek>();
@@ -310,6 +309,11 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
   // ---------------------------------------------------------------- klik & ubah
   akar.addEventListener('click', (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-tab],[data-aksi]');
+    // popover tab Beban (pola / menu ⋯) tertutup bila mengeklik di luarnya
+    if (ui.bebanPop && !(e.target as HTMLElement).closest('[data-beban-pop]')) {
+      ui.bebanPop = undefined;
+      if (!el) return gambar();
+    }
     if (!el) return;
     if (el.dataset.tab) return ctx.ke(el.dataset.tab as Tab);
     switch (el.dataset.aksi) {
@@ -359,6 +363,12 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
   document.addEventListener('keydown', (e) => {
     const t = e.target as HTMLElement;
     if (e.key === 'Escape' && (tutupSinkron() || tutupBawaan() || tutupCadangan() || tutupPeta())) return gambar();
+    if (e.key === 'Escape' && (ui.bebanPop || ui.bebanHapus || ui.bebanSalin) && !ui.pemilih) {
+      ui.bebanPop = undefined;
+      ui.bebanHapus = undefined;
+      ui.bebanSalin = undefined;
+      return gambar();
+    }
     if (e.key === 'Escape' && (ui.modal || ui.pemilih || ui.dlg || ui.dlgSkema)) {
       ui.modal = null;
       ui.dlgSkema = null;
