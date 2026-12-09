@@ -28,13 +28,21 @@ export interface PreferensiSusun {
   guruPenuh: number;
   /** batas JP mengajar seorang guru dalam sehari sebelum dihitung kurang rapi */
   batasJpGuru: number;
+  /**
+   * Hari kejuruan utuh: biaya tiap JP "minoritas" pada hari sebuah kelas mencampur mapel kejuruan dan non-kejuruan, sehingga hari
+   * kelas cenderung seluruhnya kejuruan (di lab/bengkel) atau seluruhnya teori (di ruang teori). Mapel teori baru boleh menumpang
+   * ruang kejuruan kelasnya pada hari yang sebagian besar kejuruan. 0 = tidak dipedulikan.
+   */
+  hariKejuruan: number;
+  /** awalan kategori mapel (Master Data › Mapel) yang dianggap kejuruan, mis. 'Produktif' mencakup Produktif TE/AT/DKV; 'Jurusan' = kategori yang diturunkan dari kode (Jurusan TE, ...) */
+  kategoriKejuruan: string[];
 }
 
 /** Bobot lama solver (sebelum preferensi bisa diatur): guru 3, rombel 10, mapel sama 20, tanpa mapel pagi. */
-export const PREFERENSI_LAMA: PreferensiSusun = { lubangGuru: 3, lubangRombel: 10, gantiRuang: 0, ruangTetap: 0, mapelSamaSehari: 20, mapelPagi: 0, kodeMapelPagi: [], batasPagi: '11:00', kelasMulaiAwal: 1.5, potongIstirahat: 4, guruPenuh: 6, batasJpGuru: 8 };
+export const PREFERENSI_LAMA: PreferensiSusun = { lubangGuru: 3, lubangRombel: 10, gantiRuang: 0, ruangTetap: 0, mapelSamaSehari: 20, mapelPagi: 0, kodeMapelPagi: [], batasPagi: '11:00', kelasMulaiAwal: 1.5, potongIstirahat: 4, guruPenuh: 6, batasJpGuru: 8, hariKejuruan: 0, kategoriKejuruan: ['Produktif', 'Jurusan'] };
 
 /** Bawaan: jam kosong guru diutamakan, mapel sama tidak dua kali sehari, PJOK (PJO) selesai sebelum 11.00. */
-export const PREFERENSI_BAWAAN: PreferensiSusun = { lubangGuru: 8, lubangRombel: 10, gantiRuang: 6, ruangTetap: 120, mapelSamaSehari: 40, mapelPagi: 20, kodeMapelPagi: ['PJO'], batasPagi: '11:00', kelasMulaiAwal: 1.5, potongIstirahat: 4, guruPenuh: 6, batasJpGuru: 8 };
+export const PREFERENSI_BAWAAN: PreferensiSusun = { lubangGuru: 8, lubangRombel: 10, gantiRuang: 6, ruangTetap: 120, mapelSamaSehari: 40, mapelPagi: 20, kodeMapelPagi: ['PJO'], batasPagi: '11:00', kelasMulaiAwal: 1.5, potongIstirahat: 4, guruPenuh: 6, batasJpGuru: 8, hariKejuruan: 0, kategoriKejuruan: ['Produktif', 'Jurusan'] };
 
 const angka = (v: unknown, bawaan: number): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(v, 1000) : bawaan);
 
@@ -54,12 +62,14 @@ export function preferensiEfektif(simpan?: Partial<PreferensiSusun> | null): Pre
     kelasMulaiAwal: angka(s.kelasMulaiAwal, PREFERENSI_BAWAAN.kelasMulaiAwal),
     potongIstirahat: angka(s.potongIstirahat, PREFERENSI_BAWAAN.potongIstirahat),
     guruPenuh: angka(s.guruPenuh, PREFERENSI_BAWAAN.guruPenuh),
+    hariKejuruan: angka(s.hariKejuruan, PREFERENSI_BAWAAN.hariKejuruan),
+    kategoriKejuruan: Array.isArray(s.kategoriKejuruan) ? s.kategoriKejuruan.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim()) : PREFERENSI_BAWAAN.kategoriKejuruan,
     batasJpGuru: typeof s.batasJpGuru === 'number' && Number.isInteger(s.batasJpGuru) && s.batasJpGuru >= 1 && s.batasJpGuru <= 14 ? s.batasJpGuru : PREFERENSI_BAWAAN.batasJpGuru,
   };
 }
 
-export type KunciBobot = 'lubangGuru' | 'lubangRombel' | 'gantiRuang' | 'ruangTetap' | 'mapelSamaSehari' | 'mapelPagi' | 'kelasMulaiAwal' | 'potongIstirahat' | 'guruPenuh';
-export const KUNCI_BOBOT: KunciBobot[] = ['lubangGuru', 'lubangRombel', 'gantiRuang', 'ruangTetap', 'mapelSamaSehari', 'mapelPagi', 'kelasMulaiAwal', 'potongIstirahat', 'guruPenuh'];
+export type KunciBobot = 'lubangGuru' | 'lubangRombel' | 'gantiRuang' | 'ruangTetap' | 'mapelSamaSehari' | 'mapelPagi' | 'kelasMulaiAwal' | 'potongIstirahat' | 'guruPenuh' | 'hariKejuruan';
+export const KUNCI_BOBOT: KunciBobot[] = ['lubangGuru', 'lubangRombel', 'gantiRuang', 'ruangTetap', 'mapelSamaSehari', 'mapelPagi', 'kelasMulaiAwal', 'potongIstirahat', 'guruPenuh', 'hariKejuruan'];
 export const NAMA_TINGKAT = ['Abaikan', 'Rendah', 'Sedang', 'Tinggi'] as const;
 /** Nilai bobot untuk tiap tingkat pilihan di layar (Abaikan, Rendah, Sedang, Tinggi); bawaan aplikasi ada pada tingkat Sedang atau Tinggi. */
 export const TINGKAT_BOBOT: Record<KunciBobot, readonly [number, number, number, number]> = {
@@ -72,6 +82,7 @@ export const TINGKAT_BOBOT: Record<KunciBobot, readonly [number, number, number,
   kelasMulaiAwal: [0, 0.75, 1.5, 3],
   potongIstirahat: [0, 2, 4, 8],
   guruPenuh: [0, 3, 6, 12],
+  hariKejuruan: [0, 10, 25, 50],
 };
 
 /** Indeks tingkat (0..3) yang paling dekat dengan nilai bobot. */
@@ -89,6 +100,7 @@ export function ringkasPreferensi(pref: PreferensiSusun): Partial<PreferensiSusu
   if (pref.batasJpGuru !== PREFERENSI_BAWAAN.batasJpGuru) hasil.batasJpGuru = pref.batasJpGuru;
   if (pref.batasPagi !== PREFERENSI_BAWAAN.batasPagi) hasil.batasPagi = pref.batasPagi;
   if (pref.kodeMapelPagi.join(',') !== PREFERENSI_BAWAAN.kodeMapelPagi.join(',')) hasil.kodeMapelPagi = pref.kodeMapelPagi;
+  if (pref.kategoriKejuruan.join(',') !== PREFERENSI_BAWAAN.kategoriKejuruan.join(',')) hasil.kategoriKejuruan = pref.kategoriKejuruan;
   return Object.keys(hasil).length ? hasil : undefined;
 }
 
@@ -106,3 +118,9 @@ export const PERILAKU_TETAP_PENYUSUN: string[] = [
   'Pengacakan memakai benih tetap: data dan pengaturan yang sama menghasilkan jadwal yang sama.',
   'Satu hari paling banyak 15 jam pelajaran (batas grid).',
 ];
+
+/** true bila kategori mapel diawali salah satu awalan kategori kejuruan (tanpa membedakan huruf besar/kecil). */
+export function kategoriKejuruan(kategori: string | undefined, awalan: string[]): boolean {
+  const k = (kategori ?? '').trim().toLowerCase();
+  return !!k && awalan.some((a) => k.startsWith(a.trim().toLowerCase()));
+}

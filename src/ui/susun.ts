@@ -12,7 +12,8 @@ import { laporanRuang, type LaporanJenis } from '../mesin/laporanRuang';
 import { NAMA_HARI } from '../model/tipe';
 import { abaikanPrioritasEfektif, ruangKelasEfektif } from '../model/ruangKelas';
 import { denganPrioritas, kompilasiAkses } from '../model/akses';
-import { NAMA_TINGKAT, PERILAKU_TETAP_PENYUSUN, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot } from '../mesin/preferensi';
+import { kategoriMapel } from '../model/kategoriMapel';
+import { NAMA_TINGKAT, kategoriKejuruan, PERILAKU_TETAP_PENYUSUN, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot } from '../mesin/preferensi';
 
 /** Biaya menggeser pertemuan dari jadwal awal menurut tingkat keberanian (0 hati-hati … 2 berani). */
 export const BIAYA_BERANI = [40, 12, 3];
@@ -107,6 +108,9 @@ export function renderSusun(k: Konteks): string {
   const pilih = (kunci: KunciBobot, judul: string, ket: string) => `<label class="block text-sm"><span class="block font-medium">${judul}</span><select class="isian mt-1" data-pref="${kunci}">${NAMA_TINGKAT.map((n, i) => `<option value="${i}" ${tingkatDari(kunci, pref[kunci]) === i ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="mt-0.5 block text-xs text-slate-500">${ket}</span></label>`;
   const kodeMapel = new Set(p.master.mapel.map((m) => m.kode));
   const kodeTakDikenal = pref.kodeMapelPagi.filter((x) => !kodeMapel.has(x));
+  const mapelKejuruan = p.master.mapel.filter((m) => kategoriKejuruan(kategoriMapel(m, p.master.mapel), pref.kategoriKejuruan));
+  const nKejuruan = mapelKejuruan.length;
+  const contohKejuruan = `${mapelKejuruan.slice(0, 6).map((m) => m.kode).join(', ')}${nKejuruan > 6 ? ', …' : ''}`;
   const preferensi = `<details class="mt-3 rounded-lg border border-slate-200 p-3 text-sm" ${p.preferensiSusun ? 'open' : ''}><summary class="cursor-pointer select-none font-semibold">Kerapian yang diutamakan${p.preferensiSusun ? ' <span class="lencana bg-amber-100 text-amber-800">diubah</span>' : ''}</summary>
       <div class="mt-1 text-xs text-slate-500">Hal yang diusahakan penyusun otomatis, tidak pernah mengalahkan aturan wajib (tanpa bentrok guru, kelas, ruang; guru tidak tersedia; ruang terlarang). Berlaku juga untuk penyusunan lewat asisten AI. Pengaturan ini tersimpan di data admin, tidak ikut terbit.</div>
       <div class="mt-3 grid gap-3 sm:grid-cols-2">
@@ -121,7 +125,9 @@ export function renderSusun(k: Konteks): string {
         ${pilih('kelasMulaiAwal', 'Kelas mulai dari jam pertama', 'Kelas tidak punya jam kosong di awal hari; pelajaran sedikit didorong ke jam-jam awal.')}
         ${pilih('potongIstirahat', 'Pertemuan tidak terpotong istirahat', 'Dua JP atau lebih yang berurutan diusahakan tidak dipisah jam istirahat.')}
         ${pilih('guruPenuh', 'Guru tidak mengajar melebihi batas JP sehari', 'Tiap JP guru di atas batas di bawah ini dihitung kurang rapi (tidak dilarang).')}
-        <label class="block text-sm"><span class="block font-medium">Batas JP guru per hari</span><input class="isian mt-1" type="number" min="1" max="14" data-pref="batasJpGuru" value="${pref.batasJpGuru}"><span class="mt-0.5 block text-xs text-slate-500">Bawaan 8 JP.</span></label></div>
+        <label class="block text-sm"><span class="block font-medium">Batas JP guru per hari</span><input class="isian mt-1" type="number" min="1" max="14" data-pref="batasJpGuru" value="${pref.batasJpGuru}"><span class="mt-0.5 block text-xs text-slate-500">Bawaan 8 JP.</span></label>
+        ${pilih('hariKejuruan', 'Hari kejuruan utuh', 'Dalam sehari, kelas diusahakan mendapat mapel kejuruan seharian (di lab/bengkel) atau mapel teori seharian (di ruang teori). Mapel teori baru menumpang lab/bengkel kelasnya pada hari yang sebagian besar kejuruan (sisa JP kejuruan). Pertemuan mapel kejuruan yang sama boleh berkumpul di satu hari. Ruang terlarang tetap tidak dipakai. Bawaan Abaikan.')}
+        <label class="block text-sm"><span class="block font-medium">Kategori mapel kejuruan</span><input class="isian mt-1" data-pref="kategoriKejuruan" value="${esc(pref.kategoriKejuruan.join(', '))}" placeholder="mis. Produktif, Jurusan"><span class="mt-0.5 block text-xs ${nKejuruan ? 'text-slate-500' : 'text-amber-700'}">Awalan kategori di Master Data › Mapel, pisahkan dengan koma. Saat ini cocok dengan ${nKejuruan} mapel${nKejuruan ? ` (${esc(contohKejuruan)})` : ''}.</span></label></div>
       ${p.preferensiSusun ? '<div class="mt-3"><button class="tombol" data-aksi="prefBawaan">Kembalikan ke bawaan</button></div>' : ''}
       <details class="mt-3 rounded-lg bg-slate-50 p-2 text-xs"><summary class="cursor-pointer font-semibold text-slate-700">Perilaku tetap penyusun (tanpa tombol)</summary><ul class="mt-1 list-disc pl-5 text-slate-600">${PERILAKU_TETAP_PENYUSUN.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details></details>`;
   let bagian = '';
@@ -394,6 +400,7 @@ export function ubahSusun(k: Konteks, el: HTMLInputElement & HTMLSelectElement):
   if (kunci) {
     const sekarang = preferensiEfektif(k.p.preferensiSusun);
     if (kunci === 'kodeMapelPagi') sekarang.kodeMapelPagi = el.value.split(/[,\s]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
+    else if (kunci === 'kategoriKejuruan') sekarang.kategoriKejuruan = el.value.split(',').map((x) => x.trim()).filter(Boolean);
     else if (kunci === 'batasJpGuru') {
       const n = Number(el.value);
       if (!Number.isInteger(n) || n < 1 || n > 14) return true;
