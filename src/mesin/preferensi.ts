@@ -116,6 +116,7 @@ export const PERILAKU_TETAP_PENYUSUN: string[] = [
   'Mode waktu Otomatis berhenti bila 15 detik tidak ada perbaikan, paling lama 4 menit; pilihan detik adalah batas keras.',
   'Mode Pertahankan dan Mulai dari jadwal induk menghitung biaya untuk tiap pertemuan yang bergeser dari posisi awal (diatur lewat "Seberapa berani menggeser"); ganti ruang dari posisi awal berbiaya tiga perempat dari itu.',
   'Setelah menyusun, ruang dirapikan tanpa mengubah waktu: kelas dipindah ke ruang yang sudah dipakainya hari itu, dan ruang dua kelas pada pertemuan sejajar ditukar bila keduanya jadi lebih jarang pindah ruang (hanya ruang pilihan utama).',
+  'Beban yang diberi pola pertemuan (tab Beban, mis. 5+5+7): tiap pertemuan satu blok berurutan, dan dua pertemuannya di hari yang sama sangat dihindari (biaya 400, jauh di atas kerapian lain; tetap boleh bila tidak ada tempat lain). Pola dipakai bila jumlahnya sama dengan JP beban dan beban bukan kelompok paralel.',
   'Pengacakan memakai benih tetap: data dan pengaturan yang sama menghasilkan jadwal yang sama.',
   'Satu hari paling banyak 15 jam pelajaran (batas grid).',
 ];

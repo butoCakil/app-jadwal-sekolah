@@ -110,6 +110,9 @@ export interface HasilSusun {
   ms: number;
 }
 
+/** Biaya dua pertemuan beban berpola (diisi admin) di hari yang sama: jauh di atas preferensi lain (bukan larangan mutlak). */
+export const BIAYA_POLA_SEHARI = 400;
+
 /** Memecah JP kejuruan per hari penuh: potongan sebesar `hariPenuh` JP, sisanya satu pertemuan (mis. 17 JP, hari 10 JP = 10 + 7). */
 export function pecahPerHari(jp: number, hariPenuh: number): number[] {
   const hasil: number[] = [];
@@ -174,6 +177,8 @@ interface Unit {
   terikat: boolean;
   /** mapel kejuruan (kategori mapel berawalan salah satu `kategoriKejuruan`), untuk preferensi hari kejuruan utuh */
   kejuruan: boolean;
+  /** pola pertemuan diisi admin (dan dipakai): pertemuannya tetap diusahakan di hari berbeda walau Hari kejuruan utuh aktif */
+  polaManual: boolean;
 }
 interface Chunk {
   id: number;
@@ -443,11 +448,12 @@ class Mesin {
         const urutB = mapelDari(b)?.jenisRuang?.length ? (mapelDari(b)?.jenisRuang ?? []) : JENIS_RUANG_BAWAAN;
         return !urutB.includes('teori');
       });
-      const unit: Unit = { id: this.units.length, anggota, rombel: rb, guru, jp: sisaJp, bebanIds: anggotaB.map((b) => b.id), kunciMapel: `${rb}|${indukDari(anggotaB[0] as Beban)?.id ?? (anggotaB[0] as Beban).mapelId}`, pagi, terikat, kejuruan: anggotaB.some(bebanKejuruan) };
+      const unit: Unit = { id: this.units.length, anggota, rombel: rb, guru, jp: sisaJp, bebanIds: anggotaB.map((b) => b.id), kunciMapel: `${rb}|${indukDari(anggotaB[0] as Beban)?.id ?? (anggotaB[0] as Beban).mapelId}`, pagi, terikat, kejuruan: anggotaB.some(bebanKejuruan), polaManual: false };
       this.units.push(unit);
       this.total += anggotaB.reduce((a, b) => a + b.jp, 0);
       if (sisaJp > 0) {
         const pola = anggotaB.length === 1 && !(sudah.get((anggotaB[0] as Beban).id)) ? (anggotaB[0] as Beban).pola : undefined;
+        unit.polaManual = !!pola?.length && pola.reduce((x, y) => x + y, 0) === sisaJp;
         const runs = anggotaB.some((b) => sudah.has(b.id)) ? [] : awalPerBeban.get((anggotaB[0] as Beban).id) ?? [];
         let sisaPecah = sisaJp;
         for (const r of runs) {
@@ -834,7 +840,11 @@ class Mesin {
     const ist = this.istirahat[hari] as Set<number>;
     for (let j = mulai; j < mulai + c.size - 1; j++) if (ist.has(j)) b += this.pref.potongIstirahat;
     // hari kejuruan utuh: pertemuan mapel kejuruan yang sama boleh berkumpul di satu hari
-    if (!(c.unit.kejuruan && this.pref.hariKejuruan > 0)) for (const o of this.chunks) if (o !== c && o.hari === hari && o.unit.kunciMapel === c.unit.kunciMapel) b += this.pref.mapelSamaSehari;
+    // pola pertemuan dari admin: pertemuannya sengaja dipisah, jadi dua pertemuannya di hari yang sama sangat dihindari
+    if (c.unit.polaManual) {
+      for (const o of this.chunks) if (o !== c && o.hari === hari && o.unit === c.unit) b += BIAYA_POLA_SEHARI;
+    }
+    if (!(c.unit.kejuruan && this.pref.hariKejuruan > 0 && !c.unit.polaManual)) for (const o of this.chunks) if (o !== c && o.hari === hari && o.unit.kunciMapel === c.unit.kunciMapel) b += this.pref.mapelSamaSehari;
     if (this.teoriDiLuarHariKejuruan(c.unit, hari, c.ruang[0] ?? -1) && c.unit.anggota[0]?.calon.some((r) => r >= 0 && this.ruangTeori[r])) b += c.size * this.pref.hariKejuruan * 0.5;
     if (c.unit.pagi) {
       const selesai = this.selesaiJam[hari] as number[];

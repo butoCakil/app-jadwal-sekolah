@@ -43,6 +43,42 @@ function tandaKhusus(k: Konteks, b: Beban): string {
   return '<span class="lencana bg-emerald-100 text-emerald-800" title="Beban tambahan khusus kegiatan ini">tambahan</span>';
 }
 
+/** Pecah rata: JP dibagi ke pertemuan sesedikit mungkin dengan paling banyak `maks` JP, selisih antarpertemuan paling banyak 1. */
+export function pecahRata(jp: number, maks: number): number[] {
+  if (jp <= 0 || maks <= 0) return [];
+  const n = Math.ceil(jp / maks);
+  const dasar = Math.floor(jp / n);
+  const lebih = jp % n;
+  return Array.from({ length: n }, (_, i) => dasar + (i < lebih ? 1 : 0));
+}
+
+/** Status pola pertemuan: dipakai penyusun hanya bila jumlahnya sama dengan JP beban. */
+export function statusPola(b: Pick<Beban, 'jp' | 'pola' | 'paralel'>): { teks: string; ok: boolean } | null {
+  if (!b.pola?.length) return null;
+  const jumlah = b.pola.reduce((a, x) => a + x, 0);
+  const rumus = `${b.pola.join(' + ')} = ${jumlah} JP`;
+  if (jumlah !== b.jp) return { ok: false, teks: `${rumus}, tidak sama dengan ${b.jp} JP beban: pola diabaikan penyusun.` };
+  if (b.paralel) return { ok: false, teks: `${rumus}. Beban ini kelompok paralel (${b.paralel}): kelompoknya disusun bersama, pola diabaikan.` };
+  return { ok: true, teks: `${rumus} ✓ ${b.pola.length} pertemuan; penyusun menaruh tiap pertemuan sebagai satu blok dan mengusahakan di hari berbeda.` };
+}
+
+function editorPola(b: Beban): string {
+  const st = statusPola(b);
+  const sudah = new Set<string>();
+  const cepat = [2, 3, 4, 5, 6].filter((m) => m < b.jp).map((m) => pecahRata(b.jp, m)).filter((pola) => {
+    const k = pola.join(',');
+    if (sudah.has(k)) return false;
+    sudah.add(k);
+    return true;
+  }).map((pola) => {
+    const m = Math.max(...pola);
+    return `<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="bebanPola" data-id="${esc(b.id)}" data-pola="${pola.join(',')}" title="Pecah rata, paling banyak ${m} JP per pertemuan">${pola.join('+')}</button>`;
+  }).join('');
+  return `<label class="block">Pola pertemuan (pecah JP), mis. 5+5+7 atau 4,4,4,5<input class="isian mt-1 w-full" placeholder="kosong = dipecah otomatis" value="${esc((b.pola ?? []).join(' + '))}" data-aksi="bf" data-f="pola" data-id="${esc(b.id)}"></label>
+    ${st ? `<div class="mt-1 rounded px-2 py-1 text-[11px] ${st.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}">${esc(st.teks)}</div>` : `<div class="mt-1 text-[11px] text-slate-500">Kosong: penyusun memecah sendiri (mis. ${b.jp >= 8 ? '10 JP = 4+3+3' : '4 JP = 2+2'}${b.jp >= 8 ? '; dengan Hari kejuruan utuh, mapel kejuruan dipecah per hari penuh' : ''}).</div>`}
+    ${b.jp > 2 ? `<div class="mt-1 flex flex-wrap items-center gap-1 text-[11px]">Pecah rata: ${cepat}${b.pola?.length ? `<button class="tombol !px-2 !py-0 !text-[11px]" data-aksi="bebanPola" data-id="${esc(b.id)}" data-pola="" title="Kembali dipecah otomatis">Hapus pola</button>` : ''}</div>` : ''}`;
+}
+
 function barisBeban(k: Konteks, b: Beban): string {
   const p = k.p;
   const terjadwal = k.turunan.slots.filter((s) => s.bebanId === b.id).length;
@@ -55,7 +91,7 @@ function barisBeban(k: Konteks, b: Beban): string {
   const ruangEf = buka ? ruangBebanEfektif(p, k.turunan.semester, fokusInduk(k.ui.fokus) ? undefined : k.turunan.periode, b) : { prioritas: [], larang: [] };
   const lanjut = buka
     ? `<div class="mt-2 grid gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-3">
-        <label class="text-xs text-slate-600">Pola pertemuan (mis. 2,2)<input class="isian mt-1 w-full" value="${esc((b.pola ?? []).join(','))}" data-aksi="bf" data-f="pola" data-id="${esc(b.id)}"></label>
+        <div class="text-xs text-slate-600 sm:col-span-2 lg:col-span-3">${editorPola(b)}</div>
         <div class="text-xs text-slate-600">Guru tim teaching<div class="mt-1">${tombolPemilih('bebanTim', b.id, ringkasKode(kodeGuruDari(p, b.timGuruIds), 'guru'), 'Pilih guru…', 'w-full')}</div></div>
         <label class="text-xs text-slate-600">Kelompok paralel<input class="isian mt-1 w-full" placeholder="mis. PA" value="${esc(b.paralel ?? '')}" data-aksi="bf" data-f="paralel" data-id="${esc(b.id)}"></label>
         <div class="text-xs text-slate-600">Ruang prioritas (urut)<div class="mt-1">${tombolPemilih('bebanPrio', b.id, kodeRuangDari(p, ruangEf.prioritas).join(' › '), 'Semua yang diperbolehkan', 'w-full')}</div></div>
@@ -69,6 +105,7 @@ function barisBeban(k: Konteks, b: Beban): string {
       <select class="isian min-w-36" data-aksi="bf" data-f="guruId" data-id="${esc(b.id)}">${opsiGuru(p, b.mapelId, b.guruId)}</select>
       <label class="text-xs text-slate-500">JP <input type="number" min="0" class="isian w-14" value="${b.jp}" data-aksi="bf" data-f="jp" data-id="${esc(b.id)}"></label>
       <div class="w-28"><div class="h-2 overflow-hidden rounded-full bg-slate-200"><div class="h-full ${warnaBar}" style="width:${persen}%"></div></div><div class="mt-0.5 text-[11px] text-slate-500">${status}${b.paralel ? ` · ${esc(b.paralel)}` : ''}</div></div>
+      ${b.pola?.length ? `<button class="lencana ${statusPola(b)?.ok ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'}" data-aksi="bebanBuka" data-id="${esc(b.id)}" title="${esc(statusPola(b)?.teks ?? '')}">${esc(b.pola.join('+'))}</button>` : ''}
       ${tandaKhusus(k, b)}<button class="tombol !px-2" data-aksi="bebanBuka" data-id="${esc(b.id)}" title="Pengaturan lanjutan">${buka ? '▲' : '⚙'}</button>
       <button class="tombol !px-2 !text-red-600" data-aksi="bebanHapus" data-id="${esc(b.id)}" title="Hapus beban">✕</button></div>${lanjut}</div>`;
 }
@@ -180,6 +217,14 @@ export function klikBeban(k: Konteks, el: HTMLElement): boolean {
     k.gambar();
     return true;
   }
+  if (d.aksi === 'bebanPola') {
+    const angka = (d.pola ?? '').split(',').filter(Boolean).map(Number);
+    ubahSatu(k, d.id ?? '', (x) => {
+      if (angka.length) x.pola = angka;
+      else delete x.pola;
+    });
+    return true;
+  }
   if (d.aksi === 'bebanBuka') {
     const s = k.ui.bebanTerbuka;
     if (s.has(d.id ?? '')) s.delete(d.id ?? '');
@@ -257,8 +302,8 @@ export function ubahBeban(k: Konteks, el: HTMLInputElement & HTMLSelectElement):
   } else if (f === 'mapelId' || f === 'guruId') {
     ubahSatu(k, b.id, (x) => void (x[f] = el.value));
   } else if (f === 'pola') {
-    const angka = el.value.split(/[,\s]+/).filter(Boolean).map(Number);
-    if (angka.some((n) => !Number.isInteger(n) || n < 1)) return tolak('Pola harus berupa bilangan bulat dipisah koma, mis. 2,2.');
+    const angka = el.value.split(/[,+\s]+/).filter(Boolean).map(Number);
+    if (angka.some((n) => !Number.isInteger(n) || n < 1)) return tolak('Pola harus berupa bilangan bulat dipisah + atau koma, mis. 5+5+7.');
     ubahSatu(k, b.id, (x) => {
       if (angka.length) x.pola = angka;
       else delete x.pola;
