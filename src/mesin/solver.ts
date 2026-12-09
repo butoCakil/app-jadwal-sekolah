@@ -709,6 +709,51 @@ class Mesin {
    * Merapikan ruang tanpa mengubah waktu: untuk tiap kelas dan hari yang memakai ruang tambahan, mapel biasa dipindahkan ke satu ruang
    * yang kosong pada jam-jam itu (ruang mapel terikat lebih dulu). Tidak pernah melanggar aturan; hanya ruang pilihan utama yang dipakai.
    */
+  /**
+   * Menukar ruang dua kelas pada jam yang sama (pertemuan sejajar: mulai dan panjangnya sama) bila keduanya jadi lebih jarang
+   * berpindah ruang. Mis. kelas A memakai S1 lalu S2, kelas B memakai S2 lalu S1: setelah ditukar keduanya menetap.
+   * Hanya ruang pilihan utama masing-masing yang dipakai; waktu tidak berubah, jadi tidak pernah menimbulkan bentrok.
+   */
+  tukarRuangAntarKelas(): void {
+    if (this.pref.ruangTetap <= 0 && this.pref.gantiRuang <= 0) return;
+    const bebas = (c: Chunk) => c.hari >= 0 && !c.unit.terikat && !c.awal && c.unit.anggota.length === 1 && (c.ruang[0] ?? -1) >= 0;
+    const boleh = (c: Chunk, r: number) => {
+      const a = c.unit.anggota[0] as Anggota;
+      const i = a.calon.indexOf(r);
+      return i >= 0 && i < a.prio && !this.teoriDiLuarHariKejuruan(c.unit, c.hari, r);
+    };
+    const nilai = (ri: number, h: number) => this.ruangTambahanHari(ri, h) * this.pref.ruangTetap + this.gantiRuangHari(ri, h) * this.pref.gantiRuang;
+    for (let putaran = 0; putaran < 3; putaran++) {
+      let berubah = false;
+      for (const c of this.chunks) {
+        if (!bebas(c)) continue;
+        const ri = c.unit.rombel;
+        const h = c.hari;
+        if (this.ruangTambahanHari(ri, h) <= 0 && this.gantiRuangHari(ri, h) <= 0) continue;
+        const rc = c.ruang[0] as number;
+        for (const target of this.ruangHariKelas(ri, h)) {
+          if (target === rc || this.bersama[target] || !boleh(c, target)) continue;
+          const o = this.chunks.find((x) => x !== c && bebas(x) && x.hari === h && x.mulai === c.mulai && x.size === c.size && x.ruang[0] === target && x.unit.rombel !== ri);
+          if (!o || !boleh(o, rc)) continue;
+          const ro = o.unit.rombel;
+          const sebelum = nilai(ri, h) + nilai(ro, h);
+          this.lepas(c);
+          this.lepas(o);
+          this.pasang(c, h, c.mulai, [target]);
+          this.pasang(o, h, o.mulai, [rc]);
+          if (nilai(ri, h) + nilai(ro, h) < sebelum - 1e-9) {
+            berubah = true;
+            break;
+          }
+          this.lepas(c);
+          this.lepas(o);
+          this.pasang(c, h, c.mulai, [rc]);
+          this.pasang(o, h, o.mulai, [target]);
+        }
+      }
+      if (!berubah) break;
+    }
+  }
   rapikanRuang(): void {
     if (this.pref.ruangTetap <= 0) return;
     for (let putaran = 0; putaran < 3; putaran++) {
@@ -1263,6 +1308,7 @@ function susunSekali(p: Proyek, opsi: OpsiSusun & { prioritasLunak?: boolean }):
     if (langkah > 400000) break;
   }
   m.rapikanRuang();
+  m.tukarRuangAntarKelas();
   laporan('selesai', m);
 
   const sisaMap = new Map<string, { jp: number; alasan: string }>();

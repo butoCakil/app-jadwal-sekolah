@@ -115,6 +115,7 @@ export const PERILAKU_TETAP_PENYUSUN: string[] = [
   'Ruang Cadangan dan ruang di luar daftar prioritas dipakai hanya bila ruang pilihan utama penuh, dan dihitung kurang rapi. Pada jadwal reguler ini tahap kedua (hanya bila tahap pertama menyisakan JP); pada kegiatan langsung.',
   'Mode waktu Otomatis berhenti bila 15 detik tidak ada perbaikan, paling lama 4 menit; pilihan detik adalah batas keras.',
   'Mode Pertahankan dan Mulai dari jadwal induk menghitung biaya untuk tiap pertemuan yang bergeser dari posisi awal (diatur lewat "Seberapa berani menggeser"); ganti ruang dari posisi awal berbiaya tiga perempat dari itu.',
+  'Setelah menyusun, ruang dirapikan tanpa mengubah waktu: kelas dipindah ke ruang yang sudah dipakainya hari itu, dan ruang dua kelas pada pertemuan sejajar ditukar bila keduanya jadi lebih jarang pindah ruang (hanya ruang pilihan utama).',
   'Pengacakan memakai benih tetap: data dan pengaturan yang sama menghasilkan jadwal yang sama.',
   'Satu hari paling banyak 15 jam pelajaran (batas grid).',
 ];

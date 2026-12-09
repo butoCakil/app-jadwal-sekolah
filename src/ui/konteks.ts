@@ -72,6 +72,10 @@ export interface StatusUI {
   ruangPaksa?: boolean;
   /** tempel paksa: sel merah (bentrok) tetap menerima kartu yang diseret; bentroknya tampil di Inspector */
   tempelPaksa?: boolean;
+  /** seret kartu jadwal per 1 JP (jam yang dipegang saja), bukan seluruh blok */
+  geserPerJp?: boolean;
+  /** dialog slot: pemilih ruang (kartu) sedang terbuka */
+  pilihRuangBuka?: boolean;
   masterTab: SubMaster;
   bebanRombel: string;
   /** tab kalender: bulan yang ditampilkan (YYYY-MM) dan tanggal terpilih */

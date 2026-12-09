@@ -2,10 +2,9 @@
 // Kelas per tingkat, ruang per jenis (dengan penanda jenis dari Master Data), guru dengan saringan huruf awal dan pencarian.
 
 import type { Proyek } from '../model/tipe';
-import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG } from '../model/tandaRuang';
-import { kategoriRuang, ruangDijadwalkan } from '../model/ruang';
-import { blokRuang } from '../model/denah';
+import { ruangDijadwalkan } from '../model/ruang';
 import { esc } from '../ui/util';
+import { kelompokRuangHtml } from '../ui/kelompokRuang';
 import type { ModeP } from './tampil';
 
 export interface KeadaanPemilih {
@@ -60,24 +59,7 @@ export function htmlPemilih(p: Proyek, s: KeadaanPemilih, idAktif: string): stri
   } else if (s.mode === 'ruang') {
     // per jenis; di dalamnya per kategori Master Data (mis. Lab AT, Lab TE) bila lebih dari satu; satu baris satu gedung
     const ruang = p.master.ruang.filter(ruangDijadwalkan);
-    const kartuRuang = (r: (typeof ruang)[number]) => kartu(r.id, r.id === idAktif, `<span class="block font-mono text-[13px]">${esc(r.kode)}</span><span class="block truncate text-[10px] font-normal ${r.id === idAktif ? 'text-white/85' : 'text-abu'}">${esc(r.nama)}</span>`, `${r.kode} ${r.nama}`, 'w-[5.6rem]');
-    const perGedung = (daftar: typeof ruang) => {
-      const gedung = [...new Set(daftar.map((r) => blokRuang(r.kode)))].sort((a, b) => (a === '?' ? 1 : b === '?' ? -1 : a.localeCompare(b)));
-      return gedung
-        .map((g) => baris(g === '?' ? 'Lain' : `Gd ${g}`, g === '?' ? 'Di luar gedung berhuruf (mis. lapangan)' : `Gedung ${g}`, daftar.filter((r) => blokRuang(r.kode) === g).sort((a, b) => a.kode.localeCompare(b.kode, 'id', { numeric: true })).map(kartuRuang).join('')))
-        .join('');
-    };
-    isi = URUT_JENIS_RUANG.map((j) => {
-      const daftar = ruang.filter((r) => r.jenis === j);
-      if (!daftar.length) return '';
-      const t = TANDA_JENIS_RUANG[j];
-      const tanda = `<span class="rounded px-1 text-[10px] font-bold normal-case" style="background:${t.bg};color:${t.fg}">${esc(t.huruf)}</span>`;
-      const kategori = [...new Set(daftar.map((r) => kategoriRuang(r)))].sort((a, b) => a.localeCompare(b, 'id'));
-      const isiJenis = kategori.length > 1
-        ? kategori.map((kt) => `<div class="mb-0.5 mt-1.5 pl-12 text-[11px] font-semibold text-navy-700">${esc(kt)}</div>${perGedung(daftar.filter((r) => kategoriRuang(r) === kt))}`).join('')
-        : perGedung(daftar);
-      return `${judul(`${tanda}${esc(t.nama)}`)}${isiJenis}`;
-    }).join('');
+    isi = kelompokRuangHtml(ruang, (r) => kartu(r.id, r.id === idAktif, `<span class="block font-mono text-[13px]">${esc(r.kode)}</span><span class="block truncate text-[10px] font-normal ${r.id === idAktif ? 'text-white/85' : 'text-abu'}">${esc(r.nama)}</span>`, `${r.kode} ${r.nama}`, 'w-[5.6rem]'));
   } else {
     const pakai = guruTerpakai(p);
     const awal = [...new Set(p.master.guru.filter((g) => pakai.has(g.id)).map((g) => g.nama.trim().charAt(0).toUpperCase()).filter(Boolean))].sort();

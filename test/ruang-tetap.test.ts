@@ -18,7 +18,8 @@ describe('satu kelas satu ruang seharian', () => {
   it('mengurangi ruang tambahan per kelas per hari (mapel terikat ruang dikecualikan) tanpa mengurangi JP tertempatkan', () => {
     const hitung = (bobot: number) => {
       const q = structuredClone(proyekSekolah('tahun'));
-      q.preferensiSusun = { ruangTetap: bobot };
+      // gantiRuang dimatikan di kedua sisi agar yang dibandingkan hanya pengaruh ruangTetap (tukar ruang antar kelas juga memakai gantiRuang)
+      q.preferensiSusun = { ruangTetap: bobot, gantiRuang: 0 };
       const tgl = '2026-09-14';
       const t = hitungTurunan(q, tgl, 'auto');
       const { pesan, beban } = siapkanSusun(q, t, 'auto', tgl, { mode: 'nol', detik: 8, lunak: true });

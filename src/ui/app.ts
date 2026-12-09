@@ -404,10 +404,31 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     for (const x of document.elementsFromPoint(e.clientX, e.clientY)) if (x instanceof HTMLElement && x.dataset.kantongZona !== undefined) return x;
     return null;
   };
+  /** Slot (satu JP) di bawah penunjuk saat mulai menyeret kartu blok. */
+  const jamDipegang = (e: DragEvent, kartu: HTMLElement, ids: string[]): string | undefined => {
+    const blok = ids.map((id) => ctx.turunan.slots.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => a.jam - b.jam);
+    if (!blok.length) return undefined;
+    // tampilan per kelas: sel jam ada di lapisan bawah kartu
+    for (const x of document.elementsFromPoint(e.clientX, e.clientY)) {
+      if (x instanceof HTMLElement && x.dataset.sel && x.dataset.jam && !x.contains(kartu)) {
+        const pas = blok.find((s) => s.jam === Number(x.dataset.jam) && s.hari === Number(x.dataset.hari));
+        if (pas) return pas.id;
+      }
+    }
+    // tampilan semua: kartu membentang mendatar sepanjang blok
+    const r = kartu.getBoundingClientRect();
+    const rasio = r.width > 0 ? (e.clientX - r.left) / r.width : 0;
+    return blok[Math.min(blok.length - 1, Math.max(0, Math.floor(rasio * blok.length)))]?.id;
+  };
   akar.addEventListener('dragstart', (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-seret]');
     if (!el) return;
     seret = el.dataset.seret === 'beban' ? { bebanId: el.dataset.bebanId } : el.dataset.seret === 'kantong' ? { kantongId: el.dataset.itemId } : { slotId: el.dataset.slotId, slotIds: el.dataset.slotIds?.split(',') };
+    // geser per 1 JP (sakelar di bilah grid, atau tahan Alt): hanya jam yang dipegang yang ikut, bukan seluruh blok
+    if (seret.slotIds && seret.slotIds.length > 1 && (ctx.ui.geserPerJp || e.altKey)) {
+      const satu = jamDipegang(e, el, seret.slotIds);
+      if (satu) seret = { slotId: satu, slotIds: [satu] };
+    }
     window.setTimeout(() => akar.classList.add('sedang-seret'), 0);
     e.dataTransfer?.setData('text/plain', 'jadwal');
     if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
@@ -430,7 +451,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       e.preventDefault();
       zona.classList.add('zona-aktif');
       kotak.className = gaya('bg-sky-600');
-      kotak.textContent = 'Lepas untuk memarkir seluruh blok ke kantong sementara';
+      kotak.textContent = seret.slotIds?.length === 1 ? 'Lepas untuk memarkir 1 JP ini ke kantong sementara' : 'Lepas untuk memarkir seluruh blok ke kantong sementara';
     } else if (td && h) {
       const paksa = !h.ok && !!h.paksa && (ctx.ui.tempelPaksa || e.shiftKey);
       if (h.ok || paksa) {
@@ -447,8 +468,9 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     if (zona && seret.slotId) {
       e.preventDefault();
       const id = seret.slotId;
+      const satu = seret.slotIds?.length === 1;
       bersihkan();
-      parkirKeKantong(ctx, id);
+      parkirKeKantong(ctx, id, satu ? 'satu' : 'semua');
       return;
     }
     const td = selDi(e);

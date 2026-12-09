@@ -8,6 +8,9 @@ import { susunBlok } from '../mesin/blok';
 import type { Blok } from '../mesin/blok';
 import { denganAturan } from '../model/aturanKegiatan';
 import { cekPenempatan, rencanaDariKantong, rencanaPindah, terapkanRencana } from '../mesin/penempatan';
+import { ruangDilarang } from '../mesin/validator';
+import { ruangDijadwalkan } from '../model/ruang';
+import { kelompokRuangHtml } from './kelompokRuang';
 import type { RencanaPindah } from '../mesin/penempatan';
 import { tombolTerima } from './inspektur';
 import { jpRombel } from '../model/jp';
@@ -444,6 +447,7 @@ export function renderGrid(k: Konteks): string {
       <select id="entitas" class="isian min-w-44">${opsi(entitas, k.ui.entitasId, (e) => e.id, (e) => e.label)}</select>
       <button class="tombol !px-2" data-aksi="geserEntitas" data-arah="1" ${idxEntitas < 0 || idxEntitas >= entitas.length - 1 ? 'disabled' : ''} title="${NAMA_ENTITAS[k.ui.mode].judul} berikutnya">▶</button></div>`}
     <label class="flex items-center gap-1.5 text-sm text-slate-600" title="Sel merah tetap menerima kartu yang diseret (juga bisa dengan menahan Shift saat melepas). Bentroknya muncul di Inspector."><input type="checkbox" data-aksi="tempelPaksa" ${k.ui.tempelPaksa ? 'checked' : ''}>Tempel paksa</label>
+    <label class="flex items-center gap-1.5 text-sm text-slate-600" title="Menyeret kartu hanya memindah satu JP (jam yang dipegang), bukan seluruh blok. Bisa juga dengan menahan Alt saat mulai menyeret. Melepas di atas pelajaran lain kelas yang sama = tukar; dengan Tempel paksa boleh menumpuk."><input type="checkbox" data-aksi="geserPerJp" ${k.ui.geserPerJp ? 'checked' : ''}>Geser per 1 JP</label>
     ${rencanaKosongkan(k.p, k.ui.fokus) ? `<button class="tombol !text-red-600" data-aksi="kosongkanGrid" title="Menghapus semua kartu jadwal sasaran ini (semester atau kegiatan yang dipilih di pohon) untuk mulai menyusun dari awal. Beban, aturan, kantong, dan periode lain tidak berubah. Bisa diurungkan.">Kosongkan jadwal…</button>` : ''}
     <div class="ml-auto flex items-center gap-1">
       <button class="tombol" data-aksi="pekan" data-tgl="${tambahHari(t.senin, -7)}" title="Pekan sebelumnya">◀</button>
@@ -623,11 +627,15 @@ export function lepas(k: Konteks, seret: Seret, hari: number, jam: number, paksa
 }
 
 let urutKantong = 0;
-/** Memarkir seluruh blok (semua JP berurutan satu pertemuan) ke kantong sementara. */
-export function parkirKeKantong(k: Konteks, slotId: string): boolean {
+/**
+ * Memarkir blok ke kantong sementara: bawaan seluruh blok (semua JP berurutan satu pertemuan); `bagian` = hanya sebagian blok
+ * ('satu' = jam ini saja, 'sisa' = jam ini sampai akhir blok), untuk memecah kartu.
+ */
+export function parkirKeKantong(k: Konteks, slotId: string, bagian: 'semua' | 'satu' | 'sisa' = 'semua'): boolean {
   const s = k.turunan.slots.find((x) => x.id === slotId);
   if (!s) return false;
-  const blok = blokSlot(k.turunan.slots, s);
+  const penuh = blokSlot(k.turunan.slots, s);
+  const blok = bagian === 'satu' ? [s] : bagian === 'sisa' ? penuh.filter((x) => x.jam >= s.jam) : penuh;
   const ids = new Set(blok.map((x) => x.id));
   const item: KantongItem = { id: `kt-${Date.now().toString(36)}${(urutKantong++).toString(36)}${Math.random().toString(36).slice(2, 5)}`, bebanId: s.bebanId, jp: blok.length, ...(s.ruangId ? { ruangId: s.ruangId } : {}) };
   return k.ubahKantong((items) => [...items, item], (slots) => slots.filter((x) => !ids.has(x.id)));
@@ -682,6 +690,71 @@ function labelWaktu(k: Konteks, hari: number, jam: number): string {
   return `${NAMA_HARI[hari]} · pelajaran ke-${jam}${baris ? ` · jam ${baris.label} (${baris.mulai}–${baris.selesai})` : ''}`;
 }
 
+/** Pecah kartu: sebagian blok dipindah ke kantong sementara sehingga kartu terbelah dan celahnya bisa diisi pelajaran lain. */
+function tombolPecah(k: Konteks, s: Slot): string {
+  const blok = blokSlot(k.turunan.slots, s).sort((a, b) => a.jam - b.jam);
+  const awal = blok[0]?.jam ?? s.jam;
+  const akhir = blok[blok.length - 1]?.jam ?? s.jam;
+  const sisa = blok.filter((x) => x.jam >= s.jam).length;
+  return `<div class="mt-3 rounded-lg border border-dashed border-slate-300 p-2 text-xs text-slate-600"><div class="mb-1.5 font-semibold text-slate-700">Pecah kartu (${blok.length} JP, jam ${awal}–${akhir})</div>
+    <div class="flex flex-wrap gap-2"><button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="parkirSlot" data-bagian="satu" data-slot="${esc(s.id)}" title="Jam ini keluar ke kantong; kartu terbelah di jam ini">Jam ${s.jam} saja ke kantong (1 JP)</button>
+    ${s.jam > awal && sisa > 1 ? `<button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="parkirSlot" data-bagian="sisa" data-slot="${esc(s.id)}" title="Jam ini sampai akhir kartu keluar ke kantong sebagai satu blok">Jam ${s.jam}–${akhir} ke kantong (${sisa} JP)</button>` : ''}</div>
+    <div class="mt-1 text-[11px] text-slate-500">Bagian di kantong diseret kembali ke sel mana pun (hari lain boleh). Untuk menyisipkan pelajaran lain, bisa juga seret kartunya ke jam ini: bila sah keduanya bertukar.</div></div>`;
+}
+
+function namaRuang(k: Konteks, id: string): string {
+  const r = k.p.master.ruang.find((x) => x.id === id);
+  return r ? `${r.kode} · ${r.nama}` : '— belum ada ruang —';
+}
+
+/** Jam yang ikut berpindah ruang bila ruang slot ini diganti: seluruh pertemuan berurutan, kecuali "hanya jam ini". */
+function blokGantiRuang(k: Konteks, s: Slot): Slot[] {
+  return k.ui.ruangSatuJam ? [s] : blokSlot(k.turunan.slots, s);
+}
+
+/**
+ * Pemilih ruang berupa kartu (per jenis, kategori, gedung). Tiap kartu menandai apakah ruang itu sudah terisi pada jam-jam
+ * kartu jadwal ini (beserta kelas dan mapel pemakainya), terlarang bagi pelajaran ini, atau masih kosong.
+ */
+export function pemilihRuangSlot(k: Konteks, s: Slot): string {
+  const pk = petaKode(k.p);
+  const b = pk.beban.get(s.bebanId);
+  if (!b) return '';
+  const blok = blokGantiRuang(k, s);
+  const ids = new Set(blok.map((x) => x.id));
+  const jam = new Set(blok.map((x) => x.jam));
+  const pakai = new Map<string, { jam: Set<number>; label: Set<string> }>();
+  for (const o of k.turunan.slots) {
+    if (ids.has(o.id) || o.hari !== s.hari || !jam.has(o.jam) || !o.ruangId) continue;
+    const ob = pk.beban.get(o.bebanId);
+    const label = ob ? `${pk.rombel.get(ob.rombelId) ?? '?'} ${pk.mapel.get(ob.mapelId) ?? '?'}` : '?';
+    const l = pakai.get(o.ruangId) ?? { jam: new Set<number>(), label: new Set<string>() };
+    l.jam.add(o.jam);
+    l.label.add(label);
+    pakai.set(o.ruangId, l);
+  }
+  const larang = ruangDilarang(denganAturan(k.p, k.turunan.periode, k.turunan.semester), b);
+  const ruang = k.p.master.ruang.filter((r) => ruangDijadwalkan(r) || r.id === s.ruangId);
+  const jamTeks = blok.length > 1 ? `jam ${Math.min(...jam)}–${Math.max(...jam)}` : `jam ${s.jam}`;
+  const kartu = (r: (typeof ruang)[number]) => {
+    const aktif = r.id === s.ruangId;
+    const isi = pakai.get(r.id);
+    const terisi = !!isi && !r.bersama;
+    const penuh = terisi && (isi?.jam.size ?? 0) >= jam.size;
+    const dilarang = larang.has(r.id);
+    const gaya = aktif ? 'border-navy-700 bg-navy-700 text-white' : penuh ? 'border-red-200 bg-red-50 text-red-900 hover:border-red-400' : terisi ? 'border-amber-200 bg-amber-50 text-amber-900 hover:border-amber-400' : dilarang ? 'border-slate-200 bg-slate-100 text-slate-400 hover:border-slate-400' : 'border-emerald-200 bg-white text-slate-800 hover:border-emerald-500 hover:bg-emerald-50';
+    const siapa = [...(isi?.label ?? [])].join(', ');
+    const status = aktif ? 'dipakai sekarang' : penuh ? siapa : terisi ? `${isi?.jam.size}/${jam.size} jam: ${siapa}` : dilarang ? 'terlarang' : r.bersama && isi ? `bersama: ${siapa}` : 'kosong';
+    return `<button type="button" class="w-[6.4rem] min-w-0 rounded-lg border px-1.5 py-1 text-left ${gaya}" data-aksi="pilihRuang" data-slot="${esc(s.id)}" data-ruang="${esc(r.id)}" title="${esc(`${r.kode} · ${r.nama} — ${status}`)}">
+      <span class="block font-mono text-[12px] font-bold">${esc(r.kode)}</span><span class="block truncate text-[10px] ${aktif ? 'text-white/85' : 'opacity-75'}">${esc(r.nama)}</span><span class="block truncate text-[10px] font-semibold ${aktif ? 'text-white' : penuh ? 'text-red-700' : terisi ? 'text-amber-800' : dilarang ? '' : 'text-emerald-700'}">${esc(status)}</span></button>`;
+  };
+  return `<div class="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-2">
+    <div class="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-600">Status pada ${esc(NAMA_HARI[s.hari] ?? '')} ${jamTeks}:
+      <span class="rounded border border-emerald-300 bg-white px-1.5">kosong</span><span class="rounded border border-amber-200 bg-amber-50 px-1.5 text-amber-900">terisi sebagian jam</span><span class="rounded border border-red-200 bg-red-50 px-1.5 text-red-800">terisi (kelas mapel)</span><span class="rounded bg-slate-100 px-1.5 text-slate-400">terlarang</span>
+      ${s.ruangId ? `<button type="button" class="tombol ml-auto !px-2 !py-0 !text-[11px]" data-aksi="pilihRuang" data-slot="${esc(s.id)}" data-ruang="">Kosongkan ruang</button>` : ''}</div>
+    <div class="max-h-[45vh] overflow-y-auto pr-1">${kelompokRuangHtml(ruang, kartu)}</div></div>`;
+}
+
 export function renderModal(k: Konteks): string {
   const m = k.ui.modal;
   if (!m) return '';
@@ -713,17 +786,37 @@ export function renderModal(k: Konteks): string {
   const guru = [b.guruId, ...b.timGuruIds].map((g) => k.p.master.guru.find((x) => x.id === g)?.nama ?? '?').join(', ');
   const ms = k.turunan.peta.get(s.id) ?? [];
   const dt = k.turunan.diterimaPeta.get(s.id) ?? [];
-  return `<div class="modal-latar" data-aksi="tutupModal"><div class="modal-isi" data-aksi="diam">
+  return `<div class="modal-latar" data-aksi="tutupModal"><div class="modal-isi ${k.ui.pilihRuangBuka ? '!max-w-3xl' : ''}" data-aksi="diam">
     <div class="mb-1 text-lg font-semibold">${esc(mapel)} <span class="text-slate-500">· ${esc(rombel)}</span></div>
     <div class="mb-3 text-sm text-slate-500">${esc(labelWaktu(k, s.hari, s.jam))}</div>
     <div class="mb-3 text-sm">Guru: ${esc(guru)}${b.paralel ? ` · kelompok paralel ${esc(b.paralel)}` : ''}</div>
-    <label class="mb-1 block text-sm">Ruang
-      <select class="isian ml-2" data-aksi="ubahRuang" data-slot="${esc(s.id)}">${opsi(k.p.master.ruang, s.ruangId, (r) => r.id, (r) => `${r.kode} · ${r.nama}`, '— belum ada ruang —')}</select></label>
+    <div class="mb-1 flex flex-wrap items-center gap-2 text-sm">Ruang <b>${esc(namaRuang(k, s.ruangId))}</b>
+      <button class="tombol !py-0.5 !text-xs" data-aksi="bukaPilihRuang">${k.ui.pilihRuangBuka ? 'Tutup pilihan ruang' : 'Ganti ruang…'}</button></div>
     ${blokSlot(k.turunan.slots, s).length > 1 ? `<label class="mb-3 flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" data-aksi="ruangSatuJam" ${k.ui.ruangSatuJam ? 'checked' : ''}>Hanya jam ini (bukan seluruh ${blokSlot(k.turunan.slots, s).length} jam berurutan)</label>` : '<div class="mb-3"></div>'}
     <label class="mb-3 flex items-center gap-2 text-xs text-slate-600" title="Ruang tetap dipindah walau dipakai kelas lain atau melanggar aturan. Bentroknya muncul di Inspector dan di kartu ini."><input type="checkbox" data-aksi="ruangPaksa" ${k.ui.ruangPaksa ? 'checked' : ''}>Paksa pindah ruang walau bentrok</label>
+    ${k.ui.pilihRuangBuka ? pemilihRuangSlot(k, s) : ''}
     ${ms.length ? `<div class="mb-3 space-y-1">${ms.map((x) => `<div class="flex items-start justify-between gap-2 rounded-lg ${x.kategori === 'bentrok' || x.kategori === 'aturan' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-800'} p-2 text-xs"><span>${esc(x.pesan)}</span>${tombolTerima(x).replace('class="tombol shrink-0"', 'class="tombol shrink-0 !px-2 !py-0.5 !text-xs"')}</div>`).join('')}</div>` : dt.length ? '' : '<div class="mb-3 rounded-lg bg-emerald-50 p-2 text-xs text-emerald-800">Tidak ada masalah pada slot ini.</div>'}
     ${dt.length ? `<div class="mb-3 space-y-1">${dt.map((x) => `<div class="flex items-start justify-between gap-2 rounded-lg bg-sky-50 p-2 text-xs text-sky-900"><span><b>ℹ Diterima:</b> ${esc(x.diterima ?? '')}<br><span class="text-sky-700">${esc(x.pesan)}</span></span>${tombolTerima(x).replace('class="tombol shrink-0"', 'class="tombol shrink-0 !px-2 !py-0.5 !text-xs"')}</div>`).join('')}</div>` : ''}
-    <div class="flex items-center justify-between">${k.ui.mode === 'rombel' ? `<span class="flex flex-wrap gap-2"><button class="tombol !border-sky-300 !text-sky-700" data-aksi="parkirSlot" data-slot="${esc(s.id)}" title="Pindahkan seluruh blok (semua JP berurutan) ke kantong sementara">Ke kantong${blokSlot(k.turunan.slots, s).length > 1 ? ` (${blokSlot(k.turunan.slots, s).length} JP)` : ''}</button><button class="tombol !border-red-300 !text-red-700" data-aksi="lepasSlot" data-slot="${esc(s.id)}" title="Hanya jam ini; kembali ke Belum terjadwal">Lepas 1 JP</button></span>` : '<span></span>'}${tutup}</div></div></div>`;
+    <div class="flex items-center justify-between">${k.ui.mode === 'rombel' ? `<span class="flex flex-wrap gap-2"><button class="tombol !border-sky-300 !text-sky-700" data-aksi="parkirSlot" data-slot="${esc(s.id)}" title="Pindahkan seluruh blok (semua JP berurutan) ke kantong sementara">Ke kantong${blokSlot(k.turunan.slots, s).length > 1 ? ` (${blokSlot(k.turunan.slots, s).length} JP)` : ''}</button><button class="tombol !border-red-300 !text-red-700" data-aksi="lepasSlot" data-slot="${esc(s.id)}" title="Hanya jam ini; kembali ke Belum terjadwal">Lepas 1 JP</button></span>` : '<span></span>'}${tutup}</div>
+    ${k.ui.mode === 'rombel' && blokSlot(k.turunan.slots, s).length > 1 ? tombolPecah(k, s) : ''}</div></div>`;
+}
+
+/** Mengganti ruang slot (seluruh pertemuan berurutan, kecuali "hanya jam ini"); bentrok ditolak kecuali "Paksa pindah ruang". */
+export function gantiRuang(k: Konteks, slotId: string, ruangId: string): void {
+  const s = k.turunan.slots.find((x) => x.id === slotId);
+  if (!s) return;
+  const blok = blokGantiRuang(k, s);
+  const id = new Set(blok.map((x) => x.id));
+  const baru: Slot[] = blok.map((x) => ({ ...x, ruangId }));
+  const alasan = cekPenempatan(denganAturan(k.p, k.turunan.periode, k.turunan.semester), k.turunan.slots, baru, k.turunan.aturan);
+  if (alasan.length && !k.ui.ruangPaksa) {
+    k.lapor(`${alasan[0] ?? 'Ruang ditolak.'} Centang "Paksa pindah ruang walau bentrok" bila tetap ingin memindahkan.`);
+    k.gambar();
+    return;
+  }
+  k.ubahSlots((slots) => slots.map((x) => (id.has(x.id) ? { ...x, ruangId } : x)));
+  if (alasan.length) k.lapor(`Ruang dipindahkan paksa (${blok.length} jam). Masih bermasalah: ${alasan[0] ?? ''}`);
+  else if (blok.length > 1) k.lapor(`Ruang ${blok.length} jam berurutan dipindahkan bersama.`);
 }
 
 /** Penangan klik tab Grid. Mengembalikan true bila aksi dikenali. */
@@ -788,7 +881,7 @@ export function klikGrid(k: Konteks, el: HTMLElement): boolean {
       return true;
     case 'parkirSlot':
       k.ui.modal = null;
-      parkirKeKantong(k, d.slot ?? '');
+      parkirKeKantong(k, d.slot ?? '', d.bagian === 'satu' || d.bagian === 'sisa' ? d.bagian : 'semua');
       return true;
     case 'buangKantong':
       k.ubahKantong((items) => items.filter((i) => i.id !== d.item));
@@ -798,6 +891,13 @@ export function klikGrid(k: Konteks, el: HTMLElement): boolean {
       k.ubahKantong((items) => items.map((i) => (i.id === d.item ? { ...i, jp: Math.max(1, i.jp + arah) } : i)));
       return true;
     }
+    case 'bukaPilihRuang':
+      k.ui.pilihRuangBuka = !k.ui.pilihRuangBuka;
+      k.gambar();
+      return true;
+    case 'pilihRuang':
+      gantiRuang(k, d.slot ?? '', d.ruang ?? '');
+      return true;
     case 'lepasSlot':
       k.ui.modal = null;
       k.ubahSlots((slots) => slots.filter((s) => s.id !== d.slot));
@@ -830,6 +930,11 @@ export function ubahGrid(k: Konteks, el: HTMLInputElement & HTMLSelectElement): 
   }
   if (el.dataset.aksi === 'ruangSatuJam') {
     k.ui.ruangSatuJam = el.checked;
+    if (k.ui.pilihRuangBuka) k.gambar();
+    return true;
+  }
+  if (el.dataset.aksi === 'geserPerJp') {
+    k.ui.geserPerJp = el.checked;
     return true;
   }
   if (el.id === 'tanggal') {
@@ -840,24 +945,6 @@ export function ubahGrid(k: Konteks, el: HTMLInputElement & HTMLSelectElement): 
   if (el.id === 'entitas') {
     k.ui.entitasId = el.value;
     k.gambar();
-    return true;
-  }
-  if (el.dataset.aksi === 'ubahRuang') {
-    const s = k.turunan.slots.find((x) => x.id === el.dataset.slot);
-    if (!s) return true;
-    // satu pertemuan (jam berurutan satu beban) pindah ruang bersama-sama, kecuali admin memilih "hanya jam ini"
-    const blok = k.ui.ruangSatuJam ? [s] : blokSlot(k.turunan.slots, s);
-    const id = new Set(blok.map((x) => x.id));
-    const baru: Slot[] = blok.map((x) => ({ ...x, ruangId: el.value }));
-    const alasan = cekPenempatan(denganAturan(k.p, k.turunan.periode, k.turunan.semester), k.turunan.slots, baru, k.turunan.aturan);
-    if (alasan.length && !k.ui.ruangPaksa) {
-      k.lapor(`${alasan[0] ?? 'Ruang ditolak.'} Centang "Paksa pindah ruang walau bentrok" bila tetap ingin memindahkan.`);
-      k.gambar();
-    } else {
-      k.ubahSlots((slots) => slots.map((x) => (id.has(x.id) ? { ...x, ruangId: el.value } : x)));
-      if (alasan.length) k.lapor(`Ruang dipindahkan paksa (${blok.length} jam). Masih bermasalah: ${alasan[0] ?? ''}`);
-      else if (blok.length > 1) k.lapor(`Ruang ${blok.length} jam berurutan dipindahkan bersama.`);
-    }
     return true;
   }
   return false;
