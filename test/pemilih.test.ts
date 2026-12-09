@@ -17,12 +17,29 @@ describe('jendela pemilih kelas/guru/ruang', () => {
     for (const tk of ['Kelas X', 'Kelas XI', 'Kelas XII']) expect(h).toContain(tk);
     expect(h).toContain(`data-pemilih-id="${id}" aria-pressed="true"`);
     expect((h.match(/aria-pressed="true"/g) ?? []).length).toBe(1);
+    // satu baris per jurusan di tiap tingkat
+    const barisJurusan = (h.match(/title="Jurusan /g) ?? []).length;
+    const harap = ['X', 'XI', 'XII'].reduce((n, tk) => n + new Set(p.master.rombel.filter((r) => r.tingkat === tk).map((r) => r.jurusan)).size, 0);
+    expect(barisJurusan).toBe(harap);
   });
 
   it('ruang: sama dengan daftar ruang halaman, dikelompokkan per jenis dengan penanda', () => {
     const h = htmlPemilih(p, { mode: 'ruang', cari: '', huruf: '' }, '');
     expect(jumlahKartu(h)).toBe(daftarEntitasP(p, 'ruang').length);
     expect(h).toContain('ruang kelas (teori)');
+    expect(h).toContain('>Gd J<');
+  });
+
+  it('ruang: subkategori tampil bila satu jenis punya lebih dari satu kategori; tanpa huruf gedung = Lain', () => {
+    const q = structuredClone(p);
+    const lab = q.master.ruang.filter((r) => r.jenis === 'lab');
+    expect(lab.length).toBeGreaterThanOrEqual(2);
+    lab[0]!.kategori = 'Lab TE';
+    lab[1]!.kategori = 'Lab AT';
+    const h = htmlPemilih(q, { mode: 'ruang', cari: '', huruf: '' }, '');
+    expect(h).toContain('Lab TE');
+    expect(h).toContain('Lab AT');
+    if (q.master.ruang.some((r) => /^LAP/i.test(r.kode))) expect(h).toContain('>Lain<');
   });
 
   it('guru: semua guru yang mengajar; saringan huruf dan pencarian nama/kode', () => {

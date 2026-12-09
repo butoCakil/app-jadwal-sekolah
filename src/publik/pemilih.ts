@@ -3,7 +3,8 @@
 
 import type { Proyek } from '../model/tipe';
 import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG } from '../model/tandaRuang';
-import { ruangDijadwalkan } from '../model/ruang';
+import { kategoriRuang, ruangDijadwalkan } from '../model/ruang';
+import { blokRuang } from '../model/denah';
 import { esc } from '../ui/util';
 import type { ModeP } from './tampil';
 
@@ -20,6 +21,9 @@ const URUT_TINGKAT = ['X', 'XI', 'XII'];
 
 const kartu = (id: string, aktif: boolean, isi: string, label: string, lebar = ''): string =>
   `<button type="button" data-pemilih-id="${esc(id)}" aria-pressed="${aktif}" aria-label="${esc(label)}" class="${lebar} min-w-0 rounded-lg border px-2 py-2 text-center text-sm font-semibold transition ${aktif ? 'border-navy-700 bg-navy-700 text-white shadow' : 'border-slate-200 bg-white text-tinta hover:border-navy-600 hover:bg-blue-50'}">${isi}</button>`;
+/** Satu baris berlabel di kiri (jurusan / gedung) dengan kartu berjajar ke samping. */
+const baris = (label: string, judulLabel: string, isi: string): string =>
+  `<div class="flex items-start gap-2 py-0.5"><div class="w-10 shrink-0 pt-2 text-right text-[11px] font-bold text-abu" title="${esc(judulLabel)}">${esc(label)}</div><div class="flex min-w-0 flex-1 flex-wrap gap-1.5">${isi}</div></div>`;
 const judul = (t: string, ekor = ''): string => `<div class="mb-1.5 mt-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-abu first:mt-0">${t}${ekor}</div>`;
 
 /** Isi daftar guru sesuai pencarian dan huruf awal (dipakai juga saat mengetik, tanpa menggambar ulang jendela). */
@@ -44,19 +48,35 @@ export function guruTerpakai(p: Proyek): Set<string> {
 export function htmlPemilih(p: Proyek, s: KeadaanPemilih, idAktif: string): string {
   let isi = '';
   if (s.mode === 'rombel') {
+    // per tingkat; satu baris satu jurusan
     isi = URUT_TINGKAT.map((t) => {
-      const rombel = p.master.rombel.filter((r) => r.tingkat === t).sort((a, b) => a.jurusan.localeCompare(b.jurusan) || a.nomor - b.nomor);
+      const rombel = p.master.rombel.filter((r) => r.tingkat === t);
       if (!rombel.length) return '';
-      return `${judul(`Kelas ${t}`)}<div class="grid grid-cols-4 gap-1.5 sm:grid-cols-6">${rombel.map((r) => kartu(r.id, r.id === idAktif, `${esc(r.jurusan)} ${r.nomor}`, r.kode)).join('')}</div>`;
+      const jurusan = [...new Set(rombel.map((r) => r.jurusan))].sort((a, b) => a.localeCompare(b));
+      return `${judul(`Kelas ${t}`)}${jurusan
+        .map((j) => baris(j, `Jurusan ${j}`, rombel.filter((r) => r.jurusan === j).sort((a, b) => a.nomor - b.nomor).map((r) => kartu(r.id, r.id === idAktif, `${esc(r.jurusan)} ${r.nomor}`, r.kode, 'w-[4.6rem]')).join('')))
+        .join('')}`;
     }).join('');
   } else if (s.mode === 'ruang') {
+    // per jenis; di dalamnya per kategori Master Data (mis. Lab AT, Lab TE) bila lebih dari satu; satu baris satu gedung
     const ruang = p.master.ruang.filter(ruangDijadwalkan);
+    const kartuRuang = (r: (typeof ruang)[number]) => kartu(r.id, r.id === idAktif, `<span class="block font-mono text-[13px]">${esc(r.kode)}</span><span class="block truncate text-[10px] font-normal ${r.id === idAktif ? 'text-white/85' : 'text-abu'}">${esc(r.nama)}</span>`, `${r.kode} ${r.nama}`, 'w-[5.6rem]');
+    const perGedung = (daftar: typeof ruang) => {
+      const gedung = [...new Set(daftar.map((r) => blokRuang(r.kode)))].sort((a, b) => (a === '?' ? 1 : b === '?' ? -1 : a.localeCompare(b)));
+      return gedung
+        .map((g) => baris(g === '?' ? 'Lain' : `Gd ${g}`, g === '?' ? 'Di luar gedung berhuruf (mis. lapangan)' : `Gedung ${g}`, daftar.filter((r) => blokRuang(r.kode) === g).sort((a, b) => a.kode.localeCompare(b.kode, 'id', { numeric: true })).map(kartuRuang).join('')))
+        .join('');
+    };
     isi = URUT_JENIS_RUANG.map((j) => {
-      const daftar = ruang.filter((r) => r.jenis === j).sort((a, b) => a.kode.localeCompare(b.kode, 'id', { numeric: true }));
+      const daftar = ruang.filter((r) => r.jenis === j);
       if (!daftar.length) return '';
       const t = TANDA_JENIS_RUANG[j];
       const tanda = `<span class="rounded px-1 text-[10px] font-bold normal-case" style="background:${t.bg};color:${t.fg}">${esc(t.huruf)}</span>`;
-      return `${judul(`${tanda}${esc(t.nama)}`)}<div class="grid grid-cols-4 gap-1.5 sm:grid-cols-6">${daftar.map((r) => kartu(r.id, r.id === idAktif, `<span class="block font-mono text-[13px]">${esc(r.kode)}</span><span class="block truncate text-[10px] font-normal ${r.id === idAktif ? 'text-white/85' : 'text-abu'}">${esc(r.nama)}</span>`, `${r.kode} ${r.nama}`)).join('')}</div>`;
+      const kategori = [...new Set(daftar.map((r) => kategoriRuang(r)))].sort((a, b) => a.localeCompare(b, 'id'));
+      const isiJenis = kategori.length > 1
+        ? kategori.map((kt) => `<div class="mb-0.5 mt-1.5 pl-12 text-[11px] font-semibold text-navy-700">${esc(kt)}</div>${perGedung(daftar.filter((r) => kategoriRuang(r) === kt))}`).join('')
+        : perGedung(daftar);
+      return `${judul(`${tanda}${esc(t.nama)}`)}${isiJenis}`;
     }).join('');
   } else {
     const pakai = guruTerpakai(p);
