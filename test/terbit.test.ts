@@ -167,7 +167,7 @@ describe('halaman publik', () => {
     const { gambarHalaman } = await import('../src/publik/halaman');
     const html = gambarHalaman(t, { ...K, tab: 'rombel', id, tanggal: '2026-11-10', tata: 'hari' }, '2026-11-10');
     expect(html).toContain('Selasa, 10 November 2026');
-    expect(html).toContain('<select id="pilih"');
+    expect(html).toContain('id="pilih" data-aksi="pemilihBuka"');
     expect(html).toContain('X TE 1');
     expect(html).toContain('Istirahat');
     expect(html).toMatch(/Jadwal diperbarui .*WIB/);

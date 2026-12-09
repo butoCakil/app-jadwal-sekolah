@@ -1,0 +1,73 @@
+// Jendela pemilih kelas/guru/ruang (pengganti daftar tarik-turun): kartu berkelompok yang dipilih sekali sentuh.
+// Kelas per tingkat, ruang per jenis (dengan penanda jenis dari Master Data), guru dengan saringan huruf awal dan pencarian.
+
+import type { Proyek } from '../model/tipe';
+import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG } from '../model/tandaRuang';
+import { ruangDijadwalkan } from '../model/ruang';
+import { esc } from '../ui/util';
+import type { ModeP } from './tampil';
+
+export interface KeadaanPemilih {
+  mode: ModeP;
+  /** teks pencarian (guru) */
+  cari: string;
+  /** huruf awal nama guru yang disaring; kosong = semua */
+  huruf: string;
+}
+
+const NAMA: Record<ModeP, string> = { rombel: 'kelas', guru: 'guru', ruang: 'ruang' };
+const URUT_TINGKAT = ['X', 'XI', 'XII'];
+
+const kartu = (id: string, aktif: boolean, isi: string, label: string, lebar = ''): string =>
+  `<button type="button" data-pemilih-id="${esc(id)}" aria-pressed="${aktif}" aria-label="${esc(label)}" class="${lebar} min-w-0 rounded-lg border px-2 py-2 text-center text-sm font-semibold transition ${aktif ? 'border-navy-700 bg-navy-700 text-white shadow' : 'border-slate-200 bg-white text-tinta hover:border-navy-600 hover:bg-blue-50'}">${isi}</button>`;
+const judul = (t: string, ekor = ''): string => `<div class="mb-1.5 mt-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-abu first:mt-0">${t}${ekor}</div>`;
+
+/** Isi daftar guru sesuai pencarian dan huruf awal (dipakai juga saat mengetik, tanpa menggambar ulang jendela). */
+export function daftarGuruPemilih(p: Proyek, idAktif: string, cari: string, huruf: string, pakai: Set<string>): string {
+  const q = cari.trim().toLowerCase();
+  const guru = p.master.guru
+    .filter((g) => pakai.has(g.id))
+    .filter((g) => !huruf || g.nama.trim().toUpperCase().startsWith(huruf))
+    .filter((g) => !q || g.nama.toLowerCase().includes(q) || g.kode.toLowerCase().includes(q))
+    .sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+  if (!guru.length) return '<p class="py-6 text-center text-sm text-abu">Tidak ada guru yang cocok.</p>';
+  return `<div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">${guru
+    .map((g) => kartu(g.id, g.id === idAktif, `<span class="block font-mono text-[13px]">${esc(g.kode)}</span><span class="block truncate text-[11px] font-normal ${g.id === idAktif ? 'text-white/85' : 'text-abu'}">${esc(g.nama)}</span>`, `${g.nama} (${g.kode})`, '!text-left'))
+    .join('')}</div>`;
+}
+
+/** Guru yang punya jam tatap muka (sama dengan daftar pada halaman). */
+export function guruTerpakai(p: Proyek): Set<string> {
+  return new Set(p.beban.filter((b) => !b.nonTatapMuka).flatMap((b) => [b.guruId, ...b.timGuruIds]));
+}
+
+export function htmlPemilih(p: Proyek, s: KeadaanPemilih, idAktif: string): string {
+  let isi = '';
+  if (s.mode === 'rombel') {
+    isi = URUT_TINGKAT.map((t) => {
+      const rombel = p.master.rombel.filter((r) => r.tingkat === t).sort((a, b) => a.jurusan.localeCompare(b.jurusan) || a.nomor - b.nomor);
+      if (!rombel.length) return '';
+      return `${judul(`Kelas ${t}`)}<div class="grid grid-cols-4 gap-1.5 sm:grid-cols-6">${rombel.map((r) => kartu(r.id, r.id === idAktif, `${esc(r.jurusan)} ${r.nomor}`, r.kode)).join('')}</div>`;
+    }).join('');
+  } else if (s.mode === 'ruang') {
+    const ruang = p.master.ruang.filter(ruangDijadwalkan);
+    isi = URUT_JENIS_RUANG.map((j) => {
+      const daftar = ruang.filter((r) => r.jenis === j).sort((a, b) => a.kode.localeCompare(b.kode, 'id', { numeric: true }));
+      if (!daftar.length) return '';
+      const t = TANDA_JENIS_RUANG[j];
+      const tanda = `<span class="rounded px-1 text-[10px] font-bold normal-case" style="background:${t.bg};color:${t.fg}">${esc(t.huruf)}</span>`;
+      return `${judul(`${tanda}${esc(t.nama)}`)}<div class="grid grid-cols-4 gap-1.5 sm:grid-cols-6">${daftar.map((r) => kartu(r.id, r.id === idAktif, `<span class="block font-mono text-[13px]">${esc(r.kode)}</span><span class="block truncate text-[10px] font-normal ${r.id === idAktif ? 'text-white/85' : 'text-abu'}">${esc(r.nama)}</span>`, `${r.kode} ${r.nama}`)).join('')}</div>`;
+    }).join('');
+  } else {
+    const pakai = guruTerpakai(p);
+    const awal = [...new Set(p.master.guru.filter((g) => pakai.has(g.id)).map((g) => g.nama.trim().charAt(0).toUpperCase()).filter(Boolean))].sort();
+    const chip = (h: string, label: string) => `<button type="button" data-pemilih-huruf="${h}" aria-pressed="${s.huruf === h}" class="h-8 min-w-8 rounded-md px-2 text-xs font-bold ${s.huruf === h ? 'bg-navy-700 text-white' : 'bg-slate-100 text-tinta hover:bg-slate-200'}">${label}</button>`;
+    isi = `<input id="pemilihCari" type="search" autocomplete="off" value="${esc(s.cari)}" placeholder="Cari nama atau kode guru" class="pk-isian w-full py-2.5" aria-label="Cari guru">
+      <div class="mt-2 flex flex-wrap gap-1">${chip('', 'Semua')}${awal.map((h) => chip(h, h)).join('')}</div>
+      <div id="pemilihDaftar" class="mt-2">${daftarGuruPemilih(p, idAktif, s.cari, s.huruf, pakai)}</div>`;
+  }
+  return `<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" data-pemilih-latar>
+    <div class="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" role="dialog" aria-modal="true" aria-label="Pilih ${NAMA[s.mode]}">
+      <div class="flex items-center gap-2 border-b border-garis px-4 py-3"><h2 class="flex-1 text-base font-bold text-tinta">Pilih ${NAMA[s.mode]}</h2><button type="button" data-pemilih-tutup class="h-8 w-8 rounded-full bg-slate-100 text-slate-600" aria-label="Tutup">✕</button></div>
+      <div class="overflow-y-auto px-4 py-3">${isi}</div></div></div>`;
+}

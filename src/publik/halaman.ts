@@ -19,6 +19,7 @@ import { skemaBarHtml } from './skemaJam';
 import { CONTOH_TANYA, kiniJakarta, tanya, type HasilTanya, type Jawaban } from './tanya';
 import { caraPasang, jalankanPasang, saatPasangBerubah } from './pasang';
 import { logoUntukPdf } from './logoPdf';
+import { daftarGuruPemilih, guruTerpakai, htmlPemilih, type KeadaanPemilih } from './pemilih';
 import { JEDA_HARI_SAMBUTAN, bacaSambutan, daftarGuru, htmlSambutan, perluSambutan, simpanSambutan, type KeadaanSambutan, type Peran } from './sambutan';
 import { BERKAS_DENAH } from '../model/denah';
 import { identitasEfektif } from '../model/identitas';
@@ -691,13 +692,7 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
   const kalender = k.tab === 'kalender';
   const mode = (semua || kalender ? k.baris : k.tab) as ModeP;
   const entitas = daftarEntitasP(p, mode);
-  const grup = [...new Set(entitas.map((e) => e.grup))];
-  const pilihan = grup
-    .map((g) => {
-      const opsi = entitas.filter((e) => e.grup === g).map((e) => `<option value="${esc(e.id)}" ${e.id === k.id ? 'selected' : ''}>${esc(e.label)}</option>`).join('');
-      return g ? `<optgroup label="${esc(g)}">${opsi}</optgroup>` : opsi;
-    })
-    .join('');
+  const labelDipilih = entitas.find((e) => e.id === k.id)?.label ?? `Pilih ${NAMA_MODE[mode].toLowerCase()}`;
   const senin = seninPekan(k.tanggal, n);
   const rentangPekan = `Pekan ${tglPendek(senin)} – ${tglPendek(tambahHari(senin, n - 1))}`;
   const chipHari = (pilihHari: boolean) => Array.from({ length: n }, (_, i) => {
@@ -739,7 +734,7 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
        <div class="flex gap-1.5"><button data-aksi="hariSemua" data-i="-1" aria-pressed="${k.hariSemua < 0}" class="pk-chip !flex-none px-3 text-xs font-semibold leading-tight">Semua<br>hari</button>${chipHari(true)}</div>
        <div class="flex flex-wrap items-center justify-end gap-2 text-xs">${tombolPeran}${tombolAwal}</div>`
     : `<div class="flex flex-wrap items-center gap-2">
-         <div class="flex w-full items-center gap-1.5 sm:w-72">${panah('sebelumnya', '‹', `${NAMA_MODE[mode]} sebelumnya`)}<select id="pilih" class="pk-isian min-w-0 flex-1 py-2.5" aria-label="Pilih ${NAMA_MODE[mode]}">${pilihan}</select>${panah('berikutnya', '›', `${NAMA_MODE[mode]} berikutnya`)}</div>
+         <div class="flex w-full items-center gap-1.5 sm:w-72">${panah('sebelumnya', '‹', `${NAMA_MODE[mode]} sebelumnya`)}<button type="button" id="pilih" data-aksi="pemilihBuka" class="pk-isian flex min-w-0 flex-1 items-center gap-2 py-2.5 text-left" aria-haspopup="dialog" aria-label="Pilih ${NAMA_MODE[mode]} (sekarang: ${esc(labelDipilih)})"><span class="min-w-0 flex-1 truncate font-semibold">${esc(labelDipilih)}</span><span class="shrink-0 text-xs text-abu" aria-hidden="true">Ganti ▾</span></button>${panah('berikutnya', '›', `${NAMA_MODE[mode]} berikutnya`)}</div>
          ${tombolTgl}
          <button data-aksi="hariIni" class="pk-btn">Hari ini</button>
          <div class="pk-seg sm:ml-auto">${segTata('hari', 'Per hari')}${segTata('pekan', 'Per pekan')}</div></div>
@@ -924,6 +919,51 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     jalankanTanya((document.getElementById('tanyaIsi') as HTMLInputElement | null)?.value ?? '');
   });
 
+  // Pemilih kelas/guru/ruang: jendela kartu, lapisan sendiri agar isian pencarian tidak hilang
+  const lapisPemilih = document.createElement('div');
+  document.body.appendChild(lapisPemilih);
+  let pemilih: KeadaanPemilih | null = null;
+  const gambarPemilih = (fokusCari = false) => {
+    lapisPemilih.innerHTML = pemilih ? htmlPemilih(p, pemilih, k.id) : '';
+    if (pemilih) {
+      // fokus ke kartu yang aktif (papan ketik); di ponsel tidak memunculkan papan ketik
+      const el = fokusCari ? document.getElementById('pemilihCari') : lapisPemilih.querySelector<HTMLElement>('[data-pemilih-id][aria-pressed="true"]') ?? lapisPemilih.querySelector<HTMLElement>('[data-pemilih-id]');
+      el?.focus({ preventScroll: false });
+      el?.scrollIntoView?.({ block: 'nearest' });
+    }
+  };
+  const tutupPemilih = () => {
+    pemilih = null;
+    gambarPemilih();
+    document.getElementById('pilih')?.focus();
+  };
+  lapisPemilih.addEventListener('click', (e) => {
+    if (!pemilih) return;
+    const t = e.target as HTMLElement;
+    if (t.hasAttribute('data-pemilih-latar') || t.closest('[data-pemilih-tutup]')) return tutupPemilih();
+    const kartu = t.closest<HTMLElement>('[data-pemilih-id]');
+    if (kartu) {
+      k.id = kartu.dataset.pemilihId as string;
+      pemilih = null;
+      gambarPemilih();
+      gambar();
+      document.getElementById('pilih')?.focus();
+      return;
+    }
+    const huruf = t.closest<HTMLElement>('[data-pemilih-huruf]');
+    if (huruf) {
+      pemilih = { ...pemilih, huruf: huruf.dataset.pemilihHuruf ?? '' };
+      gambarPemilih();
+    }
+  });
+  lapisPemilih.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.id !== 'pemilihCari' || !pemilih) return;
+    pemilih.cari = el.value;
+    const daftar = document.getElementById('pemilihDaftar');
+    if (daftar) daftar.innerHTML = daftarGuruPemilih(p, k.id, pemilih.cari, pemilih.huruf, guruTerpakai(p));
+  });
+
   // Modal sambutan (pilih peran): lapisan sendiri agar isian pencarian tidak hilang saat halaman digambar ulang
   const lapisSambut = document.createElement('div');
   document.body.appendChild(lapisSambut);
@@ -1101,6 +1141,10 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         else if (k.tab === 'semua') simpanAwal({ tab: 'semua', id: '', baris: k.baris, tata: 'pekan', zoom: k.zoom });
         break;
       }
+      case 'pemilihBuka':
+        pemilih = { mode: modeAktif(), cari: '', huruf: '' };
+        gambarPemilih();
+        return;
       case 'peranBuka': {
         bukaSambutan(false);
         return;
@@ -1126,8 +1170,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   });
   akar.addEventListener('change', (e) => {
     const el = e.target as HTMLInputElement;
-    if (el.id === 'pilih') k.id = el.value;
-    else if (el.id === 'tgl' && /^\d{4}-\d{2}-\d{2}$/.test(el.value)) k.tanggal = el.value;
+    if (el.id === 'tgl' && /^\d{4}-\d{2}-\d{2}$/.test(el.value)) k.tanggal = el.value;
     else return;
     gambar();
   });
@@ -1149,6 +1192,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       tutupDialog();
       tutupTanya();
       tutupSambutan(false);
+      if (pemilih) tutupPemilih();
     }
   });
   saatPasangBerubah(gambar);

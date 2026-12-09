@@ -67,7 +67,7 @@ Istilah penting:
     isi: `Tab di halaman publik:
 
 - **Semua**: tabel semua kelas (atau guru, atau ruang) × semua hari. Pilih baris Kelas/Guru/Ruang, zoom (Peta, Sedang, Besar), dan hari. Memilih satu hari membuat semua kelas muat di layar ponsel. Sentuh kotak untuk rincian (waktu, jam ke-, mapel, guru, ruang).
-- **Kelas / Guru / Ruang**: jadwal satu kelas, guru, atau ruang. Tampilan awalnya tabel "Semua hari" (baris = hari, kolom = jam). Chip Sen–Jum menampilkan satu hari; tombol Per pekan menampilkan tabel pekan.
+- **Kelas / Guru / Ruang**: jadwal satu kelas, guru, atau ruang. Sentuh nama kelas/guru/ruang di atas tabel untuk membuka jendela pilihan berupa kartu: kelas dikelompokkan per tingkat, ruang per jenis (dengan penanda K/P/L/Lp), guru bisa disaring dengan huruf awal nama atau dicari dengan nama/kode. Sekali sentuh langsung tampil. Tombol ‹ › di kiri-kanannya pindah ke kelas/guru/ruang sebelumnya atau berikutnya. Tampilan awalnya tabel "Semua hari" (baris = hari, kolom = jam). Chip Sen–Jum menampilkan satu hari; tombol Per pekan menampilkan tabel pekan.
 - **Kalender**: kalender akademik per bulan atau setahun, dengan titik warna per jenis kegiatan. Sentuh tanggal untuk rincian hari itu.
 
 Cara membaca kotak:
@@ -407,6 +407,7 @@ export const KATEGORI: KategoriTanya[] = [
     pembaca: 'umum',
     butir: [
       { t: 'Bagaimana melihat jadwal kelas saya saja?', j: 'Buka tab Kelas, lalu pilih kelas Anda. Panah ◀ ▶ di sampingnya berpindah ke kelas sebelum/sesudahnya.' },
+      { t: 'Bagaimana memilih kelas, guru, atau ruang lain?', j: 'Di tab Kelas, Guru, atau Ruang, sentuh kotak nama di atas tabel (bertanda **Ganti ▾**). Muncul jendela berisi kartu; sentuh salah satu dan jadwalnya langsung tampil. Untuk guru, pakai huruf awal nama atau ketik nama/kode. Tutup dengan ✕, Esc, atau menyentuh di luar jendela.' },
       { t: 'Bagaimana agar halaman langsung membuka kelas saya?', j: 'Tekan **Pilih peran** di atas tabel (atau pilih di jendela Selamat datang): Siswa › jurusan › tingkat › kelas. Bisa juga dari tab Kelas: pilih kelas lalu tekan **☆ Jadikan tampilan awal**. Setiap kali halaman dibuka tanpa tautan khusus, kelas itu yang tampil. Tekan Lepas untuk membatalkan. Pengaturan ini hanya di perangkat itu.' },
       { t: 'Jendela "Selamat datang" muncul terus. Bagaimana menghentikannya?', j: 'Pilih peran (Siswa, Guru, atau Lainnya), maka jendela tidak muncul lagi selama tampilan awal masih ada. **Nanti saja** menunda sampai besok. Menutup jendela tanpa memilih (sentuh di luar atau Esc) tidak menunda, jadi jendela muncul lagi saat halaman dibuka berikutnya. Jendela juga bisa dibuka kapan saja dengan tombol Pilih peran.' },
       { t: 'Saya bukan siswa atau guru. Pilih apa?', j: '**Lainnya**: semua kelas, semua guru, semua ruang, atau satu ruang tertentu. Pilihan itu menjadi tampilan awal seperti bintang.' },
