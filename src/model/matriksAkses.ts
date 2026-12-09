@@ -317,7 +317,7 @@ export const kosongkanMapel = (daftar: AturanAkses[] | undefined, mapelId: strin
 
 /** Aturan mapel atau guru yang menyebut beberapa kelas, mapel, atau guru sekaligus (hasil pemindahan data lama). */
 export const aturanKelompok = (a: AturanAkses): boolean =>
-  (aturanMapel(a) || aturanGuru(a)) && ((a.subjek.mapelIds?.length ?? 0) > 1 || (a.subjek.rombelIds?.length ?? 0) > 1 || (a.subjek.guruIds?.length ?? 0) > 1);
+  (aturanMapel(a) || aturanGuru(a)) && ((a.subjek.mapelIds?.length ?? 0) > 1 || (a.subjek.rombelIds?.length ?? 0) > 1 || (a.subjek.guruIds?.length ?? 0) > 1 || (a.subjek.tingkat?.length ?? 0) > 1 || (a.subjek.jurusan?.length ?? 0) > 1);
 
 /**
  * Memecah aturan kelompok menjadi satu aturan per (mapel, kelas, guru) di tempat yang sama dan urutan yang sama. Hasil akhirnya persis
@@ -336,10 +336,12 @@ export function pecahAturanKelompok(daftar: AturanAkses[] | undefined): { daftar
     const mapel: (string | undefined)[] = a.subjek.mapelIds?.length ? a.subjek.mapelIds : [undefined];
     const kelas: (string | undefined)[] = a.subjek.rombelIds?.length ? a.subjek.rombelIds : [undefined];
     const guru: (string | undefined)[] = a.subjek.guruIds?.length ? a.subjek.guruIds : [undefined];
+    const tingkat: (string | undefined)[] = a.subjek.tingkat?.length ? a.subjek.tingkat : [undefined];
+    const jurusan: (string | undefined)[] = a.subjek.jurusan?.length ? a.subjek.jurusan : [undefined];
     dipecah++;
     // aturan mapel dengan beberapa guru berarti "salah satu dari guru itu": dipecah per guru juga
-    for (const m of mapel) for (const k of kelas) for (const g of guru) {
-      const subjek: SubjekAkses = { ...(a.subjek.tingkat?.length ? { tingkat: [...a.subjek.tingkat] } : {}), ...(a.subjek.jurusan?.length ? { jurusan: [...a.subjek.jurusan] } : {}), ...(m ? { mapelIds: [m] } : {}), ...(k ? { rombelIds: [k] } : {}), ...(g ? { guruIds: [g] } : {}) };
+    for (const m of mapel) for (const k of kelas) for (const g of guru) for (const t of tingkat) for (const j of jurusan) {
+      const subjek: SubjekAkses = { ...(t ? { tingkat: [t] } : {}), ...(j ? { jurusan: [j] } : {}), ...(m ? { mapelIds: [m] } : {}), ...(k ? { rombelIds: [k] } : {}), ...(g ? { guruIds: [g] } : {}) };
       hasil.push({ ...a, id: idAkses(), subjek, ruangIds: [...a.ruangIds] });
       jadi++;
     }

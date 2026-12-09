@@ -208,7 +208,8 @@ Saringan angkatan (Semua/X/XI/XII) memperkecil tabel. Kelas yang tidak di sekola
 - Pilih lingkup di **Berlaku untuk**: angkatan, jurusan, **satu kelas**, dan/atau **guru tertentu** (kosong = semua). Yang diubah hanya aturan pada lingkup itu. Bila satu kelas dipilih, sel menampilkan hasil akhir untuk kelas itu (semua aturan yang mengenainya).
 - Angka di sel = **ruang prioritas** mapel itu, dicoba berurutan (urutan klik atau seret = urutan prioritas). × = **tidak boleh**.
 - Klik sel atau nama mapel (kuas Lihat) membuka jendela detail: tambah/ubah status ruang itu, geser urutan prioritas (↑ ↓ Buang), centang **Hanya ruang prioritas ini** (ruang lain tidak boleh), **Lepas prioritas induk di sini**, atau **Mapel ini ikut induk**.
-- Lencana +N pada baris = ada aturan yang belum punya tempat di matriks (mis. satu aturan untuk beberapa kelas sekaligus). Daftarnya ada di Pemeriksaan; tombol **Rapikan aturan kelompok** di sana memecahnya agar bisa disunting per sel.
+- Tidak ada aturan yang tersembunyi: aturan berlingkup lain (kelas tertentu, guru tertentu, beberapa kelas/jurusan sekaligus) tampil sebagai sel **berbingkai kuning putus-putus**. Klik sel itu: jendela detail mendaftar aturannya dengan tombol **Buka lingkup ini** (pindah ke lingkup kelas/guru itu untuk menyunting) atau **Rapikan agar bisa disunting** (untuk aturan kelompok).
+- Jendela sel punya tombol langsung: Prioritas, ★ Hanya ruang ini, Tidak boleh, Ikut induk.
 
 **Guru × ruang** ([[Periode & Jadwal › Ruang › Guru]]): satu baris per guru, satu kolom per ruang.
 
@@ -217,9 +218,11 @@ Saringan angkatan (Semua/X/XI/XII) memperkecil tabel. Kelas yang tidak di sekola
 - **Berlaku untuk** (angkatan, jurusan, atau satu kelas) membuat aturan guru khusus lingkup itu, mis. "Pak Adin tidak boleh di lab AT untuk kelas XII TE 1".
 - Cari guru dengan kotak pencarian (tekan Enter), atau centang "hanya guru yang punya aturan".
 - Peringatan "Perlu diperiksa" muncul di bawah tabel bila aturan guru bertentangan dengan aturan kelas.
-- Lencana +N = aturan yang belum punya tempat di matriks (mis. satu aturan untuk beberapa guru dan kelas sekaligus atau yang punya catatan); tampil di Pemeriksaan.
+- Jendela sel punya tombol langsung: ✓ Boleh, ★ Hanya di ruang ini, × Tidak boleh, Ikut induk. Semua aturan guru tampil sebagai sel.
 
 **Ruang dipakai** (hanya semester/kegiatan): centang = ruang dipakai pelajaran; hapus centang ruang yang tidak boleh dipakai pelajaran (mis. ruang ujian), sepanjang hari atau pada jam tertentu.
+
+**Membaca matriks yang kecil**: judul kolom (jenis dan kode ruang) menempel di atas saat matriks digulir. Sel yang disorot atau disentuh menyalakan seluruh baris dan kolomnya serta nama baris dan kode ruang di tepi; penunjuk tetap menyala sampai Anda memilih sel lain, jadi di ponsel terlihat jelas sel mana yang aktif.
 
 **Pemeriksaan** (dulu Lanjutan): bukan tempat mengatur, semua pengaturan dibuat di matriks. Isinya hanya aturan yang belum punya tempat di matriks (dengan tombol Ubah dan tombol **Rapikan aturan kelompok**), pemeriksa satu kelas dan satu ruang, inventaris ruang, dan panel **Aturan ruang yang berlaku** yang menguraikan semua pembatas tiap mapel per kelas. Aturan yang lebih khusus menang: kelas tertentu > angkatan + jurusan > angkatan saja atau jurusan saja > semua kelas.
 
@@ -566,7 +569,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Apa fungsi sakelar "Ruang Utama mengalahkan ruang prioritas mapel dan aturan guru"?', j: 'Bila menyala, kelas tetap di ruang Utamanya walau mapel atau gurunya punya ruang prioritas. Matikan bila mapel praktik harus tetap ke bengkel/lab.' },
       { t: 'Bagaimana mengisi aturan dari jadwal yang sudah ada?', j: 'Tombol "Isi dari jadwal yang tampil" di bawah peta (di Master: "Isi dari riwayat aSc"): Utama = ruang non-teori paling sering dipakai kelas, Boleh = ruang lain yang pernah dipakai. Periksa sebelum disimpan.' },
       { t: 'Apa arti angka dan tanda ~ di matriks Mapel dan Guru?', j: 'Mapel × ruang: angka = urutan ruang prioritas, × = tidak boleh. Guru × ruang: ✓ = boleh, × = tidak boleh, ~ = berbeda antarkelas karena ada aturan khusus kelas (lihat jendela detail).' },
-      { t: 'Apa arti lencana +N di baris mapel atau guru?', j: 'Ada N aturan untuk mapel/guru itu yang belum punya tempat di matriks (mis. satu aturan untuk beberapa kelas sekaligus). Daftarnya di [[Periode & Jadwal › Ruang › Pemeriksaan]]; tombol Rapikan aturan kelompok di sana memecahnya menjadi satu aturan per kelas agar bisa disunting per sel. Hasil jadwal tidak berubah.' },
+      { t: 'Apa arti sel berbingkai kuning putus-putus di matriks Mapel?', j: 'Ada aturan untuk mapel dan ruang itu pada lingkup lain dari yang sedang dipilih (satu kelas, guru tertentu, atau beberapa kelas/jurusan sekaligus). Klik sel untuk melihat aturannya; "Buka lingkup ini" memindahkan Anda ke lingkup itu agar bisa disunting, "Rapikan agar bisa disunting" memecah aturan kelompok. Tidak ada lagi lencana +N.' },
       { t: 'Bagaimana tahu kenapa mapel tertentu selalu di ruang tertentu?', j: '[[Periode & Jadwal › Ruang › Mapel terikat ruang]]: pilih kelasnya di Berlaku untuk, sel menampilkan hasil akhir kelas itu. Uraian lengkap semua pembatas beserta asalnya ada di [[Periode & Jadwal › Ruang › Pemeriksaan]] › Aturan ruang yang berlaku.' },
       { t: 'Bagaimana menutup ruang untuk ujian selama kegiatan?', j: 'Di [[Periode & Jadwal › Ruang › Ruang dipakai]] kegiatan itu, hapus centang ruang tersebut (sepanjang hari) atau atur jendela hari dan jam. Ruang lain tetap mengikuti induk.' },
       { t: 'Halaman Ruang terasa penuh. Dari mana mulai membaca?', j: 'Mulai dari peta [[Periode & Jadwal › Ruang › Kelas × ruang]]: satu baris per kelas, satu kolom per ruang. Kepala halaman menyebut lapisan yang diubah dan jumlah pengaturan khususnya. Daftar aturan mentah sengaja dipindah ke Pemeriksaan.' },
