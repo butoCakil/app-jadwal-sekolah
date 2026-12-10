@@ -2,13 +2,12 @@
 // Hanya memakai data yang memang sudah tampil di jadwal publik (kode mapel, guru, kelas, JP); tanpa data pribadi tambahan.
 
 import type { Proyek } from '../model/tipe';
-import { BELUM_DIKATEGORIKAN, kategoriMapel } from '../model/kategoriMapel';
+import { BELUM_DIKATEGORIKAN, kategoriMapel, urutKategori } from '../model/kategoriMapel';
 import { seninPekan } from '../ui/util';
 import { matriksP } from './tampil';
 
-/** Kelompok di daftar keterangan: Normatif, Adaptif, Kejuruan (semua kategori jurusan/produktif), dan yang belum diisi kategorinya. */
-export const GRUP_KODE = ['Normatif', 'Adaptif', 'Kejuruan', 'Belum dikategorikan'] as const;
-export type GrupKode = (typeof GRUP_KODE)[number];
+/** Kelompok = nama kategori mapel apa adanya (Normatif, Adaptif, Produktif, Produktif TE, …); yang belum diisi memakai BELUM_DIKATEGORIKAN. */
+export type GrupKode = string;
 
 /** kelas -> JP per pekan */
 export type JpKelas = Map<string, number>;
@@ -22,9 +21,13 @@ export interface Pengampu {
 
 export function grupMapel(p: Proyek, kode: string): GrupKode {
   const m = p.master.mapel.find((x) => x.kode === kode);
-  if (!m) return 'Belum dikategorikan';
-  const k = kategoriMapel(m, p.master.mapel);
-  return k === 'Normatif' ? 'Normatif' : k === 'Adaptif' ? 'Adaptif' : k === BELUM_DIKATEGORIKAN ? 'Belum dikategorikan' : 'Kejuruan';
+  return m ? kategoriMapel(m, p.master.mapel) : BELUM_DIKATEGORIKAN;
+}
+
+/** Urutan kelompok: Normatif, Adaptif, Produktif (semua jurusan), Produktif per jurusan (urutan jurusan kelas), lainnya, Belum dikategorikan. */
+export function urutanGrup(p: Proyek, nama: GrupKode[]): GrupKode[] {
+  const jurusan = [...new Set(p.master.rombel.map((r) => r.jurusan))];
+  return [...new Set(nama)].sort((a, b) => urutKategori(a, jurusan) - urutKategori(b, jurusan) || a.localeCompare(b, 'id'));
 }
 
 const simpan = new WeakMap<Proyek, Map<string, Pengampu>>();
@@ -61,12 +64,16 @@ export function pengampuPekan(p: Proyek, tanggal: string): Pengampu {
   return hasil;
 }
 
-/** Kelompok sebuah guru: kelompok mapel dengan JP terbanyak pada pekan itu (seri: urutan Normatif, Adaptif, Kejuruan). */
-export function grupGuru(p: Proyek, pg: Pengampu, kodeGuru: string): GrupKode {
-  const jp = new Map<GrupKode, number>();
-  for (const [m, kelas] of pg.guru.get(kodeGuru) ?? []) {
-    const g = grupMapel(p, m);
-    jp.set(g, (jp.get(g) ?? 0) + [...kelas.values()].reduce((a, b) => a + b, 0));
-  }
-  return GRUP_KODE.reduce((best, g) => ((jp.get(g) ?? 0) > (jp.get(best) ?? 0) ? g : best), 'Normatif' as GrupKode);
+/**
+ * Kelompok sebuah guru = kategori semua mapel pada "Mapel yang diampu" di Master Data (bisa lebih dari satu; guru muncul di tiap kelompoknya).
+ * Tanpa mapel diampu = Belum dikategorikan. Data terbitan lama yang belum membawa "Mapel yang diampu" memakai mapel yang diajar pada pekan itu.
+ */
+export function grupGuru(p: Proyek, pg: Pengampu, kodeGuru: string): GrupKode[] {
+  const g = p.master.guru.find((x) => x.kode === kodeGuru);
+  const adaIsian = p.master.guru.some((x) => x.mapelIds?.length);
+  const kode = adaIsian
+    ? (g?.mapelIds ?? []).map((id) => p.master.mapel.find((m) => m.id === id)?.kode).filter((x): x is string => !!x)
+    : [...(pg.guru.get(kodeGuru)?.keys() ?? [])];
+  const hasil = [...new Set(kode.map((k) => grupMapel(p, k)))];
+  return hasil.length ? hasil : [BELUM_DIKATEGORIKAN];
 }

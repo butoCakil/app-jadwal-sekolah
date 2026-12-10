@@ -13,7 +13,7 @@ import { barisKotak, warnaAlasan } from './kotak';
 import { daftarEntitasP, jadwalHariP, jadwalPekanP, matriksP, type ElemenHari, type HariP, type ItemP, type ModeP } from './tampil';
 import { esc, isoLokal, seninPekan, tambahHari, warnaMapel } from '../ui/util';
 import { denahHtml, denahSemat } from '../ui/denahHtml';
-import { GRUP_KODE, grupGuru, grupMapel, pengampuPekan, type GrupKode, type JpKelas, type Pengampu } from './pengampu';
+import { grupGuru, grupMapel, pengampuPekan, urutanGrup, type GrupKode, type JpKelas, type Pengampu } from './pengampu';
 import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG, petaRuangKode, type TandaRuang } from '../model/tandaRuang';
 import { bukaPenampil } from './penampilGambar';
 import { skemaBarHtml } from './skemaJam';
@@ -500,18 +500,17 @@ function bagianKode(p: Proyek, k: Keadaan, jenis: 'm' | 'g', daftar: Map<string,
   const pg = pengampuPekan(p, k.tanggal);
   const grup = new Map<GrupKode, [string, string][]>();
   for (const [kode, nama] of daftar) {
-    const g = jenis === 'm' ? grupMapel(p, kode) : grupGuru(p, pg, kode);
-    grup.set(g, [...(grup.get(g) ?? []), [kode, nama]]);
+    for (const g of jenis === 'm' ? [grupMapel(p, kode)] : grupGuru(p, pg, kode)) grup.set(g, [...(grup.get(g) ?? []), [kode, nama]]);
   }
   const terbuka = new Set(k.ketDetail ?? []);
-  const baris = ([...GRUP_KODE] as GrupKode[]).filter((g) => grup.has(g)).map((g) => {
+  const baris = urutanGrup(p, [...grup.keys()]).map((g) => {
     const xs = (grup.get(g) as [string, string][]).sort((a, b) => (jenis === 'm' ? a[0].localeCompare(b[0], 'id', { numeric: true }) : a[1].localeCompare(b[1], 'id')));
     const rows = xs.map(([kode, nama]) => {
       const id = `${jenis}:${kode}`;
       const o = terbuka.has(id);
       return `<div class="border-t border-slate-100"><button type="button" data-aksi="ketDetail" data-v="${esc(id)}" aria-expanded="${o}" class="flex w-full items-baseline gap-2 py-[3px] text-left text-[11px]"><span aria-hidden="true" class="w-2.5 shrink-0 text-[9px] text-slate-400">${o ? '▾' : '▸'}</span><span class="${jenis === 'm' ? 'w-14' : 'w-12'} shrink-0 whitespace-nowrap font-bold text-slate-800">${esc(kode)}</span><span class="min-w-0 text-slate-600 ${o ? 'font-semibold text-slate-800' : ''}">${esc(nama)}</span></button>${o ? `<div class="mb-1 ml-5 rounded-lg bg-slate-50 px-2 py-1 text-[11px]">${detailKode(p, pg, jenis, kode)}</div>` : ''}</div>`;
     }).join('');
-    return `<div class="mt-1.5"><div class="text-[10.5px] font-bold uppercase tracking-wide text-navy-600">${g} <span class="font-normal normal-case text-slate-400">(${xs.length})</span></div><div class="lg:columns-2 lg:gap-6 [&>div]:break-inside-avoid">${rows}</div>${g === 'Belum dikategorikan' ? '<div class="text-[10px] text-slate-400">Kategori diisi admin di Master Data › Mapel.</div>' : ''}</div>`;
+    return `<div class="mt-1.5"><div class="text-[10.5px] font-bold uppercase tracking-wide text-navy-600">${g} <span class="font-normal normal-case text-slate-400">(${xs.length})</span></div><div>${rows}</div>${g === 'Belum dikategorikan' ? `<div class="text-[10px] text-slate-400">${jenis === 'm' ? 'Kategori diisi admin di Master Data › Mapel.' : 'Guru tanpa "Mapel yang diampu" di Master Data.'}</div>` : ''}</div>`;
   }).join('');
   return `<div class="mt-2 border-t border-slate-100 pt-2">${tombol}${baris}<div class="mt-1.5 text-[10px] text-slate-400">Sentuh nama untuk melihat pengampu dan kelasnya (JP menurut pekan yang tampil).</div></div>`;
 }
@@ -692,7 +691,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
   return `${info}<div id="matriks" class="overflow-auto rounded-xl border border-slate-200 bg-white" style="max-height:72vh"><div class="relative" style="width:${total.toFixed(0)}px"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${total.toFixed(0)}px"><colgroup>${cols}</colgroup>
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 border-b border-r border-slate-200 bg-slate-100 text-[9px] font-semibold text-slate-500" style="height:35px">${NAMA_MODE[mode]}</th>${kepala1}</tr><tr>${kepala2}</tr></thead><tbody>${isi}</tbody></table>${hurufBatas}</div></div>
     ${catatan}
-    <div class="mt-2 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start lg:gap-4"><div class="sticky top-0 z-20 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-2 lg:mx-0 lg:rounded-xl lg:border lg:px-2 lg:py-2">${denahSemat(p.master.ruang)}</div><div class="min-w-0">${legenda}</div></div>
+    <div class="mt-2 lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:items-start lg:gap-4"><div class="sticky top-0 z-20 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-2 lg:mx-0 lg:rounded-xl lg:border lg:px-2 lg:py-2">${denahSemat(p.master.ruang)}</div><div class="min-w-0">${legenda}</div></div>
     ${m.baris.length === 0 ? '<p class="mt-2 text-sm text-slate-500">Tidak ada data pada pekan ini.</p>' : ''}`;
 }
 

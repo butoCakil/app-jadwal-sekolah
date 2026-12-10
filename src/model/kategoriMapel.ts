@@ -29,7 +29,8 @@ export function kategoriMapel(m: Pick<Mapel, 'kode' | 'induk' | 'kategori'>, sem
 export function urutKategori(nama: string, jurusan: string[]): number {
   if (nama === 'Normatif') return 0;
   if (nama === 'Adaptif') return 1;
-  const i = jurusan.findIndex((j) => nama === `Jurusan ${j}`);
+  if (nama === 'Produktif') return 1.5;
+  const i = jurusan.findIndex((j) => nama === `Jurusan ${j}` || nama === `Produktif ${j}`);
   if (i >= 0) return 2 + i;
   return nama === BELUM_DIKATEGORIKAN ? 1000 : 500;
 }

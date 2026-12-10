@@ -40,8 +40,8 @@ export function bangunTerbit(p: Proyek, waktu: Date = new Date()): Terbit {
       return sisa;
     }),
     master: {
-      guru: s.master.guru.map((g) => ({ id: g.id, nama: g.nama, kode: g.kode })),
-      mapel: s.master.mapel.map((m) => ({ id: m.id, nama: m.nama, kode: m.kode, ...(m.induk ? { induk: m.induk } : {}) })),
+      guru: s.master.guru.map((g) => ({ id: g.id, nama: g.nama, kode: g.kode, ...(g.mapelIds?.length ? { mapelIds: g.mapelIds } : {}) })),
+      mapel: s.master.mapel.map((m) => ({ id: m.id, nama: m.nama, kode: m.kode, ...(m.induk ? { induk: m.induk } : {}), ...(m.kategori ? { kategori: m.kategori } : {}) })),
       rombel: s.master.rombel.map((r) => ({ id: r.id, tingkat: r.tingkat, jurusan: r.jurusan, nomor: r.nomor, kode: r.kode })),
       ruang: s.master.ruang.map((r) => ({ id: r.id, kode: r.kode, nama: r.nama, jenis: r.jenis, ...(r.dijadwalkan === false ? { dijadwalkan: false } : {}) })),
     },

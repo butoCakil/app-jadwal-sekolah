@@ -19,7 +19,8 @@ describe('format terbit', () => {
     expect(p.kalender.some((k) => k.catatan)).toBe(true);
     expect(/keputusan|\.pdf|Sumber:|Penyesuaian/i.test(JSON.stringify(t))).toBe(false);
     expect(t.proyek.beban.every((b) => b.ruangPrioritas.length === 0 && b.ruangTerlarang.length === 0)).toBe(true);
-    expect(t.proyek.master.guru.every((g) => Object.keys(g).sort().join() === 'id,kode,nama')).toBe(true);
+    // guru terbit: hanya id, kode, nama, dan (opsional) mapelIds = mapel yang diampu (untuk pengelompokan di halaman publik; bukan data pribadi)
+    expect(t.proyek.master.guru.every((g) => Object.keys(g).filter((x) => x !== 'mapelIds').sort().join() === 'id,kode,nama')).toBe(true);
     // berkas sumber tidak berubah (penyaringan bekerja pada salinan)
     expect(p.aturan.length).toBeGreaterThan(0);
   });

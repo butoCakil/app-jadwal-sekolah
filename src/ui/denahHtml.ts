@@ -34,6 +34,6 @@ export function denahHtml(ruang: Ruang[], sorot?: string, penampil = false, daft
  */
 export function denahSemat(_ruang: Ruang[]): string {
   return `<button type="button" data-aksi="denahBuka" class="relative block w-full text-left" title="Buka layar penuh, geser dan zoom" aria-label="Denah sekolah: buka layar penuh">
-    <img src="${BERKAS_DENAH}" alt="Denah dan blok gedung SMK Negeri 1 Bansari (site plan 2026)" loading="lazy" class="mx-auto block h-auto max-h-[30vh] w-auto max-w-full lg:max-h-[min(70vh,25rem)]">
+    <img src="${BERKAS_DENAH}" alt="Denah dan blok gedung SMK Negeri 1 Bansari (site plan 2026)" loading="lazy" class="mx-auto block h-auto max-h-[30vh] w-auto max-w-full lg:max-h-[85vh]">
     <span class="absolute bottom-0.5 right-0 rounded-md bg-slate-900/75 px-2 py-0.5 text-[10px] font-semibold text-white">Denah sekolah · sentuh untuk perbesar</span></button>`;
 }
