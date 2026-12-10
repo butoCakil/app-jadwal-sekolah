@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-10T02:32:12.738Z",
+ "disimpan": "2026-12-10T02:39:07.413Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmxgw3w90wnj",
    "judul": "",
    "dibuat": 1796866815492,
-   "diubah": 1796869870458,
+   "diubah": 1796870289653,
    "sasaran": {
     "mode": "ikut"
    },
