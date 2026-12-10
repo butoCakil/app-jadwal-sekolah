@@ -220,7 +220,7 @@ export function keadaanMapel(daftar: AturanAkses[] | undefined, mapelId: string,
 }
 
 /** Urutan aturan mapel dalam satu lapisan seperti di mesin: yang umum dulu, kelas dan guru menimpa. */
-const urutMapel = (daftar: AturanAkses[] | undefined): AturanAkses[] =>
+export const urutMapel = (daftar: AturanAkses[] | undefined): AturanAkses[] =>
   (daftar ?? []).map((a, i) => ({ a, i })).filter((x) => aturanMapel(x.a))
     .sort((x, y) => kekhususan(x.a.subjek) + (x.a.subjek.guruIds?.length ? 1 : 0) - (kekhususan(y.a.subjek) + (y.a.subjek.guruIds?.length ? 1 : 0)) || x.i - y.i)
     .map((x) => x.a);
