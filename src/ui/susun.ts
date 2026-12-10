@@ -217,6 +217,7 @@ export interface PesanSusun {
   /** Akses ruang: ruang di luar jenis mapel yang boleh dipakai kelas, dan ruang cadangan (rombelId → ruangId[]). */
   aksesBoleh?: Record<string, string[]>;
   aksesCadangan?: Record<string, string[]>;
+  cadanganBeban?: Record<string, string[]>;
 }
 
 export interface PilihanSusun {
@@ -285,6 +286,7 @@ export function siapkanSusun(p: Proyek, t: Turunan, fokus: Fokus, tanggal: strin
     ...(awal && o.berani ? { biayaGeser: BIAYA_BERANI[o.berani] ?? BIAYA_BERANI[0] } : {}),
     ...(Object.keys(ak.boleh).length ? { aksesBoleh: ak.boleh } : {}),
     ...(Object.keys(ak.cadangan).length ? { aksesCadangan: ak.cadangan } : {}),
+    ...(Object.keys(ak.cadanganBeban).length ? { cadanganBeban: ak.cadanganBeban } : {}),
     ...(Object.keys(ruangKelas.peta).length ? { ruangKelas: ruangKelas.peta, ruangKelasMutlak: ruangKelas.mutlak } : {}),
   };
   const adaBeban = new Set(kloning.beban.map((b) => b.id));

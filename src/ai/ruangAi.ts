@@ -89,22 +89,25 @@ export function tulisAksesSederhana(w: Wadah, s: SubjekId, ruangIds: string[], s
   const kosongLain = !s.mapelIds.length && !s.guruIds.length && !s.rombelIds.length && !s.tingkat.length && !s.jurusan.length;
   if (kosongLain) return false;
   const lingkupSatu = (s.rombelIds.length === 1 && !s.tingkat.length && !s.jurusan.length) || (!s.rombelIds.length && s.tingkat.length <= 1 && s.jurusan.length <= 1);
-  if (s.mapelIds.length && s.guruIds.length <= 1 && lingkupSatu && (status === 'boleh' || status === 'tidak')) {
-    if (lainnya === 'cadangan' || (lainnya === 'tidak' && status === 'tidak')) return false;
-    if (status === 'tidak' && !ruangIds.length) return false;
+  if (s.mapelIds.length && s.guruIds.length <= 1 && lingkupSatu && (status === 'boleh' || status === 'tidak' || status === 'cadangan')) {
+    if (lainnya === 'cadangan' || (lainnya === 'tidak' && status !== 'boleh')) return false;
+    if (status !== 'boleh' && !ruangIds.length) return false;
     const l: Lingkup = { ...(s.rombelIds[0] ? { rombelId: s.rombelIds[0] } : {}), ...(s.tingkat[0] ? { tingkat: s.tingkat[0] } : {}), ...(s.jurusan[0] ? { jurusan: s.jurusan[0] } : {}), ...(s.guruIds[0] ? { guruId: s.guruIds[0] } : {}) };
     let d = w.akses ?? [];
     for (const m of s.mapelIds) {
       const cur = keadaanMapel(d, m, l);
+      const tanpa = (xs: string[]) => xs.filter((u) => !ruangIds.includes(u));
       d = status === 'boleh'
-        ? tulisMapel(d, m, l, { prio: [...ruangIds], tidak: cur.tidak.filter((u) => !ruangIds.includes(u)), hanya: lainnya === 'tidak' && ruangIds.length > 0, lepas: !ruangIds.length })
-        : tulisMapel(d, m, l, { tidak: [...new Set([...cur.tidak, ...ruangIds])], prio: cur.prio.filter((u) => !ruangIds.includes(u)) });
+        ? tulisMapel(d, m, l, { prio: [...ruangIds], tidak: tanpa(cur.tidak), cadangan: tanpa(cur.cadangan), hanya: lainnya === 'tidak' && ruangIds.length > 0, lepas: !ruangIds.length })
+        : status === 'cadangan'
+          ? tulisMapel(d, m, l, { cadangan: [...new Set([...cur.cadangan, ...ruangIds])], prio: tanpa(cur.prio), tidak: tanpa(cur.tidak) })
+          : tulisMapel(d, m, l, { tidak: [...new Set([...cur.tidak, ...ruangIds])], prio: tanpa(cur.prio), cadangan: tanpa(cur.cadangan) });
     }
     tutup(w, d);
     return true;
   }
   const hanyaGuru = lainnya === 'tidak' && status === 'boleh' && s.guruIds.length === 1;
-  if (s.guruIds.length && !s.mapelIds.length && lingkupSatu && (status === 'boleh' || status === 'tidak') && (!lainnya || hanyaGuru) && ruangIds.length) {
+  if (s.guruIds.length && !s.mapelIds.length && lingkupSatu && (status === 'boleh' || status === 'tidak' || status === 'cadangan') && (!lainnya || hanyaGuru) && ruangIds.length) {
     const l: Lingkup = s.rombelIds[0] ? { rombelId: s.rombelIds[0] } : { ...(s.tingkat[0] ? { tingkat: s.tingkat[0] } : {}), ...(s.jurusan[0] ? { jurusan: s.jurusan[0] } : {}) };
     const hanya: UbahanHanya[] = hanyaGuru ? [{ guruId: s.guruIds[0] as string, hanya: true }] : [];
     tutup(w, ubahSelGuru(w.akses, s.guruIds.flatMap((guruId) => ruangIds.map((ruangId) => ({ guruId, ruangId, status }))), l, hanya));

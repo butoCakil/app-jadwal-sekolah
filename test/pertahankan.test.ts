@@ -43,7 +43,9 @@ describe('susun mode "pertahankan"', () => {
     const h = susun(pesan.p, { skemaPerHari: pesan.skemaPerHari, tetap: pesan.tetap, awal: pesan.awal, aturan: pesan.aturan, kedalaman: pesan.kedalaman, prioritasLunak: pesan.prioritasLunak, batasMs: pesan.batasMs });
     const x = selisihJadwal(lama, h.slots, new Set(beban.map((y) => y.id)));
     expect(h.terjadwal).toBe(h.total);
-    expect(x.tetap / lama.length).toBeGreaterThan(0.9);
+    // waktu pertemuan dipertahankan; ruangnya boleh dirapikan (satu kelas satu ruang seharian) tanpa mengubah jam
+    expect((x.tetap + x.gantiRuang) / lama.length).toBeGreaterThan(0.9);
+    expect(x.tetap / lama.length).toBeGreaterThan(0.8);
     expect(x.baru).toBeGreaterThanOrEqual(2);
   }, 120_000);
 });

@@ -245,11 +245,12 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         else if (rg === null) galat.push(`${t} (aksesRuang): ruang harus daftar kode.`);
         else if (!['utama', 'boleh', 'cadangan', 'tidak'].includes(x.status as string)) galat.push(`${t} (aksesRuang): status harus utama, boleh, cadangan, atau tidak.`);
         else if (x.lainnya !== undefined && x.lainnya !== 'tidak' && x.lainnya !== 'cadangan') galat.push(`${t} (aksesRuang): lainnya harus "tidak" atau "cadangan".`);
-        else if (mp && x.status !== 'boleh' && x.status !== 'tidak') galat.push(`${t} (aksesRuang): aturan mapel hanya mengenal status boleh (ruang prioritas berurutan) atau tidak (ruang terlarang mapel itu).`);
+        else if (mp && x.status !== 'boleh' && x.status !== 'tidak' && x.status !== 'cadangan') galat.push(`${t} (aksesRuang): aturan mapel hanya mengenal status boleh (ruang prioritas berurutan), cadangan (dipakai hanya bila ruang lain penuh), atau tidak (ruang terlarang mapel itu).`);
         else if (mp && (x.lainnya === 'cadangan' || (x.lainnya === 'tidak' && x.status === 'tidak'))) galat.push(`${t} (aksesRuang): pada aturan mapel, lainnya hanya "tidak" bersama status boleh ("hanya ruang ini").`);
-        else if (mp && x.status === 'tidak' && !rg.length) galat.push(`${t} (aksesRuang): aturan mapel berstatus tidak perlu daftar ruang.`);
+        else if (mp && (x.status === 'tidak' || x.status === 'cadangan') && !rg.length) galat.push(`${t} (aksesRuang): aturan mapel berstatus ${x.status} perlu daftar ruang.`);
+        else if (mp && x.status === 'cadangan' && x.lainnya) galat.push(`${t} (aksesRuang): aturan mapel berstatus cadangan tidak memakai lainnya.`);
         else if (!mp && !rg.length && x.lainnya === undefined) galat.push(`${t} (aksesRuang): isi ruang, atau lainnya.`);
-        else if (!mp && gr && (x.status === 'utama' || x.status === 'cadangan' || x.lainnya === 'cadangan')) galat.push(`${t} (aksesRuang): aturan guru hanya mengenal status boleh atau tidak (dan lainnya "tidak").`);
+        else if (!mp && gr && (x.status === 'utama' || x.lainnya === 'cadangan' || (x.status === 'cadangan' && x.lainnya))) galat.push(`${t} (aksesRuang): aturan guru hanya mengenal status boleh, cadangan, atau tidak (dan lainnya "tidak" bersama boleh).`);
         else if (x.status === 'utama' && rg.length > 1) galat.push(`${t} (aksesRuang): status utama hanya satu ruang per kelas.`);
         else hasil.push({ op: 'aksesRuang', ...(mp ? { mapel: mp } : {}), ...(gr ? { guru: gr } : {}), ...(rb ? { rombel: rb } : {}), ...(tg ? { tingkat: tg } : {}), ...(jr ? { jurusan: jr } : {}), ruang: rg, status: x.status as StatusAkses, ...(x.lainnya ? { lainnya: x.lainnya as 'tidak' | 'cadangan' } : {}) });
         break;

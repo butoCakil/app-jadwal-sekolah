@@ -46,14 +46,14 @@ export const lingkupKosong = (l: Lingkup): boolean => !himpunan(l.tingkat).lengt
 
 // ------------------------------------------------------------------ Guru × Ruang
 
-export type StatusGuru = 'boleh' | 'tidak';
+export type StatusGuru = 'boleh' | 'tidak' | 'cadangan';
 
 /**
  * Aturan yang mewakili sel matriks guru pada satu lingkup: satu guru atau lebih, tanpa catatan. Status Boleh atau Tidak; aturan
  * "hanya" (Boleh dengan ruang lain Tidak) hanya untuk satu guru.
  */
 export const aturanSelGuru = (a: AturanAkses, l: Lingkup = {}): boolean =>
-  aturanGuru(a) && (a.status === 'boleh' || a.status === 'tidak') && !a.catatan && lingkupSama(a.subjek, l)
+  aturanGuru(a) && (a.status === 'boleh' || a.status === 'tidak' || a.status === 'cadangan') && !a.catatan && lingkupSama(a.subjek, l)
   && (!a.lainnya || (a.lainnya === 'tidak' && a.status === 'boleh' && a.subjek.guruIds?.length === 1));
 
 export type PetaGuru = Map<string, Map<string, StatusGuru>>;
@@ -92,7 +92,8 @@ export interface UbahanHanya {
 function aturanDariPetaGuru(peta: PetaGuru, hanya: Set<string>, lama: AturanAkses[], l: Lingkup): AturanAkses[] {
   const per = new Map<string, { status: StatusGuru; ruang: string[]; guru: string[]; hanya: boolean }>();
   for (const [gid, m] of [...peta].sort(([a], [b]) => a.localeCompare(b))) {
-    for (const status of ['tidak', 'boleh'] as StatusGuru[]) {
+    // urutan penting: Cadangan terakhir agar tidak tertutup tanda "hanya" (Boleh + ruang lain tidak boleh) pada guru yang sama
+    for (const status of ['tidak', 'boleh', 'cadangan'] as StatusGuru[]) {
       const ruang = [...m].filter(([, s]) => s === status).map(([u]) => u).sort();
       if (!ruang.length) continue;
       const h = status === 'boleh' && hanya.has(gid);
@@ -201,6 +202,8 @@ export interface KeadaanMapel {
   /** ruang prioritas berurutan */
   prio: string[];
   tidak: string[];
+  /** ruang Cadangan: dipakai mapel ini hanya bila ruang pilihan utamanya penuh */
+  cadangan: string[];
   /** ruang lain tidak boleh (hanya ruang prioritas) */
   hanya: boolean;
   /** aturan "tanpa ruang prioritas" (melepas prioritas dari induk) */
@@ -210,9 +213,10 @@ export interface KeadaanMapel {
 
 export function keadaanMapel(daftar: AturanAkses[] | undefined, mapelId: string, l: Lingkup): KeadaanMapel {
   const cocok = (daftar ?? []).filter((a) => cocokLingkup(a, mapelId, l));
-  const pr = cocok.find((a) => a.status !== 'tidak');
+  const pr = cocok.find((a) => a.status === 'boleh' || a.status === 'utama');
   const tk = cocok.find((a) => a.status === 'tidak');
-  return { prio: [...(pr?.ruangIds ?? [])], tidak: [...(tk?.ruangIds ?? [])], hanya: pr?.lainnya === 'tidak', lepas: !!pr && !pr.ruangIds.length, ada: !!(pr || tk) };
+  const cd = cocok.find((a) => a.status === 'cadangan');
+  return { prio: [...(pr?.ruangIds ?? [])], tidak: [...(tk?.ruangIds ?? [])], cadangan: [...(cd?.ruangIds ?? [])], hanya: pr?.lainnya === 'tidak', lepas: !!pr && !pr.ruangIds.length, ada: !!(pr || tk || cd) };
 }
 
 /** Urutan aturan mapel dalam satu lapisan seperti di mesin: yang umum dulu, kelas dan guru menimpa. */
@@ -227,38 +231,43 @@ const urutMapel = (daftar: AturanAkses[] | undefined): AturanAkses[] =>
  */
 export function mapelPadaKelas(p: Dasar, lapis: (AturanAkses[] | undefined)[], mapelId: string, rombelId: string, guruId?: string): KeadaanMapel {
   const kelas = p.master.rombel.find((r) => r.id === rombelId);
-  const hasil: KeadaanMapel = { prio: [], tidak: [], hanya: false, lepas: false, ada: false };
+  const hasil: KeadaanMapel = { prio: [], tidak: [], cadangan: [], hanya: false, lepas: false, ada: false };
   if (!kelas) return hasil;
   const semuaRuang = p.master.ruang.filter(ruangDijadwalkan).map((u) => u.id);
-  const larang = new Map<string, 'boleh' | 'tidak'>();
+  const larang = new Map<string, 'boleh' | 'tidak' | 'cadangan'>();
   for (const daftar of lapis) {
     for (const a of urutMapel(daftar)) {
       if (!a.subjek.mapelIds?.includes(mapelId) || !subjekCocok(a.subjek, kelas)) continue;
       if (a.subjek.guruIds?.length && !(guruId && a.subjek.guruIds.includes(guruId))) continue;
       hasil.ada = true;
-      if (a.status !== 'tidak') {
+      if (a.status === 'boleh' || a.status === 'utama') {
         hasil.prio = [...a.ruangIds];
         hasil.hanya = a.lainnya === 'tidak' && a.ruangIds.length > 0;
         hasil.lepas = !a.ruangIds.length;
       }
-      for (const u of a.ruangIds) larang.set(u, a.status === 'tidak' ? 'tidak' : 'boleh');
+      for (const u of a.ruangIds) larang.set(u, a.status === 'tidak' ? 'tidak' : a.status === 'cadangan' ? 'cadangan' : 'boleh');
       if (a.status !== 'tidak' && a.lainnya === 'tidak') for (const u of semuaRuang) if (!a.ruangIds.includes(u)) larang.set(u, 'tidak');
     }
   }
   hasil.tidak = [...larang].filter(([, st]) => st === 'tidak').map(([u]) => u);
+  hasil.cadangan = [...larang].filter(([, st]) => st === 'cadangan').map(([u]) => u);
+  hasil.prio = hasil.prio.filter((u) => larang.get(u) !== 'cadangan' && larang.get(u) !== 'tidak');
   return hasil;
 }
 
 /** Menulis ulang dua aturan (prioritas dan larangan) milik satu mapel pada satu lingkup; id dan catatan lama dipertahankan. */
-export function tulisMapel(daftar: AturanAkses[] | undefined, mapelId: string, l: Lingkup, n: Partial<Pick<KeadaanMapel, 'prio' | 'tidak' | 'hanya' | 'lepas'>>): AturanAkses[] {
+export function tulisMapel(daftar: AturanAkses[] | undefined, mapelId: string, l: Lingkup, n: Partial<Pick<KeadaanMapel, 'prio' | 'tidak' | 'cadangan' | 'hanya' | 'lepas'>>): AturanAkses[] {
   const semua = daftar ?? [];
   const cur = keadaanMapel(semua, mapelId, l);
   const prio = n.prio ?? cur.prio;
   const tidak = n.tidak ?? cur.tidak;
+  const cadangan = n.cadangan ?? cur.cadangan;
   const hanya = n.hanya ?? cur.hanya;
   const lepas = n.lepas ?? cur.lepas;
   const subjek: SubjekAkses = { mapelIds: [mapelId], ...subjekLingkup(l), ...(l.guruId ? { guruIds: [l.guruId] } : {}) };
-  const iP = semua.findIndex((a) => cocokLingkup(a, mapelId, l) && a.status !== 'tidak');
+  const iP = semua.findIndex((a) => cocokLingkup(a, mapelId, l) && (a.status === 'boleh' || a.status === 'utama'));
+  const iC = semua.findIndex((a) => cocokLingkup(a, mapelId, l) && a.status === 'cadangan');
+  const lamaC = semua[iC];
   const iT = semua.findIndex((a) => cocokLingkup(a, mapelId, l) && a.status === 'tidak');
   const lamaP = semua[iP];
   const lamaT = semua[iT];
@@ -268,19 +277,30 @@ export function tulisMapel(daftar: AturanAkses[] | undefined, mapelId: string, l
   const baruT: AturanAkses | undefined = tidak.length
     ? { id: lamaT?.id ?? idAkses(), subjek, ruangIds: [...tidak], status: 'tidak', ...(lamaT?.catatan ? { catatan: lamaT.catatan } : {}) }
     : undefined;
+  const baruC: AturanAkses | undefined = cadangan.length
+    ? { id: lamaC?.id ?? idAkses(), subjek, ruangIds: [...cadangan], status: 'cadangan', ...(lamaC?.catatan ? { catatan: lamaC.catatan } : {}) }
+    : undefined;
   const hasil: AturanAkses[] = [];
   semua.forEach((a, i) => {
     if (i === iP) { if (baruP) hasil.push(baruP); }
     else if (i === iT) { if (baruT) hasil.push(baruT); }
+    else if (i === iC) { /* Cadangan ditulis ulang sesudah prioritas (lihat di bawah) */ }
     else hasil.push(a);
   });
   // pada lingkup satu kelas, aturan baru harus di akhir lapisan agar menimpa aturan kelompok (beberapa kelas) yang lebih dulu
   if (iP < 0 && baruP) hasil.push(baruP);
   if (iT < 0 && baruT) hasil.push(baruT);
+  // Cadangan selalu sesudah aturan prioritas mapel ini, agar tidak tertutup "hanya ruang prioritas" (ruang lain tidak boleh)
+  if (baruC) {
+    const j = baruP ? hasil.indexOf(baruP) : -1;
+    if (j >= 0) hasil.splice(j + 1, 0, baruC);
+    else if (iC >= 0) hasil.splice(Math.min(iC, hasil.length), 0, baruC);
+    else hasil.push(baruC);
+  }
   return hasil;
 }
 
-export type AksiMapel = 'prioritas' | 'tidak' | 'hapus';
+export type AksiMapel = 'prioritas' | 'tidak' | 'cadangan' | 'hapus';
 export interface UbahanMapel {
   mapelId: string;
   ruangId: string;
@@ -292,9 +312,11 @@ export function ubahSelMapel(daftar: AturanAkses[] | undefined, l: Lingkup, ubah
   let d = daftar ?? [];
   for (const u of ubahan) {
     const c = keadaanMapel(d, u.mapelId, l);
-    if (u.aksi === 'prioritas') d = tulisMapel(d, u.mapelId, l, { prio: c.prio.includes(u.ruangId) ? c.prio : [...c.prio, u.ruangId], tidak: c.tidak.filter((x) => x !== u.ruangId), lepas: false });
-    else if (u.aksi === 'tidak') d = tulisMapel(d, u.mapelId, l, { tidak: c.tidak.includes(u.ruangId) ? c.tidak : [...c.tidak, u.ruangId], prio: c.prio.filter((x) => x !== u.ruangId) });
-    else d = tulisMapel(d, u.mapelId, l, { prio: c.prio.filter((x) => x !== u.ruangId), tidak: c.tidak.filter((x) => x !== u.ruangId) });
+    const tanpa = (xs: string[]) => xs.filter((x) => x !== u.ruangId);
+    if (u.aksi === 'prioritas') d = tulisMapel(d, u.mapelId, l, { prio: c.prio.includes(u.ruangId) ? c.prio : [...c.prio, u.ruangId], tidak: tanpa(c.tidak), cadangan: tanpa(c.cadangan), lepas: false });
+    else if (u.aksi === 'tidak') d = tulisMapel(d, u.mapelId, l, { tidak: c.tidak.includes(u.ruangId) ? c.tidak : [...c.tidak, u.ruangId], prio: tanpa(c.prio), cadangan: tanpa(c.cadangan) });
+    else if (u.aksi === 'cadangan') d = tulisMapel(d, u.mapelId, l, { cadangan: c.cadangan.includes(u.ruangId) ? c.cadangan : [...c.cadangan, u.ruangId], prio: tanpa(c.prio), tidak: tanpa(c.tidak) });
+    else d = tulisMapel(d, u.mapelId, l, { prio: tanpa(c.prio), tidak: tanpa(c.tidak), cadangan: tanpa(c.cadangan) });
   }
   return d;
 }
@@ -311,7 +333,7 @@ export function geserPrioritas(daftar: AturanAkses[] | undefined, mapelId: strin
 
 /** Hapus semua pengaturan baris ini di lapisan ini (ikut induk). */
 export const kosongkanMapel = (daftar: AturanAkses[] | undefined, mapelId: string, l: Lingkup): AturanAkses[] =>
-  tulisMapel(daftar, mapelId, l, { prio: [], tidak: [], hanya: false, lepas: false });
+  tulisMapel(daftar, mapelId, l, { prio: [], tidak: [], cadangan: [], hanya: false, lepas: false });
 
 // ------------------------------------------------------------------ rapikan aturan kelompok
 
@@ -353,7 +375,7 @@ export function pecahAturanKelompok(daftar: AturanAkses[] | undefined): { daftar
 export function aturanSisa(a: AturanAkses): boolean {
   if (aturanKelompok(a)) return true;
   if (aturanMapel(a)) return !(a.subjek.mapelIds?.length === 1 && (a.subjek.guruIds?.length ?? 0) <= 1 && (a.subjek.rombelIds?.length ?? 0) <= 1 && (!a.subjek.rombelIds?.length || (!a.subjek.tingkat?.length && !a.subjek.jurusan?.length)));
-  if (aturanGuru(a)) return !(a.status === 'boleh' || a.status === 'tidak') || !!a.catatan || (a.subjek.rombelIds?.length ?? 0) > 1 || (a.subjek.rombelIds?.length === 1 && (!!a.subjek.tingkat?.length || !!a.subjek.jurusan?.length)) || (!!a.lainnya && (a.lainnya !== 'tidak' || a.status !== 'boleh'));
+  if (aturanGuru(a)) return !(a.status === 'boleh' || a.status === 'tidak' || a.status === 'cadangan') || !!a.catatan || (a.subjek.rombelIds?.length ?? 0) > 1 || (a.subjek.rombelIds?.length === 1 && (!!a.subjek.tingkat?.length || !!a.subjek.jurusan?.length)) || (!!a.lainnya && (a.lainnya !== 'tidak' || a.status !== 'boleh'));
   // aturan kelas: sel peta = kelas tertentu tanpa angkatan/jurusan/"lainnya"
   return !(a.subjek.rombelIds?.length && !a.subjek.tingkat?.length && !a.subjek.jurusan?.length && !a.lainnya);
 }
