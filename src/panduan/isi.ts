@@ -361,6 +361,10 @@ Asisten bisa: mengubah, menambah, menghapus, menyamakan beban (termasuk lintas p
 
 Pengaturan ruang lewat asisten sama dengan yang di matriks: sel kelas, guru, dan mapel × ruang yang ditulis asisten langsung tampil di matriks (dan sebaliknya). Asisten juga bisa menghapus pengaturan satu sel (kembali ke induk), menyimpan/memakai/menyalin profil ruang, dan membagi ruang Utama yang berebut. Permintaan yang belum bisa dipenuhi dicatat otomatis: buka **Riwayat** di jendela Asisten lalu "Catatan: belum bisa" (ikut tersinkron, jadi bisa dibahas bersama).
 
+Pertanyaan tentang jadwal dijawab dari ringkasan yang dihitung kode, bukan tebakan model: jadwal per kelas dan pemakaian ruang untuk sasaran chat, **pindah ruang dalam sehari** per kelas (urutan ruang dan jamnya), serta ruang → kelas pada jadwal induk semester lain. Hal lain tentang periode yang bukan sasaran (jam, hari, jadwal kegiatan) tidak dikirim, jadi ganti Sasaran dulu bila ingin menanyakannya.
+
+Kata sehari-hari yang dipahami asisten untuk ruang: "khusus/dikhususkan untuk TE" = boleh untuk TE dan tidak boleh untuk jurusan lain; "boleh untuk TE" saja = hanya membuka ruang; "kalau terpaksa" atau "seminimal mungkin" = Cadangan; "hanya di ruang A, B" = ruang lain tertutup. "Hapus semua aturan ruang guru X" tidak perlu menyebut ruangnya.
+
 Asisten tidak pernah menulis jadwal langsung: usulannya diperiksa kode dulu, lalu Anda yang memutuskan. Yang dikirim ke Google adalah ringkasan data jadwal (kode dan nama guru, kelas, mapel, ruang, aturan), tanpa NIP atau tanggal lahir.`,
   },
   {
@@ -717,6 +721,10 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Berapa banyak percakapan yang disimpan?', j: 'Sampai 150 percakapan; yang lebih lama dibuang otomatis.' },
       { t: 'Di mana melihat permintaan yang dijawab asisten dengan "belum bisa"?', j: 'Jendela Asisten › Riwayat › "Catatan: belum bisa". Daftar diambil otomatis dari riwayat percakapan (ikut tersinkron). Tombol Salin semua menyalinnya untuk dibahas.' },
       { t: 'Bisakah asisten mengubah matriks ruang (kelas, guru, mapel × ruang)?', j: 'Bisa. Contoh: "XII TE 1 ruang utamanya D1", "Pak ADN boleh di B3", "mapel PRE kelas XII TE hanya di B3", "hapus pengaturan B3 untuk ADN", "simpan pengaturan ruang ini sebagai profil Ujian", "pakai profil Ujian di kegiatan ini", "bagi ruang Utama yang berebut". Hasilnya langsung terlihat di matriks setelah Terapkan.' },
+      { t: 'Bisakah asisten mengecek kelas yang masih pindah ruang (moving) dalam sehari?', j: 'Bisa, untuk sasaran chat yang dipilih. Kode menghitung urutan ruang tiap kelas per hari (mis. "XI TE 2 Rab J3→D1→J3, 2x") dan asisten menjawab dari daftar itu, termasuk bila Anda mengecualikan ruang tertentu ("selain G1"). Sebelum 10 Des 2026 asisten menyimpulkan sendiri dari grid dan pernah keliru menjawab "tidak ada".' },
+      { t: 'Bisakah asisten menjawab pemakaian ruang di semester lain?', j: 'Sebagian. Untuk jadwal induk semester lain asisten menerima daftar ruang → kelas yang memakainya sepekan, jadi pertanyaan seperti "di Gasal apakah AT pernah memakai S1?" dijawab dari data. Jam, hari, dan jadwal kegiatan semester lain tidak dikirim: ganti Sasaran ke semester itu bila perlu rinciannya.' },
+      { t: 'Apa beda "ruang J khusus TE" dan "ruang J boleh untuk TE"?', j: '"Khusus TE" = TE boleh dan jurusan lain tidak boleh (asisten mengusulkan dua baris: boleh untuk TE, tidak untuk AT dan DKV). "Boleh untuk TE" hanya membuka ruang bagi TE tanpa menutupnya bagi yang lain. Periksa kartu usulan sebelum Terapkan.' },
+      { t: 'Asisten berkata "Saya telah menambahkan..." padahal belum saya terapkan?', j: 'Tidak ada yang berubah sebelum Anda menekan Terapkan di kartu usulan. Sejak 10 Des 2026 asisten diminta menulis jawabannya sebagai usulan; bila masih muncul kalimat seperti itu, abaikan dan lihat kartu usulannya.' },
       { t: 'Asisten tidak paham permintaan saya.', j: 'Sebut kode kelas, mapel, guru, dan ruang persis seperti di aplikasi, dan periode yang dimaksud. Bila operasinya belum ada, Asisten menyatakan "Belum didukung".' },
     ],
   },

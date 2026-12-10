@@ -366,3 +366,63 @@ export function ringkasJadwal(p: Proyek, turunan: Turunan, batas = 14000): strin
   };
   return `JADWAL SAAT INI PER KELAS (format: jam mapel(guru)@ruang; hari disingkat):\n${potong(perKelas, 'kelas')}\n\nPEMAKAIAN RUANG SAAT INI (ruang | hari jam kelas):\n${potong(perRuang, 'ruang')}`;
 }
+
+/**
+ * Perpindahan ruang kelas dalam sehari, dihitung kode dari jadwal yang sama dengan JADWAL SAAT INI. Pertanyaan "masih ada kelas yang
+ * moving/pindah ruang dalam sehari?" dijawab dari baris ini, bukan dari tafsiran model atas grid panjang (model kecil terbukti
+ * keliru menyimpulkannya sendiri).
+ */
+export function ringkasPindahRuang(p: Proyek, turunan: Turunan): string {
+  const bebanById = new Map([...turunan.beban, ...p.beban].map((b) => [b.id, b]));
+  const slots = turunan.slots.filter((s) => bebanById.has(s.bebanId));
+  if (!slots.length) return '';
+  const jenis = new Map(p.master.ruang.map((r) => [r.id, r.jenis]));
+  const pindah: string[] = [];
+  const tetap: string[] = [];
+  let jumlah = 0;
+  for (const r of p.master.rombel) {
+    const sl = slots.filter((s) => bebanById.get(s.bebanId)?.rombelId === r.id);
+    if (!sl.length) continue;
+    const hari: string[] = [];
+    for (let h = 0; h < p.polaReguler.length; h++) {
+      const hh = sl.filter((s) => s.hari === h).sort((a, b) => a.jam - b.jam);
+      const urut: { ruang: string; dari: number; sampai: number }[] = [];
+      for (const s of hh) {
+        const akhir = urut.at(-1);
+        if (akhir && akhir.ruang === s.ruangId) akhir.sampai = s.jam;
+        else urut.push({ ruang: s.ruangId, dari: s.jam, sampai: s.jam });
+      }
+      if (urut.length < 2) continue;
+      jumlah += urut.length - 1;
+      hari.push(`${SINGKAT_HARI(h)} ${urut.map((u) => `${kodeRuang(p, u.ruang)}${jenis.get(u.ruang) ? `:${jenis.get(u.ruang)}` : ''}(${u.dari === u.sampai ? u.dari : `${u.dari}-${u.sampai}`})`).join('→')} [${urut.length - 1}x]`);
+    }
+    if (hari.length) pindah.push(`${r.kode}: ${hari.join(' | ')}`);
+    else tetap.push(r.kode);
+  }
+  return [
+    `PINDAH RUANG DALAM SEHARI (dihitung kode dari JADWAL SAAT INI; tiap hari: urutan ruang:jenis(jam) dan jumlah pindah; hari yang tidak tertulis = satu ruang seharian). Total ${jumlah} kali pindah. Jawab pertanyaan "kelas yang moving/pindah ruang" HANYA dari daftar ini; bila admin mengecualikan ruang tertentu (mis. G1), saring sendiri dari daftar ini dan sebut kelas serta harinya:`,
+    ...(pindah.length ? pindah : ['- tidak ada kelas yang pindah ruang dalam sehari.']),
+    `Kelas yang tidak pernah pindah ruang dalam sehari: ${tetap.join(', ') || '—'}.`,
+  ].join('\n');
+}
+
+/**
+ * Ruang dipakai kelas mana pada jadwal induk semester LAIN (bukan sasaran chat), dihitung kode, supaya pertanyaan "di semester Gasal
+ * apakah AT pernah memakai S1?" dijawab dari data, bukan dikarang.
+ */
+export function ringkasRuangSemester(p: Proyek, turunan: Turunan, nama: string): string {
+  const bebanById = new Map([...turunan.beban, ...p.beban].map((b) => [b.id, b]));
+  const slots = turunan.slots.filter((s) => bebanById.has(s.bebanId));
+  if (!slots.length) return `PEMAKAIAN RUANG jadwal induk ${nama}: belum ada slot.`;
+  const per = new Map<string, Set<string>>();
+  for (const s of slots) {
+    const k = bebanById.get(s.bebanId)?.rombelId;
+    if (!k || !s.ruangId) continue;
+    per.set(s.ruangId, (per.get(s.ruangId) ?? new Set()).add(k));
+  }
+  const baris = p.master.ruang
+    .filter((rm) => per.has(rm.id))
+    .map((rm) => `${rm.kode}: ${[...(per.get(rm.id) as Set<string>)].map((id) => kodeRombel(p, id)).sort((a, b) => a.localeCompare(b, 'id', { numeric: true })).join(', ')}`);
+  const tak = p.master.ruang.filter((rm) => !per.has(rm.id) && rm.jenis !== 'nonbelajar').map((rm) => rm.kode);
+  return `PEMAKAIAN RUANG jadwal induk ${nama} (BUKAN sasaran chat; hanya ruang → kelas yang memakainya sepekan, dihitung kode dari jadwal induk; jadwal kegiatan di semester itu tidak termasuk): ${baris.join('; ')}. Ruang belajar yang tidak dipakai: ${tak.join(', ') || '—'}.`;
+}

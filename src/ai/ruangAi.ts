@@ -9,7 +9,8 @@ import { daftarSemester, semesterKegiatan, tidakAktifPada } from '../model/simpu
  * menghapus pengaturan satu sel (kembali mengikuti induk), profil ruang, dan membagi ruang Utama yang berebut.
  */
 export type OpRuang =
-  | { op: 'hapusAkses'; mapel?: string[]; guru?: string[]; rombel?: string[]; tingkat?: string[]; jurusan?: string[]; ruang: string[] }
+  /** tanpa `ruang` = semua ruang (seluruh baris subjek itu di matriks) */
+  | { op: 'hapusAkses'; mapel?: string[]; guru?: string[]; rombel?: string[]; tingkat?: string[]; jurusan?: string[]; ruang?: string[] }
   | { op: 'profilRuang'; aksi: 'simpan' | 'pakai' | 'salin' | 'kosongkan'; nama?: string; dari?: string }
   | { op: 'bagiUtama' };
 
@@ -48,13 +49,13 @@ export function uraiRuang(x: Record<string, unknown>, t: string, galat: string[]
   const rombel = daftarKode(x.rombel);
   const tingkat = daftarKode(x.tingkat);
   const jurusan = daftarKode(x.jurusan);
-  if (!ruang) galat.push(`${t} (hapusAkses): ruang harus daftar kode ruang, minimal satu.`);
+  if (ruang === null) galat.push(`${t} (hapusAkses): ruang harus daftar kode ruang (atau dihilangkan untuk semua ruang).`);
   else if (mapel === null || guru === null || rombel === null || tingkat === null || jurusan === null) galat.push(`${t} (hapusAkses): mapel, guru, rombel, tingkat, jurusan berupa kode atau daftar kode.`);
   else if (rombel && (tingkat || jurusan)) galat.push(`${t} (hapusAkses): rombel tidak boleh digabung dengan tingkat atau jurusan.`);
   else if (mapel && (mapel.length !== 1 || (guru && guru.length !== 1) || (rombel && rombel.length !== 1))) galat.push(`${t} (hapusAkses): untuk mapel isi satu kode mapel; opsional satu guru, dan satu rombel atau tingkat/jurusan (lingkup matriks).`);
   else if (!mapel && !guru && !rombel && !tingkat && !jurusan) galat.push(`${t} (hapusAkses): isi mapel, guru, rombel, atau tingkat/jurusan (baris kelompok peta kelas).`);
-  if (galat.length > n || !ruang) return null;
-  return { op: 'hapusAkses', ruang, ...(mapel ? { mapel } : {}), ...(guru ? { guru } : {}), ...(rombel ? { rombel } : {}), ...(tingkat ? { tingkat } : {}), ...(jurusan ? { jurusan } : {}) };
+  if (galat.length > n || ruang === null) return null;
+  return { op: 'hapusAkses', ...(ruang ? { ruang } : {}), ...(mapel ? { mapel } : {}), ...(guru ? { guru } : {}), ...(rombel ? { rombel } : {}), ...(tingkat ? { tingkat } : {}), ...(jurusan ? { jurusan } : {}) };
 }
 
 type Wadah = { akses?: AturanAkses[] };
@@ -185,7 +186,10 @@ export function terapkanRuang(p: Proyek, g: Kegiatan | undefined, sem: Semester 
   }
   // hapusAkses
   const gl: string[] = [];
-  const ruang = ins.ruang.map((k) => cari(peta.ruang, k, 'ruang', gl));
+  const semuaRuang = !ins.ruang;
+  const kodeRuang = ins.ruang ?? p.master.ruang.map((r) => r.kode);
+  const teksRuang = semuaRuang ? 'semua ruang' : kodeRuang.join(', ');
+  const ruang = kodeRuang.map((k) => cari(peta.ruang, k, 'ruang', gl));
   const rombel = (ins.rombel ?? []).map((k) => cari(peta.rombel, k, 'rombel', gl));
   const guru = (ins.guru ?? []).map((k) => cari(peta.guru, k, 'guru', gl));
   const mapel = (ins.mapel ?? []).map((k) => cari(peta.mapel, k, 'mapel', gl));
@@ -206,6 +210,6 @@ export function terapkanRuang(p: Proyek, g: Kegiatan | undefined, sem: Semester 
     for (const tk of tingkat.length ? tingkat : [undefined]) for (const j of jurusan.length ? jurusan : [undefined]) d = ubahSelKelompok(d, { ...(tk ? { tingkat: tk } : {}), ...(j ? { jurusan: j } : {}) }, ruang.map((ruangId) => ({ ruangId, status: null })));
     tutup(w, d);
   }
-  if (JSON.stringify(w.akses ?? []) === sebelum) return void hasil.perubahan.push({ teks: `Tidak ada pengaturan sel yang dihapus di sini: ${(ins.mapel ?? ins.guru ?? ins.rombel ?? [...(ins.tingkat ?? []), ...(ins.jurusan ?? [])]).join(', ')} pada ${ins.ruang.join(', ')} memang belum diatur di ${g ? 'kegiatan ini' : 'jadwal induk'} (${tujuan}).` });
-  hasil.perubahan.push({ teks: `Pengaturan ruang ${ins.ruang.join(', ')} untuk ${(ins.mapel ?? ins.guru ?? ins.rombel ?? [...(ins.tingkat ?? []), ...(ins.jurusan ?? [])]).join(', ')} dihapus, kembali mengikuti induk (${tujuan})` });
+  if (JSON.stringify(w.akses ?? []) === sebelum) return void hasil.perubahan.push({ teks: `Tidak ada pengaturan sel yang dihapus di sini: ${(ins.mapel ?? ins.guru ?? ins.rombel ?? [...(ins.tingkat ?? []), ...(ins.jurusan ?? [])]).join(', ')} pada ${teksRuang} memang belum diatur di ${g ? 'kegiatan ini' : 'jadwal induk'} (${tujuan}).` });
+  hasil.perubahan.push({ teks: `Pengaturan ${teksRuang === 'semua ruang' ? 'semua ruang' : `ruang ${teksRuang}`} untuk ${(ins.mapel ?? ins.guru ?? ins.rombel ?? [...(ins.tingkat ?? []), ...(ins.jurusan ?? [])]).join(', ')} dihapus, kembali mengikuti induk (${tujuan})` });
 }

@@ -817,7 +817,7 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         const siapaKelas = ins.rombel?.length ? ins.rombel.join(', ') : `${ins.tingkat?.length ? `kelas ${ins.tingkat.join('+')}` : 'semua kelas'}${ins.jurusan?.length ? ` jurusan ${ins.jurusan.join('+')}` : ''}`;
         const siapaGuru = ins.guru?.length ? `guru ${ins.guru.join(', ')} di ${ins.rombel?.length || ins.tingkat?.length || ins.jurusan?.length ? siapaKelas : 'semua kelas yang diajarnya'}` : siapaKelas;
         const siapa = ins.mapel?.length ? `mapel ${ins.mapel.join(', ')}${ins.guru?.length ? ` (guru ${ins.guru.join(', ')})` : ''} di ${siapaKelas}` : siapaGuru;
-        const statusTeks = ins.mapel?.length ? (ins.status === 'tidak' ? 'ruang terlarang' : ins.ruang?.length ? 'ruang prioritas' : 'tanpa ruang prioritas') : ins.status;
+        const statusTeks = ins.mapel?.length ? (ins.status === 'tidak' ? 'ruang terlarang' : ins.status === 'cadangan' ? 'ruang cadangan (dipakai hanya bila ruang lain penuh)' : ins.ruang?.length ? 'ruang prioritas' : 'tanpa ruang prioritas') : ins.status;
         hasil.perubahan.push({ teks: `Akses ruang ${siapa}: ${statusTeks}${ins.ruang?.length ? ` ${ins.ruang.join(', ')}` : ''}${ins.lainnya ? `; ruang lain ${ins.lainnya === 'tidak' ? 'tidak boleh' : 'hanya cadangan'}` : ''} (${tujuan})` });
         break;
       }
