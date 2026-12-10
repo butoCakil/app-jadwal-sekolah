@@ -42,30 +42,57 @@ Menu Domains tidak menampilkan record DNS; record ada di **Zone Editor** (kotak 
    (jenis A, AAAA, CNAME, TXT), beserta nilainya.
 3. Di Zone Editor yang sama, cari baris jenis **CAA** untuk `smknbansari.sch.id.` (bila ada).
 4. Kirim tangkapan layar hasil langkah 1 sampai 3 sebelum lanjut, supaya yang dihapus pasti benar.
+   (Langkah 1 dan 2 sudah diterima 10 Des 2026; hasilnya dicatat di B2. Langkah 3, CAA, belum diperiksa.)
 
 Bila `smknbansari.sch.id` tidak ada di Zone Editor, DNS-nya dikelola di tempat lain (mis. panel sch.id/registrar).
 Langkah B2 dan B3 sama, tetapi dikerjakan di panel itu.
 
 ### B2. Hapus yang bentrok
 
-Satu nama tidak boleh punya CNAME bersama A/AAAA. Hapus hanya baris untuk nama `jadwal` persis:
+**Isi zona saat ini** (Zone Editor, filter `jadwal`, tangkapan layar Benny 10 Des 2026): 31 baris, semua TTL 14400,
+**belum ada CNAME**. Semuanya dibuat otomatis oleh cPanel ketika subdomain `jadwal` dibuat dulu:
 
-| Jenis | Nama | Tindakan |
-| --- | --- | --- |
-| A | `jadwal.smknbansari.sch.id.` | Hapus |
-| AAAA | `jadwal.smknbansari.sch.id.` | Hapus (bila ada) |
-| CNAME lama | `jadwal.smknbansari.sch.id.` | Ubah nilainya (lihat B3), jangan buat yang kedua |
+| Kelompok | Nama | Jenis | Nilai |
+| --- | --- | --- | --- |
+| 1. Inti (WAJIB hilang) | `jadwal.smknbansari.sch.id.` | A | `194.163.41.110` |
+| | `jadwal.smknbansari.sch.id.` | AAAA | `2a02:4780:3:c169::28` |
+| | `jadwal.smknbansari.sch.id.` | TXT | `v=spf1 +a +mx +ip4:194.163.41.101 include:relay.mailchannels.net ~all` |
+| 2. www (WAJIB hilang) | `www.jadwal.smknbansari.sch.id.` | A | `194.163.41.110` |
+| | `www.jadwal.smknbansari.sch.id.` | AAAA | `2a02:4780:3:c169::28` |
+| 3. Layanan cPanel (sisa, boleh hilang) | `whm`, `autoconfig`, `autodiscover`, `webmail`, `cpcontacts`, `webdisk`, `cpcalendars`, `cpanel` + `.jadwal.smknbansari.sch.id.` | A dan AAAA | `194.163.41.110` / `2a02:4780:3:c169::28` (16 baris) |
+| 4. Surel/kalender (sisa, boleh hilang) | `default._domainkey.jadwal…` | TXT | DKIM `v=DKIM1; k=rsa; p=…` |
+| | `_caldav._tcp.jadwal…`, `_carddav._tcp.jadwal…` | SRV + TXT | `0 0 2079 jadwal.smknbansari.sch.id` / `path=/` |
+| | `_caldavs._tcp.jadwal…`, `_carddavs._tcp.jadwal…` | SRV + TXT | `0 0 2080 jadwal.smknbansari.sch.id` / `path=/` |
+| | `_autodiscover._tcp.jadwal…` | SRV | `0 0 443 cpanelemaildiscovery.cpanel.net` |
 
-Karena `jadwal` terdaftar sebagai subdomain di menu **Domains** (Document Root `/public_html/jadwal`), hapus lewat menu itu
-(Domains › Manage › Remove Domain) setelah folder `/public_html/jadwal` dicadangkan (File Manager › Compress › unduh). Hapus lewat Domains (cPanel ikut menghapus A record-nya;
-folder berkasnya biasanya tidak ikut terhapus, tetapi cadangkan dulu). Jangan menghapus record lain, terutama yang
-untuk `smknbansari.sch.id.` sendiri, `www`, `mail`, MX, dan TXT milik domain utama.
+Alasan kelompok 1 wajib hilang: nama yang memakai CNAME tidak boleh punya record lain (A, AAAA, maupun TXT).
+AAAA yang tertinggal juga membuat pengunjung IPv6 tetap dibawa ke server lama. Kelompok 2 wajib hilang agar
+`www.jadwal` tidak lagi membuka aplikasi lama. Kelompok 3 dan 4 hanya melayani surel/cPanel untuk alamat
+`@jadwal.smknbansari.sch.id`; setelah pindah tidak dipakai lagi. Surel domain utama (`@smknbansari.sch.id`) **tidak** terpengaruh.
+
+**Cara yang disarankan (satu langkah membersihkan semuanya):**
+
+1. Cadangkan folder `/public_html/jadwal` (File Manager › klik kanan folder › Compress › unduh .zip).
+2. cPanel › **Domains** › baris `jadwal.smknbansari.sch.id` › **Manage** › **Remove Domain** › konfirmasi.
+   cPanel menghapus subdomain beserta record DNS yang dulu ia buat. Folder berkas biasanya tidak ikut terhapus.
+3. Buka lagi **Zone Editor** › `smknbansari.sch.id` › **Manage** › ketik `jadwal` di pencarian.
+   Hasil yang diharapkan: **kosong**. Bila masih ada baris yang tersisa, hapus manual (tombol **Delete** di baris itu),
+   dengan urutan prioritas: kelompok 1, lalu kelompok 2, lalu sisanya.
+
+Jangan menghapus baris yang namanya tidak mengandung `jadwal`, terutama `smknbansari.sch.id.`, `www.smknbansari.sch.id.`,
+`mail`, MX, dan TXT domain utama.
 
 ### B3. Tambahkan
 
 | Jenis | Nama | Nilai / Record | TTL |
 | --- | --- | --- | --- |
 | CNAME | `jadwal` (cPanel melengkapi menjadi `jadwal.smknbansari.sch.id.`) | `butocakil.github.io` | 300 selama peralihan, boleh dinaikkan ke 14400 setelah beres |
+
+Tambahkan **setelah** pencarian `jadwal` di Zone Editor kosong (B2 langkah 3). Klik **+ Add Record** (panah di sampingnya) ›
+pilih **Add "CNAME" Record**, isi Name `jadwal`, CNAME `butocakil.github.io`, lalu Save.
+
+`www.jadwal` sengaja **tidak** dibuat. Bila kelak dibutuhkan, tambahkan CNAME `www.jadwal` → `butocakil.github.io`; GitHub akan
+mengalihkannya ke `jadwal.smknbansari.sch.id`.
 
 Catatan: nilai hanya `butocakil.github.io`, **tanpa** `/app-jadwal-sekolah`, tanpa `https://`.
 
