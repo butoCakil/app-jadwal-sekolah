@@ -31,6 +31,11 @@ dipasang, alamat github.io dialihkan otomatis ke domain baru, sehingga data pera
 
 ### B1. Periksa dulu (jangan ubah apa pun)
 
+Sudah diketahui (tangkapan layar Benny, 10 Des 2026): cPanel Niagahoster (srv169), menu **Domains** memuat
+`jadwal.smknbansari.sch.id` dengan Document Root `/public_html/jadwal`, Not Redirected, Force HTTPS Off.
+Menu Domains tidak menampilkan record DNS; record ada di **Zone Editor** (kotak **Search Tools** di kanan atas, ketik
+`Zone Editor`; atau Tools › bagian Domains › Zone Editor).
+
 1. cPanel › **Domains** (atau **Subdomains**): catat apakah `jadwal.smknbansari.sch.id` terdaftar dan foldernya (document root).
 2. cPanel › **Zone Editor** › `smknbansari.sch.id` › **Manage** › ketik `jadwal` di kotak pencarian.
    Catat semua baris yang namanya `jadwal.smknbansari.sch.id.` atau berakhiran `.jadwal.smknbansari.sch.id.`
@@ -51,7 +56,8 @@ Satu nama tidak boleh punya CNAME bersama A/AAAA. Hapus hanya baris untuk nama `
 | AAAA | `jadwal.smknbansari.sch.id.` | Hapus (bila ada) |
 | CNAME lama | `jadwal.smknbansari.sch.id.` | Ubah nilainya (lihat B3), jangan buat yang kedua |
 
-Bila `jadwal` terdaftar sebagai subdomain di menu **Domains**, hapus lewat menu itu (cPanel ikut menghapus A record-nya;
+Karena `jadwal` terdaftar sebagai subdomain di menu **Domains** (Document Root `/public_html/jadwal`), hapus lewat menu itu
+(Domains › Manage › Remove Domain) setelah folder `/public_html/jadwal` dicadangkan (File Manager › Compress › unduh). Hapus lewat Domains (cPanel ikut menghapus A record-nya;
 folder berkasnya biasanya tidak ikut terhapus, tetapi cadangkan dulu). Jangan menghapus record lain, terutama yang
 untuk `smknbansari.sch.id.` sendiri, `www`, `mail`, MX, dan TXT milik domain utama.
 
