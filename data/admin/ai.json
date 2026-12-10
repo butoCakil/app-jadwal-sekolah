@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-10T03:56:26.301Z",
+ "disimpan": "2026-12-10T03:59:33.386Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmxgy6cxhciq",
    "judul": "",
    "dibuat": 1796870289653,
-   "diubah": 1796874040785,
+   "diubah": 1796875127065,
    "sasaran": {
     "mode": "tetap",
     "semesterId": "genap"
