@@ -25,12 +25,14 @@ describe('pengampu di halaman publik', () => {
 
   it('kejuruan dipisah per jurusan, Produktif = semua jurusan, guru mengikuti mapel diampu', () => {
     const m = (id: string, kode: string, kategori?: string) => ({ id, nama: kode, kode, ...(kategori ? { kategori } : {}) });
-    const p = { master: { mapel: [m('1', 'AAA', 'Produktif TE'), m('2', 'BBB', 'Produktif'), m('3', 'CCC', 'Produktif AT'), m('4', 'ZZZ')], rombel: [{ jurusan: 'AT' }, { jurusan: 'TE' }], guru: [{ id: 'g1', nama: 'G1', kode: 'G1', mapelIds: ['1', '3'] }, { id: 'g2', nama: 'G2', kode: 'G2' }, { id: 'g3', nama: 'G3', kode: 'G3', mapelIds: ['2'] }] } } as never;
+    const p = { beban: [{ guruId: 'g3', mapelId: '2', rombelId: 'r1' }], master: { mapel: [m('1', 'AAA', 'Produktif TE'), m('2', 'BBB', 'Produktif'), m('3', 'CCC', 'Produktif AT'), m('4', 'ZZZ'), m('5', 'MTK', 'Adaptif')], rombel: [{ id: 'r1', jurusan: 'AT' }, { id: 'r2', jurusan: 'TE' }], guru: [{ id: 'g1', nama: 'G1', kode: 'G1', mapelIds: ['1', '3'] }, { id: 'g2', nama: 'G2', kode: 'G2' }, { id: 'g3', nama: 'G3', kode: 'G3', mapelIds: ['2'] }, { id: 'g4', nama: 'G4', kode: 'G4', mapelIds: ['2', '5'] }] } } as never;
     const pg = { mapel: new Map(), guru: new Map() };
     expect(grupMapel(p, 'AAA')).toBe('Produktif TE');
     expect(grupGuru(p, pg, 'G1').sort()).toEqual(['Produktif AT', 'Produktif TE']);
     expect(grupGuru(p, pg, 'G2')).toEqual(['Belum dikategorikan']);
-    expect(grupGuru(p, pg, 'G3')).toEqual(['Produktif']);
+    expect(grupGuru(p, pg, 'G3')).toEqual(['Produktif AT']);
+    // KIK (Produktif tanpa jurusan) + mapel lain: ditentukan mapel lain; guru tidak pernah berdiri di kelompok "Produktif"
+    expect(grupGuru(p, pg, 'G4')).toEqual(['Adaptif']);
     expect(urutanGrup(p, ['Belum dikategorikan', 'Produktif TE', 'Produktif AT', 'Produktif', 'Adaptif', 'Normatif'])).toEqual(['Normatif', 'Adaptif', 'Produktif', 'Produktif AT', 'Produktif TE', 'Belum dikategorikan']);
   });
 

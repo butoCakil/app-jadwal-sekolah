@@ -65,15 +65,26 @@ export function pengampuPekan(p: Proyek, tanggal: string): Pengampu {
 }
 
 /**
- * Kelompok sebuah guru = kategori semua mapel pada "Mapel yang diampu" di Master Data (bisa lebih dari satu; guru muncul di tiap kelompoknya).
- * Tanpa mapel diampu = Belum dikategorikan. Data terbitan lama yang belum membawa "Mapel yang diampu" memakai mapel yang diajar pada pekan itu.
+ * Kelompok sebuah guru = kategori mapel pada "Mapel yang diampu" di Master Data (bisa lebih dari satu; guru muncul di tiap kelompoknya).
+ * Aturan guru produktif: kategori "Produktif" tanpa jurusan (mis. KIK, berlaku untuk semua jurusan) tidak pernah menjadi kelompok guru sendiri.
+ * Guru ditentukan oleh mapelnya yang lain (ERN: IPA + KIK = Adaptif; ARF: DTE + KIK = Produktif TE). Bila seluruh mapelnya hanya "Produktif"
+ * tanpa jurusan, kelompoknya = jurusan kelas tempat ia mengajar mapel itu (Produktif AT/DKV/TE). Tanpa mapel diampu = Belum dikategorikan.
+ * Data terbitan lama yang belum membawa "Mapel yang diampu" memakai mapel yang diajar pada pekan itu.
  */
 export function grupGuru(p: Proyek, pg: Pengampu, kodeGuru: string): GrupKode[] {
   const g = p.master.guru.find((x) => x.kode === kodeGuru);
   const adaIsian = p.master.guru.some((x) => x.mapelIds?.length);
-  const kode = adaIsian
-    ? (g?.mapelIds ?? []).map((id) => p.master.mapel.find((m) => m.id === id)?.kode).filter((x): x is string => !!x)
-    : [...(pg.guru.get(kodeGuru)?.keys() ?? [])];
-  const hasil = [...new Set(kode.map((k) => grupMapel(p, k)))];
+  const mapel = adaIsian
+    ? (g?.mapelIds ?? []).map((id) => p.master.mapel.find((m) => m.id === id)).filter((x): x is NonNullable<typeof x> => !!x)
+    : [...(pg.guru.get(kodeGuru)?.keys() ?? [])].map((k) => p.master.mapel.find((m) => m.kode === k)).filter((x): x is NonNullable<typeof x> => !!x);
+  const kat = mapel.map((m) => kategoriMapel(m, p.master.mapel));
+  const hasil = [...new Set(kat.filter((k) => k !== 'Produktif'))];
+  if (!hasil.length && kat.includes('Produktif') && g) {
+    const idMapel = new Set(mapel.filter((_m, i) => kat[i] === 'Produktif').map((m) => m.id));
+    const jurusan = new Set(
+      p.beban.filter((b) => idMapel.has(b.mapelId) && (b.guruId === g.id || b.timGuruIds?.includes(g.id))).map((b) => p.master.rombel.find((r) => r.id === b.rombelId)?.jurusan).filter((j): j is string => !!j),
+    );
+    for (const j of jurusan) hasil.push(`Produktif ${j}`);
+  }
   return hasil.length ? hasil : [BELUM_DIKATEGORIKAN];
 }
