@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-10T02:00:51.097Z",
+ "disimpan": "2026-12-10T02:02:57.018Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmxgw3w90wnj",
    "judul": "",
    "dibuat": 1796866815492,
-   "diubah": 1796867999723,
+   "diubah": 1796868129685,
    "sasaran": {
     "mode": "ikut"
    },
@@ -51,6 +51,14 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Ya, pada jadwal induk Genap 2026/2027 saat ini, sebagian besar kelas masih melakukan perpindahan ruang (moving) antar jam pelajaran dalam satu hari. Hal ini terjadi karena sebagian mata pelajaran (seperti adaptif, normatif, dan beberapa mapel praktik) masih dijadwalkan di ruang kelas teori atau lab yang berbeda-beda dalam hari yang sama, kecuali saat kelas tersebut sedang menjalani blok jam pelajaran produktif seharian penuh di satu bengkel/lab (misalnya kelas XI TE 1 di B3 atau X AT 1 di M1 pada hari-hari tertentu).\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "X AT 1 sudah tidak ada yang moving di setiap harinya, begitu juga XI TE 1.\ncek lagi"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan jadwal saat ini pada jadwal induk Genap 2026/2027, selain X AT 1 dan XI TE 1 yang sebagian besar waktunya sudah terkonsentrasi di ruang praktik/bengkel mereka masing-masing, masih terdapat beberapa kelas lain yang sebagian besar harinya sudah berada di satu ruang tetap atau minim pindah ruang (seperti XI TE 3 yang banyak di B3/C1 dan X TE 3 yang di B3), namun sebagian besar kelas tingkat X dan XI lainnya masih melakukan perpindahan ruang (moving) antar jam pelajaran dalam sehari terutama untuk mata pelajaran normatif dan adaptif.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
     }
    ],
    "tampil": [
@@ -98,9 +106,24 @@
      "sumber": "gemini-3.5-flash-lite · bennysurahman",
      "id": 40,
      "waktu": 1796867979060
+    },
+    {
+     "peran": "admin",
+     "teks": "X AT 1 sudah tidak ada yang moving di setiap harinya, begitu juga XI TE 1.\ncek lagi",
+     "galat": [],
+     "id": 41,
+     "waktu": 1796868096758
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan jadwal saat ini pada jadwal induk Genap 2026/2027, selain X AT 1 dan XI TE 1 yang sebagian besar waktunya sudah terkonsentrasi di ruang praktik/bengkel mereka masing-masing, masih terdapat beberapa kelas lain yang sebagian besar harinya sudah berada di satu ruang tetap atau minim pindah ruang (seperti XI TE 3 yang banyak di B3/C1 dan X TE 3 yang di B3), namun sebagian besar kelas tingkat X dan XI lainnya masih melakukan perpindahan ruang (moving) antar jam pelajaran dalam sehari terutama untuk mata pelajaran normatif dan adaptif.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman",
+     "id": 42,
+     "waktu": 1796868098670
     }
    ],
-   "urut": 40,
+   "urut": 42,
    "catatan": []
   },
   {
