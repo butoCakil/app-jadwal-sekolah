@@ -1,0 +1,72 @@
+// Pengampu di halaman publik: siapa mengajar mapel apa di kelas mana pada pekan yang sedang tampil, dikelompokkan menurut kategori mapel.
+// Hanya memakai data yang memang sudah tampil di jadwal publik (kode mapel, guru, kelas, JP); tanpa data pribadi tambahan.
+
+import type { Proyek } from '../model/tipe';
+import { BELUM_DIKATEGORIKAN, kategoriMapel } from '../model/kategoriMapel';
+import { seninPekan } from '../ui/util';
+import { matriksP } from './tampil';
+
+/** Kelompok di daftar keterangan: Normatif, Adaptif, Kejuruan (semua kategori jurusan/produktif), dan yang belum diisi kategorinya. */
+export const GRUP_KODE = ['Normatif', 'Adaptif', 'Kejuruan', 'Belum dikategorikan'] as const;
+export type GrupKode = (typeof GRUP_KODE)[number];
+
+/** kelas -> JP per pekan */
+export type JpKelas = Map<string, number>;
+
+export interface Pengampu {
+  /** mapel -> guru -> kelas -> JP */
+  mapel: Map<string, Map<string, JpKelas>>;
+  /** guru -> mapel -> kelas -> JP */
+  guru: Map<string, Map<string, JpKelas>>;
+}
+
+export function grupMapel(p: Proyek, kode: string): GrupKode {
+  const m = p.master.mapel.find((x) => x.kode === kode);
+  if (!m) return 'Belum dikategorikan';
+  const k = kategoriMapel(m, p.master.mapel);
+  return k === 'Normatif' ? 'Normatif' : k === 'Adaptif' ? 'Adaptif' : k === BELUM_DIKATEGORIKAN ? 'Belum dikategorikan' : 'Kejuruan';
+}
+
+const simpan = new WeakMap<Proyek, Map<string, Pengampu>>();
+
+/** Jadwal semua kelas pada pekan `tanggal`, dijumlahkan per (mapel, guru, kelas). Guru tim dihitung untuk tiap guru. */
+export function pengampuPekan(p: Proyek, tanggal: string): Pengampu {
+  const kunci = seninPekan(tanggal, p.polaReguler.length);
+  const peta = simpan.get(p) ?? new Map<string, Pengampu>();
+  simpan.set(p, peta);
+  const ada = peta.get(kunci);
+  if (ada) return ada;
+  const mt = matriksP(p, tanggal, 'rombel');
+  const mapel: Pengampu['mapel'] = new Map();
+  const guru: Pengampu['guru'] = new Map();
+  const tambah = <T extends Map<string, Map<string, JpKelas>>>(m: T, a: string, b: string, kelas: string, jp: number) => {
+    const bb = m.get(a) ?? new Map<string, JpKelas>();
+    m.set(a, bb);
+    const kk = bb.get(b) ?? new Map<string, number>();
+    bb.set(b, kk);
+    kk.set(kelas, (kk.get(kelas) ?? 0) + jp);
+  };
+  for (const b of mt.baris) for (const h of b.hari) {
+    if (h.status !== 'normal') continue;
+    for (const e of h.elemen) {
+      if (e.jenis !== 'blok') continue;
+      for (const it of e.item) for (const g of it.guru) {
+        tambah(mapel, it.mapel.kode, g.kode, it.rombel, e.jp);
+        tambah(guru, g.kode, it.mapel.kode, it.rombel, e.jp);
+      }
+    }
+  }
+  const hasil = { mapel, guru };
+  peta.set(kunci, hasil);
+  return hasil;
+}
+
+/** Kelompok sebuah guru: kelompok mapel dengan JP terbanyak pada pekan itu (seri: urutan Normatif, Adaptif, Kejuruan). */
+export function grupGuru(p: Proyek, pg: Pengampu, kodeGuru: string): GrupKode {
+  const jp = new Map<GrupKode, number>();
+  for (const [m, kelas] of pg.guru.get(kodeGuru) ?? []) {
+    const g = grupMapel(p, m);
+    jp.set(g, (jp.get(g) ?? 0) + [...kelas.values()].reduce((a, b) => a + b, 0));
+  }
+  return GRUP_KODE.reduce((best, g) => ((jp.get(g) ?? 0) > (jp.get(best) ?? 0) ? g : best), 'Normatif' as GrupKode);
+}

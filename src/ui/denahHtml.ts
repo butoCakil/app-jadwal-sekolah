@@ -18,11 +18,22 @@ export function denahHtml(ruang: Ruang[], sorot?: string, penampil = false, daft
           .join('')}</ul></div>`,
     )
     .join('');
-  const gambar = `<img src="${BERKAS_DENAH}" alt="Denah dan blok gedung SMK Negeri 1 Bansari (site plan 2026)" loading="lazy" class="block h-auto w-full">`;
+  const gambar = `<img src="${BERKAS_DENAH}" alt="Denah dan blok gedung SMK Negeri 1 Bansari (site plan 2026)" loading="lazy" class="mx-auto block h-auto w-full lg:max-w-md">`;
   const bingkai = penampil
-    ? `<button type="button" data-aksi="denahBuka" class="relative block w-full overflow-hidden rounded-xl border border-slate-200 bg-white text-left" title="Buka layar penuh, geser dan zoom" aria-label="Buka denah layar penuh">${gambar}<span class="absolute bottom-2 right-2 rounded-lg bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-white">Layar penuh · geser · zoom</span></button>`
-    : `<a href="${BERKAS_DENAH}" target="_blank" rel="noopener" class="block overflow-hidden rounded-xl border border-slate-200 bg-white" title="Buka gambar penuh untuk memperbesar">${gambar}</a>`;
+    ? `<button type="button" data-aksi="denahBuka" class="relative block w-full overflow-hidden rounded-xl border lg:max-w-md border-slate-200 bg-white text-left" title="Buka layar penuh, geser dan zoom" aria-label="Buka denah layar penuh">${gambar}<span class="absolute bottom-2 right-2 rounded-lg bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-white">Layar penuh · geser · zoom</span></button>`
+    : `<a href="${BERKAS_DENAH}" target="_blank" rel="noopener" class="block overflow-hidden rounded-xl border border-slate-200 bg-white lg:max-w-md" title="Buka gambar penuh untuk memperbesar">${gambar}</a>`;
   // penampil: label di atas gambar sudah menjelaskan cara membuka layar penuh
   return `${bingkai}${penampil ? '' : '<div class="mt-1 text-[11px] text-slate-500">Sentuh gambar untuk membukanya penuh, lalu perbesar.</div>'}
     ${daftar ? `<div class="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">${gedung}</div>` : ''}`;
+}
+
+/**
+ * Denah ringkas untuk disematkan di atas keterangan (tab Semua): di layar kecil menempel di atas layar dengan tinggi dibatasi sehingga
+ * keterangan bisa dibaca sambil melihat denah; di layar lebar menjadi kolom kiri yang ikut menempel dengan lebar dibatasi.
+ * Sentuh gambar membuka penampil layar penuh (geser dan zoom).
+ */
+export function denahSemat(_ruang: Ruang[]): string {
+  return `<button type="button" data-aksi="denahBuka" class="relative block w-full text-left" title="Buka layar penuh, geser dan zoom" aria-label="Denah sekolah: buka layar penuh">
+    <img src="${BERKAS_DENAH}" alt="Denah dan blok gedung SMK Negeri 1 Bansari (site plan 2026)" loading="lazy" class="mx-auto block h-auto max-h-[30vh] w-auto max-w-full lg:max-h-[min(70vh,25rem)]">
+    <span class="absolute bottom-0.5 right-0 rounded-md bg-slate-900/75 px-2 py-0.5 text-[10px] font-semibold text-white">Denah sekolah · sentuh untuk perbesar</span></button>`;
 }

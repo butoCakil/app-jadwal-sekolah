@@ -12,7 +12,8 @@ import { gambarKalender } from './kalender';
 import { barisKotak, warnaAlasan } from './kotak';
 import { daftarEntitasP, jadwalHariP, jadwalPekanP, matriksP, type ElemenHari, type HariP, type ItemP, type ModeP } from './tampil';
 import { esc, isoLokal, seninPekan, tambahHari, warnaMapel } from '../ui/util';
-import { denahHtml } from '../ui/denahHtml';
+import { denahHtml, denahSemat } from '../ui/denahHtml';
+import { GRUP_KODE, grupGuru, grupMapel, pengampuPekan, type GrupKode, type JpKelas, type Pengampu } from './pengampu';
 import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG, petaRuangKode, type TandaRuang } from '../model/tandaRuang';
 import { bukaPenampil } from './penampilGambar';
 import { skemaBarHtml } from './skemaJam';
@@ -95,6 +96,11 @@ export interface Keadaan {
   kalTahun?: boolean;
   /** denah sekolah terbuka di tab Ruang */
   denah?: boolean;
+  /** daftar Mapel / Guru di keterangan terbuka (bawaan tersembunyi) */
+  ketMapel?: boolean;
+  ketGuru?: boolean;
+  /** baris keterangan yang detail pengampunya terbuka: "m:KODE" atau "g:KODE" */
+  ketDetail?: string[];
   /** jendela skema jam terbuka: skema reguler atau skema pekan yang sedang dilihat */
   skema?: 'reguler' | 'pekan';
   /** cara memasang aplikasi yang tersedia sekarang (kosong = sudah terpasang atau tidak didukung: tombol tidak tampil) */
@@ -231,7 +237,7 @@ function legendaEntitas(p: Proyek, k: Keadaan, mode: ModeP, n: number): string {
   const pk = jadwalPekanP(p, k.tanggal, mode, k.id);
   const semuaHariTampil = k.tata !== 'hari' || !!k.semuaHari;
   const tampil = semuaHariTampil ? pk.hari.map((_, i) => i) : [hariPekan(k.tanggal)].filter((i) => i < n);
-  return legendaKode(p, { baris: [{ hari: pk.hari }] }, tampil, mode);
+  return legendaKode(p, k, { baris: [{ hari: pk.hari }] }, tampil, mode);
 }
 
 function tampilanHari(p: Proyek, k: Keadaan, hariIni: string): string {
@@ -458,6 +464,58 @@ const JUDUL_BARIS: Record<ModeP, string> = {
   ruang: 'kelas, kode mapel, kode guru',
 };
 
+/** Ringkas kelas + JP: JP sama untuk semua kelas ditulis sekali, JP berbeda ditulis per kelas. */
+function teksKelasJp(kelas: JpKelas): string {
+  const urut = [...kelas].sort(([a], [b]) => a.localeCompare(b, 'id', { numeric: true }));
+  const jp = new Set(urut.map(([, v]) => v));
+  const total = urut.reduce((a, [, v]) => a + v, 0);
+  return jp.size === 1
+    ? `${urut.map(([r]) => esc(r)).join(', ')} <span class="text-slate-500">· ${[...jp][0]} JP/kelas${urut.length > 1 ? ` (${total} JP)` : ''}</span>`
+    : `${urut.map(([r, v]) => `${esc(r)} <span class="text-slate-500">(${v})</span>`).join(', ')} <span class="text-slate-500">· ${total} JP</span>`;
+}
+
+/** Detail pengampu satu mapel (guru dan kelasnya) atau satu guru (mapel dan kelasnya). */
+function detailKode(p: Proyek, pg: Pengampu, jenis: 'm' | 'g', kode: string): string {
+  const namaGuru = (c: string) => p.master.guru.find((g) => g.kode === c)?.nama ?? c;
+  const namaMapel = (c: string) => p.master.mapel.find((m) => m.kode === c)?.nama ?? c;
+  const sumber = (jenis === 'm' ? pg.mapel : pg.guru).get(kode);
+  if (!sumber?.size) return '<div class="text-slate-500">Tidak ada jadwal pada pekan ini.</div>';
+  const baris = [...sumber].sort(([a], [b]) => a.localeCompare(b, 'id', { numeric: true })).map(([lain, kelas]) =>
+    `<div class="py-[3px]"><span class="font-semibold text-slate-700">${jenis === 'm' ? `${esc(namaGuru(lain))} <span class="font-mono text-[10px] text-slate-400">${esc(lain)}</span>` : `${esc(lain)} <span class="font-normal text-slate-600">${esc(namaMapel(lain))}</span>`}</span><div class="text-slate-600">${teksKelasJp(kelas)}</div></div>`).join('');
+  const total = [...sumber.values()].reduce((a, kelas) => a + [...kelas.values()].reduce((x, y) => x + y, 0), 0);
+  const nKelas = new Set([...sumber.values()].flatMap((kelas) => [...kelas.keys()])).size;
+  return `<div class="mb-0.5 text-[10.5px] text-slate-500">${nKelas} kelas${jenis === 'g' ? ` · ${total} JP pada pekan ini` : ''}</div>${baris}`;
+}
+
+/**
+ * Bagian Mapel atau Guru di keterangan: tombol buka-tutup (bawaan tertutup), dikelompokkan Normatif / Adaptif / Kejuruan; menyentuh sebuah
+ * nama membuka detail pengampunya (guru dan kelas untuk mapel, mapel dan kelas untuk guru) di bawah baris itu.
+ */
+function bagianKode(p: Proyek, k: Keadaan, jenis: 'm' | 'g', daftar: Map<string, string>): string {
+  if (!daftar.size) return '';
+  const buka = jenis === 'm' ? !!k.ketMapel : !!k.ketGuru;
+  const judul = jenis === 'm' ? 'Mapel' : 'Guru';
+  const tombol = `<button type="button" data-aksi="ketToggle" data-v="${jenis}" aria-expanded="${buka}" class="flex w-full items-center gap-1.5 text-left text-[11px] font-semibold text-slate-700"><span aria-hidden="true" class="w-3 text-slate-400">${buka ? '▾' : '▸'}</span>${judul} <span class="font-normal text-slate-500">(${daftar.size})</span><span class="ml-auto text-[10px] font-normal text-slate-400">${buka ? 'sembunyikan' : 'tampilkan'}</span></button>`;
+  if (!buka) return `<div class="mt-2 border-t border-slate-100 pt-2">${tombol}</div>`;
+  const pg = pengampuPekan(p, k.tanggal);
+  const grup = new Map<GrupKode, [string, string][]>();
+  for (const [kode, nama] of daftar) {
+    const g = jenis === 'm' ? grupMapel(p, kode) : grupGuru(p, pg, kode);
+    grup.set(g, [...(grup.get(g) ?? []), [kode, nama]]);
+  }
+  const terbuka = new Set(k.ketDetail ?? []);
+  const baris = ([...GRUP_KODE] as GrupKode[]).filter((g) => grup.has(g)).map((g) => {
+    const xs = (grup.get(g) as [string, string][]).sort((a, b) => (jenis === 'm' ? a[0].localeCompare(b[0], 'id', { numeric: true }) : a[1].localeCompare(b[1], 'id')));
+    const rows = xs.map(([kode, nama]) => {
+      const id = `${jenis}:${kode}`;
+      const o = terbuka.has(id);
+      return `<div class="border-t border-slate-100"><button type="button" data-aksi="ketDetail" data-v="${esc(id)}" aria-expanded="${o}" class="flex w-full items-baseline gap-2 py-[3px] text-left text-[11px]"><span aria-hidden="true" class="w-2.5 shrink-0 text-[9px] text-slate-400">${o ? '▾' : '▸'}</span><span class="${jenis === 'm' ? 'w-14' : 'w-12'} shrink-0 whitespace-nowrap font-bold text-slate-800">${esc(kode)}</span><span class="min-w-0 text-slate-600 ${o ? 'font-semibold text-slate-800' : ''}">${esc(nama)}</span></button>${o ? `<div class="mb-1 ml-5 rounded-lg bg-slate-50 px-2 py-1 text-[11px]">${detailKode(p, pg, jenis, kode)}</div>` : ''}</div>`;
+    }).join('');
+    return `<div class="mt-1.5"><div class="text-[10.5px] font-bold uppercase tracking-wide text-navy-600">${g} <span class="font-normal normal-case text-slate-400">(${xs.length})</span></div><div class="lg:columns-2 lg:gap-6 [&>div]:break-inside-avoid">${rows}</div>${g === 'Belum dikategorikan' ? '<div class="text-[10px] text-slate-400">Kategori diisi admin di Master Data › Mapel.</div>' : ''}</div>`;
+  }).join('');
+  return `<div class="mt-2 border-t border-slate-100 pt-2">${tombol}${baris}<div class="mt-1.5 text-[10px] text-slate-400">Sentuh nama untuk melihat pengampu dan kelasnya (JP menurut pekan yang tampil).</div></div>`;
+}
+
 /** Penanda jenis ruang (huruf kecil berwarna) di keterangan; jenis diambil dari Master Data yang diterbitkan. */
 function chipTanda(t: TandaRuang): string {
   return `<span class="ml-1 inline-block rounded px-[3px] align-[1px] text-[9px] font-bold leading-[13px]" style="background:${t.bg};color:${t.fg}" title="${esc(t.nama)}">${esc(t.huruf)}</span>`;
@@ -468,7 +526,7 @@ function chipTanda(t: TandaRuang): string {
  * Nama dan jenis ruang diambil dari Master Data yang diterbitkan, jadi ikut berubah setelah admin menekan Terapkan.
  * `ruangSelalu` = tampilkan daftar ruang di semua mode (tab Semua).
  */
-function legendaKode(p: Proyek, m: { baris: { hari: HariP[] }[] }, tampil: number[], mode: ModeP, ruangSelalu = false): string {
+function legendaKode(p: Proyek, k: Keadaan, m: { baris: { hari: HariP[] }[] }, tampil: number[], mode: ModeP, ruangSelalu = false): string {
   const alasan = new Map<string, string>();
   const nonKbm = new Map<string, string>();
   const mapel = new Map<string, string>();
@@ -520,8 +578,8 @@ function legendaKode(p: Proyek, m: { baris: { hari: HariP[] }[] }, tampil: numbe
   const html =
     bagian('Kelas tidak ada KBM di sekolah', alasan, chipAlasan) +
     bagian('Kegiatan di luar jam pelajaran', nonKbm, chipNonKbm) +
-    bagian('Mapel', mapel) +
-    (mode === 'rombel' || mode === 'ruang' ? bagian('Guru', guru) : '') +
+    bagianKode(p, k, 'm', mapel) +
+    (mode === 'rombel' || mode === 'ruang' ? bagianKode(p, k, 'g', guru) : '') +
     htmlRuang;
   return html ? `<div class="mt-2 rounded-xl border border-slate-200 bg-white px-3 pb-2.5 pt-1">${html}</div>` : '';
 }
@@ -630,11 +688,11 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
     total > lebar && 'Geser tabel untuk melihat bagian lain.',
     tampil.length > 1 && (k.zoom === 'peta' ? 'Pilih satu hari untuk melihat isi kotak.' : 'Pilih satu hari atau tombol Peta untuk ringkasan.'),
   ]);
-  const legenda = legendaKode(p, m, tampil, mode, true);
+  const legenda = legendaKode(p, k, m, tampil, mode, true);
   return `${info}<div id="matriks" class="overflow-auto rounded-xl border border-slate-200 bg-white" style="max-height:72vh"><div class="relative" style="width:${total.toFixed(0)}px"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${total.toFixed(0)}px"><colgroup>${cols}</colgroup>
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 border-b border-r border-slate-200 bg-slate-100 text-[9px] font-semibold text-slate-500" style="height:35px">${NAMA_MODE[mode]}</th>${kepala1}</tr><tr>${kepala2}</tr></thead><tbody>${isi}</tbody></table>${hurufBatas}</div></div>
-    ${catatan}${legenda}
-    <section class="mt-3 rounded-xl border border-slate-200 bg-white px-3 pb-3 pt-2"><div class="mb-1.5 text-[11px] font-semibold text-slate-600">Denah sekolah</div>${denahHtml(p.master.ruang, undefined, true, false)}</section>
+    ${catatan}
+    <div class="mt-2 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start lg:gap-4"><div class="sticky top-0 z-20 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-2 lg:mx-0 lg:rounded-xl lg:border lg:px-2 lg:py-2">${denahSemat(p.master.ruang)}</div><div class="min-w-0">${legenda}</div></div>
     ${m.baris.length === 0 ? '<p class="mt-2 text-sm text-slate-500">Tidak ada data pada pekan ini.</p>' : ''}`;
 }
 
@@ -1150,6 +1208,14 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         return;
       }
       case 'denahTukar': k.denah = !k.denah; break;
+      case 'ketToggle': if (d.v === 'm') k.ketMapel = !k.ketMapel; else k.ketGuru = !k.ketGuru; break;
+      case 'ketDetail': {
+        const s = new Set(k.ketDetail ?? []);
+        if (s.has(d.v ?? '')) s.delete(d.v ?? '');
+        else s.add(d.v ?? '');
+        k.ketDetail = [...s];
+        break;
+      }
       case 'skemaTukar': if (k.skema) delete k.skema; else k.skema = 'reguler'; break;
       case 'skemaMode': k.skema = d.mode === 'pekan' ? 'pekan' : 'reguler'; break;
       case 'denahBuka': bukaPenampil(BERKAS_DENAH, 'Denah sekolah (site plan 2026)'); return;
