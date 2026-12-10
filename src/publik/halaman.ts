@@ -496,7 +496,7 @@ function bagianKode(p: Proyek, k: Keadaan, jenis: 'm' | 'g', daftar: Map<string,
   if (!daftar.size) return '';
   const buka = jenis === 'm' ? !!k.ketMapel : !!k.ketGuru;
   const judul = jenis === 'm' ? 'Mapel' : 'Guru';
-  const tombol = `<button type="button" data-aksi="ketToggle" data-v="${jenis}" aria-expanded="${buka}" class="flex min-h-11 w-full items-center gap-2 text-left text-sm font-bold text-slate-800">${panahBuka(buka)}${judul} <span class="font-normal text-slate-500">(${daftar.size})</span><span class="ml-auto text-xs font-normal text-slate-500">${buka ? 'sembunyikan' : 'tampilkan'}</span></button>`;
+  const tombol = `<button type="button" data-aksi="ketToggle" data-v="${jenis}" aria-expanded="${buka}" class="flex min-h-10 w-full items-center gap-2 text-left text-sm font-bold text-slate-800">${panahBuka(buka)}${judul} <span class="font-normal text-slate-500">(${daftar.size})</span><span class="ml-auto text-xs font-normal text-slate-500">${buka ? 'sembunyikan' : 'tampilkan'}</span></button>`;
   if (!buka) return `<div class="mt-2 border-t border-slate-100 pt-2">${tombol}</div>`;
   const pg = pengampuPekan(p, k.tanggal);
   const grup = new Map<GrupKode, [string, string][]>();
@@ -509,7 +509,7 @@ function bagianKode(p: Proyek, k: Keadaan, jenis: 'm' | 'g', daftar: Map<string,
     const rows = xs.map(([kode, nama]) => {
       const id = `${jenis}:${kode}`;
       const o = terbuka.has(id);
-      return `<div class="border-t border-slate-100"><button type="button" data-aksi="ketDetail" data-v="${esc(id)}" aria-expanded="${o}" class="flex min-h-10 w-full items-center gap-2 py-0.5 text-left text-xs"><span class="inline-flex shrink-0">${panahBuka(o, false)}</span><span class="${jenis === 'm' ? 'w-14' : 'w-12'} shrink-0 whitespace-nowrap text-[13px] font-bold text-slate-800">${esc(kode)}</span><span class="min-w-0 text-[13px] text-slate-600 ${o ? 'font-semibold text-slate-800' : ''}">${esc(nama)}</span></button>${o ? `<div class="mb-1 ml-5 rounded-lg bg-slate-50 px-2 py-1 text-[11px]">${detailKode(p, pg, jenis, kode)}</div>` : ''}</div>`;
+      return `<div class="border-t border-slate-100"><button type="button" data-aksi="ketDetail" data-v="${esc(id)}" aria-expanded="${o}" class="flex min-h-9 w-full items-center gap-2 py-0.5 text-left text-xs"><span class="inline-flex shrink-0">${panahBuka(o, false)}</span><span class="${jenis === 'm' ? 'w-14' : 'w-12'} shrink-0 whitespace-nowrap text-[13px] font-bold text-slate-800">${esc(kode)}</span><span class="min-w-0 text-[13px] text-slate-600 ${o ? 'font-semibold text-slate-800' : ''}">${esc(nama)}</span></button>${o ? `<div class="mb-1 ml-5 rounded-lg bg-slate-50 px-2 py-1 text-[11px]">${detailKode(p, pg, jenis, kode)}</div>` : ''}</div>`;
     }).join('');
     return `<div class="mt-1.5"><div class="text-[10.5px] font-bold uppercase tracking-wide text-navy-600">${g} <span class="font-normal normal-case text-slate-400">(${xs.length})</span></div><div>${rows}</div>${g === 'Belum dikategorikan' ? `<div class="text-[10px] text-slate-400">${jenis === 'm' ? 'Kategori diisi admin di Master Data › Mapel.' : 'Guru tanpa "Mapel yang diampu" di Master Data.'}</div>` : ''}</div>`;
   }).join('');
