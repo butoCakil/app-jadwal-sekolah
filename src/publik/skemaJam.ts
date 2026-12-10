@@ -8,6 +8,7 @@ import { polaUntukTanggal } from '../model/kalender';
 import { identitasEfektif } from '../model/identitas';
 import { esc, seninPekan } from '../ui/util';
 import { kodeNonKbm } from './tampil';
+import { panahBuka } from './panah';
 
 /** Menyusun daftar hari: "Senin & Kamis", "Selasa & Rabu", "Senin–Rabu" bila berurutan tiga hari atau lebih. */
 export function namaHariBerlaku(hari: number[]): string {
@@ -104,5 +105,5 @@ export function skemaJamHtml(p: Proyek, tanggal: string, mode: 'reguler' | 'peka
 /** Bilah "Skema jam" di atas tabel: satu baris yang bisa dibuka-tutup (▾/▴); terbuka = kartu skema tampil di tempat, bukan jendela. */
 export function skemaBarHtml(p: Proyek, tanggal: string, mode: 'reguler' | 'pekan' | undefined): string {
   const buka = mode !== undefined;
-  return `<section class="mb-3"><button data-aksi="skemaTukar" class="pk-btn w-full !justify-between" aria-expanded="${buka}"><span>Skema jam pelajaran<span class="hidden font-normal text-abu sm:inline"> · nomor jam ke-1, 2, 3 … dan waktunya</span></span><span aria-hidden="true">${buka ? '▴' : '▾'}</span></button>${buka ? `<div class="mt-2 rounded-xl border border-garis bg-white p-3 sm:p-4">${skemaJamHtml(p, tanggal, mode)}</div>` : ''}</section>`;
+  return `<section class="mb-3"><button data-aksi="skemaTukar" class="pk-btn w-full !justify-between" aria-expanded="${buka}"><span>Skema jam pelajaran<span class="hidden font-normal text-abu sm:inline"> · nomor jam ke-1, 2, 3 … dan waktunya</span></span>${panahBuka(buka)}</button>${buka ? `<div class="mt-2 rounded-xl border border-garis bg-white p-3 sm:p-4">${skemaJamHtml(p, tanggal, mode)}</div>` : ''}</section>`;
 }

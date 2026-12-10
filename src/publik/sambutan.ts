@@ -3,6 +3,7 @@
 
 import type { Proyek } from '../model/tipe';
 import { esc } from '../ui/util';
+import { panahBuka } from './panah';
 import { daftarEntitasP, type ModeP } from './tampil';
 
 const KUNCI = 'jadwal-publik-sambutan';
@@ -93,7 +94,7 @@ export function htmlSambutan(p: Proyek, s: KeadaanSambutan, otomatis: boolean): 
   } else {
     const ruang = daftarEntitasP(p, 'ruang');
     isi = `<div class="grid gap-2 sm:grid-cols-3">${tombolPilih('data-tab="semua" data-baris="rombel"', 'Semua kelas', KARTU + ' !py-2.5 font-semibold')}${tombolPilih('data-tab="semua" data-baris="guru"', 'Semua guru', KARTU + ' !py-2.5 font-semibold')}${tombolPilih('data-tab="semua" data-baris="ruang"', 'Semua ruang', KARTU + ' !py-2.5 font-semibold')}</div>
-      <button type="button" data-sambut="ruangTukar" aria-expanded="${!!s.pilihRuang}" class="mt-3 text-sm font-semibold text-navy-700 underline">Satu ruang tertentu ${s.pilihRuang ? '▴' : '▾'}</button>
+      <button type="button" data-sambut="ruangTukar" aria-expanded="${!!s.pilihRuang}" class="mt-3 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-navy-700 underline">Satu ruang tertentu ${panahBuka(!!s.pilihRuang, false)}</button>
       ${s.pilihRuang ? `<div class="mt-2 flex flex-wrap gap-1.5">${ruang.map((r) => tombolPilih(`data-tab="ruang" data-id="${esc(r.id)}"`, esc(r.label), 'rounded-md border border-slate-300 bg-white px-2 py-1 font-mono text-xs font-semibold hover:border-navy-600 hover:bg-blue-50')).join('')}</div>` : ''}`;
   }
   const judul = !s.peran ? 'Selamat datang' : s.peran === 'siswa' ? 'Saya siswa' : s.peran === 'guru' ? 'Saya guru' : 'Tampilan lain';
