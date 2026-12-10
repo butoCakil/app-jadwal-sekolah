@@ -140,8 +140,11 @@ describe('akses ruang', () => {
     const r = terapkanInstruksi(p, {}, u.instruksi);
     expect(r.galat).toEqual([]);
     const sem = daftarSemester(p)[0] as NonNullable<ReturnType<typeof daftarSemester>[0]>;
-    expect(sem.akses).toHaveLength(2);
-    expect(sem.akses?.[1]?.subjek.rombelIds).toEqual([rb(p, 'XII TE 1')]);
+    // "XII TE: D1, B3 boleh, lainnya tidak" ditulis di baris kelompok peta kelas (Boleh + Tidak, ruang lain diuraikan), Utama di sel kelas
+    expect(sem.akses).toHaveLength(3);
+    expect(sem.akses?.slice(0, 2).map((a) => a.status).sort()).toEqual(['boleh', 'tidak']);
+    expect(sem.akses?.slice(0, 2).every((a) => !a.lainnya && JSON.stringify(a.subjek) === JSON.stringify({ tingkat: ['XII'], jurusan: ['TE'] }))).toBe(true);
+    expect(sem.akses?.[2]?.subjek.rombelIds).toEqual([rb(p, 'XII TE 1')]);
     expect(ringkasData(p, {})).toContain('AKSES RUANG');
     expect(ringkasData(p, {})).toContain('XII TE 1');
     // kesalahan: utama dengan dua ruang, status salah, rombel digabung dengan tingkat, ruang tak dikenal
@@ -150,7 +153,7 @@ describe('akses ruang', () => {
     expect(uraiInstruksi([{ op: 'aksesRuang', rombel: 'XII TE 1', tingkat: ['XII'], ruang: ['D1'], status: 'boleh' }]).galat).toHaveLength(1);
     const x = uraiInstruksi([{ op: 'aksesRuang', ruang: ['ZZZ'], status: 'boleh' }]);
     expect(terapkanInstruksi(p, {}, x.instruksi).galat).toHaveLength(1);
-    expect(daftarSemester(p)[0]?.akses).toHaveLength(2); // gagal = tidak ada yang berubah (data dipulihkan)
+    expect(daftarSemester(p)[0]?.akses).toHaveLength(3); // gagal = tidak ada yang berubah (data dipulihkan)
     // hapus semua
     const h = terapkanInstruksi(p, {}, uraiInstruksi([{ op: 'aksesRuang', hapusSemua: true }]).instruksi);
     expect(h.galat).toEqual([]);

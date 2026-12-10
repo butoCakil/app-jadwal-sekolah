@@ -3,7 +3,7 @@
 
 import type { Proyek, StatusAkses } from '../model/tipe';
 import { NAMA_STATUS, aturanGuru, aturanMapel, cariAkses, idAkses, kekhususan, ringkasSubjek, selesaikanAkses, utamaKembar } from '../model/akses';
-import { ambilIsiRuang, hitungIsiRuang, kosongkanIsiRuang, pasangIsiRuang, ringkasProfil, simpanProfil, ubahSel, type UbahanSel } from '../model/petaAkses';
+import { ambilIsiRuang, hitungIsiRuang, kosongkanIsiRuang, pasangIsiRuang, petaKelompok, ringkasProfil, simpanProfil, ubahSel, ubahSelKelompok, type LingkupKelompok, type UbahanSel } from '../model/petaAkses';
 import { daftarSemester } from '../model/simpul';
 import type { Konteks } from './konteks';
 import { aturModeAkses, kartuAkses, sakelarUtama } from './aksesRuang';
@@ -146,19 +146,30 @@ function petaHtml(k: Konteks, l: Lapisan): string {
   };
   const kepalaKolom = `<tr><th class="sticky left-0 z-20 w-[10.5rem] min-w-[10.5rem] bg-white"></th>${grup.map((x) => `<th colspan="${x.ruang.length}" class="border-l-2 border-white bg-slate-100 px-1 py-0.5 text-[11px] font-bold text-navy-700">${esc(x.kategori)}</th>`).join('')}</tr>
     <tr><th class="sticky left-0 z-20 w-[10.5rem] min-w-[10.5rem] bg-white text-left text-[11px] font-semibold"><span class="inline-block w-[4.5rem] text-slate-500">Kelas</span><span class="text-sky-700">Ruang utama</span></th>${kolom.map((r) => `<th class="px-0 align-bottom"><button data-aksi="petaKolom" data-u="${esc(r.id)}" class="mx-auto block h-12 text-[10px] font-semibold text-slate-600 hover:text-navy-700" style="writing-mode:vertical-rl;transform:rotate(180deg)" title="${esc(`${r.kode} · ${r.nama}`)}: klik untuk mengecat satu kolom (kelas yang tampil)">${esc(r.kode.replace(/^RK\./, ''))}</button></th>`).join('')}</tr>`;
-  const badan = jurusan.map((j) => {
+  // baris kelompok: aturan untuk semua kelas (angkatan yang tampil) atau satu jurusan; kelas baru otomatis ikut
+  const lapisKel = [p.akses, s1?.akses, g1?.akses];
+  const lingkupKel = (j: string): LingkupKelompok => ({ ...(st.angkatan ? { tingkat: st.angkatan } : {}), ...(j ? { jurusan: j } : {}) });
+  const selKelompok = (j: string, u: string): string => {
+    const lk = lingkupKel(j);
+    const s = petaKelompok(lapisKel, lk).get(u);
+    const sini = petaKelompok([l.wadah.akses], lk).has(u);
+    const label = `${j ? `jurusan ${j}` : 'semua kelas'}${st.angkatan ? ` angkatan ${st.angkatan}` : ''}`;
+    return `<td class="bg-slate-50 p-0"><button data-aksi="petaGrup" data-j="${esc(j)}" data-u="${esc(u)}" class="block h-5 w-6 rounded-sm text-[10px] font-extrabold ${s ? WARNA_SEL[s] : 'hover:bg-navy-600/20'} ${sini ? 'peta-ubah' : ''}" title="${esc(`${p.master.ruang.find((x) => x.id === u)?.kode ?? ''} untuk ${label}: ${s ? NAMA_STATUS[s] : 'tidak diatur'}. Pilih kuas lalu klik untuk mengatur seluruh ${label} (kelas baru ikut).`)}">${s ? HURUF[s] : ''}</button></td>`;
+  };
+  const barisSemua = `<tr><th class="sticky left-0 z-10 w-[10.5rem] min-w-[10.5rem] whitespace-nowrap bg-slate-100 px-1 py-1 text-left text-xs font-extrabold text-navy-800">${st.angkatan ? `Angkatan ${esc(st.angkatan)}` : 'Semua kelas'} <span class="font-normal text-slate-500">${rombel.length} kelas</span></th>${kolom.map((u) => selKelompok('', u.id)).join('')}</tr>`;
+  const badan = barisSemua + jurusan.map((j) => {
     const anggota = rombel.filter((r) => r.jurusan === j);
     const baris = anggota.map((r) => {
       const utama = [...(efektif.sel.get(r.id) ?? [])].find(([, s]) => s === 'utama')?.[0] ?? '';
       const opsi = `<option value="">—</option>${kolom.map((u) => `<option value="${esc(u.id)}" ${u.id === utama ? 'selected' : ''}>${esc(u.kode)}</option>`).join('')}`;
       return `<tr><th class="sticky left-0 z-10 w-[10.5rem] min-w-[10.5rem] bg-white pr-1 text-left"><div class="flex items-center"><button data-aksi="petaBaris" data-r="${esc(r.id)}" class="w-[4.5rem] truncate text-left text-xs font-bold hover:text-navy-700" title="${esc(r.kode)}: klik untuk mengecat satu baris">${esc(r.kode)}</button><select data-aksi="petaUtama" data-r="${esc(r.id)}" class="w-[5.5rem] rounded border px-1 py-0 text-[11px] font-bold ${kelasKembar.has(r.id) ? 'border-red-400 bg-red-50 text-red-700' : 'border-slate-300 bg-sky-50 text-sky-800'}">${opsi}</select></div></th>${kolom.map((u) => sel(r.id, u.id)).join('')}</tr>`;
     }).join('');
-    return `<tr><th class="sticky left-0 z-10 w-[10.5rem] min-w-[10.5rem] whitespace-nowrap bg-slate-50 px-1 py-1 text-left text-xs font-extrabold text-navy-800">Jurusan ${esc(j)} <span class="font-normal text-slate-500">${anggota.length} kelas</span></th>${kolom.map((u) => `<td class="bg-slate-50 p-0"><button data-aksi="petaGrup" data-j="${esc(j)}" data-u="${esc(u.id)}" class="block h-4 w-6 rounded-sm hover:bg-navy-600/20" title="${esc(`${u.kode}: cat untuk semua kelas ${j} yang tampil`)}"></button></td>`).join('')}</tr>${baris}`;
+    return `<tr><th class="sticky left-0 z-10 w-[10.5rem] min-w-[10.5rem] whitespace-nowrap bg-slate-50 px-1 py-1 text-left text-xs font-extrabold text-navy-800">Jurusan ${esc(j)} <span class="font-normal text-slate-500">${anggota.length} kelas</span></th>${kolom.map((u) => selKelompok(j, u.id)).join('')}</tr>${baris}`;
   }).join('');
   const kuasHtml = KUAS.map((x) => `<button data-aksi="petaKuas" data-v="${x.v}" title="${esc(x.ket)}" aria-pressed="${st.kuas === x.v}" class="rounded-lg border-2 px-2 py-1 text-xs font-bold ${x.kelas} ${st.kuas === x.v ? 'border-navy-700 bg-white shadow ring-2 ring-navy-600/20' : 'border-slate-200 bg-white'}">${x.label}</button>`).join('');
   return `<div class="kartu min-w-0 p-4">
     <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-slate-700">Kuas:</span>${kuasHtml}</div>
-    <div class="mt-1 text-xs text-slate-500">${st.kuas === 'lihat' ? 'Klik sel untuk melihat dari mana pengaturannya. Pilih kuas lain untuk mengubah: klik atau seret di atas sel; klik nama kelas, kode ruang, atau baris jurusan untuk satu baris, kolom, atau jurusan sekaligus.' : `Kuas <b>${esc(KUAS.find((x) => x.v === st.kuas)?.label ?? '')}</b>: klik atau seret di atas sel. Klik nama kelas = satu baris, kode ruang = satu kolom, baris jurusan = semua kelas jurusan itu.`}</div>
+    <div class="mt-1 text-xs text-slate-500">${st.kuas === 'lihat' ? 'Klik sel untuk melihat dari mana pengaturannya. Pilih kuas lain untuk mengubah: klik atau seret di atas sel; klik nama kelas atau kode ruang untuk satu baris atau kolom sekaligus. Baris abu-abu (Semua kelas, Jurusan …) menyimpan satu aturan untuk seluruh kelompok itu; kelas baru ikut.' : `Kuas <b>${esc(KUAS.find((x) => x.v === st.kuas)?.label ?? '')}</b>: klik atau seret di atas sel. Klik nama kelas = satu baris, kode ruang = satu kolom; sel di baris abu-abu (Semua kelas, Jurusan …) = satu aturan untuk seluruh kelompok itu.`}</div>
     <div class="mt-2 flex flex-wrap items-center gap-3 text-xs"><div class="pk-seg">${['', ...tingkat].map((t) => `<button data-aksi="petaAngkatan" data-v="${esc(t)}" aria-pressed="${st.angkatan === t}">${t ? esc(t) : 'Semua'}</button>`).join('')}</div>
       <span class="flex items-center gap-1"><i class="inline-block h-3.5 w-3.5 rounded bg-slate-100"></i>tidak diatur (ikut jenis ruang mapel)</span>
       <span class="flex items-center gap-1"><i class="peta-ubah inline-block h-3.5 w-3.5 rounded bg-white"></i>diatur ${l.master ? 'per kelas' : 'di sini'}</span>
@@ -259,9 +270,28 @@ export function klikPeta(k: Konteks, el: HTMLElement): boolean {
       terapkanSel(k, master, [{ rombelId: d.r ?? '', ruangId: d.u ?? '', status: v }]);
       return true;
     }
-    case 'petaBaris':
-    case 'petaKolom':
     case 'petaGrup': {
+      const lk: LingkupKelompok = { ...(st.angkatan ? { tingkat: st.angkatan } : {}), ...(d.j ? { jurusan: d.j } : {}) };
+      const label = `${d.j ? `jurusan ${d.j}` : 'semua kelas'}${st.angkatan ? ` angkatan ${st.angkatan}` : ''}`;
+      if (st.kuas === 'lihat') {
+        k.lapor(`Baris ${label}: pilih kuas (Boleh, Cadangan, Tidak, atau Ikut induk) lalu klik sel ruang untuk mengatur seluruh ${label}; kelas baru otomatis ikut.`);
+        return true;
+      }
+      if (st.kuas === 'utama') {
+        k.lapor('Ruang Utama hanya untuk satu kelas: atur lewat pilihan "Ruang utama" di tiap baris kelas.');
+        return true;
+      }
+      const status = st.kuas === 'hapus' ? null : st.kuas;
+      const kelas = rombelTampil(k).filter((r) => !d.j || k.p.master.rombel.find((x) => x.id === r)?.jurusan === d.j);
+      ubahWadah(k, master, (w) => {
+        const hasil = ubahSelKelompok(w.akses, lk, [{ ruangId: d.u ?? '', status }], kelas);
+        if (hasil.length) w.akses = hasil;
+        else delete w.akses;
+      });
+      return true;
+    }
+    case 'petaBaris':
+    case 'petaKolom': {
       if (st.kuas === 'lihat') {
         k.lapor('Pilih kuas dulu (Utama, Boleh, Cadangan, Tidak, atau Ikut induk), lalu klik lagi.');
         return true;
@@ -277,8 +307,7 @@ export function klikPeta(k: Konteks, el: HTMLElement): boolean {
       const ruang = kelompokRuang(k.p).flatMap((x) => x.ruang).map((r) => r.id);
       const kelas = rombelTampil(k);
       const sel: [string, string][] = d.aksi === 'petaBaris' ? ruang.map((u) => [d.r ?? '', u])
-        : d.aksi === 'petaKolom' ? kelas.map((r) => [r, d.u ?? ''])
-        : kelas.filter((r) => k.p.master.rombel.find((x) => x.id === r)?.jurusan === d.j).map((r) => [r, d.u ?? '']);
+        : kelas.map((r) => [r, d.u ?? '']);
       cat(k, sel);
       return true;
     }

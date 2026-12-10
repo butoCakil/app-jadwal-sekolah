@@ -1,5 +1,6 @@
 import type { Kegiatan, KeteranganTingkat, PolaBernama, PolaMinggu, Proyek, Rombel, Skema, VersiJadwal } from './tipe';
 import { kapasitasKbm } from './skema';
+import { rapikanAksesProyek } from './matriksAkses';
 
 /** Hari dalam pekan dari tanggal ISO: 0 = Senin .. 6 = Minggu. Memakai UTC agar tidak terpengaruh zona waktu. */
 export function hariPekan(tanggal: string): number {
@@ -150,6 +151,8 @@ export function migrasiPola<T extends Proyek>(p: T): T {
   }
   delete p.semester;
   lengkapiKeterangan(p);
+  // aturan ruang kelompok dipecah per sel (hasil sama) agar semuanya tampil dan bisa disunting di matriks
+  rapikanAksesProyek(p);
   return p;
 }
 

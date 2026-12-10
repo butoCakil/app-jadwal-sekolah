@@ -1,6 +1,6 @@
 import type { AturanAkses, Kegiatan, Proyek, Semester, StatusAkses } from '../model/tipe';
 import { usulRuangTetap } from '../model/akses';
-import { ambilIsiRuang, kosongkanIsiRuang, pasangIsiRuang, ringkasProfil, simpanProfil, ubahSel } from '../model/petaAkses';
+import { ambilIsiRuang, kosongkanIsiRuang, pasangIsiRuang, ringkasProfil, simpanProfil, ubahSel, ubahSelKelompok } from '../model/petaAkses';
 import { keadaanMapel, tulisMapel, ubahSelGuru, ubahSelMapel, type Lingkup, type UbahanHanya } from '../model/matriksAkses';
 import { daftarSemester, semesterKegiatan, tidakAktifPada } from '../model/simpul';
 
@@ -9,7 +9,7 @@ import { daftarSemester, semesterKegiatan, tidakAktifPada } from '../model/simpu
  * menghapus pengaturan satu sel (kembali mengikuti induk), profil ruang, dan membagi ruang Utama yang berebut.
  */
 export type OpRuang =
-  | { op: 'hapusAkses'; mapel?: string[]; guru?: string[]; rombel?: string[]; tingkat?: string; jurusan?: string; ruang: string[] }
+  | { op: 'hapusAkses'; mapel?: string[]; guru?: string[]; rombel?: string[]; tingkat?: string[]; jurusan?: string[]; ruang: string[] }
   | { op: 'profilRuang'; aksi: 'simpan' | 'pakai' | 'salin' | 'kosongkan'; nama?: string; dari?: string }
   | { op: 'bagiUtama' };
 
@@ -21,10 +21,6 @@ const daftarKode = (v: unknown): string[] | null | undefined => {
   if (typeof v === 'string' && v.trim()) return [v.trim()];
   if (Array.isArray(v) && v.length && v.every((s) => typeof s === 'string' && s.trim())) return (v as string[]).map((s) => s.trim());
   return null;
-};
-const satuKode = (v: unknown): string | null | undefined => {
-  const d = daftarKode(v);
-  return d === undefined ? undefined : d && d.length === 1 ? (d[0] as string) : null;
 };
 
 export function uraiRuang(x: Record<string, unknown>, t: string, galat: string[]): OpRuang | null {
@@ -50,17 +46,13 @@ export function uraiRuang(x: Record<string, unknown>, t: string, galat: string[]
   const mapel = daftarKode(x.mapel);
   const guru = daftarKode(x.guru);
   const rombel = daftarKode(x.rombel);
-  const tingkat = satuKode(x.tingkat);
-  const jurusan = satuKode(x.jurusan);
+  const tingkat = daftarKode(x.tingkat);
+  const jurusan = daftarKode(x.jurusan);
   if (!ruang) galat.push(`${t} (hapusAkses): ruang harus daftar kode ruang, minimal satu.`);
-  else if (mapel === null || guru === null || rombel === null || tingkat === null || jurusan === null) galat.push(`${t} (hapusAkses): mapel, guru, rombel berupa kode atau daftar kode; tingkat dan jurusan satu nilai.`);
-  else if (mapel) {
-    if (mapel.length !== 1 || guru || rombel) galat.push(`${t} (hapusAkses): untuk mapel isi satu kode mapel (opsional tingkat dan/atau jurusan), tanpa guru atau rombel. Aturan mapel khusus kelas atau guru tidak dihapus lewat operasi ini.`);
-  } else if (guru) {
-    if (rombel || tingkat || jurusan) galat.push(`${t} (hapusAkses): untuk guru cukup kode guru dan ruang (aturan guru yang berlaku di semua kelasnya).`);
-  } else if (rombel) {
-    if (tingkat || jurusan) galat.push(`${t} (hapusAkses): untuk kelas isi rombel dan ruang saja.`);
-  } else galat.push(`${t} (hapusAkses): isi salah satu dari mapel, guru, atau rombel.`);
+  else if (mapel === null || guru === null || rombel === null || tingkat === null || jurusan === null) galat.push(`${t} (hapusAkses): mapel, guru, rombel, tingkat, jurusan berupa kode atau daftar kode.`);
+  else if (rombel && (tingkat || jurusan)) galat.push(`${t} (hapusAkses): rombel tidak boleh digabung dengan tingkat atau jurusan.`);
+  else if (mapel && (mapel.length !== 1 || (guru && guru.length !== 1) || (rombel && rombel.length !== 1))) galat.push(`${t} (hapusAkses): untuk mapel isi satu kode mapel; opsional satu guru, dan satu rombel atau tingkat/jurusan (lingkup matriks).`);
+  else if (!mapel && !guru && !rombel && !tingkat && !jurusan) galat.push(`${t} (hapusAkses): isi mapel, guru, rombel, atau tingkat/jurusan (baris kelompok peta kelas).`);
   if (galat.length > n || !ruang) return null;
   return { op: 'hapusAkses', ruang, ...(mapel ? { mapel } : {}), ...(guru ? { guru } : {}), ...(rombel ? { rombel } : {}), ...(tingkat ? { tingkat } : {}), ...(jurusan ? { jurusan } : {}) };
 }
@@ -81,43 +73,65 @@ export interface SubjekId {
 }
 
 /**
- * Menulis satu aturan akses sebagai sel matriks bila bentuknya sederhana (kelas × ruang, guru × ruang, mapel × ruang pada satu lingkup),
- * supaya tidak menumpuk aturan kembar dan tampil persis seperti disunting di matriks. Mengembalikan false bila bentuknya lebih rumit
- * (dipakai cara lama: tambah satu aturan).
+ * Menulis satu aturan akses sebagai sel matriks (peta kelas × ruang beserta baris kelompoknya, Guru × Ruang, Mapel × Ruang), supaya
+ * tidak menumpuk aturan kembar dan semuanya tampil serta bisa disunting di layar. Beberapa kelas/guru/mapel sekaligus ditulis sel demi
+ * sel (hasil sama); aturan mapel/guru boleh untuk beberapa angkatan/jurusan sekaligus (lingkup matriks bisa memilih banyak); aturan kelas
+ * untuk angkatan/jurusan ditulis di baris kelompok peta kelas. "Ruang lainnya" pada aturan kelas diuraikan menjadi sel ruang satu per satu
+ * (`semuaRuang`). Mengembalikan false hanya bila bentuknya memang tidak punya tempat di matriks (mis. Utama untuk banyak kelas sekaligus).
  */
-export function tulisAksesSederhana(w: Wadah, s: SubjekId, ruangIds: string[], status: StatusAkses, lainnya?: 'tidak' | 'cadangan'): boolean {
-  const kosongLain = !s.mapelIds.length && !s.guruIds.length && !s.rombelIds.length && !s.tingkat.length && !s.jurusan.length;
-  if (kosongLain) return false;
-  const lingkupSatu = (s.rombelIds.length === 1 && !s.tingkat.length && !s.jurusan.length) || (!s.rombelIds.length && s.tingkat.length <= 1 && s.jurusan.length <= 1);
-  if (s.mapelIds.length && s.guruIds.length <= 1 && lingkupSatu && (status === 'boleh' || status === 'tidak' || status === 'cadangan')) {
+export function tulisAksesSederhana(w: Wadah, s: SubjekId, ruangIds: string[], status: StatusAkses, lainnya?: 'tidak' | 'cadangan', semuaRuang: string[] = []): boolean {
+  if (s.rombelIds.length && (s.tingkat.length || s.jurusan.length)) return false;
+  const lingkupKelas: Lingkup[] = s.rombelIds.length ? s.rombelIds.map((rombelId) => ({ rombelId })) : [{ ...(s.tingkat.length ? { tingkat: [...s.tingkat] } : {}), ...(s.jurusan.length ? { jurusan: [...s.jurusan] } : {}) }];
+  if (s.mapelIds.length && (status === 'boleh' || status === 'tidak' || status === 'cadangan')) {
     if (lainnya === 'cadangan' || (lainnya === 'tidak' && status !== 'boleh')) return false;
     if (status !== 'boleh' && !ruangIds.length) return false;
-    const l: Lingkup = { ...(s.rombelIds[0] ? { rombelId: s.rombelIds[0] } : {}), ...(s.tingkat[0] ? { tingkat: s.tingkat[0] } : {}), ...(s.jurusan[0] ? { jurusan: s.jurusan[0] } : {}), ...(s.guruIds[0] ? { guruId: s.guruIds[0] } : {}) };
     let d = w.akses ?? [];
-    for (const m of s.mapelIds) {
-      const cur = keadaanMapel(d, m, l);
-      const tanpa = (xs: string[]) => xs.filter((u) => !ruangIds.includes(u));
-      d = status === 'boleh'
-        ? tulisMapel(d, m, l, { prio: [...ruangIds], tidak: tanpa(cur.tidak), cadangan: tanpa(cur.cadangan), hanya: lainnya === 'tidak' && ruangIds.length > 0, lepas: !ruangIds.length })
-        : status === 'cadangan'
-          ? tulisMapel(d, m, l, { cadangan: [...new Set([...cur.cadangan, ...ruangIds])], prio: tanpa(cur.prio), tidak: tanpa(cur.tidak) })
-          : tulisMapel(d, m, l, { tidak: [...new Set([...cur.tidak, ...ruangIds])], prio: tanpa(cur.prio), cadangan: tanpa(cur.cadangan) });
+    for (const lk of lingkupKelas) for (const guruId of s.guruIds.length ? s.guruIds : [undefined]) {
+      const l: Lingkup = { ...lk, ...(guruId ? { guruId } : {}) };
+      for (const m of s.mapelIds) {
+        const cur = keadaanMapel(d, m, l);
+        const tanpa = (xs: string[]) => xs.filter((u) => !ruangIds.includes(u));
+        d = status === 'boleh'
+          ? tulisMapel(d, m, l, { prio: [...ruangIds], tidak: tanpa(cur.tidak), cadangan: tanpa(cur.cadangan), hanya: lainnya === 'tidak' && ruangIds.length > 0, lepas: !ruangIds.length })
+          : status === 'cadangan'
+            ? tulisMapel(d, m, l, { cadangan: [...new Set([...cur.cadangan, ...ruangIds])], prio: tanpa(cur.prio), tidak: tanpa(cur.tidak) })
+            : tulisMapel(d, m, l, { tidak: [...new Set([...cur.tidak, ...ruangIds])], prio: tanpa(cur.prio), cadangan: tanpa(cur.cadangan) });
+      }
     }
     tutup(w, d);
     return true;
   }
-  const hanyaGuru = lainnya === 'tidak' && status === 'boleh' && s.guruIds.length === 1;
-  if (s.guruIds.length && !s.mapelIds.length && lingkupSatu && (status === 'boleh' || status === 'tidak' || status === 'cadangan') && (!lainnya || hanyaGuru) && ruangIds.length) {
-    const l: Lingkup = s.rombelIds[0] ? { rombelId: s.rombelIds[0] } : { ...(s.tingkat[0] ? { tingkat: s.tingkat[0] } : {}), ...(s.jurusan[0] ? { jurusan: s.jurusan[0] } : {}) };
-    const hanya: UbahanHanya[] = hanyaGuru ? [{ guruId: s.guruIds[0] as string, hanya: true }] : [];
-    tutup(w, ubahSelGuru(w.akses, s.guruIds.flatMap((guruId) => ruangIds.map((ruangId) => ({ guruId, ruangId, status }))), l, hanya));
+  if (s.mapelIds.length) return false;
+  const hanyaGuru = lainnya === 'tidak' && status === 'boleh';
+  if (s.guruIds.length && (status === 'boleh' || status === 'tidak' || status === 'cadangan') && (!lainnya || hanyaGuru) && ruangIds.length) {
+    let d = w.akses ?? [];
+    for (const l of lingkupKelas) {
+      // "hanya ruang ini" ditulis per guru (sel matriks guru menandai satu guru)
+      for (const kelompok of hanyaGuru ? s.guruIds.map((g) => [g]) : [s.guruIds]) {
+        const hanya: UbahanHanya[] = hanyaGuru ? [{ guruId: kelompok[0] as string, hanya: true }] : [];
+        d = ubahSelGuru(d, kelompok.flatMap((guruId) => ruangIds.map((ruangId) => ({ guruId, ruangId, status }))), l, hanya);
+      }
+    }
+    tutup(w, d);
     return true;
   }
-  if (s.rombelIds.length && !s.mapelIds.length && !s.guruIds.length && !s.tingkat.length && !s.jurusan.length && !lainnya && ruangIds.length) {
-    tutup(w, ubahSel(w.akses, s.rombelIds.flatMap((rombelId) => ruangIds.map((ruangId) => ({ rombelId, ruangId, status })))));
+  if (s.guruIds.length) return false;
+  // aturan kelas: "ruang lainnya" diuraikan menjadi sel satu per satu
+  const sel: { ruangId: string; status: StatusAkses }[] = [...ruangIds.map((ruangId) => ({ ruangId, status })), ...(lainnya ? semuaRuang.filter((u) => !ruangIds.includes(u)).map((ruangId) => ({ ruangId, status: lainnya as StatusAkses })) : [])];
+  if (!sel.length) return false;
+  if (s.rombelIds.length) {
+    tutup(w, ubahSel(w.akses, s.rombelIds.flatMap((rombelId) => sel.map((x) => ({ rombelId, ...x })))));
     return true;
   }
-  return false;
+  // baris kelompok peta kelas: semua kelas, angkatan, jurusan, atau angkatan + jurusan (beberapa nilai = beberapa baris)
+  // Utama hanya satu kelas per ruang: tidak ada baris kelompok untuk Utama
+  if (status === 'utama') return false;
+  let d = w.akses ?? [];
+  for (const t of s.tingkat.length ? s.tingkat : [undefined]) for (const j of s.jurusan.length ? s.jurusan : [undefined]) {
+    d = ubahSelKelompok(d, { ...(t ? { tingkat: t } : {}), ...(j ? { jurusan: j } : {}) }, sel);
+  }
+  tutup(w, d);
+  return true;
 }
 
 interface Hasil {
@@ -175,15 +189,23 @@ export function terapkanRuang(p: Proyek, g: Kegiatan | undefined, sem: Semester 
   const rombel = (ins.rombel ?? []).map((k) => cari(peta.rombel, k, 'rombel', gl));
   const guru = (ins.guru ?? []).map((k) => cari(peta.guru, k, 'guru', gl));
   const mapel = (ins.mapel ?? []).map((k) => cari(peta.mapel, k, 'mapel', gl));
-  const tingkat = ins.tingkat ? (p.master.rombel.find((r) => norm(r.tingkat) === norm(ins.tingkat as string))?.tingkat ?? (gl.push(`Angkatan tidak dikenal: "${ins.tingkat}".`), '')) : '';
-  const jurusan = ins.jurusan ? (p.master.rombel.find((r) => norm(r.jurusan) === norm(ins.jurusan as string))?.jurusan ?? (gl.push(`Jurusan tidak dikenal: "${ins.jurusan}".`), '')) : '';
+  const tingkat = (ins.tingkat ?? []).map((v) => p.master.rombel.find((r) => norm(r.tingkat) === norm(v))?.tingkat ?? (gl.push(`Angkatan tidak dikenal: "${v}".`), ''));
+  const jurusan = (ins.jurusan ?? []).map((v) => p.master.rombel.find((r) => norm(r.jurusan) === norm(v))?.jurusan ?? (gl.push(`Jurusan tidak dikenal: "${v}".`), ''));
   if (gl.length) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
   const sebelum = JSON.stringify(w.akses ?? []);
+  const lk: Lingkup = rombel.length === 1 ? { rombelId: rombel[0] as string } : { ...(tingkat.length ? { tingkat } : {}), ...(jurusan.length ? { jurusan } : {}) };
   if (mapel.length) {
-    const l: Lingkup = { ...(tingkat ? { tingkat } : {}), ...(jurusan ? { jurusan } : {}) };
-    tutup(w, ubahSelMapel(w.akses, l, ruang.map((ruangId) => ({ mapelId: mapel[0] as string, ruangId, aksi: 'hapus' as const }))));
-  } else if (guru.length) tutup(w, ubahSelGuru(w.akses, guru.flatMap((guruId) => ruang.map((ruangId) => ({ guruId, ruangId, status: null })))));
-  else tutup(w, ubahSel(w.akses, rombel.flatMap((rombelId) => ruang.map((ruangId) => ({ rombelId, ruangId, status: null })))));
-  if (JSON.stringify(w.akses ?? []) === sebelum) return void hasil.perubahan.push({ teks: `Tidak ada pengaturan sel yang dihapus di sini: ${(ins.mapel ?? ins.guru ?? ins.rombel ?? []).join(', ')} pada ${ins.ruang.join(', ')} memang belum diatur di ${g ? 'kegiatan ini' : 'jadwal induk'} (${tujuan}). Aturan rumit (khusus kelas/guru, "hanya ruang ini") tidak ikut terhapus.` });
-  hasil.perubahan.push({ teks: `Pengaturan ruang ${ins.ruang.join(', ')} untuk ${(ins.mapel ?? ins.guru ?? ins.rombel ?? []).join(', ')} dihapus, kembali mengikuti induk (${tujuan})` });
+    tutup(w, ubahSelMapel(w.akses, { ...lk, ...(guru[0] ? { guruId: guru[0] } : {}) }, ruang.map((ruangId) => ({ mapelId: mapel[0] as string, ruangId, aksi: 'hapus' as const }))));
+  } else if (guru.length) {
+    let d = w.akses ?? [];
+    for (const l of rombel.length ? rombel.map((rombelId) => ({ rombelId })) : [lk]) d = ubahSelGuru(d, guru.flatMap((guruId) => ruang.map((ruangId) => ({ guruId, ruangId, status: null }))), l);
+    tutup(w, d);
+  } else if (rombel.length) tutup(w, ubahSel(w.akses, rombel.flatMap((rombelId) => ruang.map((ruangId) => ({ rombelId, ruangId, status: null })))));
+  else {
+    let d = w.akses ?? [];
+    for (const tk of tingkat.length ? tingkat : [undefined]) for (const j of jurusan.length ? jurusan : [undefined]) d = ubahSelKelompok(d, { ...(tk ? { tingkat: tk } : {}), ...(j ? { jurusan: j } : {}) }, ruang.map((ruangId) => ({ ruangId, status: null })));
+    tutup(w, d);
+  }
+  if (JSON.stringify(w.akses ?? []) === sebelum) return void hasil.perubahan.push({ teks: `Tidak ada pengaturan sel yang dihapus di sini: ${(ins.mapel ?? ins.guru ?? ins.rombel ?? [...(ins.tingkat ?? []), ...(ins.jurusan ?? [])]).join(', ')} pada ${ins.ruang.join(', ')} memang belum diatur di ${g ? 'kegiatan ini' : 'jadwal induk'} (${tujuan}).` });
+  hasil.perubahan.push({ teks: `Pengaturan ruang ${ins.ruang.join(', ')} untuk ${(ins.mapel ?? ins.guru ?? ins.rombel ?? [...(ins.tingkat ?? []), ...(ins.jurusan ?? [])]).join(', ')} dihapus, kembali mengikuti induk (${tujuan})` });
 }

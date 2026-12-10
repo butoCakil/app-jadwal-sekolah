@@ -65,7 +65,7 @@ describe('AI × matriks ruang', () => {
 
   it('bagiUtama dan bidang tidak sah', () => {
     expect(uraiInstruksi([{ op: 'bagiUtama' }]).galat).toEqual([]);
-    expect(uraiInstruksi([{ op: 'hapusAkses', ruang: ['B3'] }]).galat.join()).toMatch(/salah satu dari mapel, guru, atau rombel/);
+    expect(uraiInstruksi([{ op: 'hapusAkses', ruang: ['B3'] }]).galat.join()).toMatch(/isi mapel, guru, rombel, atau tingkat\/jurusan/);
     expect(uraiInstruksi([{ op: 'hapusAkses', mapel: ['A', 'B'], ruang: ['B3'] }]).galat.join()).toMatch(/satu kode mapel/);
     expect(uraiInstruksi([{ op: 'profilRuang', aksi: 'salin', dari: 'x' }]).galat.join()).toMatch(/semester:<id>/);
   });

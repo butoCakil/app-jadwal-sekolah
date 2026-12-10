@@ -337,33 +337,44 @@ export const kosongkanMapel = (daftar: AturanAkses[] | undefined, mapelId: strin
 
 // ------------------------------------------------------------------ rapikan aturan kelompok
 
-/** Aturan mapel atau guru yang menyebut beberapa kelas, mapel, atau guru sekaligus (hasil pemindahan data lama). */
-export const aturanKelompok = (a: AturanAkses): boolean =>
-  (aturanMapel(a) || aturanGuru(a)) && ((a.subjek.mapelIds?.length ?? 0) > 1 || (a.subjek.rombelIds?.length ?? 0) > 1 || (a.subjek.guruIds?.length ?? 0) > 1 || (a.subjek.tingkat?.length ?? 0) > 1 || (a.subjek.jurusan?.length ?? 0) > 1);
+/**
+ * Aturan yang tidak bisa disunting sebagai satu sel: aturan mapel atau guru yang menyebut beberapa mapel, beberapa kelas tertentu,
+ * atau beberapa guru sekaligus; aturan kelas (tanpa mapel/guru) yang menyebut beberapa angkatan atau beberapa jurusan. Aturan mapel
+ * dan guru untuk beberapa angkatan/jurusan BUKAN kelompok: lingkup matriks bisa memilih beberapa angkatan/jurusan sekaligus.
+ */
+export const aturanKelompok = (a: AturanAkses): boolean => {
+  if (aturanMapel(a) || aturanGuru(a)) return (a.subjek.mapelIds?.length ?? 0) > 1 || (a.subjek.rombelIds?.length ?? 0) > 1 || (a.subjek.guruIds?.length ?? 0) > 1;
+  return !a.subjek.rombelIds?.length && ((a.subjek.tingkat?.length ?? 0) > 1 || (a.subjek.jurusan?.length ?? 0) > 1);
+};
+
+/** Aturan tanpa isi (bukan aturan mapel; tanpa ruang dan tanpa "ruang lainnya"): tidak berpengaruh apa pun. */
+export const aturanHampa = (a: AturanAkses): boolean => !aturanMapel(a) && !a.ruangIds.length && !a.lainnya;
 
 /**
- * Memecah aturan kelompok menjadi satu aturan per (mapel, kelas, guru) di tempat yang sama dan urutan yang sama. Hasil akhirnya persis
- * sama (urutan dan kekhususan terjaga); gunanya supaya tiap sel bisa disunting sendiri di matriks tanpa aturan kelompok yang tumpang tindih.
- * Aturan guru "hanya" dan yang berlingkup angkatan/jurusan tidak berubah.
+ * Memecah aturan kelompok menjadi aturan satu sel di tempat yang sama dan urutan yang sama. Hasil akhirnya persis sama (urutan dan
+ * kekhususan terjaga: kelas per kelas tetap kelas, angkatan per angkatan tetap angkatan); gunanya supaya tiap aturan tampil dan bisa
+ * disunting di matriks. Aturan mapel/guru tetap memakai beberapa angkatan/jurusan sekaligus (bisa dipilih di lingkup matriks).
  */
 export function pecahAturanKelompok(daftar: AturanAkses[] | undefined): { daftar: AturanAkses[]; dipecah: number; jadi: number } {
   let dipecah = 0;
   let jadi = 0;
   const hasil: AturanAkses[] = [];
   for (const a of daftar ?? []) {
-    if (!aturanKelompok(a) || (aturanGuru(a) && a.subjek.guruIds && a.subjek.guruIds.length > 1 && a.lainnya)) {
+    if (!aturanKelompok(a)) {
       hasil.push(a);
       continue;
     }
+    const mg = aturanMapel(a) || aturanGuru(a);
     const mapel: (string | undefined)[] = a.subjek.mapelIds?.length ? a.subjek.mapelIds : [undefined];
     const kelas: (string | undefined)[] = a.subjek.rombelIds?.length ? a.subjek.rombelIds : [undefined];
     const guru: (string | undefined)[] = a.subjek.guruIds?.length ? a.subjek.guruIds : [undefined];
-    const tingkat: (string | undefined)[] = a.subjek.tingkat?.length ? a.subjek.tingkat : [undefined];
-    const jurusan: (string | undefined)[] = a.subjek.jurusan?.length ? a.subjek.jurusan : [undefined];
+    // aturan mapel/guru: angkatan dan jurusan tetap berupa daftar; aturan kelas: dipecah per angkatan dan per jurusan
+    const tingkat: (string[] | undefined)[] = !a.subjek.tingkat?.length ? [undefined] : mg ? [a.subjek.tingkat] : a.subjek.tingkat.map((t) => [t]);
+    const jurusan: (string[] | undefined)[] = !a.subjek.jurusan?.length ? [undefined] : mg ? [a.subjek.jurusan] : a.subjek.jurusan.map((j) => [j]);
     dipecah++;
     // aturan mapel dengan beberapa guru berarti "salah satu dari guru itu": dipecah per guru juga
     for (const m of mapel) for (const k of kelas) for (const g of guru) for (const t of tingkat) for (const j of jurusan) {
-      const subjek: SubjekAkses = { ...(t ? { tingkat: [t] } : {}), ...(j ? { jurusan: [j] } : {}), ...(m ? { mapelIds: [m] } : {}), ...(k ? { rombelIds: [k] } : {}), ...(g ? { guruIds: [g] } : {}) };
+      const subjek: SubjekAkses = { ...(t ? { tingkat: [...t] } : {}), ...(j ? { jurusan: [...j] } : {}), ...(m ? { mapelIds: [m] } : {}), ...(k ? { rombelIds: [k] } : {}), ...(g ? { guruIds: [g] } : {}) };
       hasil.push({ ...a, id: idAkses(), subjek, ruangIds: [...a.ruangIds] });
       jadi++;
     }
@@ -371,11 +382,40 @@ export function pecahAturanKelompok(daftar: AturanAkses[] | undefined): { daftar
   return { daftar: hasil, dipecah, jadi };
 }
 
+/** Merapikan satu lapisan: aturan kelompok dipecah per sel (hasil sama) dan aturan hampa dibuang. */
+export function rapikanAkses(daftar: AturanAkses[] | undefined): { daftar: AturanAkses[]; dipecah: number; dibuang: number } {
+  const isi = daftar ?? [];
+  const tanpaHampa = isi.filter((a) => !aturanHampa(a));
+  const h = pecahAturanKelompok(tanpaHampa);
+  return { daftar: h.daftar, dipecah: h.dipecah, dibuang: isi.length - tanpaHampa.length };
+}
+
+/**
+ * Merapikan semua lapisan proyek (Master, semester, kegiatan) saat dimuat: tidak ada aturan yang hanya bisa dilihat di Pemeriksaan
+ * karena bentuknya kelompok. Mengembalikan jumlah aturan yang dipecah dan dibuang.
+ */
+export function rapikanAksesProyek(p: Pick<Proyek, 'akses' | 'semesters' | 'kalender'>): { dipecah: number; dibuang: number } {
+  let dipecah = 0;
+  let dibuang = 0;
+  for (const w of [p as { akses?: AturanAkses[] }, ...(p.semesters ?? []), ...(p.kalender ?? [])]) {
+    if (!w.akses?.length) continue;
+    const h = rapikanAkses(w.akses);
+    if (!h.dipecah && !h.dibuang) continue;
+    dipecah += h.dipecah;
+    dibuang += h.dibuang;
+    if (h.daftar.length) w.akses = h.daftar;
+    else delete w.akses;
+  }
+  return { dipecah, dibuang };
+}
+
 /** Aturan yang tidak punya tempat di matriks mana pun (kelas berlingkup angkatan/jurusan atau "ruang lainnya", dan aturan kelompok). */
 export function aturanSisa(a: AturanAkses): boolean {
   if (aturanKelompok(a)) return true;
   if (aturanMapel(a)) return !(a.subjek.mapelIds?.length === 1 && (a.subjek.guruIds?.length ?? 0) <= 1 && (a.subjek.rombelIds?.length ?? 0) <= 1 && (!a.subjek.rombelIds?.length || (!a.subjek.tingkat?.length && !a.subjek.jurusan?.length)));
   if (aturanGuru(a)) return !(a.status === 'boleh' || a.status === 'tidak' || a.status === 'cadangan') || !!a.catatan || (a.subjek.rombelIds?.length ?? 0) > 1 || (a.subjek.rombelIds?.length === 1 && (!!a.subjek.tingkat?.length || !!a.subjek.jurusan?.length)) || (!!a.lainnya && (a.lainnya !== 'tidak' || a.status !== 'boleh'));
-  // aturan kelas: sel peta = kelas tertentu tanpa angkatan/jurusan/"lainnya"
-  return !(a.subjek.rombelIds?.length && !a.subjek.tingkat?.length && !a.subjek.jurusan?.length && !a.lainnya);
+  // aturan kelas: sel peta = kelas tertentu, atau baris kelompok (semua kelas / satu angkatan / satu jurusan / keduanya), tanpa "lainnya"
+  if (a.lainnya) return true;
+  if (a.subjek.rombelIds?.length) return !!(a.subjek.tingkat?.length || a.subjek.jurusan?.length);
+  return (a.subjek.tingkat?.length ?? 0) > 1 || (a.subjek.jurusan?.length ?? 0) > 1;
 }

@@ -1,5 +1,6 @@
 import type { Aturan, AturanAkses, Beban, Kegiatan, Proyek, Semester, StatusAkses } from '../model/tipe';
 import { aturMapelBeban, idAkses, prioritasMapel } from '../model/akses';
+import { ruangDijadwalkan } from '../model/ruang';
 import { NAMA_HARI } from '../model/tipe';
 import { kategoriMapel } from '../model/kategoriMapel';
 import { kapasitasPola, polaDariId } from '../model/kalender';
@@ -808,8 +809,10 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         const jurusan = (ins.jurusan ?? []).map((v) => p.master.rombel.find((r) => norm(r.jurusan) === norm(v))?.jurusan ?? (gl.push(`Jurusan tidak dikenal: "${v}".`), ''));
         if (gl.length) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
         // bentuk sederhana ditulis sebagai sel matriks (kelas/guru/mapel × ruang) supaya tidak menumpuk aturan kembar; selebihnya satu aturan baru
-        if (!tulisAksesSederhana(t2, { mapelIds, guruIds, rombelIds, tingkat, jurusan }, ruangIds, ins.status as StatusAkses, ins.lainnya)) {
-          t2.akses = [...(t2.akses ?? []), { id: idAkses(), subjek: { ...(mapelIds.length ? { mapelIds } : {}), ...(guruIds.length ? { guruIds } : {}), ...(rombelIds.length ? { rombelIds } : {}), ...(tingkat.length ? { tingkat } : {}), ...(jurusan.length ? { jurusan } : {}) }, ruangIds, status: ins.status as StatusAkses, ...(ins.lainnya ? { lainnya: ins.lainnya } : {}) }];
+        // semua bentuk ditulis sebagai sel matriks (tidak ada aturan yang hanya tampil di Pemeriksaan); yang tidak punya tempat ditolak
+        const semuaRuang = p.master.ruang.filter(ruangDijadwalkan).map((u) => u.id);
+        if (!tulisAksesSederhana(t2, { mapelIds, guruIds, rombelIds, tingkat, jurusan }, ruangIds, ins.status as StatusAkses, ins.lainnya, semuaRuang)) {
+          return void hasil.galat.push(`${t} (aksesRuang): bentuk aturan ini tidak punya tempat di matriks (${ins.status === 'utama' && !rombelIds.length ? 'Utama hanya untuk kelas tertentu, satu ruang per kelas' : 'isi ruang, atau ubah lingkupnya'}). Tidak ditulis.`);
         }
         const siapaKelas = ins.rombel?.length ? ins.rombel.join(', ') : `${ins.tingkat?.length ? `kelas ${ins.tingkat.join('+')}` : 'semua kelas'}${ins.jurusan?.length ? ` jurusan ${ins.jurusan.join('+')}` : ''}`;
         const siapaGuru = ins.guru?.length ? `guru ${ins.guru.join(', ')} di ${ins.rombel?.length || ins.tingkat?.length || ins.jurusan?.length ? siapaKelas : 'semua kelas yang diajarnya'}` : siapaKelas;

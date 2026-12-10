@@ -71,6 +71,55 @@ export function ubahSel(daftar: AturanAkses[] | undefined, ubahan: UbahanSel[]):
   return [...semua.filter((a) => !aturanSel(a)), ...aturanDariPeta(peta, semua)];
 }
 
+// ------------------------------------------------------------------ baris kelompok (semua kelas / angkatan / jurusan)
+
+/** Lingkup baris kelompok di peta kelas: kosong = semua kelas; satu angkatan dan/atau satu jurusan. */
+export interface LingkupKelompok {
+  tingkat?: string;
+  jurusan?: string;
+}
+
+const samaSatu = (xs: string[] | undefined, v?: string): boolean => (v ? xs?.length === 1 && xs[0] === v : !xs?.length);
+
+/** Aturan kelas tanpa kelas tertentu yang tepat berlingkup baris kelompok ini (tanpa mapel, guru, atau "ruang lainnya"). */
+export const aturanKelompokKelas = (a: AturanAkses, l: LingkupKelompok): boolean =>
+  !aturanMapel(a) && !aturanGuru(a) && !a.subjek.guruIds?.length && !a.subjek.rombelIds?.length && !a.lainnya && samaSatu(a.subjek.tingkat, l.tingkat) && samaSatu(a.subjek.jurusan, l.jurusan);
+
+/** Isi baris kelompok menurut beberapa lapisan berurutan (yang belakangan menimpa). */
+export function petaKelompok(lapis: (AturanAkses[] | undefined)[], l: LingkupKelompok): Map<string, StatusAkses> {
+  const m = new Map<string, StatusAkses>();
+  for (const daftar of lapis) for (const a of daftar ?? []) if (aturanKelompokKelas(a, l)) for (const u of a.ruangIds) m.set(u, a.status);
+  return m;
+}
+
+/**
+ * Mengubah sel baris kelompok pada satu lapisan: aturan kelompok lingkup itu ditulis ulang (satu aturan per status) di tempat aturan
+ * lamanya. Sel kelas-kelas `kelas` pada ruang yang diubah di lapisan ini dihapus, supaya hasilnya benar-benar berlaku untuk semua kelas itu.
+ */
+export function ubahSelKelompok(daftar: AturanAkses[] | undefined, l: LingkupKelompok, ubahan: { ruangId: string; status: StatusAkses | null }[], kelas: string[] = []): AturanAkses[] {
+  const semua = daftar ?? [];
+  const m = petaKelompok([semua], l);
+  for (const u of ubahan) {
+    if (u.status) m.set(u.ruangId, u.status);
+    else m.delete(u.ruangId);
+  }
+  const subjek = { ...(l.tingkat ? { tingkat: [l.tingkat] } : {}), ...(l.jurusan ? { jurusan: [l.jurusan] } : {}) };
+  const lama = semua.filter((a) => aturanKelompokKelas(a, l));
+  const perStatus = new Map<StatusAkses, string[]>();
+  for (const [u, st] of m) perStatus.set(st, [...(perStatus.get(st) ?? []), u]);
+  const urut: StatusAkses[] = ['tidak', 'cadangan', 'boleh', 'utama'];
+  const baru: AturanAkses[] = [...perStatus].sort(([a], [b]) => urut.indexOf(a) - urut.indexOf(b)).map(([status, ruang]) => {
+    const x = lama.find((a) => a.status === status);
+    return { id: x?.id ?? idAkses(), subjek: structuredClone(subjek), ruangIds: ruang.sort(), status, ...(x?.catatan ? { catatan: x.catatan } : {}) };
+  });
+  const i = semua.findIndex((a) => aturanKelompokKelas(a, l));
+  const sisa = semua.filter((a) => !aturanKelompokKelas(a, l));
+  const j = i < 0 ? sisa.length : semua.slice(0, i).filter((a) => !aturanKelompokKelas(a, l)).length;
+  const hasil = [...sisa.slice(0, j), ...baru, ...sisa.slice(j)];
+  const hapusKelas = kelas.flatMap((rombelId) => ubahan.map((u) => ({ rombelId, ruangId: u.ruangId, status: null })));
+  return hapusKelas.length ? ubahSel(hasil, hapusKelas) : hasil;
+}
+
 // ------------------------------------------------------------------ profil dan salin antarperiode
 
 /** Pengaturan ruang satu periode yang bisa disimpan sebagai profil atau disalin ke periode lain. */
