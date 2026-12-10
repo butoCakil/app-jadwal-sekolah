@@ -4,6 +4,13 @@ Panduan memindahkan aplikasi dari `butocakil.github.io/app-jadwal-sekolah/` ke `
 Hosting tetap GitHub Pages; yang berubah hanya alamat (DNS) dan satu isian di setelan GitHub.
 Cara ini dipilih Benny pada 10 Des 2026 (bukan hosting cPanel lewat FTP).
 
+## Status: SUDAH TAYANG (10 Des 2026, ±12.54 WIB)
+
+Remove Domain `jadwal` di cPanel, filter `jadwal` di Zone Editor kosong, CNAME `jadwal.smknbansari.sch.id.` →
+`butocakil.github.io` TTL 300 ditambahkan, Custom domain di GitHub Pages: DNS check successful, Enforce HTTPS aktif.
+Alamat lama dialihkan (302) ke `https://jadwal.smknbansari.sch.id/`. Sisa langkah: bagian D (admin impor JSON di alamat baru).
+TTL boleh dinaikkan ke 14400 setelah stabil beberapa hari.
+
 ## Keadaan sebelum rilis (diperiksa 10 Des 2026)
 
 - `https://jadwal.smknbansari.sch.id/` **sedang dipakai** aplikasi jadwal lama "Dev by HarizkaLab" (di hosting sekolah).

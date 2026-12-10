@@ -10,8 +10,8 @@ Kode pembangun: `src/api/bangun.ts`. Tes: `test/api.test.ts`. Halaman dokumentas
 
 | Situs | Akar API |
 | --- | --- |
-| Sekarang | `https://butocakil.github.io/app-jadwal-sekolah/api/v1/` |
-| Setelah subdomain aktif | `https://jadwal.smknbansari.sch.id/api/v1/` (alamat lama dialihkan otomatis oleh GitHub) |
+| Utama (sejak 10 Des 2026) | `https://jadwal.smknbansari.sch.id/api/v1/` |
+| Lama | `https://butocakil.github.io/app-jadwal-sekolah/api/v1/` (dialihkan otomatis oleh GitHub, 302, ke alamat utama) |
 
 Semua permintaan `GET`, isi `application/json` UTF-8. Tidak perlu kunci API. GitHub Pages mengizinkan pengambilan lintas
 domain (CORS), jadi `fetch()` dari aplikasi web di domain lain bisa langsung dipakai.
@@ -160,7 +160,7 @@ Data baru paling lambat terlihat kira-kira 15 menit setelah Terapkan.
 
 ## Contoh: jadwal satu pekan dengan satu permintaan
 
-Halaman **Dokumentasi API Developer**: `api/` (mis. https://butocakil.github.io/app-jadwal-sekolah/api/; `api/demo.html` lama dialihkan ke sana).
+Halaman **Dokumentasi API Developer**: `api/` (mis. https://jadwal.smknbansari.sch.id/api/; `api/demo.html` lama dialihkan ke sana).
 Isinya: mulai cepat, coba langsung (JSON asli dan tabel), kode siap tempel (JavaScript, Google Apps Script, Python, PHP, curl) dengan
 tombol Salin, daftar endpoint, struktur data, aturan dan privasi. Sumbernya `public/api/index.html`.
 
@@ -176,7 +176,7 @@ Langkahnya: hitung tanggal Senin pekan itu (zona WIB; Sabtu dan Minggu dianggap 
 **JavaScript (peramban atau Node 18+)**
 
 ```js
-const AKAR = 'https://butocakil.github.io/app-jadwal-sekolah/api/v1/';
+const AKAR = 'https://jadwal.smknbansari.sch.id/api/v1/';
 const hariKerja = 5; // dari meta.json; cukup dibaca sekali
 const hariIni = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 const d = new Date(hariIni + 'T00:00:00Z');
@@ -192,7 +192,7 @@ for (const hari of pekan.hari) for (const s of hari.sesi) console.log(hari.tangg
 ```python
 import json, urllib.request
 from datetime import datetime, timedelta, timezone
-AKAR = "https://butocakil.github.io/app-jadwal-sekolah/api/v1/"
+AKAR = "https://jadwal.smknbansari.sch.id/api/v1/"
 hari_kerja = 5
 hari_ini = datetime.now(timezone(timedelta(hours=7))).date()
 h = hari_ini.weekday()
@@ -206,7 +206,7 @@ for hari in pekan["hari"]:
 **curl**
 
 ```sh
-curl -s https://butocakil.github.io/app-jadwal-sekolah/api/v1/pekan/2026-12-07/kelas/x-at-1.json
+curl -s https://jadwal.smknbansari.sch.id/api/v1/pekan/2026-12-07/kelas/x-at-1.json
 ```
 
 Hasil nyata pekan 7 sampai 11 Desember 2026 (data terbit `f93c0ccb139b`): `pekan/2026-12-07.json` berisi 417 sesi, 1.200 JP,
