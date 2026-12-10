@@ -69,7 +69,7 @@ describe('API /api/v1 dari data terbit nyata', () => {
       const satu = ambil(`hari/${['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'][i]}.json`);
       expect(JSON.stringify(h.sesi)).toBe(JSON.stringify(satu.sesi));
     });
-    for (const [jenis, kunci] of [['kelas', slug('X AT 1')], ['guru', 'nur'], ['ruang', slug('RK.P1')]] as const) {
+    for (const [jenis, kunci] of [['kelas', slug('X AT 1')], ['guru', 'nur'], ['ruang', slug('P1')]] as const) {
       const mingguan = ambil(`pekan/2026-12-07/${jenis}/${kunci}.json`);
       const setahun = ambil(`${jenis}/${kunci}.json`);
       const harap = setahun.hari!.filter((h) => h.tanggal >= '2026-12-07' && h.tanggal <= '2026-12-11');

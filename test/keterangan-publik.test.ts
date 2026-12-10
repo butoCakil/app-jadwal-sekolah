@@ -32,13 +32,13 @@ describe('keterangan halaman publik', () => {
 
   it('nama dan jenis ruang mengikuti Master Data yang diterbitkan', () => {
     const ubah: Proyek = structuredClone(p);
-    const r = ubah.master.ruang.find((x) => x.kode === 'RK.J1');
-    if (!r) throw new Error('RK.J1 tidak ada');
+    const r = ubah.master.ruang.find((x) => x.kode === 'J1');
+    if (!r) throw new Error('J1 tidak ada');
     r.nama = 'Ruang Uji Coba';
     r.jenis = 'lab';
     const h = tabelSemua(ubah, k, '2026-12-07', 390);
     expect(h).toContain('Ruang Uji Coba');
-    expect(h).toMatch(/RK\.J1<span[^>]*title="laboratorium"/);
+    expect(h).toMatch(/J1<span[^>]*title="laboratorium"/);
   });
 });
 

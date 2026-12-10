@@ -3,7 +3,7 @@
 import type { Kegiatan, Proyek, Rombel, Semester } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { berlakuPada, daftarPola, dalamRentang, hariPekan, jumlahHariKerja, periodeUntukTanggal } from '../model/kalender';
-import { bebanInduk, daftarSemester, pastikanSemester, fokusInduk, fokusSemester, ikutInduk, jadikanTerdampak, jadikanWarisan, kegiatanFokus, modelWarisan, semesterFokus, semesterKegiatan, semesterPada, terdampak, versiDari, versiSemester, type Fokus } from '../model/simpul';
+import { bebanInduk, bebanRombel, daftarSemester, pastikanSemester, fokusInduk, fokusSemester, ikutInduk, jadikanTerdampak, jadikanWarisan, kegiatanFokus, modelWarisan, semesterFokus, semesterKegiatan, semesterPada, terdampak, versiDari, versiSemester, type Fokus } from '../model/simpul';
 import { jpRombel } from '../model/jp';
 import type { Konteks, Tab } from './konteks';
 import { TAB_HUB } from './konteks';
@@ -13,6 +13,7 @@ import { bukaDlgKegiatan, tanggalUntukPeriode, WARNA_JENIS } from './kalenderTab
 import { esc, isoLokal, tambahHari } from './util';
 import { barisAturan, tombolTambahAturan } from './aturanEditor';
 import { klikRuang, ruangTab, ubahRuang } from './ruangTab';
+import { klikAmpuan, renderAmpuan, ubahAmpuan } from './ampuan';
 import { dariIsian, editorKeterangan, isiKet, keIsian } from './keterangan';
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -171,7 +172,7 @@ function infoInduk(k: Konteks, s: Semester | undefined): string {
     ? `<div class="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-sky-50 p-2 text-xs text-sky-900">Semester ini belum punya beban. <select class="isian !py-0.5 !text-xs" id="semSalinDari">${sumberLain.map((x) => `<option value="${esc(x.id)}">${esc(x.nama)}</option>`).join('')}</select><button class="tombol !py-0.5 !text-xs" data-aksi="semSalinBeban" data-sem="${esc(s.id)}">Salin bebannya</button><span>(jadwal tidak ikut disalin)</span></div>`
     : '';
   const id = esc(s?.id ?? '');
-  return `<div class="grid gap-3 lg:grid-cols-[1fr_320px]"><div class="kartu p-4">
+  return `<div class="grid gap-3"><div class="grid gap-3 lg:grid-cols-[1fr_320px]"><div class="kartu p-4">
       <div class="text-sm font-semibold">Periode induk (semester)</div>
       <div class="mt-2 grid gap-3 sm:grid-cols-3">
         <label class="block text-xs font-semibold text-slate-600 sm:col-span-3">Nama semester<input class="isian mt-1 w-full font-normal" value="${esc(s?.nama ?? '')}" placeholder="mis. Gasal 2026/2027" data-aksi="semF" data-f="nama" data-sem="${id}"></label>
@@ -186,7 +187,7 @@ function infoInduk(k: Konteks, s: Semester | undefined): string {
         <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="kelas"><div class="text-xs text-slate-500">Kelas tidak aktif</div><b>${tdk} rombel</b></button></div>
       <div class="mt-3 flex flex-wrap items-center gap-2"><button class="tombol-utama" data-tab="susun" title="Buka tab Susun Otomatis dengan sasaran jadwal induk semester ini">Susun otomatis</button><span class="text-xs text-slate-500">Menyusun atau melengkapi jadwal reguler semester ini.</span></div>
       ${s && daftarSemester(p).length > 1 ? `<div class="mt-3"><button class="tombol !text-red-600" data-aksi="semHapus" data-sem="${id}">Hapus semester ini</button></div>` : ''}</div>
-    ${caraKerja()}</div>`;
+    ${caraKerja()}</div>${renderAmpuan(k, beban, new Set(s?.rombelTidakAktif ?? []))}</div>`;
 }
 
 function caraKerja(): string {
@@ -210,7 +211,8 @@ function infoKegiatan(k: Konteks, g: Kegiatan): string {
     ? `<div class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"><b>Data lama:</b> jadwal kegiatan ini berupa salinan lengkap untuk semua kelas. Ubah ke model “ikut induk”: kelas yang jadwal dan bebannya sama dengan induk akan mengikuti induk; sisanya menjadi kelas khusus.
         <div class="mt-2"><button class="tombol-utama !py-1 !text-xs" data-aksi="hubWarisan">Ubah ke model ikut induk</button></div></div>`
     : '';
-  return `<div class="grid gap-3 lg:grid-cols-[1fr_320px]"><div class="grid content-start gap-3"><div class="kartu p-4">
+  const bebanKeg = p.master.rombel.flatMap((r) => bebanRombel(p, g, r.id));
+  return `<div class="grid gap-3"><div class="grid gap-3 lg:grid-cols-[1fr_320px]"><div class="grid content-start gap-3"><div class="kartu p-4">
       <div class="flex flex-wrap items-center gap-2"><span class="lencana ${WARNA_JENIS[g.jenis].chip}">${esc(g.jenis)}</span><b>${esc(g.nama)}</b></div>
       <dl class="mt-3 grid grid-cols-[120px_1fr] gap-y-1.5 text-sm">
         <dt class="text-slate-500">Tanggal</dt><dd>${esc(rentang(g.mulai, g.selesai))}</dd>
@@ -225,7 +227,7 @@ function infoKegiatan(k: Konteks, g: Kegiatan): string {
         <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="kelas"><div class="text-xs text-slate-500">Jadwal reguler</div><b>${aktif.length - khusus}</b></button>
         <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="kelas"><div class="text-xs text-slate-500">Tidak di sekolah</div><b>${g.rombelTidakAktif.length}</b></button></div>
       <div class="mt-3 flex flex-wrap gap-2 text-xs"><button class="tombol !text-xs" data-tab="susun">Susun Otomatis untuk kegiatan ini →</button></div></div>
-    ${aturanKegiatan(k, g)}${aturanGuruRuangKegiatan(k, g)}</div>${caraKerja()}</div>`;
+    ${aturanKegiatan(k, g)}${aturanGuruRuangKegiatan(k, g)}</div>${caraKerja()}</div>${renderAmpuan(k, bebanKeg, new Set(g.rombelTidakAktif))}</div>`;
 }
 
 /** Aturan guru dan ruang khusus kegiatan: aturan global bisa dimatikan selama kegiatan ini, dan aturan baru hanya berlaku di sini. */
@@ -497,7 +499,7 @@ function adaIsianKhusus(p: Proyek, g: Kegiatan, rombelId: string): boolean {
 }
 
 export function klikHub(k: Konteks, el: HTMLElement): boolean {
-  if (klikRuang(k, el)) return true;
+  if (klikRuang(k, el) || klikAmpuan(k, el)) return true;
   const d = el.dataset;
   const p = k.p;
   const g = kegiatanFokus(p, k.ui.fokus);
@@ -684,7 +686,7 @@ export function klikHub(k: Konteks, el: HTMLElement): boolean {
 }
 
 export function ubahHub(k: Konteks, el: HTMLInputElement): boolean {
-  if (ubahRuang(k, el)) return true;
+  if (ubahRuang(k, el) || ubahAmpuan(k, el)) return true;
   if (el.dataset.aksi === 'aturanAbaikan') {
     const idKeg = el.dataset.keg;
     const idAturan = el.dataset.id ?? '';
