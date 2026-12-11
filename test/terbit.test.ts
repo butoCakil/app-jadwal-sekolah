@@ -291,6 +291,13 @@ describe('halaman publik', () => {
     expect(h).toContain('hariSemua: -1,');
   });
 
+  it('Kembali (back) menutup jendela, bukan keluar aplikasi: penjaga riwayat terpasang dan state riwayat tidak dihapus', () => {
+    const h = readFileSync('src/publik/halaman.ts', 'utf8');
+    expect(h).toContain('pasangRiwayatLapis(');
+    expect(h).toContain("history.replaceState(history.state, ''");
+    expect(readFileSync('src/publik/riwayatLapis.ts', 'utf8')).toContain('history.pushState');
+  });
+
   it('revisi UI: tanpa pemilih pekan (panah/Pekan ini), tab Semua tanpa zoom dan chip hari, ikon kalender dan bintang saja', async () => {
     const { gambarHalaman } = await import('../src/publik/halaman');
     const semua = gambarHalaman(t, { ...K, tab: 'semua', baris: 'rombel', id: '' }, '2026-11-10');

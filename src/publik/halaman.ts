@@ -22,6 +22,7 @@ import { CONTOH_TANYA, kiniJakarta, tanya, type HasilTanya, type Jawaban } from 
 import { caraPasang, jalankanPasang, saatPasangBerubah } from './pasang';
 import { logoUntukPdf } from './logoPdf';
 import { daftarGuruPemilih, guruTerpakai, htmlPemilih, htmlPemilihKelasCetak, ubahKelompokKelas, type KeadaanPemilih } from './pemilih';
+import { pasangRiwayatLapis } from './riwayatLapis';
 import { JEDA_HARI_SAMBUTAN, bacaSambutan, daftarGuru, htmlSambutan, perluSambutan, simpanSambutan, type KeadaanSambutan, type Peran } from './sambutan';
 import { BERKAS_DENAH } from '../model/denah';
 import { identitasEfektif } from '../model/identitas';
@@ -184,7 +185,7 @@ function bacaPilihan(): Partial<Keadaan> {
 function simpanPilihan(k: Keadaan): void {
   try {
     localStorage.setItem(KUNCI_SIMPAN, JSON.stringify({ tab: k.tab, baris: k.baris, id: k.id, tata: k.tata, zoom: k.zoom }));
-    history.replaceState(null, '', `#/?${new URLSearchParams({ m: k.tab, b: k.baris, id: k.id, t: k.tanggal, v: k.tata, z: k.zoom, ...(k.tab === 'kalender' ? { bl: k.bulan ?? (k.kalTgl ?? k.tanggal).slice(0, 7), ...(k.kalTgl ? { kt: k.kalTgl } : {}) } : {}) }).toString()}`);
+    history.replaceState(history.state, '', `#/?${new URLSearchParams({ m: k.tab, b: k.baris, id: k.id, t: k.tanggal, v: k.tata, z: k.zoom, ...(k.tab === 'kalender' ? { bl: k.bulan ?? (k.kalTgl ?? k.tanggal).slice(0, 7), ...(k.kalTgl ? { kt: k.kalTgl } : {}) } : {}) }).toString()}`);
   } catch {
     /* abaikan */
   }
@@ -1350,6 +1351,31 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       if (pemilih || pemilihKelas) tutupPemilih();
     }
   });
+  // Kembali (back) di HP menutup jendela yang terbuka, bukan keluar dari aplikasi
+  const penjaga = pasangRiwayatLapis(
+    () =>
+      !!document.getElementById('penampilGambar') ||
+      !!lapisPemilih.innerHTML.trim() ||
+      !!lapisSambut.innerHTML.trim() ||
+      !!lapisTanya.innerHTML.trim() ||
+      !!document.getElementById('rincian')?.innerHTML.trim() ||
+      !!document.getElementById('dialogCetak')?.innerHTML.trim(),
+    () => {
+      const viewer = document.querySelector<HTMLElement>('#penampilGambar [data-pg="tutup"]');
+      if (viewer) return viewer.click();
+      if (pemilih || pemilihKelas) return tutupPemilih();
+      if (lapisSambut.innerHTML.trim()) return tutupSambutan(false);
+      if (lapisTanya.innerHTML.trim()) return tutupTanya();
+      const sheet = document.getElementById('rincian');
+      if (sheet?.innerHTML.trim()) {
+        sheet.innerHTML = '';
+        return;
+      }
+      tutupDialog();
+    },
+    () => simpanPilihan(k),
+  );
+  window.setInterval(penjaga.selaras, 150);
   saatPasangBerubah(gambar);
   gambar();
   if (perluSambutan(bacaSambutan(), !!bacaAwal(), hariIni)) bukaSambutan(true);
