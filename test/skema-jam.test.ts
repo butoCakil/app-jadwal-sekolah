@@ -59,14 +59,16 @@ describe('skema jam publik', () => {
 
 describe('bilah skema jam inline', () => {
   const p = proyekSekolah('gasal');
-  it('tertutup: hanya satu bilah dengan panah ▾; terbuka: panah ▴ dan kartu skema tampil di tempat (bukan jendela)', async () => {
+  it('tertutup: poster mini satu baris Senin-Jumat; terbuka: poster besar tampil di tempat (bukan jendela)', async () => {
     const { skemaBarHtml } = await import('../src/publik/skemaJam');
     const tutup = skemaBarHtml(p, '2026-11-09', undefined);
     expect(tutup).toContain('data-aksi="skemaTukar"');
     expect(tutup).toContain('aria-expanded="false"');
     expect(tutup).toContain('aria-expanded="false"');
-    expect(tutup).not.toContain('rotate-90');
-    expect(tutup).not.toContain('Skema 11');
+    expect(tutup).toContain('<svg');
+    const { NAMA_HARI } = await import('../src/model/tipe');
+    for (const h of NAMA_HARI.slice(0, 5)) expect(tutup).toContain(h);
+    expect(tutup).not.toContain('Skema 11 JP</span>');
     const buka = skemaBarHtml(p, '2026-11-09', 'reguler');
     expect(buka).toContain('aria-expanded="true"');
     expect(buka).toContain('rotate-90');

@@ -283,6 +283,22 @@ describe('halaman publik', () => {
     }
   });
 
+  it('revisi UI: tanpa pemilih pekan (panah/Pekan ini), tab Semua tanpa zoom dan chip hari, ikon kalender dan bintang saja', async () => {
+    const { gambarHalaman } = await import('../src/publik/halaman');
+    const semua = gambarHalaman(t, { ...K, tab: 'semua', baris: 'rombel', id: '' }, '2026-11-10');
+    for (const tidak of ['data-aksi="mundur"', 'data-aksi="maju"', 'data-aksi="zoom"', 'data-aksi="hariSemua"', 'Tampilan awal Anda', 'Pilih peran</button>', 'Jadikan tampilan awal']) expect(semua).not.toContain(tidak);
+    expect(semua).toContain('data-aksi="bintang"');
+    expect(semua).toContain('id="tgl" type="date"');
+    const kelas = gambarHalaman(t, { ...K, tab: 'rombel', id, tata: 'hari' }, '2026-11-10');
+    expect(kelas).not.toContain('data-aksi="mundur"');
+    expect(kelas).toContain('data-aksi="semuaHari"');
+    expect(kelas).toContain('data-aksi="hariIni"');
+    expect(kelas).toContain('data-aksi="bintang"');
+    // skema jam tampil langsung sebagai poster mini
+    expect(semua).toContain('data-aksi="skemaTukar"');
+    expect(semua).toContain('<svg viewBox="0 0 842');
+  });
+
   it('cetak: satu tombol ikon membuka dialog; tab Kalender tidak punya tombol; tombol cetak lama sudah tiada', async () => {
     const { gambarHalaman } = await import('../src/publik/halaman');
     for (const tab of ['semua', 'rombel', 'guru', 'ruang'] as const) {
@@ -296,23 +312,50 @@ describe('halaman publik', () => {
     expect(gambarHalaman(t, { ...K, tab: 'kalender' }, '2026-11-10')).not.toContain('cetakBuka');
   });
 
-  it('dialog cetak: pilihan isi, tampilan bawaan/aSc, kertas A4/F4; rekap mengunci tampilan bawaan', async () => {
-    const { htmlDialogCetak, namaBerkas } = await import('../src/publik/dialogCetak');
-    const dasar = { gaya: 'bawaan' as const, kertas: 'A4' as const, status: 'pilih' as const };
-    const satu = htmlDialogCetak({ ...dasar, lingkup: 'satu' }, { semua: false, jenis: 'kelas' });
-    expect(satu).toContain('Tampilan bawaan');
-    expect(satu).toContain('Tampilan aSc timetable');
-    expect(satu).toContain('data-kunci="kertas" data-nilai="F4"');
-    expect(satu).toContain('data-kunci="lingkup" data-nilai="satu"');
-    expect(satu).not.toContain('data-nilai="rekap"');
-    const rekap = htmlDialogCetak({ ...dasar, lingkup: 'rekap' }, { semua: true, jenis: 'guru' });
-    expect(rekap).toContain('data-nilai="rekap"');
-    expect(rekap).toMatch(/data-nilai="asc" disabled/);
-    const siap = htmlDialogCetak({ ...dasar, lingkup: 'satu', status: 'selesai', url: 'blob:x', berkas: 'a.pdf', halaman: 3 }, { semua: false, jenis: 'kelas' });
+  it('dialog cetak: Semua/Kelas/Guru/Ruang di dalam dialog; kelas semua, per tingkat/jurusan, satu per satu; tampilan, kertas, lampiran', async () => {
+    const { htmlDialogCetak, namaBerkas, keadaanCetakAwal, rencanaCetak } = await import('../src/publik/dialogCetak');
+    const kelas = daftarEntitasP(p, 'rombel');
+    const awalSemua = keadaanCetakAwal(p, 'semua', 'rombel', '');
+    const h = htmlDialogCetak(awalSemua, { p });
+    for (const s of ['semua', 'rombel', 'guru', 'ruang']) expect(h).toContain(`data-kunci="sasaran" data-nilai="${s}"`);
+    expect(h).toContain('data-kunci="kertas" data-nilai="F4"');
+    expect(h).toContain('Bawaan (padat)');
+    expect(rencanaCetak(p, awalSemua)).toEqual({ mode: 'rombel', lingkup: 'rekap', id: '' });
+    // kelas: pintasan per tingkat dan jurusan, serta pilih satu per satu
+    const k1 = keadaanCetakAwal(p, 'rombel', 'rombel', kelas[0]!.id);
+    const hk = htmlDialogCetak(k1, { p });
+    expect(hk).toContain('data-aksi="cetakKelasGrup" data-nilai="semua"');
+    expect(hk).toContain('data-nilai="t:X"');
+    expect(hk).toContain('data-aksi="cetakKelasBuka"');
+    expect(hk).toContain('data-kunci="gaya" data-nilai="asc"');
+    expect(rencanaCetak(p, k1)).toEqual({ mode: 'rombel', lingkup: 'satu', id: kelas[0]!.id });
+    const dua = rencanaCetak(p, { ...k1, kelas: [kelas[0]!.id, kelas[1]!.id] });
+    expect(dua).toMatchObject({ lingkup: 'semua', ids: [kelas[0]!.id, kelas[1]!.id] });
+    expect(rencanaCetak(p, { ...k1, kelas: kelas.map((e) => e.id) })).toEqual({ mode: 'rombel', lingkup: 'semua', id: '' });
+    expect('galat' in rencanaCetak(p, { ...k1, kelas: [] })).toBe(true);
+    // guru: semua guru atau satu guru lewat jendela pilih
+    const g = daftarEntitasP(p, 'guru')[0]!;
+    expect(rencanaCetak(p, keadaanCetakAwal(p, 'guru', 'rombel', ''))).toEqual({ mode: 'guru', lingkup: 'semua', id: '' });
+    expect(rencanaCetak(p, keadaanCetakAwal(p, 'guru', 'rombel', g.id))).toEqual({ mode: 'guru', lingkup: 'satu', id: g.id });
+    expect(htmlDialogCetak(keadaanCetakAwal(p, 'guru', 'rombel', g.id), { p })).toContain('data-aksi="cetakGuruBuka"');
+    const siap = htmlDialogCetak({ ...k1, status: 'selesai', url: 'blob:x', berkas: 'a.pdf', halaman: 3 }, { p });
     expect(siap).toContain('href="blob:x"');
     expect(siap).toContain('download="a.pdf"');
     expect(namaBerkas('rekap', 'rombel', '2026-11-23')).toBe('jadwal-rekap-kelas-2026-11-23.pdf');
     expect(namaBerkas('satu', 'guru', '2026-11-23')).toBe('jadwal-guru-2026-11-23.pdf');
+    expect(namaBerkas('semua', 'rombel', '2026-11-23', true)).toBe('jadwal-pilihan-kelas-2026-11-23.pdf');
+  });
+
+  it('PDF: kelas pilihan (ids) hanya mencetak kelas itu', async () => {
+    const { buatPdf } = await import('../src/publik/pdf/buat');
+    const baca = (b: Uint8Array) => new TextDecoder('latin1').decode(b);
+    const halaman = (s: string) => (s.match(/\/Type \/Page /g) ?? []).length;
+    const kelas = daftarEntitasP(p, 'rombel');
+    const dasar = { tanggal: '2026-09-14', mode: 'rombel' as const, gaya: 'bawaan' as const, kertas: 'A4' as const, lampiranRekap: false, lampiranKode: false, sertakanTidakAktif: true };
+    const semua = halaman(baca(buatPdf(p, { ...dasar, lingkup: 'semua', id: '' })));
+    const tiga = halaman(baca(buatPdf(p, { ...dasar, lingkup: 'semua', id: '', ids: kelas.slice(0, 3).map((e) => e.id) })));
+    expect(tiga).toBe(4); // poster + 3 kelas
+    expect(semua).toBe(kelas.length + 1);
   });
 
   it('PDF: selalu landscape (A4 atau F4), jumlah halaman benar, semua kelas/guru muncul, teks Latin-1 aman', async () => {
@@ -570,8 +613,8 @@ describe('pasang aplikasi dan tampilan awal (halaman publik)', () => {
       simpanan.set('jadwal-publik-awal', JSON.stringify({ tab: 'guru', id: 'g1', tata: 'hari', zoom: 'besar' }));
       expect(bacaAwal()).toEqual({ tab: 'guru', id: 'g1', tata: 'hari', zoom: 'besar' });
       const dasar = { tab: 'guru' as const, baris: 'guru' as const, id: 'g1', tanggal: '2026-11-10', tata: 'pekan' as const, zoom: 'sedang' as const, hariSemua: -1 };
-      expect(gambarHalaman(tUji(), dasar, '2026-11-10')).toContain('★ Tampilan awal Anda');
-      expect(gambarHalaman(tUji(), { ...dasar, id: 'g2' }, '2026-11-10')).toContain('☆ Jadikan tampilan awal');
+      expect(gambarHalaman(tUji(), dasar, '2026-11-10')).toContain('aria-pressed="true" class="pk-btn !h-9 !w-9 !px-0 !border-amber-300');
+      expect(gambarHalaman(tUji(), { ...dasar, id: 'g2' }, '2026-11-10')).toContain('aria-pressed="false" class="pk-btn !h-9 !w-9 !px-0 text-slate-500');
     } finally {
       delete (globalThis as { localStorage?: unknown }).localStorage;
     }

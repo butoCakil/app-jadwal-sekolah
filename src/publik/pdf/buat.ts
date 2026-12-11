@@ -19,6 +19,8 @@ export interface OpsiPdf {
   lingkup: Lingkup;
   /** entitas terpilih (untuk lingkup satu) */
   id: string;
+  /** lingkup semua: hanya entitas ini (urutan mengikuti daftar halaman); kosong = semuanya */
+  ids?: string[];
   /** tanggal mana pun dalam pekan yang dicetak */
   tanggal: string;
   gaya: Gaya;
@@ -59,7 +61,9 @@ export function buatPdf(p: Proyek, o: OpsiPdf): Uint8Array<ArrayBuffer> {
     rekapPdf(pen, p, o.mode, o.tanggal, o.kertas, o.diperbarui, o.denah, lewati, o.lampiranKode !== false);
     return pen.hasil();
   }
-  const ids = o.lingkup === 'satu' ? [o.id] : daftarEntitasP(p, o.mode).map((e) => e.id).filter((id) => !lewati.has(id));
+  const pilihan = o.ids ? new Set(o.ids) : null;
+  const ids = o.lingkup === 'satu' ? [o.id] : daftarEntitasP(p, o.mode).map((e) => e.id).filter((id) => !lewati.has(id) && (!pilihan || pilihan.has(id)));
+  if (!ids.length) throw new Error('Tidak ada halaman untuk dicetak (kelas yang dipilih sepekan penuh tidak belajar; centang "Sertakan kelas yang tidak belajar").');
   ids.forEach((id) => {
     pen.halamanBaru();
     if (o.gaya === 'asc') halamanAsc(pen, p, o.mode, id, o.tanggal, { diperbarui: o.diperbarui });

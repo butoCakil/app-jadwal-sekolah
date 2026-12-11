@@ -5,7 +5,7 @@ import type { Proyek } from '../model/tipe';
 import { ruangDijadwalkan } from '../model/ruang';
 import { esc } from '../ui/util';
 import { kelompokRuangHtml } from '../ui/kelompokRuang';
-import type { ModeP } from './tampil';
+import { daftarEntitasP, type ModeP } from './tampil';
 
 export interface KeadaanPemilih {
   mode: ModeP;
@@ -13,6 +13,8 @@ export interface KeadaanPemilih {
   cari: string;
   /** huruf awal nama guru yang disaring; kosong = semua */
   huruf: string;
+  /** 'cetak' = pilihan masuk ke dialog Cetak (bukan mengganti tampilan halaman) */
+  untuk?: 'cetak';
 }
 
 const NAMA: Record<ModeP, string> = { rombel: 'kelas', guru: 'guru', ruang: 'ruang' };
@@ -68,8 +70,56 @@ export function htmlPemilih(p: Proyek, s: KeadaanPemilih, idAktif: string): stri
       <div class="mt-2 flex flex-wrap gap-1">${chip('', 'Semua')}${awal.map((h) => chip(h, h)).join('')}</div>
       <div id="pemilihDaftar" class="mt-2">${daftarGuruPemilih(p, idAktif, s.cari, s.huruf, pakai)}</div>`;
   }
+  // sengaja tanpa penutup di latar: jendela ini hanya ditutup lewat tombol ✕ (atau setelah memilih)
   return `<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" data-pemilih-latar>
     <div class="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" role="dialog" aria-modal="true" aria-label="Pilih ${NAMA[s.mode]}">
       <div class="flex items-center gap-2 border-b border-garis px-4 py-3"><h2 class="flex-1 text-base font-bold text-tinta">Pilih ${NAMA[s.mode]}</h2><button type="button" data-pemilih-tutup class="h-8 w-8 rounded-full bg-slate-100 text-slate-600" aria-label="Tutup">✕</button></div>
       <div class="overflow-y-auto px-4 py-3">${isi}</div></div></div>`;
+}
+
+/** Kelompok cepat untuk memilih kelas: per tingkat dan per jurusan. */
+export function kelompokKelas(p: Proyek): { kunci: string; label: string; ids: string[] }[] {
+  const aktif = daftarEntitasP(p, 'rombel').map((e) => e.id);
+  const ada = new Set(aktif);
+  const rombel = p.master.rombel.filter((r) => ada.has(r.id));
+  const tingkat = URUT_TINGKAT.filter((t) => rombel.some((r) => r.tingkat === t)).map((t) => ({ kunci: `t:${t}`, label: t, ids: rombel.filter((r) => r.tingkat === t).map((r) => r.id) }));
+  const jurusan = [...new Set(rombel.map((r) => r.jurusan))].sort((a, b) => a.localeCompare(b)).map((j) => ({ kunci: `j:${j}`, label: j, ids: rombel.filter((r) => r.jurusan === j).map((r) => r.id) }));
+  return [...tingkat, ...jurusan];
+}
+
+/** Menyalakan atau mematikan satu kelompok: bila semua anggotanya sudah terpilih, dilepas; selain itu semuanya dipilih. */
+export function ubahKelompokKelas(p: Proyek, pilih: string[], kunci: string): string[] {
+  const semuaId = daftarEntitasP(p, 'rombel').map((e) => e.id);
+  const ids = kunci === 'semua' ? semuaId : kunci === 'kosong' ? [] : (kelompokKelas(p).find((g) => g.kunci === kunci)?.ids ?? []);
+  if (kunci === 'kosong') return [];
+  const set = new Set(pilih);
+  if (ids.length && ids.every((i) => set.has(i))) ids.forEach((i) => set.delete(i));
+  else ids.forEach((i) => set.add(i));
+  return semuaId.filter((i) => set.has(i));
+}
+
+/** Jendela pilih kelas untuk dicetak: kartu bisa dipilih banyak, ditambah pintasan semua, per tingkat, dan per jurusan. */
+export function htmlPemilihKelasCetak(p: Proyek, pilih: string[]): string {
+  const set = new Set(pilih);
+  const rombel = p.master.rombel;
+  const pintas = (kunci: string, label: string, aktif: boolean) =>
+    `<button type="button" data-pc-grup="${esc(kunci)}" aria-pressed="${aktif}" class="h-8 min-w-10 rounded-md px-2.5 text-xs font-bold ${aktif ? 'bg-navy-700 text-white' : 'bg-slate-100 text-tinta hover:bg-slate-200'}">${esc(label)}</button>`;
+  const grup = kelompokKelas(p);
+  const semuaId = daftarEntitasP(p, 'rombel').map((e) => e.id);
+  const chips = [pintas('semua', 'Semua', semuaId.length > 0 && semuaId.every((i) => set.has(i))), ...grup.map((g) => pintas(g.kunci, g.kunci.startsWith('t:') ? `Kelas ${g.label}` : g.label, g.ids.every((i) => set.has(i))))].join('');
+  const kartuPc = (id: string, aktif: boolean, isi: string, label: string) =>
+    `<button type="button" data-pc-id="${esc(id)}" aria-pressed="${aktif}" aria-label="${esc(label)}" class="w-[4.6rem] min-w-0 rounded-lg border px-2 py-2 text-center text-sm font-semibold ${aktif ? 'border-navy-700 bg-navy-700 text-white shadow' : 'border-slate-200 bg-white text-tinta hover:border-navy-600 hover:bg-blue-50'}">${isi}</button>`;
+  const ada = new Set(semuaId);
+  const isi = URUT_TINGKAT.map((t) => {
+    const rb = rombel.filter((r) => r.tingkat === t && ada.has(r.id));
+    if (!rb.length) return '';
+    const jur = [...new Set(rb.map((r) => r.jurusan))].sort((a, b) => a.localeCompare(b));
+    return `${judul(`Kelas ${t}`)}${jur.map((j) => baris(j, `Jurusan ${j}`, rb.filter((r) => r.jurusan === j).sort((a, b) => a.nomor - b.nomor).map((r) => kartuPc(r.id, set.has(r.id), `${esc(r.jurusan)} ${r.nomor}`, r.kode)).join(''))).join('')}`;
+  }).join('');
+  return `<div class="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:items-center" data-pemilih-latar>
+    <div class="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" role="dialog" aria-modal="true" aria-label="Pilih kelas untuk dicetak">
+      <div class="flex items-center gap-2 border-b border-garis px-4 py-3"><h2 class="flex-1 text-base font-bold text-tinta">Pilih kelas <span class="text-sm font-normal text-abu">· ${pilih.length} dipilih</span></h2><button type="button" data-pemilih-tutup class="h-8 w-8 rounded-full bg-slate-100 text-slate-600" aria-label="Tutup">✕</button></div>
+      <div class="flex flex-wrap gap-1 border-b border-garis px-4 py-2">${chips}<button type="button" data-pc-grup="kosong" class="h-8 rounded-md px-2.5 text-xs font-bold text-red-700 hover:bg-red-50">Kosongkan</button></div>
+      <div class="overflow-y-auto px-4 py-3" id="pcIsi">${isi}</div>
+      <div class="border-t border-garis px-4 py-3"><button type="button" data-pemilih-tutup class="w-full rounded-xl bg-navy-800 px-4 py-3 text-base font-bold text-white">Selesai</button></div></div></div>`;
 }

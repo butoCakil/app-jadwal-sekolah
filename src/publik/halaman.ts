@@ -5,8 +5,8 @@ import { NAMA_HARI } from '../model/tipe';
 import { hariPekan } from '../model/kalender';
 import { keMenit } from '../model/skema';
 import { bacaTerbit, type Terbit } from '../terbit/format';
-import { IKON_CETAK, htmlDialogCetak, namaBerkas, type KeadaanCetak } from './dialogCetak';
-import { buatPdf, type Gaya, type Lingkup } from './pdf/buat';
+import { IKON_CETAK, htmlDialogCetak, keadaanCetakAwal, namaBerkas, rencanaCetak, type KeadaanCetak } from './dialogCetak';
+import { buatPdf, type Gaya } from './pdf/buat';
 import type { UkuranKertas } from './pdf/umum';
 import { gambarKalender } from './kalender';
 import { barisKotak, warnaAlasan } from './kotak';
@@ -21,7 +21,7 @@ import { panahBuka } from './panah';
 import { CONTOH_TANYA, kiniJakarta, tanya, type HasilTanya, type Jawaban } from './tanya';
 import { caraPasang, jalankanPasang, saatPasangBerubah } from './pasang';
 import { logoUntukPdf } from './logoPdf';
-import { daftarGuruPemilih, guruTerpakai, htmlPemilih, type KeadaanPemilih } from './pemilih';
+import { daftarGuruPemilih, guruTerpakai, htmlPemilih, htmlPemilihKelasCetak, ubahKelompokKelas, type KeadaanPemilih } from './pemilih';
 import { JEDA_HARI_SAMBUTAN, bacaSambutan, daftarGuru, htmlSambutan, perluSambutan, simpanSambutan, type KeadaanSambutan, type Peran } from './sambutan';
 import { BERKAS_DENAH } from '../model/denah';
 import { identitasEfektif } from '../model/identitas';
@@ -763,41 +763,34 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
   const seg = (aksi: string, atr: string, aktif: boolean, label: string) => `<button data-aksi="${aksi}" ${atr} aria-pressed="${aktif}">${label}</button>`;
   const segTab = (v: Tab, label: string) => `<button role="tab" data-aksi="tab" data-tab="${v}" aria-selected="${k.tab === v}" class="pk-tab">${label}</button>`;
   const segBaris = (m: ModeP) => seg('baris', `data-mode="${m}"`, k.baris === m, NAMA_MODE[m]);
-  const segZoom = (z: Zoom, label: string) => seg('zoom', `data-zoom="${z}"`, k.zoom === z, label);
   const segTata = (v: 'hari' | 'pekan', label: string) => seg('tata', `data-tata="${v}"`, k.tata === v, label);
   const panah = (aksi: string, simbol: string, label: string) => `<button data-aksi="${aksi}" class="pk-nav" aria-label="${label}">${simbol}</button>`;
-  const judulTgl = !semua && k.tata === 'hari' ? `${NAMA_HARI[hariPekan(k.tanggal)] ?? ''}, ${tglPanjang(k.tanggal)}` : rentangPekan;
-  const tombolTgl = `<div class="flex w-full items-center gap-1.5 sm:w-80">${panah('mundur', '‹', 'Sebelumnya')}
-        <label class="pk-isian relative block min-w-0 flex-1 cursor-pointer py-2 text-center"><span class="block truncate">${esc(judulTgl)}</span><input id="tgl" type="date" value="${k.tanggal}" class="absolute inset-0 h-full w-full opacity-0" aria-label="Pilih tanggal"></label>
-        ${panah('maju', '›', 'Berikutnya')}</div>`;
-
   const navTab = `<nav class="bg-navy-800"><div class="mx-auto flex ${LEBAR_ISI} overflow-x-auto px-2 sm:px-6" role="tablist" aria-label="Tampilan jadwal">${segTab('semua', 'Semua')}${segTab('rombel', 'Kelas')}${segTab('guru', 'Guru')}${segTab('ruang', 'Ruang')}${segTab('kalender', 'Kalender')}</div></nav>`;
   const awal = bacaAwal();
   const jadiAwal = !!awal && awal.tab === k.tab && (k.tab === 'semua' ? awal.baris === k.baris : awal.id === k.id);
   const namaAwal = semua ? `semua ${NAMA_MODE[k.baris].toLowerCase()}` : `${NAMA_MODE[mode]} ini`;
-  const tombolPeran = '<button data-aksi="peranBuka" class="pk-btn !h-8 !px-2.5 text-xs" title="Pilih peran: siswa, guru, atau lainnya">Pilih peran</button>';
-  const tombolAwal = k.tab === 'rombel' || k.tab === 'guru' || k.tab === 'ruang' || k.tab === 'semua'
-    ? jadiAwal
-      ? `<span class="font-semibold text-navy-700">★ Tampilan awal Anda</span><button data-aksi="awalTukar" class="pk-btn !h-8 !px-2.5 text-xs">Lepas</button>`
-      : `<button data-aksi="awalTukar" class="pk-btn !h-8 !px-2.5 text-xs" title="Saat halaman ini dibuka lagi, langsung menampilkan ${esc(namaAwal)}">☆ Jadikan tampilan awal</button>`
-    : '';
+  // Bintang = tampilan awal. Menyala: sentuh untuk melepas. Mati: sentuh membuka jendela pilih peran, yang lalu menyalakannya.
+  const tombolBintang = `<button data-aksi="bintang" aria-pressed="${jadiAwal}" class="pk-btn !h-9 !w-9 !px-0 ${jadiAwal ? '!border-amber-300 !bg-amber-50 text-amber-500' : 'text-slate-500'}" aria-label="${jadiAwal ? 'Tampilan awal aktif, sentuh untuk melepas' : 'Atur tampilan awal: pilih peran'}" title="${jadiAwal ? `Tampilan awal aktif (${esc(namaAwal)}). Sentuh untuk melepas.` : 'Atur tampilan awal: pilih peran'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="${jadiAwal ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/></svg></button>`;
+  // Pekan selalu pekan berjalan. Ikon kalender kecil (opsional) untuk melompat ke tanggal lain; bila sedang di pekan lain muncul tautan kembali.
+  const pekanLain = seninPekan(k.tanggal, n) !== seninPekan(hariKerjaTerdekat(hariIni, n), n);
+  const tombolKal = `<label class="pk-btn relative !h-9 !w-9 cursor-pointer !px-0 text-slate-500 ${pekanLain ? '!border-navy-700 text-navy-700' : ''}" title="Lihat pekan atau tanggal lain" aria-label="Pilih tanggal"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input id="tgl" type="date" value="${k.tanggal}" class="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Pilih tanggal"></label>`;
+  const kembaliPekan = pekanLain ? `<button data-aksi="hariIni" class="pk-btn !h-9 !px-2.5 text-xs text-navy-700">${esc(rentangPekan)} · kembali ke pekan ini</button>` : '';
+  const judulTgl = k.tata === 'hari' && !k.semuaHari ? `${NAMA_HARI[hariPekan(k.tanggal)] ?? ''}, ${tglPanjang(k.tanggal)}` : rentangPekan;
   const kontrol = kalender
     ? ''
     : semua
     ? `<div class="flex flex-wrap items-center gap-2">
-         <div class="flex items-center gap-2"><span class="text-xs font-semibold text-abu">Baris</span><div class="pk-seg">${segBaris('rombel')}${segBaris('guru')}${segBaris('ruang')}</div></div>
-         ${tombolTgl}
-         <button data-aksi="hariIni" class="pk-btn">Pekan ini</button>
-         <div class="pk-seg sm:ml-auto">${segZoom('peta', 'Peta')}${segZoom('sedang', 'Sedang')}${segZoom('besar', 'Besar')}</div></div>
-       <div class="flex gap-1.5"><button data-aksi="hariSemua" data-i="-1" aria-pressed="${k.hariSemua < 0}" class="pk-chip !flex-none px-3 text-xs font-semibold leading-tight">Semua<br>hari</button>${chipHari(true)}</div>
-       <div class="flex flex-wrap items-center justify-end gap-2 text-xs">${tombolPeran}${tombolAwal}</div>`
-    : `<div class="flex flex-wrap items-center gap-2">
-         <div class="flex w-full items-center gap-1.5 sm:w-72">${panah('sebelumnya', '‹', `${NAMA_MODE[mode]} sebelumnya`)}<button type="button" id="pilih" data-aksi="pemilihBuka" class="pk-isian flex min-w-0 flex-1 items-center gap-2 py-2.5 text-left" aria-haspopup="dialog" aria-label="Pilih ${NAMA_MODE[mode]} (sekarang: ${esc(labelDipilih)})"><span class="min-w-0 flex-1 truncate font-semibold">${esc(labelDipilih)}</span><span class="shrink-0 text-xs text-abu" aria-hidden="true">Ganti ▾</span></button>${panah('berikutnya', '›', `${NAMA_MODE[mode]} berikutnya`)}</div>
-         ${tombolTgl}
+         <span class="text-xs font-semibold text-abu">Baris</span><div class="pk-seg">${segBaris('rombel')}${segBaris('guru')}${segBaris('ruang')}</div>
+         <div class="ml-auto flex items-center gap-1.5">${tombolKal}${tombolBintang}</div></div>
+       ${kembaliPekan ? `<div class="flex justify-end">${kembaliPekan}</div>` : ''}`
+    : `<div class="flex items-center gap-1.5">${panah('sebelumnya', '‹', `${NAMA_MODE[mode]} sebelumnya`)}<button type="button" id="pilih" data-aksi="pemilihBuka" class="pk-isian flex min-w-0 flex-1 items-center gap-2 py-2.5 text-left" aria-haspopup="dialog" aria-label="Pilih ${NAMA_MODE[mode]} (sekarang: ${esc(labelDipilih)})"><span class="min-w-0 flex-1 truncate font-semibold">${esc(labelDipilih)}</span><span class="shrink-0 text-xs text-abu" aria-hidden="true">Ganti ▾</span></button>${panah('berikutnya', '›', `${NAMA_MODE[mode]} berikutnya`)}</div>
+       <div class="flex flex-wrap items-center gap-2">
          <button data-aksi="hariIni" class="pk-btn">Hari ini</button>
-         <div class="pk-seg sm:ml-auto">${segTata('hari', 'Per hari')}${segTata('pekan', 'Per pekan')}</div></div>
+         <div class="pk-seg">${segTata('hari', 'Per hari')}${segTata('pekan', 'Per pekan')}</div>
+         <div class="ml-auto flex items-center gap-1.5">${tombolKal}${tombolBintang}</div></div>
+       ${kembaliPekan ? `<div class="flex justify-end">${kembaliPekan}</div>` : ''}
        ${k.tata === 'hari' ? `<div class="flex gap-1.5"><button data-aksi="semuaHari" aria-pressed="${!!k.semuaHari}" class="pk-chip !flex-none px-3 text-xs font-semibold leading-tight">Semua<br>hari</button>${chipHari(false)}</div>` : ''}
-       <div class="flex flex-wrap items-center justify-end gap-2 text-xs">${tombolPeran}${tombolAwal}</div>`;
+       <div class="text-center text-xs font-semibold text-abu">${esc(judulTgl)}</div>`;
 
   const isi = kalender ? gambarKalender(p, k.bulan ?? k.tanggal.slice(0, 7), k.tanggal, hariIni, !!k.kalTahun) : semua ? tabelSemua(p, k, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? tabelHariBaris(p, k, hariIni) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
   const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
@@ -909,7 +902,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   let cetak: KeadaanCetak | null = null;
   const gambarDialog = () => {
     const el = document.getElementById('dialogCetak');
-    if (el && cetak) el.innerHTML = htmlDialogCetak(cetak, { semua: k.tab === 'semua', jenis: NAMA_MODE[modeAktif()].toLowerCase(), rombel: modeAktif() === 'rombel' });
+    if (el && cetak) el.innerHTML = htmlDialogCetak(cetak, { p });
   };
   const tutupDialog = () => {
     const el = document.getElementById('dialogCetak');
@@ -981,9 +974,15 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   const lapisPemilih = document.createElement('div');
   document.body.appendChild(lapisPemilih);
   let pemilih: KeadaanPemilih | null = null;
+  /** jendela pilih banyak kelas di dalam dialog Cetak */
+  let pemilihKelas = false;
   const gambarPemilih = (fokusCari = false) => {
-    lapisPemilih.innerHTML = pemilih ? htmlPemilih(p, pemilih, k.id) : '';
-    if (pemilih) {
+    const gulir = lapisPemilih.querySelector<HTMLElement>('#pcIsi')?.scrollTop ?? 0;
+    lapisPemilih.innerHTML = pemilihKelas && cetak ? htmlPemilihKelasCetak(p, cetak.kelas) : pemilih ? htmlPemilih(p, pemilih, pemilih.untuk === 'cetak' ? (pemilih.mode === 'guru' ? cetak?.guru : cetak?.ruang) ?? '' : k.id) : '';
+    if (pemilihKelas) {
+      const isi = lapisPemilih.querySelector<HTMLElement>('#pcIsi');
+      if (isi) isi.scrollTop = gulir;
+    } else if (pemilih) {
       // fokus ke kartu yang aktif (papan ketik); di ponsel tidak memunculkan papan ketik
       const el = fokusCari ? document.getElementById('pemilihCari') : lapisPemilih.querySelector<HTMLElement>('[data-pemilih-id][aria-pressed="true"]') ?? lapisPemilih.querySelector<HTMLElement>('[data-pemilih-id]');
       el?.focus({ preventScroll: false });
@@ -991,17 +990,46 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     }
   };
   const tutupPemilih = () => {
+    const dariCetak = pemilihKelas || pemilih?.untuk === 'cetak';
     pemilih = null;
+    pemilihKelas = false;
     gambarPemilih();
-    document.getElementById('pilih')?.focus();
+    if (dariCetak) gambarDialog();
+    else document.getElementById('pilih')?.focus();
   };
+  // Jendela pilih ditutup hanya lewat tombol ✕ / Selesai (atau Esc di papan ketik), bukan dengan menyentuh di luar jendela.
   lapisPemilih.addEventListener('click', (e) => {
-    if (!pemilih) return;
+    if (!pemilih && !pemilihKelas) return;
     const t = e.target as HTMLElement;
-    if (t.hasAttribute('data-pemilih-latar') || t.closest('[data-pemilih-tutup]')) return tutupPemilih();
+    if (t.closest('[data-pemilih-tutup]')) return tutupPemilih();
+    if (pemilihKelas && cetak) {
+      const kartuKelas = t.closest<HTMLElement>('[data-pc-id]');
+      const grup = t.closest<HTMLElement>('[data-pc-grup]');
+      if (kartuKelas) {
+        const id = kartuKelas.dataset.pcId as string;
+        cetak.kelas = cetak.kelas.includes(id) ? cetak.kelas.filter((x) => x !== id) : [...cetak.kelas, id];
+      } else if (grup) cetak.kelas = ubahKelompokKelas(p, cetak.kelas, grup.dataset.pcGrup as string);
+      else return;
+      cetak.status = 'pilih';
+      delete cetak.url;
+      gambarPemilih();
+      return;
+    }
+    if (!pemilih) return;
     const kartu = t.closest<HTMLElement>('[data-pemilih-id]');
     if (kartu) {
-      k.id = kartu.dataset.pemilihId as string;
+      const id = kartu.dataset.pemilihId as string;
+      if (pemilih.untuk === 'cetak' && cetak) {
+        if (pemilih.mode === 'guru') cetak.guru = id;
+        else cetak.ruang = id;
+        cetak.status = 'pilih';
+        delete cetak.url;
+        pemilih = null;
+        gambarPemilih();
+        gambarDialog();
+        return;
+      }
+      k.id = id;
       pemilih = null;
       gambarPemilih();
       gambar();
@@ -1108,12 +1136,20 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       case 'tutupRincian':
         if (sheet) sheet.innerHTML = '';
         return;
-      case 'tab':
+      case 'tab': {
+        const ganti = k.tab !== d.tab;
         k.tab = d.tab as Tab;
         k.semuaHari = true;
-        if (k.tab !== 'semua' && k.tab !== 'kalender') k.id = '';
+        if (ganti && k.tab !== 'semua' && k.tab !== 'kalender') k.id = '';
         if (k.tab === 'kalender') k.bulan = k.tanggal.slice(0, 7);
-        break;
+        gambar();
+        // tab Kelas/Guru/Ruang langsung membuka jendela pilih (juga saat tab yang sama disentuh lagi)
+        if (k.tab === 'rombel' || k.tab === 'guru' || k.tab === 'ruang') {
+          pemilih = { mode: k.tab, cari: '', huruf: '' };
+          gambarPemilih();
+        }
+        return;
+      }
       case 'kalPilih': k.tanggal = d.tgl as string; break;
       case 'kalMode': k.kalTahun = d.mode === 'tahun'; break;
       case 'kalBulan':
@@ -1135,9 +1171,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         window.scrollTo(0, 0);
         return;
       case 'cetakBuka': {
-        const semuaTab = k.tab === 'semua';
-        if (!cetak || (semuaTab ? cetak.lingkup === 'satu' : cetak.lingkup === 'rekap')) cetak = { lingkup: semuaTab ? 'rekap' : 'satu', gaya: cetak?.gaya ?? 'bawaan', kertas: cetak?.kertas ?? 'A4', ...(cetak?.lampiranRekap === false ? { lampiranRekap: false } : {}), ...(cetak?.lampiranKode === false ? { lampiranKode: false } : {}), status: 'pilih' };
-        else cetak = { ...cetak, status: 'pilih' };
+        cetak = keadaanCetakAwal(p, k.tab, k.baris, k.id, cetak);
         gambarDialog();
         return;
       }
@@ -1146,8 +1180,23 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         return;
       case 'cetakPilih': {
         if (!cetak) return;
-        if (d.kunci === 'lingkup') cetak.lingkup = d.nilai as Lingkup;
-        else if (d.kunci === 'gaya') cetak.gaya = d.nilai as Gaya;
+        if (d.kunci === 'sasaran') cetak.sasaran = d.nilai as KeadaanCetak['sasaran'];
+        else if (d.kunci === 'baris') cetak.baris = d.nilai as ModeP;
+        else if (d.kunci === 'semuaSatu') {
+          const pakaiGuru = cetak.sasaran === 'guru';
+          const sekarang = pakaiGuru ? cetak.guru : cetak.ruang;
+          const baru = d.nilai === '*' ? '*' : sekarang && sekarang !== '*' ? sekarang : (daftarEntitasP(p, cetak.sasaran === 'guru' ? 'guru' : 'ruang').find((e) => e.id === (k.tab === cetak?.sasaran ? k.id : ''))?.id ?? '');
+          if (pakaiGuru) cetak.guru = baru;
+          else cetak.ruang = baru;
+          // "Satu guru/ruang" tanpa pilihan: langsung buka jendela pilih
+          if (d.nilai === 'satu' && !baru) {
+            cetak.status = 'pilih';
+            gambarDialog();
+            pemilih = { mode: pakaiGuru ? 'guru' : 'ruang', cari: '', huruf: '', untuk: 'cetak' };
+            gambarPemilih();
+            return;
+          }
+        } else if (d.kunci === 'gaya') cetak.gaya = d.nilai as Gaya;
         else if (d.kunci === 'kertas') cetak.kertas = d.nilai as UkuranKertas;
         else if (d.kunci === 'tidakAktif') cetak.tidakAktif = d.nilai === 'ya';
         else if (d.kunci === 'lampiranRekap') cetak.lampiranRekap = d.nilai === 'ya';
@@ -1157,6 +1206,22 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         gambarDialog();
         return;
       }
+      case 'cetakKelasGrup':
+        if (!cetak) return;
+        cetak.kelas = ubahKelompokKelas(p, cetak.kelas, d.nilai as string);
+        cetak.status = 'pilih';
+        delete cetak.url;
+        gambarDialog();
+        return;
+      case 'cetakKelasBuka':
+        pemilihKelas = true;
+        gambarPemilih();
+        return;
+      case 'cetakGuruBuka':
+      case 'cetakRuangBuka':
+        pemilih = { mode: d.aksi === 'cetakGuruBuka' ? 'guru' : 'ruang', cari: '', huruf: '', untuk: 'cetak' };
+        gambarPemilih();
+        return;
       case 'cetakBuat': {
         if (!cetak) return;
         cetak.status = 'membuat';
@@ -1169,11 +1234,13 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
           const logo = await logoUntukPdf(identitasEfektif(p).logo);
           if (!cetak) return;
           try {
-            const mode = modeAktif();
+            const rencana = rencanaCetak(p, pilihan);
+            if ('galat' in rencana) throw new Error(rencana.galat);
+            const mode = rencana.mode;
             const diperbarui = t.diterapkan ? new Date(t.diterapkan).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }) : '';
-            const byte = buatPdf(p, { mode, lingkup: pilihan.lingkup, id: k.id, tanggal: k.tanggal, gaya: pilihan.gaya, kertas: pilihan.kertas, sertakanTidakAktif: !!pilihan.tidakAktif, lampiranRekap: pilihan.lingkup !== 'rekap' && pilihan.lampiranRekap !== false, lampiranKode: pilihan.lampiranKode !== false, diperbarui, ...(denah ? { denah } : {}), ...(logo ? { logo } : {}) });
+            const byte = buatPdf(p, { mode, lingkup: rencana.lingkup, id: rencana.id, ...(rencana.ids ? { ids: rencana.ids } : {}), tanggal: k.tanggal, gaya: pilihan.gaya, kertas: pilihan.kertas, sertakanTidakAktif: !!pilihan.tidakAktif, lampiranRekap: rencana.lingkup !== 'rekap' && pilihan.lampiranRekap !== false, lampiranKode: pilihan.lampiranKode !== false, diperbarui, ...(denah ? { denah } : {}), ...(logo ? { logo } : {}) });
             if (cetak.url) URL.revokeObjectURL(cetak.url);
-            cetak = { ...cetak, status: 'selesai', url: URL.createObjectURL(new Blob([byte], { type: 'application/pdf' })), berkas: namaBerkas(pilihan.lingkup, mode, k.tanggal), halaman: (new TextDecoder('latin1').decode(byte).match(/\/Type \/Page /g) ?? []).length };
+            cetak = { ...cetak, status: 'selesai', url: URL.createObjectURL(new Blob([byte], { type: 'application/pdf' })), berkas: namaBerkas(rencana.lingkup, mode, k.tanggal, !!rencana.ids), halaman: (new TextDecoder('latin1').decode(byte).match(/\/Type \/Page /g) ?? []).length };
           } catch (err) {
             cetak = { ...cetak, status: 'galat', galat: err instanceof Error ? err.message : String(err) };
           }
@@ -1189,15 +1256,16 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         k.petunjukPasang = !k.petunjukPasang;
         break;
       case 'pasangTutup': delete k.petunjukPasang; break;
-      case 'awalTukar': {
+      case 'bintang': {
         const a = bacaAwal();
         if (a && a.tab === k.tab && (k.tab === 'semua' ? a.baris === k.baris : a.id === k.id)) {
           simpanAwal(undefined);
           // dilepas: modal sambutan baru mengingatkan lagi setelah masa tunda, bukan saat itu juga
           simpanSambutan({ ...bacaSambutan(), ingatkan: tambahHari(hariIni, JEDA_HARI_SAMBUTAN) });
-        } else if (k.tab === 'rombel' || k.tab === 'guru' || k.tab === 'ruang') simpanAwal({ tab: k.tab, id: k.id, tata: k.tata, zoom: k.zoom });
-        else if (k.tab === 'semua') simpanAwal({ tab: 'semua', id: '', baris: k.baris, tata: 'pekan', zoom: k.zoom });
-        break;
+          break;
+        }
+        bukaSambutan(false);
+        return;
       }
       case 'pemilihBuka':
         pemilih = { mode: modeAktif(), cari: '', huruf: '' };
@@ -1225,7 +1293,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       case 'hari': k.tanggal = d.tgl as string; k.semuaHari = false; break;
       case 'semuaHari': k.semuaHari = true; break;
       case 'hariSemua': k.hariSemua = Number(d.i); break;
-      case 'hariIni': k.tanggal = k.tab !== 'semua' && k.tata === 'hari' ? hariKerjaTerdekat(hariIni, n) : hariIni; break;
+      case 'hariIni': k.tanggal = hariKerjaTerdekat(hariIni, n); break;
       case 'maju': langkah(1); break;
       case 'mundur': langkah(-1); break;
       case 'berikutnya': geser(1); break;
@@ -1258,7 +1326,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       tutupDialog();
       tutupTanya();
       tutupSambutan(false);
-      if (pemilih) tutupPemilih();
+      if (pemilih || pemilihKelas) tutupPemilih();
     }
   });
   saatPasangBerubah(gambar);

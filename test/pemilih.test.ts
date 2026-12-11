@@ -55,3 +55,25 @@ describe('jendela pemilih kelas/guru/ruang', () => {
     expect(daftarGuruPemilih(p, '', 'zzzzqq', '', pakai)).toContain('Tidak ada guru');
   });
 });
+
+describe('pilih kelas untuk dicetak', () => {
+  it('pintasan semua / tingkat / jurusan dan pilih satu per satu', async () => {
+    const { htmlPemilihKelasCetak, kelompokKelas, ubahKelompokKelas } = await import('../src/publik/pemilih');
+    const semua = daftarEntitasP(p, 'rombel').map((e) => e.id);
+    expect(ubahKelompokKelas(p, [], 'semua')).toEqual(semua);
+    expect(ubahKelompokKelas(p, semua, 'semua')).toEqual([]);
+    const x = kelompokKelas(p).find((g) => g.kunci === 't:X')!;
+    const pilih = ubahKelompokKelas(p, [], 't:X');
+    expect(pilih.sort()).toEqual([...x.ids].sort());
+    const gabung = ubahKelompokKelas(p, pilih, `j:${p.master.rombel[0]!.jurusan}`);
+    expect(gabung.length).toBeGreaterThanOrEqual(pilih.length);
+    expect(ubahKelompokKelas(p, gabung, 'kosong')).toEqual([]);
+    const h = htmlPemilihKelasCetak(p, pilih);
+    expect((h.match(/data-pc-id=/g) ?? []).length).toBe(semua.length);
+    expect((h.match(/data-pc-id="[^"]+" aria-pressed="true"/g) ?? []).length).toBe(pilih.length);
+  });
+
+  it('jendela pilih kelas/guru/ruang tidak bisa ditutup dengan menyentuh latar (tanpa penutup di latar)', () => {
+    expect(htmlPemilih(p, { mode: 'rombel', cari: '', huruf: '' }, '')).toContain('data-pemilih-tutup');
+  });
+});
