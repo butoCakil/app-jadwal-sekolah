@@ -149,3 +149,7 @@ td.xh-aktif { outline: 3px solid #0a376d; outline-offset: -3px; }
 
 /* gulir tipis dan minimalis: trek transparan, jempol abu-abu tipis */
 * { scrollbar-width: thin; scrollbar-color: rgba(100, 116, 139, 0.45) transparent; }
+
+/* tabel jadwal publik: HP 72% tinggi layar; PC (>=1024px) hampir setinggi layar agar terisi penuh di resolusi apa pun, minimal 24rem */
+.pk-matriks { max-height: 72vh; }
+@media (min-width: 1024px) { .pk-matriks { max-height: max(24rem, calc(100vh - 2rem)); max-height: max(24rem, calc(100dvh - 2rem)); } }
