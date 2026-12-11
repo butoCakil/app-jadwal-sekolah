@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { proyekSekolah } from '../src/model/sekolahData';
 import { jumlahJamTampil } from '../src/model/skema';
-import { kartuSkema, namaHariBerlaku, polaPekan, skemaJamHtml } from '../src/publik/skemaJam';
+import { kartuSkema, namaHariBerlaku, polaPekan, posterSkemaSvg, posterSkemaUrl } from '../src/publik/skemaJam';
 
 describe('skema jam publik', () => {
   const p = proyekSekolah('gasal');
@@ -26,53 +26,50 @@ describe('skema jam publik', () => {
     expect(polaPekan(p, '2026-11-09').join('|')).toBe(p.polaReguler.join('|'));
   });
 
-  it('HTML: mode reguler tanpa tombol pekan bila pola sama; ada nomor jam dan warna skema', () => {
-    const h = skemaJamHtml(p, '2026-11-09', 'pekan');
-    // poster: satu kolom per hari kerja, pil "Skema N JP", tanpa nama kegiatan "Pelajaran" pada jam biasa
+  it('poster SVG rinci: satu kolom per hari, pil JP, jam ke-, waktu, durasi, dan nama istirahat', () => {
+    const h = posterSkemaSvg(p, p.polaReguler, true);
     expect(h).toContain('SKEMA PEMBAGIAN JAM');
     expect(h).toContain('JADWAL PELAJARAN');
-    expect(h).toContain('Waktu Otomatis');
-    expect(h).toContain('Skema 11 JP');
-    expect(h).toContain('Skema 10 JP');
-    expect(h).toContain('Skema 9 JP');
-    expect((h.match(/<article/g) ?? []).length).toBe(p.polaReguler.length);
-    for (const hari of ['Senin', 'Selasa', 'Rabu', 'Kamis']) expect(h).toContain(`>${hari}<`);
+    for (const jp of ['11 JP', '10 JP', '9 JP']) expect(h).toContain(jp);
     expect(h).toContain('Istirahat 1');
-    expect(h).not.toContain('>Pelajaran<');
     expect(h).toContain('07.00–07.40');
-    expect(h).not.toContain('data-mode="pekan"');
-    // poster memakai palet seragam navy dan emas (bukan warna per skema): lencana navy, baris istirahat emas muda
-    expect(h).toContain('background:#0c2854');
-    expect(h).toContain('background:#facc15');
-    expect(h).toContain('background:#fefce8');
+    expect(h).toContain('40 mnt');
+    expect(h).toMatch(/<svg viewBox="0 0 1400 \d+" width="1400"/);
+    // mini: tanpa nama kegiatan dan durasi
+    const mini = posterSkemaSvg(p, p.polaReguler, false);
+    expect(mini).not.toContain('Istirahat 1');
+    expect(mini).not.toContain('40 mnt');
   });
 
-  it('HTML: pekan ber-pola berbeda menampilkan tombol "Pekan yang dilihat" dan mode pekan dipakai', () => {
-    const pekan = polaPekan(p, '2026-11-30');
-    const beda = pekan.join('|') !== p.polaReguler.join('|');
-    const h = skemaJamHtml(p, '2026-11-30', 'pekan');
-    expect(h.includes('data-mode="pekan"')).toBe(beda);
-    if (beda) expect(h).toContain('pekan yang sedang dilihat');
-    expect(skemaJamHtml(p, '2026-11-30', 'reguler')).toContain('Pembagian jam pelajaran sehari-hari.');
+  it('posterSkemaUrl: data URI SVG dari skema yang berlaku pada pekan itu', () => {
+    const u = posterSkemaUrl(p, '2026-11-09');
+    expect(u.startsWith('data:image/svg+xml;charset=utf-8,')).toBe(true);
+    expect(decodeURIComponent(u.slice(u.indexOf(',') + 1))).toContain('<svg');
   });
 });
 
-describe('bilah skema jam inline', () => {
+describe('skema jam di halaman', () => {
   const p = proyekSekolah('gasal');
-  it('tertutup: poster mini satu baris Senin-Jumat; terbuka: poster besar tampil di tempat (bukan jendela)', async () => {
+  it('poster mini satu baris Senin-Jumat dengan petunjuk perbesar; pekan biasa memakai skema reguler', async () => {
     const { skemaBarHtml } = await import('../src/publik/skemaJam');
-    const tutup = skemaBarHtml(p, '2026-11-09', undefined);
-    expect(tutup).toContain('data-aksi="skemaTukar"');
-    expect(tutup).toContain('aria-expanded="false"');
-    expect(tutup).toContain('aria-expanded="false"');
-    expect(tutup).toContain('<svg');
+    const h = skemaBarHtml(p, '2026-11-09');
+    expect(h).toContain('data-aksi="skemaBuka"');
+    expect(h).toContain('<svg');
+    expect(h).toContain('Perbesar');
+    expect(h).not.toContain('role="dialog"');
+    expect(h).not.toContain('Skema khusus pekan ini');
     const { NAMA_HARI } = await import('../src/model/tipe');
-    for (const h of NAMA_HARI.slice(0, 5)) expect(tutup).toContain(h);
-    expect(tutup).not.toContain('Skema 11 JP</span>');
-    const buka = skemaBarHtml(p, '2026-11-09', 'reguler');
-    expect(buka).toContain('aria-expanded="true"');
-    expect(buka).toContain('rotate-90');
-    expect(buka).toContain('Skema 11');
-    expect(buka).not.toContain('role="dialog"');
+    for (const hari of NAMA_HARI.slice(0, 5)) expect(h).toContain(hari);
+  });
+
+  it('pekan dengan pola berbeda dari reguler memakai pola pekan itu dan diberi tanda', async () => {
+    const { skemaBarHtml } = await import('../src/publik/skemaJam');
+    const q = structuredClone(p);
+    const lain = q.skema.find((x) => x.id !== q.polaReguler[0]);
+    expect(lain).toBeTruthy();
+    q.semesters = undefined;
+    q.kalender = [{ id: 'k1', nama: 'Uji', jenis: 'kegiatan', mulai: '2026-11-30', selesai: '2026-12-04', agenda: false, pola: q.polaReguler.map(() => lain!.id) } as never, ...q.kalender];
+    const h = skemaBarHtml(q, '2026-11-30');
+    if (polaPekan(q, '2026-11-30').join('|') !== q.polaReguler.join('|')) expect(h).toContain('Skema khusus pekan ini');
   });
 });

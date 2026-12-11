@@ -7,7 +7,7 @@ import { daftarEntitasP } from '../src/publik/tampil';
 const t = bacaTerbit(readFileSync('data/terbit/jadwal.json', 'utf8'));
 if (!t.ok) throw new Error(t.galat);
 const p = t.terbit.proyek;
-const jumlahKartu = (h: string) => (h.match(/data-pemilih-id=/g) ?? []).length;
+const jumlahKartu = (h: string) => (h.match(/data-pemilih-id="(?!\*")/g) ?? []).length;
 
 describe('jendela pemilih kelas/guru/ruang', () => {
   it('kelas: semua rombel sebagai kartu, dikelompokkan per tingkat, yang aktif ditandai', () => {
@@ -75,5 +75,18 @@ describe('pilih kelas untuk dicetak', () => {
 
   it('jendela pilih kelas/guru/ruang tidak bisa ditutup dengan menyentuh latar (tanpa penutup di latar)', () => {
     expect(htmlPemilih(p, { mode: 'rombel', cari: '', huruf: '' }, '')).toContain('data-pemilih-tutup');
+  });
+});
+
+describe('pilihan Semua guru / Semua ruang', () => {
+  it('muncul di jendela pilih guru dan ruang (bukan kelas, bukan saat memilih untuk dicetak); aktif bila id = *', () => {
+    for (const mode of ['guru', 'ruang'] as const) {
+      const h = htmlPemilih(p, { mode, cari: '', huruf: '' }, '');
+      expect(h).toContain('data-pemilih-id="*" aria-pressed="false"');
+      expect(h).toContain(`Semua ${mode}`);
+      expect(htmlPemilih(p, { mode, cari: '', huruf: '' }, '*')).toContain('data-pemilih-id="*" aria-pressed="true"');
+      expect(htmlPemilih(p, { mode, cari: '', huruf: '', untuk: 'cetak' }, '')).not.toContain('data-pemilih-id="*"');
+    }
+    expect(htmlPemilih(p, { mode: 'rombel', cari: '', huruf: '' }, '')).not.toContain('data-pemilih-id="*"');
   });
 });

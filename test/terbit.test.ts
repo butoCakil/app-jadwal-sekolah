@@ -179,7 +179,8 @@ describe('halaman publik', () => {
     const { gambarHalaman } = await import('../src/publik/halaman');
     const pekan = gambarHalaman(t, { ...K, tab: 'guru', id: daftarEntitasP(p, 'guru')[0]!.id, tanggal: '2026-12-01', tata: 'pekan' }, '2026-12-01');
     expect(pekan).toContain('<table');
-    expect(pekan).toMatch(/ASAS/);
+    // badge "Pekan ini: kegiatan" dihapus (kegiatan dilihat di tab Kalender)
+    expect(pekan).not.toMatch(/Pekan ini:/);
     const akhir = gambarHalaman(t, { ...K, tab: 'ruang', id: daftarEntitasP(p, 'ruang')[0]!.id, tanggal: '2026-11-28', tata: 'hari' }, '2026-11-28');
     expect(akhir).toContain('Akhir pekan');
   });
@@ -286,7 +287,7 @@ describe('halaman publik', () => {
   it('revisi UI: tanpa pemilih pekan (panah/Pekan ini), tab Semua tanpa zoom dan chip hari, ikon kalender dan bintang saja', async () => {
     const { gambarHalaman } = await import('../src/publik/halaman');
     const semua = gambarHalaman(t, { ...K, tab: 'semua', baris: 'rombel', id: '' }, '2026-11-10');
-    for (const tidak of ['data-aksi="mundur"', 'data-aksi="maju"', 'data-aksi="zoom"', 'data-aksi="hariSemua"', 'Tampilan awal Anda', 'Pilih peran</button>', 'Jadikan tampilan awal']) expect(semua).not.toContain(tidak);
+    for (const tidak of ['data-aksi="baris"', 'Pekan ini:', 'data-aksi="mundur"', 'data-aksi="maju"', 'data-aksi="zoom"', 'data-aksi="hariSemua"', 'Tampilan awal Anda', 'Pilih peran</button>', 'Jadikan tampilan awal']) expect(semua).not.toContain(tidak);
     expect(semua).toContain('data-aksi="bintang"');
     expect(semua).toContain('id="tgl" type="date"');
     const kelas = gambarHalaman(t, { ...K, tab: 'rombel', id, tata: 'hari' }, '2026-11-10');
@@ -295,8 +296,21 @@ describe('halaman publik', () => {
     expect(kelas).toContain('data-aksi="hariIni"');
     expect(kelas).toContain('data-aksi="bintang"');
     // skema jam tampil langsung sebagai poster mini
-    expect(semua).toContain('data-aksi="skemaTukar"');
+    expect(semua).toContain('data-aksi="skemaBuka"');
     expect(semua).toContain('<svg viewBox="0 0 842');
+  });
+
+  it('Semua guru / Semua ruang: id * di tab Guru/Ruang menampilkan tabel semua; tanpa panah kelas sebelumnya/berikutnya', async () => {
+    const { gambarHalaman } = await import('../src/publik/halaman');
+    for (const tab of ['guru', 'ruang'] as const) {
+      const h = gambarHalaman(t, { ...K, tab, baris: tab, id: '*', tanggal: '2026-11-10', tata: 'pekan' }, '2026-11-10');
+      expect(h).toContain(`Semua ${tab}`);
+      expect(h).toContain('<table');
+      expect(h).not.toContain('data-aksi="sebelumnya"');
+      expect(h).not.toContain('data-aksi="berikutnya"');
+      expect(h).not.toContain('data-aksi="hariIni"');
+      expect(h).toContain('data-aksi="pemilihBuka"');
+    }
   });
 
   it('cetak: satu tombol ikon membuka dialog; tab Kalender tidak punya tombol; tombol cetak lama sudah tiada', async () => {
@@ -613,8 +627,8 @@ describe('pasang aplikasi dan tampilan awal (halaman publik)', () => {
       simpanan.set('jadwal-publik-awal', JSON.stringify({ tab: 'guru', id: 'g1', tata: 'hari', zoom: 'besar' }));
       expect(bacaAwal()).toEqual({ tab: 'guru', id: 'g1', tata: 'hari', zoom: 'besar' });
       const dasar = { tab: 'guru' as const, baris: 'guru' as const, id: 'g1', tanggal: '2026-11-10', tata: 'pekan' as const, zoom: 'sedang' as const, hariSemua: -1 };
-      expect(gambarHalaman(tUji(), dasar, '2026-11-10')).toContain('aria-pressed="true" class="pk-btn !h-9 !w-9 !px-0 !border-amber-300');
-      expect(gambarHalaman(tUji(), { ...dasar, id: 'g2' }, '2026-11-10')).toContain('aria-pressed="false" class="pk-btn !h-9 !w-9 !px-0 text-slate-500');
+      expect(gambarHalaman(tUji(), dasar, '2026-11-10')).toContain('data-aksi="bintang" aria-pressed="true"');
+      expect(gambarHalaman(tUji(), { ...dasar, id: 'g2' }, '2026-11-10')).toContain('data-aksi="bintang" aria-pressed="false"');
     } finally {
       delete (globalThis as { localStorage?: unknown }).localStorage;
     }

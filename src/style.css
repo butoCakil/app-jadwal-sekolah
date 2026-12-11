@@ -64,6 +64,7 @@ body {
 .pk-kartu { border-radius: 0.625rem; border: 1px solid var(--color-garis); background: #fff; }
 .pk-tab { border-bottom: 3px solid transparent; padding: 0.75rem 0.9rem 0.6rem; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; color: #c8d6ea; }
 .pk-tab:hover { color: #fff; }
+@media (max-width: 639px) { .pk-tab { padding-left: 0.6rem; padding-right: 0.6rem; } }
 .pk-tab[aria-selected='true'] { border-bottom-color: var(--color-kuning); color: #fff; }
 @media (min-width: 640px) { .pk-tab { padding-left: 1.1rem; padding-right: 1.1rem; font-size: 0.875rem; } }
 .tombol {

@@ -5,10 +5,8 @@ import type { PolaMinggu, Proyek, Skema } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { hitungSkema, jumlahJamTampil } from '../model/skema';
 import { polaUntukTanggal } from '../model/kalender';
-import { identitasEfektif } from '../model/identitas';
 import { esc, seninPekan } from '../ui/util';
 import { kodeNonKbm } from './tampil';
-import { panahBuka } from './panah';
 
 /** Menyusun daftar hari: "Senin & Kamis", "Selasa & Rabu", "Senin–Rabu" bila berurutan tiga hari atau lebih. */
 export function namaHariBerlaku(hari: number[]): string {
@@ -46,117 +44,74 @@ export function polaPekan(p: Proyek, tanggal: string): PolaMinggu {
 
 const menit = (x: string) => x.replace(':', '.');
 
-/** Kartu satu hari pada poster: judul hari + pil skema, lalu baris jam ke-, waktu, durasi (palet navy dan emas). */
-function kartuHariHtml(nama: string, skema: Skema): string {
-  const baris = hitungSkema(skema)
-    .map((b) => {
-      const waktu = `${menit(b.mulai)}–${menit(b.selesai)}`;
-      const istirahat = b.baris.tipe === 'istirahat';
-      const nonKbm = b.baris.tipe === 'nonKbm';
-      const latar = istirahat ? '#fefce8' : nonKbm ? 'rgba(238,244,251,.6)' : '#ffffff';
-      const lencana = istirahat ? 'background:#facc15;color:#0c2854;font-weight:800' : nonKbm ? 'background:#0e7490;color:#fff;font-weight:800' : 'background:#0c2854;color:#fff;font-weight:700';
-      // pembiasaan tampil sebagai "P1" berwarna lain supaya jelas bukan jam pelajaran
-      const nomor = nonKbm ? kodeNonKbm(b.baris.kegiatan) : b.label;
-      // jam pelajaran biasa tidak diberi nama kegiatan; hanya pembiasaan dan istirahat
-      const kegiatan = istirahat || nonKbm ? esc(b.baris.kegiatan) : '';
-      const warnaKeg = istirahat ? '#78350f;font-weight:600' : '#13376e;font-weight:500';
-      return `<tr class="border-b border-slate-100 last:border-b-0" style="background:${latar}"><td class="py-1.5 pl-2.5 pr-1 align-middle"><div class="flex items-center gap-1.5 whitespace-nowrap"><span class="inline-flex h-5 shrink-0 items-center justify-center rounded-md text-[10px] ${nomor.length > 1 ? 'min-w-5 px-1' : 'w-5'}" style="${lencana}">${esc(nomor)}</span>${kegiatan ? `<span class="skema-ket whitespace-nowrap text-[9.5px] leading-tight" style="color:${warnaKeg}" title="${kegiatan}">${kegiatan}</span>` : ''}</div></td><td class="whitespace-nowrap px-0.5 py-1.5 text-center font-mono text-[10px] font-bold text-[#0c2854]">${waktu}</td><td class="whitespace-nowrap py-1.5 pl-0.5 pr-2.5 text-right text-[10px]" style="color:${istirahat ? '#78350f;font-weight:600' : '#64748b'}">${b.baris.durasi} mnt</td></tr>`;
-    })
-    .join('');
-  return `<article class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-    <div class="flex items-center justify-between gap-1.5 border-b px-3.5 py-2.5" style="background:#eef4fb;border-color:#dae7f7"><h3 class="text-sm font-extrabold leading-none tracking-tight text-[#0c2854]">${esc(nama)}</h3>
-      <span class="inline-block whitespace-nowrap rounded-md px-2 py-0.5 text-[10px] font-bold" style="background:#0c2854;color:#facc15">Skema ${jumlahJamTampil(skema)} JP</span></div>
-    <table class="w-full border-collapse">
-      <thead><tr class="border-b border-slate-200 bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500"><th class="whitespace-nowrap py-1.5 pl-2.5 pr-1 text-left">Jam ke-</th><th class="whitespace-nowrap px-1 py-1.5 text-center">Waktu</th><th class="whitespace-nowrap py-1.5 pl-1 pr-2.5 text-right">Durasi</th></tr></thead>
-      <tbody>${baris}</tbody></table></article>`;
-}
-
-/** Poster "Skema Pembagian Jam Jadwal Pelajaran": spanduk navy beraksen emas dan satu kartu per hari kerja, dibuat dari skema pada pola. */
-export function posterSkemaHtml(p: Proyek, pola: PolaMinggu): string {
-  const kartu = pola.flatMap((id, i) => {
-    const skema = p.skema.find((x) => x.id === id);
-    return skema ? [kartuHariHtml(NAMA_HARI[i] ?? `Hari ${i + 1}`, skema)] : [];
-  });
-  const rentang = `${NAMA_HARI[0] ?? ''}–${NAMA_HARI[Math.max(0, pola.length - 1)] ?? ''}`;
-  const spanduk = `<div class="flex items-center justify-between rounded-xl border px-5 py-4 shadow-sm" style="background:#0c2854;border-color:#13376e">
-    <div><div class="flex items-center gap-2"><span class="inline-block h-0.5 w-5 rounded-full" style="background:#facc15"></span><p class="text-[10.5px] font-bold uppercase tracking-[0.18em]" style="color:#facc15">${esc(identitasEfektif(p).sekolah)}</p></div>
-      <h2 class="mt-1 text-base font-extrabold leading-tight tracking-tight text-white sm:text-xl">SKEMA PEMBAGIAN JAM <span style="color:#facc15">JADWAL PELAJARAN</span></h2></div>
-    <div class="hidden items-center gap-2 rounded-lg border px-3 py-1.5 text-[11px] font-semibold text-slate-200 sm:flex" style="background:rgba(19,55,110,.8);border-color:#1d498c"><span class="h-1.5 w-1.5 rounded-full" style="background:#facc15"></span><span>${esc(rentang)}</span><span style="opacity:.5">•</span><span>Waktu Otomatis</span></div></div>`;
-  return `<div class="space-y-3">${spanduk}<div class="skema-baris" style="--n:${Math.max(1, kartu.length)}">${kartu.join('')}</div></div>`;
-}
-
-/** Isi panel skema jam. `mode`: skema reguler atau skema pada pekan yang sedang dilihat (hanya bila berbeda dari reguler). */
-export function skemaJamHtml(p: Proyek, tanggal: string, mode: 'reguler' | 'pekan'): string {
-  const reguler = p.polaReguler;
-  const pekan = polaPekan(p, tanggal);
-  const beda = pekan.join('|') !== reguler.join('|');
-  const pakai = mode === 'pekan' && beda ? pekan : reguler;
-  const aktif = mode === 'pekan' && beda ? 'pekan' : 'reguler';
-  const seg = `<div class="pk-seg">${['reguler', 'pekan']
-    .filter((m) => m === 'reguler' || beda)
-    .map((m) => `<button data-aksi="skemaMode" data-mode="${m}" aria-pressed="${aktif === m}">${m === 'reguler' ? 'Skema reguler' : 'Pekan yang dilihat'}</button>`)
-    .join('')}</div>`;
-  const ket = aktif === 'pekan' ? 'Skema yang dipakai pada pekan yang sedang dilihat (pekan ini berbeda dari skema reguler karena ada kegiatan).' : 'Pembagian jam pelajaran sehari-hari.';
-  return `<div class="mb-3 flex flex-wrap items-center gap-3">${seg}<span class="text-xs text-abu">${esc(ket)}</span></div>
-    ${posterSkemaHtml(p, pakai)}
-    <p class="mt-3 text-[11px] text-abu">Pembiasaan dihitung sebagai jam ke-1 pada skema yang memilikinya. Jam yang tampil di tabel jadwal mengikuti nomor pada skema ini.</p>`;
-}
-
 /**
- * Poster mini: gambar SVG satu baris Senin sampai Jumat (kolom per hari, satu garis per jam) seperti halaman poster di PDF.
- * Ditampilkan sebagai gambar kecil; disentuh = poster besar terbuka di tempat.
+ * Poster skema jam sebagai gambar SVG: kolom per hari (Senin sampai Jumat) berisi jam ke-, waktu, dan durasi seperti halaman poster di PDF.
+ * `rinci` = versi besar untuk penampil zoom-geser (memuat nama kegiatan dan durasi); tanpa itu = poster mini di halaman.
  */
-export function posterMiniSvg(p: Proyek, pola: PolaMinggu): string {
+export function posterSkemaSvg(p: Proyek, pola: PolaMinggu, rinci = false): string {
   const hari = pola.flatMap((id, i) => {
     const skema = p.skema.find((x) => x.id === id);
     return skema ? [{ nama: NAMA_HARI[i] ?? `Hari ${i + 1}`, skema, baris: hitungSkema(skema) }] : [];
   });
-  const W = 842;
-  const m = 12;
-  const gap = 8;
+  const u = rinci
+    ? { W: 1400, m: 20, gap: 14, banner: 62, head: 42, rh: 28, fBanner: 26, fHari: 20, fJp: 12.5, fLabel: 11, fWaktu: 12, fKeg: 11, fDur: 10.5, badge: 19 }
+    : { W: 842, m: 12, gap: 8, banner: 34, head: 24, rh: 14, fBanner: 14, fHari: 11, fJp: 8, fLabel: 7, fWaktu: 7, fKeg: 0, fDur: 0, badge: 10 };
+  const { W, m, gap, banner, head, rh } = u;
   const n = Math.max(1, hari.length);
   const wKol = (W - 2 * m - gap * (n - 1)) / n;
-  const tBanner = 34;
-  const tHead = 24;
-  const rh = 14;
   const maks = Math.max(1, ...hari.map((h) => h.baris.length));
-  const y0 = m + tBanner + 8;
-  const H = y0 + tHead + maks * rh + m;
+  const y0 = m + banner + (rinci ? 12 : 8);
+  const H = y0 + head + maks * rh + m + (rinci ? 4 : 0);
   const kolom = hari
     .map((h, i) => {
       const x = m + i * (wKol + gap);
-      const tKartu = tHead + h.baris.length * rh;
+      const tKartu = head + h.baris.length * rh;
       const baris = h.baris
         .map((b, bi) => {
-          const y = y0 + tHead + bi * rh;
+          const y = y0 + head + bi * rh;
           const ist = b.baris.tipe === 'istirahat';
           const non = b.baris.tipe === 'nonKbm';
           const label = non ? kodeNonKbm(b.baris.kegiatan) : b.label;
+          const lb = non || label.length > 1 ? u.badge * 1.45 : u.badge * 1.1;
+          const by = y + (rh - u.badge) / 2;
+          const keg = rinci && (ist || non) ? `<text x="${x + 10 + lb + 6}" y="${y + rh / 2 + u.fKeg * 0.35}" font-size="${u.fKeg}" font-weight="${ist ? 700 : 500}" fill="${ist ? '#78350f' : '#13376e'}">${esc(b.baris.kegiatan)}</text>` : '';
+          const dur = rinci ? `<text x="${x + wKol - 10}" y="${y + rh / 2 + u.fDur * 0.35}" text-anchor="end" font-size="${u.fDur}" font-weight="${ist ? 700 : 500}" fill="${ist ? '#78350f' : '#64748b'}">${b.baris.durasi} mnt</text>` : '';
+          const xw = rinci ? x + wKol - 58 : x + wKol - 6;
           return `<rect x="${x}" y="${y}" width="${wKol}" height="${rh}" fill="${ist ? '#fefce8' : non ? '#eef4fb' : '#ffffff'}" stroke="#f1f5f9" stroke-width=".6"/>
-            <rect x="${x + 6}" y="${y + 2}" width="${non ? 15 : 11}" height="${rh - 4}" rx="3" fill="${ist ? '#facc15' : non ? '#0e7490' : '#0c2854'}"/>
-            <text x="${x + 6 + (non ? 7.5 : 5.5)}" y="${y + rh / 2 + 2.6}" text-anchor="middle" font-size="7" font-weight="700" fill="${ist ? '#0c2854' : '#ffffff'}">${esc(label)}</text>
-            <text x="${x + wKol - 6}" y="${y + rh / 2 + 2.6}" text-anchor="end" font-size="7" font-weight="600" fill="#0c2854">${menit(b.mulai)}–${menit(b.selesai)}</text>`;
+            <rect x="${x + (rinci ? 10 : 6)}" y="${by}" width="${lb}" height="${u.badge}" rx="${u.badge * 0.3}" fill="${ist ? '#facc15' : non ? '#0e7490' : '#0c2854'}"/>
+            <text x="${x + (rinci ? 10 : 6) + lb / 2}" y="${by + u.badge / 2 + u.fLabel * 0.35}" text-anchor="middle" font-size="${u.fLabel}" font-weight="700" fill="${ist ? '#0c2854' : '#ffffff'}">${esc(label)}</text>${keg}
+            <text x="${xw}" y="${y + rh / 2 + u.fWaktu * 0.35}" text-anchor="end" font-size="${u.fWaktu}" font-weight="600" fill="#0c2854">${menit(b.mulai)}–${menit(b.selesai)}</text>${dur}`;
         })
         .join('');
-      return `<g><rect x="${x}" y="${y0}" width="${wKol}" height="${tKartu}" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width=".8"/>
-        <rect x="${x}" y="${y0}" width="${wKol}" height="${tHead}" rx="6" fill="#eef4fb"/><rect x="${x}" y="${y0 + 12}" width="${wKol}" height="${tHead - 12}" fill="#eef4fb"/>
-        <text x="${x + 8}" y="${y0 + 16}" font-size="11" font-weight="800" fill="#0c2854">${esc(h.nama)}</text>
-        <text x="${x + wKol - 8}" y="${y0 + 15.5}" text-anchor="end" font-size="8" font-weight="700" fill="#13376e">${jumlahJamTampil(h.skema)} JP</text>${baris}</g>`;
+      return `<g><rect x="${x}" y="${y0}" width="${wKol}" height="${tKartu}" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="${rinci ? 1.2 : 0.8}"/>
+        <rect x="${x}" y="${y0}" width="${wKol}" height="${head}" rx="7" fill="#eef4fb"/><rect x="${x}" y="${y0 + head / 2}" width="${wKol}" height="${head / 2}" fill="#eef4fb"/>
+        <text x="${x + 10}" y="${y0 + head / 2 + u.fHari * 0.35}" font-size="${u.fHari}" font-weight="800" fill="#0c2854">${esc(h.nama)}</text>
+        <text x="${x + wKol - 10}" y="${y0 + head / 2 + u.fJp * 0.35}" text-anchor="end" font-size="${u.fJp}" font-weight="700" fill="#13376e">${jumlahJamTampil(h.skema)} JP</text>${baris}</g>`;
     })
     .join('');
-  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Skema pembagian jam jadwal pelajaran, ${hari.map((h) => h.nama).join(', ')}" class="block h-auto w-full" font-family="Inter, system-ui, sans-serif">
-    <rect x="${m}" y="${m}" width="${W - 2 * m}" height="${tBanner}" rx="8" fill="#0c2854"/>
-    <rect x="${m + 12}" y="${m + 9}" width="12" height="2" rx="1" fill="#facc15"/>
-    <text x="${m + 12}" y="${m + 25}" font-size="14" font-weight="800" fill="#ffffff">SKEMA PEMBAGIAN JAM <tspan fill="#facc15">JADWAL PELAJARAN</tspan></text>${kolom}</svg>`;
+  const ukuran = rinci ? ` width="${W}" height="${H}"` : '';
+  return `<svg viewBox="0 0 ${W} ${H}"${ukuran} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Skema pembagian jam jadwal pelajaran, ${hari.map((h) => h.nama).join(', ')}" class="block h-auto w-full" font-family="Inter, system-ui, sans-serif">
+    <rect width="${W}" height="${H}" fill="#ffffff"/>
+    <rect x="${m}" y="${m}" width="${W - 2 * m}" height="${banner}" rx="${rinci ? 12 : 8}" fill="#0c2854"/>
+    <rect x="${m + (rinci ? 18 : 12)}" y="${m + (rinci ? 13 : 9)}" width="${rinci ? 18 : 12}" height="${rinci ? 3 : 2}" rx="1" fill="#facc15"/>
+    <text x="${m + (rinci ? 18 : 12)}" y="${m + banner - (rinci ? 14 : 9)}" font-size="${u.fBanner}" font-weight="800" fill="#ffffff">SKEMA PEMBAGIAN JAM <tspan fill="#facc15">JADWAL PELAJARAN</tspan></text>${kolom}</svg>`;
+}
+
+/** Poster mini untuk halaman (SVG satu baris Senin sampai Jumat). */
+export const posterMiniSvg = (p: Proyek, pola: PolaMinggu): string => posterSkemaSvg(p, pola, false);
+
+/** Alamat data (data URI) poster rinci untuk penampil zoom-geser. */
+export function posterSkemaUrl(p: Proyek, tanggal: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(posterSkemaSvg(p, polaPekan(p, tanggal), true))}`;
 }
 
 /**
- * Bilah "Skema jam" di atas tabel. Tertutup = poster mini satu baris Senin sampai Jumat (gambar kecil, disentuh untuk memperbesar);
- * terbuka = poster besar tampil di tempat (bukan jendela), dengan tombol tutup.
+ * Skema jam di atas tabel: poster mini dari skema yang berlaku pada pekan yang dilihat (pekan dengan kegiatan khusus memakai skemanya,
+ * selain itu skema reguler). Disentuh = penampil layar penuh yang bisa digeser dan di-zoom, seperti denah.
  */
-export function skemaBarHtml(p: Proyek, tanggal: string, mode: 'reguler' | 'pekan' | undefined): string {
-  if (mode === undefined) {
-    return `<section class="mb-3"><button data-aksi="skemaTukar" aria-expanded="false" aria-label="Skema jam pelajaran: sentuh untuk memperbesar" title="Sentuh untuk memperbesar" class="block w-full max-w-xl rounded-xl border border-garis bg-white p-1.5 text-left shadow-sm hover:border-navy-600">${posterMiniSvg(p, p.polaReguler)}<span class="block px-1 pb-0.5 pt-1 text-right text-[11px] font-semibold text-navy-700">Skema jam pelajaran · sentuh untuk memperbesar</span></button></section>`;
-  }
-  return `<section class="mb-3"><button data-aksi="skemaTukar" class="pk-btn w-full !justify-between" aria-expanded="true"><span>Skema jam pelajaran<span class="hidden font-normal text-abu sm:inline"> · nomor jam ke-1, 2, 3 … dan waktunya</span></span>${panahBuka(true)}</button><div class="mt-2 rounded-xl border border-garis bg-white p-3 sm:p-4">${skemaJamHtml(p, tanggal, mode)}</div></section>`;
+export function skemaBarHtml(p: Proyek, tanggal: string): string {
+  const pola = polaPekan(p, tanggal);
+  const khusus = pola.join('|') !== p.polaReguler.join('|');
+  return `<section class="mb-3"><button type="button" data-aksi="skemaBuka" aria-label="Skema jam pelajaran${khusus ? ' pekan ini' : ''}: buka layar penuh untuk memperbesar dan menggeser" title="Sentuh untuk memperbesar" class="group relative block w-full max-w-xl overflow-hidden rounded-xl border border-garis bg-white p-1.5 text-left shadow-sm transition hover:border-navy-600 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy-600">${posterMiniSvg(p, pola)}
+<span class="mt-1.5 flex items-center justify-between gap-2 px-0.5 pb-0.5">${khusus ? '<span class="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">Skema khusus pekan ini</span>' : '<span class="text-[11px] font-medium text-abu">Skema jam pelajaran</span>'}<span class="inline-flex items-center gap-1.5 rounded-full bg-navy-800 px-3 py-1 text-[11px] font-semibold text-white shadow-sm transition group-hover:bg-navy-600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg>Perbesar</span></span></button></section>`;
 }

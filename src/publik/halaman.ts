@@ -16,7 +16,7 @@ import { denahHtml, denahSemat } from '../ui/denahHtml';
 import { grupGuru, grupMapel, pengampuPekan, urutanGrup, type GrupKode, type JpKelas, type Pengampu } from './pengampu';
 import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG, petaRuangKode, type TandaRuang } from '../model/tandaRuang';
 import { bukaPenampil } from './penampilGambar';
-import { skemaBarHtml } from './skemaJam';
+import { posterSkemaUrl, skemaBarHtml } from './skemaJam';
 import { panahBuka } from './panah';
 import { CONTOH_TANYA, kiniJakarta, tanya, type HasilTanya, type Jawaban } from './tanya';
 import { caraPasang, jalankanPasang, saatPasangBerubah } from './pasang';
@@ -61,7 +61,11 @@ export function bacaAwal(): TampilanAwal | undefined {
     const a = JSON.parse(localStorage.getItem(KUNCI_AWAL) ?? 'null') as Partial<TampilanAwal> | null;
     if (!a) return undefined;
     const zoom: Zoom = a.zoom === 'peta' || a.zoom === 'besar' ? a.zoom : 'sedang';
-    if (a.tab === 'semua') return a.baris === 'rombel' || a.baris === 'guru' || a.baris === 'ruang' ? { tab: 'semua', id: '', baris: a.baris, tata: 'pekan', zoom } : undefined;
+    if (a.tab === 'semua') {
+      if (a.baris === 'rombel') return { tab: 'semua', id: '', baris: 'rombel', tata: 'pekan', zoom };
+      // tampilan awal lama "semua guru/ruang" di tab Semua = pilihan "Semua guru/ruang" di tab Guru/Ruang
+      return a.baris === 'guru' || a.baris === 'ruang' ? { tab: a.baris, id: '*', tata: 'pekan', zoom } : undefined;
+    }
     if ((a.tab !== 'rombel' && a.tab !== 'guru' && a.tab !== 'ruang') || typeof a.id !== 'string' || !a.id) return undefined;
     return { tab: a.tab, id: a.id, tata: a.tata === 'hari' ? 'hari' : 'pekan', zoom };
   } catch {
@@ -102,8 +106,6 @@ export interface Keadaan {
   ketGuru?: boolean;
   /** baris keterangan yang detail pengampunya terbuka: "m:KODE" atau "g:KODE" */
   ketDetail?: string[];
-  /** jendela skema jam terbuka: skema reguler atau skema pekan yang sedang dilihat */
-  skema?: 'reguler' | 'pekan';
   /** cara memasang aplikasi yang tersedia sekarang (kosong = sudah terpasang atau tidak didukung: tombol tidak tampil) */
   pasang?: 'prompt' | 'ios';
   /** petunjuk pemasangan manual (iPhone/iPad) terbuka */
@@ -363,11 +365,10 @@ export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
     return `<tr style="height:${tinggi}px"><td class="${LAJUR}">${esc(lajur[ri] ?? '')}</td>${td}</tr>`;
   }).join('');
 
-  const kegiatan = [...new Set(hari.map((h) => h.kegiatan?.nama).filter((x): x is string => !!x))];
   const ciri = cirikanHari(hari);
   const alasan = [...new Set(hari.filter((h) => h.status !== 'normal').map((h) => h.keterangan).filter(Boolean))];
   const kosongSemua = baris.length === 0 ? `<tr><td colspan="6" class="px-3 py-6 text-center text-sm text-slate-500">Tidak ada KBM pada pekan ini.${alasan.length ? `<div class="mt-1 text-xs">${alasan.map(esc).join(' · ')}</div>` : ''}</td></tr>` : '';
-  return `${kegiatan.length ? `<div class="mb-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">Pekan ini: <b>${esc(kegiatan.join(', '))}</b></div>` : ''}
+  return `
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="w-full table-fixed border-collapse"><colgroup><col style="width:4%">${hari.map(() => '<col>').join('')}</colgroup><thead><tr>${kepala}</tr></thead><tbody>${isi}${kosongSemua}</tbody></table></div>
     ${catatanTabel([
       ciri.blok && `Isi kotak dari atas: ${JUDUL_BARIS[mode]}.`,
@@ -437,11 +438,10 @@ export function tabelHariBaris(p: Proyek, k: Keadaan, hariIni: string): string {
     return `<tr style="height:50px">${nama}${td}</tr>`;
   }).join('');
 
-  const kegiatan = [...new Set(hari.map((h) => h.kegiatan?.nama).filter((x): x is string => !!x))];
   const ciri = cirikanHari(hari);
   const alasan = [...new Set(hari.filter((h) => h.status !== 'normal').map((h) => h.keterangan).filter(Boolean))];
   const kosongSemua = lajur.length === 0 ? `<tr><td colspan="6" class="px-3 py-6 text-center text-sm text-slate-500">Tidak ada KBM pada pekan ini.${alasan.length ? `<div class="mt-1 text-xs">${alasan.map(esc).join(' · ')}</div>` : ''}</td></tr>` : '';
-  return `${kegiatan.length ? `<div class="mb-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">Pekan ini: <b>${esc(kegiatan.join(', '))}</b></div>` : ''}
+  return `
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="w-full table-fixed border-collapse" style="min-width:${Math.max(560, 56 + lajur.length * 58)}px"><colgroup><col style="width:56px">${lajur.map(() => '<col>').join('')}</colgroup><thead><tr>${kepala}</thead><tbody>${baris}${kosongSemua}</tbody></table></div>
     ${catatanTabel([
       lajur.length > 0 && 'Baris = hari, kolom = jam ke- menurut poster skema.',
@@ -677,10 +677,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
     return `<tr><th class="sticky left-0 z-10 overflow-hidden whitespace-nowrap border-b border-r border-slate-200 bg-slate-50 px-1 text-left text-[9px] font-bold text-slate-700 ${pisah}" style="height:${tinggi}px" title="${esc(b.label)}">${esc(b.label)}</th>${sel}</tr>`;
   }).join('');
 
-  const kegiatan = [...new Set(tampil.map((i) => (m.hari[i] as HariP).kegiatan?.nama).filter((x): x is string => !!x))];
-  const agenda = [...new Map(tampil.flatMap((i) => (m.hari[i] as HariP).agenda).map((a) => [a.nama, a])).values()];
   const ciri = cirikanHari(m.baris.flatMap((b) => tampil.map((i) => b.hari[i] as HariP)));
-  const info = `${kegiatan.length ? `<div class="mb-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">Pekan ini: <b>${esc(kegiatan.join(', '))}</b></div>` : ''}${agenda.length ? `<div class="mb-2 flex flex-wrap gap-1.5">${agenda.map((a) => `<span class="rounded-full bg-violet-100 px-2.5 py-1 text-xs text-violet-900">${esc(a.nama)}${a.untuk && a.untuk !== 'semua' ? ` · ${esc(a.untuk)}` : ''}</span>`).join('')}</div>` : ''}`;
   const catatan = catatanTabel([
     ciri.blok && `Isi kotak dari atas: ${JUDUL_BARIS[mode]}${ciri.paralel ? ' (tanda + = ada kelompok paralel)' : ''}.`,
     ciri.gabung && 'Jam berurutan dengan guru dan mapel yang sama digabung.',
@@ -689,7 +686,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
     tampil.length > 1 && (k.zoom === 'peta' ? 'Pilih satu hari untuk melihat isi kotak.' : 'Pilih satu hari atau tombol Peta untuk ringkasan.'),
   ]);
   const legenda = legendaKode(p, k, m, tampil, mode, true);
-  return `${info}<div id="matriks" class="overflow-auto rounded-xl border border-slate-200 bg-white" style="max-height:72vh"><div class="relative" style="width:${total.toFixed(0)}px"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${total.toFixed(0)}px"><colgroup>${cols}</colgroup>
+  return `<div id="matriks" class="overflow-auto rounded-xl border border-slate-200 bg-white" style="max-height:72vh"><div class="relative" style="width:${total.toFixed(0)}px"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${total.toFixed(0)}px"><colgroup>${cols}</colgroup>
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 border-b border-r border-slate-200 bg-slate-100 text-[9px] font-semibold text-slate-500" style="height:35px">${NAMA_MODE[mode]}</th>${kepala1}</tr><tr>${kepala2}</tr></thead><tbody>${isi}</tbody></table>${hurufBatas}</div></div>
     ${catatan}
     <div class="mt-2 lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:items-start lg:gap-4"><div class="sticky top-0 z-20 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-2 lg:mx-0 lg:rounded-xl lg:border lg:px-2 lg:py-2">${denahSemat(p.master.ruang)}</div><div class="min-w-0">${legenda}</div></div>
@@ -746,11 +743,14 @@ export function htmlTanya(teks: string, hasil: HasilTanya | null): string {
 export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 390): string {
   const p = t.proyek;
   const n = p.polaReguler.length;
-  const semua = k.tab === 'semua';
+  // "Semua guru" / "Semua ruang" = pilihan di jendela pilih tab Guru/Ruang (id '*'): tampil sebagai tabel semua × semua hari
+  const semuaKhusus = (k.tab === 'guru' || k.tab === 'ruang') && k.id === '*';
+  const semua = k.tab === 'semua' || semuaKhusus;
   const kalender = k.tab === 'kalender';
-  const mode = (semua || kalender ? k.baris : k.tab) as ModeP;
+  const kEf: Keadaan = semuaKhusus ? { ...k, baris: k.tab as ModeP } : k;
+  const mode = (semua || kalender ? kEf.baris : k.tab) as ModeP;
   const entitas = daftarEntitasP(p, mode);
-  const labelDipilih = entitas.find((e) => e.id === k.id)?.label ?? `Pilih ${NAMA_MODE[mode].toLowerCase()}`;
+  const labelDipilih = semuaKhusus ? `Semua ${NAMA_MODE[mode].toLowerCase()}` : entitas.find((e) => e.id === k.id)?.label ?? `Pilih ${NAMA_MODE[mode].toLowerCase()}`;
   const senin = seninPekan(k.tanggal, n);
   const rentangPekan = `Pekan ${tglPendek(senin)} – ${tglPendek(tambahHari(senin, n - 1))}`;
   const chipHari = (pilihHari: boolean) => Array.from({ length: n }, (_, i) => {
@@ -762,37 +762,33 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
   const diperbarui = t.diterapkan ? new Date(t.diterapkan).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }) : '';
   const seg = (aksi: string, atr: string, aktif: boolean, label: string) => `<button data-aksi="${aksi}" ${atr} aria-pressed="${aktif}">${label}</button>`;
   const segTab = (v: Tab, label: string) => `<button role="tab" data-aksi="tab" data-tab="${v}" aria-selected="${k.tab === v}" class="pk-tab">${label}</button>`;
-  const segBaris = (m: ModeP) => seg('baris', `data-mode="${m}"`, k.baris === m, NAMA_MODE[m]);
   const segTata = (v: 'hari' | 'pekan', label: string) => seg('tata', `data-tata="${v}"`, k.tata === v, label);
   const panah = (aksi: string, simbol: string, label: string) => `<button data-aksi="${aksi}" class="pk-nav" aria-label="${label}">${simbol}</button>`;
-  const navTab = `<nav class="bg-navy-800"><div class="mx-auto flex ${LEBAR_ISI} overflow-x-auto px-2 sm:px-6" role="tablist" aria-label="Tampilan jadwal">${segTab('semua', 'Semua')}${segTab('rombel', 'Kelas')}${segTab('guru', 'Guru')}${segTab('ruang', 'Ruang')}${segTab('kalender', 'Kalender')}</div></nav>`;
   const awal = bacaAwal();
   const jadiAwal = !!awal && awal.tab === k.tab && (k.tab === 'semua' ? awal.baris === k.baris : awal.id === k.id);
-  const namaAwal = semua ? `semua ${NAMA_MODE[k.baris].toLowerCase()}` : `${NAMA_MODE[mode]} ini`;
+  const namaAwal = semua ? `semua ${NAMA_MODE[mode].toLowerCase()}` : `${NAMA_MODE[mode]} ini`;
   // Bintang = tampilan awal. Menyala: sentuh untuk melepas. Mati: sentuh membuka jendela pilih peran, yang lalu menyalakannya.
-  const tombolBintang = `<button data-aksi="bintang" aria-pressed="${jadiAwal}" class="pk-btn !h-9 !w-9 !px-0 ${jadiAwal ? '!border-amber-300 !bg-amber-50 text-amber-500' : 'text-slate-500'}" aria-label="${jadiAwal ? 'Tampilan awal aktif, sentuh untuk melepas' : 'Atur tampilan awal: pilih peran'}" title="${jadiAwal ? `Tampilan awal aktif (${esc(namaAwal)}). Sentuh untuk melepas.` : 'Atur tampilan awal: pilih peran'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="${jadiAwal ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/></svg></button>`;
+  const IKON_NAV = 'inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-white/10'
+  const tombolBintang = `<button data-aksi="bintang" aria-pressed="${jadiAwal}" class="${IKON_NAV} ${jadiAwal ? 'text-kuning' : 'text-white/75'}" aria-label="${jadiAwal ? 'Tampilan awal aktif, sentuh untuk melepas' : 'Atur tampilan awal: pilih peran'}" title="${jadiAwal ? `Tampilan awal aktif (${esc(namaAwal)}). Sentuh untuk melepas.` : 'Atur tampilan awal: pilih peran'}"><svg viewBox="0 0 24 24" width="19" height="19" fill="${jadiAwal ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/></svg></button>`;
   // Pekan selalu pekan berjalan. Ikon kalender kecil (opsional) untuk melompat ke tanggal lain; bila sedang di pekan lain muncul tautan kembali.
   const pekanLain = seninPekan(k.tanggal, n) !== seninPekan(hariKerjaTerdekat(hariIni, n), n);
-  const tombolKal = `<label class="pk-btn relative !h-9 !w-9 cursor-pointer !px-0 text-slate-500 ${pekanLain ? '!border-navy-700 text-navy-700' : ''}" title="Lihat pekan atau tanggal lain" aria-label="Pilih tanggal"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input id="tgl" type="date" value="${k.tanggal}" class="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Pilih tanggal"></label>`;
+  const tombolKal = `<label class="${IKON_NAV} relative cursor-pointer ${pekanLain ? 'bg-white/15 text-kuning' : 'text-white/75'}" title="Lihat pekan atau tanggal lain" aria-label="Pilih tanggal"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input id="tgl" type="date" value="${k.tanggal}" class="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Pilih tanggal"></label>`;
   const kembaliPekan = pekanLain ? `<button data-aksi="hariIni" class="pk-btn !h-9 !px-2.5 text-xs text-navy-700">${esc(rentangPekan)} · kembali ke pekan ini</button>` : '';
+  const navTab = `<nav class="bg-navy-800"><div class="mx-auto flex ${LEBAR_ISI} items-center px-2 sm:px-6"><div class="flex min-w-0 flex-1 overflow-x-auto" role="tablist" aria-label="Tampilan jadwal">${segTab('semua', 'Semua')}${segTab('rombel', 'Kelas')}${segTab('guru', 'Guru')}${segTab('ruang', 'Ruang')}${segTab('kalender', 'Kalender')}</div>${kalender ? '' : `<div class="flex shrink-0 items-center gap-0.5 pl-1">${tombolKal}${tombolBintang}</div>`}</div></nav>`;
   const judulTgl = k.tata === 'hari' && !k.semuaHari ? `${NAMA_HARI[hariPekan(k.tanggal)] ?? ''}, ${tglPanjang(k.tanggal)}` : rentangPekan;
-  const kontrol = kalender
+  const barisPilih = `<div class="flex items-center gap-1.5">${semuaKhusus ? '' : panah('sebelumnya', '‹', `${NAMA_MODE[mode]} sebelumnya`)}<button type="button" id="pilih" data-aksi="pemilihBuka" class="pk-isian flex min-w-0 flex-1 items-center gap-2 py-2.5 text-left" aria-haspopup="dialog" aria-label="Pilih ${NAMA_MODE[mode]} (sekarang: ${esc(labelDipilih)})"><span class="min-w-0 flex-1 truncate font-semibold">${esc(labelDipilih)}</span><span class="shrink-0 text-xs text-abu" aria-hidden="true">Ganti ▾</span></button>${semuaKhusus ? '' : panah('berikutnya', '›', `${NAMA_MODE[mode]} berikutnya`)}</div>`;
+  const kontrol = kalender || k.tab === 'semua'
     ? ''
-    : semua
-    ? `<div class="flex flex-wrap items-center gap-2">
-         <span class="text-xs font-semibold text-abu">Baris</span><div class="pk-seg">${segBaris('rombel')}${segBaris('guru')}${segBaris('ruang')}</div>
-         <div class="ml-auto flex items-center gap-1.5">${tombolKal}${tombolBintang}</div></div>
-       ${kembaliPekan ? `<div class="flex justify-end">${kembaliPekan}</div>` : ''}`
-    : `<div class="flex items-center gap-1.5">${panah('sebelumnya', '‹', `${NAMA_MODE[mode]} sebelumnya`)}<button type="button" id="pilih" data-aksi="pemilihBuka" class="pk-isian flex min-w-0 flex-1 items-center gap-2 py-2.5 text-left" aria-haspopup="dialog" aria-label="Pilih ${NAMA_MODE[mode]} (sekarang: ${esc(labelDipilih)})"><span class="min-w-0 flex-1 truncate font-semibold">${esc(labelDipilih)}</span><span class="shrink-0 text-xs text-abu" aria-hidden="true">Ganti ▾</span></button>${panah('berikutnya', '›', `${NAMA_MODE[mode]} berikutnya`)}</div>
+    : semuaKhusus
+    ? barisPilih
+    : `${barisPilih}
        <div class="flex flex-wrap items-center gap-2">
          <button data-aksi="hariIni" class="pk-btn">Hari ini</button>
-         <div class="pk-seg">${segTata('hari', 'Per hari')}${segTata('pekan', 'Per pekan')}</div>
-         <div class="ml-auto flex items-center gap-1.5">${tombolKal}${tombolBintang}</div></div>
-       ${kembaliPekan ? `<div class="flex justify-end">${kembaliPekan}</div>` : ''}
+         <div class="pk-seg">${segTata('hari', 'Per hari')}${segTata('pekan', 'Per pekan')}</div></div>
        ${k.tata === 'hari' ? `<div class="flex gap-1.5"><button data-aksi="semuaHari" aria-pressed="${!!k.semuaHari}" class="pk-chip !flex-none px-3 text-xs font-semibold leading-tight">Semua<br>hari</button>${chipHari(false)}</div>` : ''}
        <div class="text-center text-xs font-semibold text-abu">${esc(judulTgl)}</div>`;
 
-  const isi = kalender ? gambarKalender(p, k.bulan ?? k.tanggal.slice(0, 7), k.tanggal, hariIni, !!k.kalTahun) : semua ? tabelSemua(p, k, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? tabelHariBaris(p, k, hariIni) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
+  const isi = kalender ? gambarKalender(p, k.bulan ?? k.tanggal.slice(0, 7), k.tanggal, hariIni, !!k.kalTahun) : semua ? tabelSemua(p, kEf, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? tabelHariBaris(p, k, hariIni) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
   const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
   const blokDenah = !kalender && !semua
     ? `${legendaEntitas(p, k, mode, n)}<section class="mt-5"><button data-aksi="denahTukar" class="pk-btn w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung${panahBuka(!!k.denah)}</button>${k.denah ? `<div class="mt-2">${denahHtml(p.master.ruang, kodeRuangDipilih, true)}</div>` : ''}</section>`
@@ -810,7 +806,7 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
         ${kalender ? '' : `<button data-aksi="cetakBuka" class="${tombolKepala} w-10 justify-center !px-0" aria-label="Cetak jadwal" title="Cetak jadwal">${IKON_CETAK}</button>`}</div></header>
     ${navTab}
     ${kontrol ? `<div class="border-b border-garis bg-white"><div class="mx-auto ${LEBAR_ISI} space-y-2 px-4 py-3 sm:px-6">${kontrol}</div></div>` : ''}
-    <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kalender ? '' : skemaBarHtml(p, k.tanggal, k.skema)}${isi}${blokDenah}</main>
+    <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${kalender ? '' : skemaBarHtml(p, k.tanggal)}${isi}${blokDenah}</main>
     <footer class="mx-auto ${LEBAR_ISI} px-4 pb-8 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `Jadwal diperbarui ${esc(diperbarui)} WIB · ` : ''}<a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a><div class="mt-1 text-[10px]">TIM Kurikulum SMK Negeri Bansari</div></footer>
     <div id="rincian"></div><div id="dialogCetak"></div>`;
 }
@@ -865,10 +861,17 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     hariSemua: pilih.hariSemua !== undefined && pilih.hariSemua < n ? pilih.hariSemua : -1,
     ...(pilih.bulan ? { bulan: pilih.bulan } : {}),
   };
+  // tab Semua kini hanya kelas; tampilan lama "semua guru/ruang" di tab Semua pindah ke pilihan Semua di tab Guru/Ruang
+  if (k.tab === 'semua' && k.baris !== 'rombel') {
+    k.tab = k.baris;
+    k.id = '*';
+  }
+  if (k.tab === 'semua') k.baris = 'rombel';
   const modeAktif = (): ModeP => (k.tab === 'semua' || k.tab === 'kalender' ? k.baris : k.tab);
   const rapikan = () => {
     const daftar = daftarEntitasP(p, modeAktif());
-    if (!daftar.some((e) => e.id === k.id)) k.id = daftar[0]?.id ?? '';
+    const semuaPilihan = k.id === '*' && (k.tab === 'guru' || k.tab === 'ruang');
+    if (!semuaPilihan && !daftar.some((e) => e.id === k.id)) k.id = daftar[0]?.id ?? '';
     if (k.tab !== 'semua' && k.tab !== 'kalender' && k.tata === 'hari' && hariPekan(k.tanggal) >= n) k.tanggal = hariKerjaTerdekat(k.tanggal, n);
   };
   const gambar = () => {
@@ -891,7 +894,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   };
   const geser = (arah: 1 | -1) => {
     const daftar = daftarEntitasP(p, modeAktif());
-    if (!daftar.length) return;
+    if (!daftar.length || k.id === '*') return;
     const i = daftar.findIndex((e) => e.id === k.id);
     k.id = (daftar[(i + arah + daftar.length) % daftar.length] as { id: string }).id;
   };
@@ -1087,10 +1090,19 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       case 'pilih': {
         if (d.tab === 'semua') {
           const baris = d.baris as ModeP;
-          simpanAwal({ tab: 'semua', id: '', baris, tata: 'pekan', zoom: k.zoom });
-          k.tab = 'semua';
-          k.baris = baris;
-          k.hariSemua = -1;
+          if (baris === 'rombel') {
+            simpanAwal({ tab: 'semua', id: '', baris, tata: 'pekan', zoom: k.zoom });
+            k.tab = 'semua';
+            k.baris = baris;
+            k.hariSemua = -1;
+          } else {
+            // semua guru / semua ruang = pilihan Semua di tab Guru / Ruang
+            simpanAwal({ tab: baris, id: '*', tata: k.tata, zoom: k.zoom });
+            k.tab = baris;
+            k.id = '*';
+            k.hariSemua = -1;
+            k.semuaHari = true;
+          }
         } else {
           const tab = d.tab as 'rombel' | 'guru' | 'ruang';
           simpanAwal({ tab, id: d.id as string, tata: k.tata, zoom: k.zoom });
@@ -1284,8 +1296,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         k.ketDetail = [...s];
         break;
       }
-      case 'skemaTukar': if (k.skema) delete k.skema; else k.skema = 'reguler'; break;
-      case 'skemaMode': k.skema = d.mode === 'pekan' ? 'pekan' : 'reguler'; break;
+      case 'skemaBuka': bukaPenampil(posterSkemaUrl(p, k.tanggal), 'Skema jam pelajaran'); return;
       case 'denahBuka': bukaPenampil(BERKAS_DENAH, 'Denah sekolah (site plan 2026)'); return;
       case 'baris': k.baris = d.mode as ModeP; break;
       case 'zoom': k.zoom = d.zoom as Zoom; break;
