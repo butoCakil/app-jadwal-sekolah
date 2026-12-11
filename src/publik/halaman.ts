@@ -97,6 +97,8 @@ export interface Keadaan {
   semuaHari?: boolean;
   /** bulan yang ditampilkan di tab Kalender (YYYY-MM); kosong = bulan tanggal terpilih */
   bulan?: string;
+  /** tanggal yang disorot di tab Kalender; terpisah dari `tanggal` (pekan jadwal) supaya menjelajah kalender tidak mengubah jadwal di tab lain */
+  kalTgl?: string;
   /** tab Kalender: tampilan setahun */
   kalTahun?: boolean;
   /** denah sekolah terbuka di tab Ruang */
@@ -169,8 +171,10 @@ function bacaPilihan(): Partial<Keadaan> {
     if (z === 'peta' || z === 'sedang' || z === 'besar') o.zoom = z;
     const bl = dariHash.get('bl');
     if (bl && /^\d{4}-\d{2}$/.test(bl)) o.bulan = bl;
-    const d = dariHash.get('d');
-    if (d !== null && /^-?\d$/.test(d)) o.hariSemua = Number(d);
+    const kt = dariHash.get('kt');
+    if (kt && /^\d{4}-\d{2}-\d{2}$/.test(kt)) o.kalTgl = kt;
+    // param lama `d` (satu hari saja di tab Semua) sengaja diabaikan: pilihan hari itu sudah tidak punya kontrol,
+    // tautan lama berisi d=0 akan mengunci tabel pada Senin saja
   } catch {
     /* penyimpanan peramban boleh gagal */
   }
@@ -180,7 +184,7 @@ function bacaPilihan(): Partial<Keadaan> {
 function simpanPilihan(k: Keadaan): void {
   try {
     localStorage.setItem(KUNCI_SIMPAN, JSON.stringify({ tab: k.tab, baris: k.baris, id: k.id, tata: k.tata, zoom: k.zoom }));
-    history.replaceState(null, '', `#/?${new URLSearchParams({ m: k.tab, b: k.baris, id: k.id, t: k.tanggal, v: k.tata, z: k.zoom, d: String(k.hariSemua), ...(k.tab === 'kalender' ? { bl: k.bulan ?? k.tanggal.slice(0, 7) } : {}) }).toString()}`);
+    history.replaceState(null, '', `#/?${new URLSearchParams({ m: k.tab, b: k.baris, id: k.id, t: k.tanggal, v: k.tata, z: k.zoom, ...(k.tab === 'kalender' ? { bl: k.bulan ?? (k.kalTgl ?? k.tanggal).slice(0, 7), ...(k.kalTgl ? { kt: k.kalTgl } : {}) } : {}) }).toString()}`);
   } catch {
     /* abaikan */
   }
@@ -788,7 +792,7 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
        ${k.tata === 'hari' ? `<div class="flex gap-1.5"><button data-aksi="semuaHari" aria-pressed="${!!k.semuaHari}" class="pk-chip !flex-none px-3 text-xs font-semibold leading-tight">Semua<br>hari</button>${chipHari(false)}</div>` : ''}
        <div class="text-center text-xs font-semibold text-abu">${esc(judulTgl)}</div>`;
 
-  const isi = kalender ? gambarKalender(p, k.bulan ?? k.tanggal.slice(0, 7), k.tanggal, hariIni, !!k.kalTahun) : semua ? tabelSemua(p, kEf, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? tabelHariBaris(p, k, hariIni) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
+  const isi = kalender ? gambarKalender(p, k.bulan ?? (k.kalTgl ?? k.tanggal).slice(0, 7), k.kalTgl ?? k.tanggal, hariIni, !!k.kalTahun) : semua ? tabelSemua(p, kEf, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? tabelHariBaris(p, k, hariIni) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
   const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
   const blokDenah = !kalender && !semua
     ? `${legendaEntitas(p, k, mode, n)}<section class="mt-5"><button data-aksi="denahTukar" class="pk-btn w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung${panahBuka(!!k.denah)}</button>${k.denah ? `<div class="mt-2">${denahHtml(p.master.ruang, kodeRuangDipilih, true)}</div>` : ''}</section>`
@@ -858,8 +862,9 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     tata: pilih.tata ?? 'hari',
     zoom: pilih.zoom ?? 'sedang',
     semuaHari: true,
-    hariSemua: pilih.hariSemua !== undefined && pilih.hariSemua < n ? pilih.hariSemua : -1,
+    hariSemua: -1,
     ...(pilih.bulan ? { bulan: pilih.bulan } : {}),
+    ...(pilih.kalTgl ? { kalTgl: pilih.kalTgl } : {}),
   };
   // tab Semua kini hanya kelas; tampilan lama "semua guru/ruang" di tab Semua pindah ke pilihan Semua di tab Guru/Ruang
   if (k.tab === 'semua' && k.baris !== 'rombel') {
@@ -950,9 +955,13 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     const taut = buka ? tanyaHasil?.jawaban[Number(buka.dataset.tanyaBuka)]?.tautan : undefined;
     if (!taut) return;
     k.tab = taut.tab;
-    if (taut.tab === 'kalender') k.bulan = taut.tanggal.slice(0, 7);
-    else k.id = taut.id ?? '';
-    k.tanggal = taut.tab === 'kalender' ? taut.tanggal : hariKerjaTerdekat(taut.tanggal, n);
+    if (taut.tab === 'kalender') {
+      k.bulan = taut.tanggal.slice(0, 7);
+      k.kalTgl = taut.tanggal;
+    } else {
+      k.id = taut.id ?? '';
+      k.tanggal = hariKerjaTerdekat(taut.tanggal, n);
+    }
     k.semuaHari = false;
     tutupTanya();
     gambar();
@@ -1153,7 +1162,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         k.tab = d.tab as Tab;
         k.semuaHari = true;
         if (ganti && k.tab !== 'semua' && k.tab !== 'kalender') k.id = '';
-        if (k.tab === 'kalender') k.bulan = k.tanggal.slice(0, 7);
+        if (k.tab === 'kalender') k.bulan = (k.kalTgl ?? k.tanggal).slice(0, 7);
         gambar();
         // tab Kelas/Guru/Ruang langsung membuka jendela pilih (juga saat tab yang sama disentuh lagi)
         if (k.tab === 'rombel' || k.tab === 'guru' || k.tab === 'ruang') {
@@ -1162,11 +1171,11 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         }
         return;
       }
-      case 'kalPilih': k.tanggal = d.tgl as string; break;
+      case 'kalPilih': k.kalTgl = d.tgl as string; break;
       case 'kalMode': k.kalTahun = d.mode === 'tahun'; break;
       case 'kalBulan':
         k.bulan = d.bulan as string;
-        k.tanggal = d.tgl ?? `${d.bulan}-01`;
+        k.kalTgl = d.tgl ?? `${d.bulan}-01`;
         break;
       case 'kalKeJadwal':
         k.tab = 'semua';
@@ -1176,9 +1185,10 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         window.scrollTo(0, 0);
         return;
       case 'kalLihatHari':
+        // tab Semua tidak lagi punya pilihan hari: tampil seluruh pekan yang memuat tanggal itu
         k.tab = 'semua';
-        k.tanggal = d.tgl as string;
-        k.hariSemua = hariPekan(k.tanggal);
+        k.tanggal = hariKerjaTerdekat(d.tgl as string, n);
+        k.hariSemua = -1;
         gambar();
         window.scrollTo(0, 0);
         return;

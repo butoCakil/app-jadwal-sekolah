@@ -284,6 +284,13 @@ describe('halaman publik', () => {
     }
   });
 
+  it('tautan lama berparam d=0 tidak mengunci tab Semua pada satu hari (tanpa kontrol untuk membukanya)', () => {
+    const h = readFileSync('src/publik/halaman.ts', 'utf8');
+    expect(h).not.toContain("dariHash.get('d')");
+    expect(h).not.toContain('d: String(k.hariSemua)');
+    expect(h).toContain('hariSemua: -1,');
+  });
+
   it('revisi UI: tanpa pemilih pekan (panah/Pekan ini), tab Semua tanpa zoom dan chip hari, ikon kalender dan bintang saja', async () => {
     const { gambarHalaman } = await import('../src/publik/halaman');
     const semua = gambarHalaman(t, { ...K, tab: 'semua', baris: 'rombel', id: '' }, '2026-11-10');

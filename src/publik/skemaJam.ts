@@ -7,6 +7,7 @@ import { hitungSkema, jumlahJamTampil } from '../model/skema';
 import { polaUntukTanggal } from '../model/kalender';
 import { esc, seninPekan } from '../ui/util';
 import { kodeNonKbm } from './tampil';
+import { pilPerbesar } from './panah';
 
 /** Menyusun daftar hari: "Senin & Kamis", "Selasa & Rabu", "Senin–Rabu" bila berurutan tiga hari atau lebih. */
 export function namaHariBerlaku(hari: number[]): string {
@@ -113,5 +114,5 @@ export function skemaBarHtml(p: Proyek, tanggal: string): string {
   const pola = polaPekan(p, tanggal);
   const khusus = pola.join('|') !== p.polaReguler.join('|');
   return `<section class="mb-3"><button type="button" data-aksi="skemaBuka" aria-label="Skema jam pelajaran${khusus ? ' pekan ini' : ''}: buka layar penuh untuk memperbesar dan menggeser" title="Sentuh untuk memperbesar" class="group relative block w-full max-w-xl overflow-hidden rounded-xl border border-garis bg-white p-1.5 text-left shadow-sm transition hover:border-navy-600 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy-600">${posterMiniSvg(p, pola)}
-<span class="mt-1.5 flex items-center justify-between gap-2 px-0.5 pb-0.5">${khusus ? '<span class="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">Skema khusus pekan ini</span>' : '<span class="text-[11px] font-medium text-abu">Skema jam pelajaran</span>'}<span class="inline-flex items-center gap-1.5 rounded-full bg-navy-800 px-3 py-1 text-[11px] font-semibold text-white shadow-sm transition group-hover:bg-navy-600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg>Perbesar</span></span></button></section>`;
+<span class="mt-1.5 flex items-center justify-between gap-2 px-0.5 pb-0.5">${khusus ? '<span class="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">Skema khusus pekan ini</span>' : '<span class="text-[11px] font-medium text-abu">Skema jam pelajaran</span>'}${pilPerbesar()}</span></button></section>`;
 }
