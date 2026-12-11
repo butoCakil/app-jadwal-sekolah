@@ -28,7 +28,7 @@ const baris = (label: string, judulLabel: string, isi: string): string =>
 const judul = (t: string, ekor = ''): string => `<div class="mb-1.5 mt-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-abu first:mt-0">${t}${ekor}</div>`;
 
 /** Isi daftar guru sesuai pencarian dan huruf awal (dipakai juga saat mengetik, tanpa menggambar ulang jendela). */
-export function daftarGuruPemilih(p: Proyek, idAktif: string, cari: string, huruf: string, pakai: Set<string>): string {
+export function daftarGuruPemilih(p: Proyek, idAktif: string, cari: string, huruf: string, pakai: Set<string>, denganSemua = false): string {
   const q = cari.trim().toLowerCase();
   const guru = p.master.guru
     .filter((g) => pakai.has(g.id))
@@ -36,7 +36,9 @@ export function daftarGuruPemilih(p: Proyek, idAktif: string, cari: string, huru
     .filter((g) => !q || g.nama.toLowerCase().includes(q) || g.kode.toLowerCase().includes(q))
     .sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
   if (!guru.length) return '<p class="py-6 text-center text-sm text-abu">Tidak ada guru yang cocok.</p>';
-  return `<div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">${guru
+  // "Semua guru" = kartu pertama (tanpa pencarian/huruf): tabel semua guru x semua hari pekan ini
+  const semua = denganSemua && !q && !huruf ? kartu('*', idAktif === '*', `<span class="block text-[13px]">Semua guru</span><span class="block truncate text-[11px] font-normal ${idAktif === '*' ? 'text-white/85' : 'text-abu'}">Semua hari pekan ini</span>`, 'Semua guru') : '';
+  return `<div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">${semua}${guru
     .map((g) => kartu(g.id, g.id === idAktif, `<span class="block font-mono text-[13px]">${esc(g.kode)}</span><span class="block truncate text-[11px] font-normal ${g.id === idAktif ? 'text-white/85' : 'text-abu'}">${esc(g.nama)}</span>`, `${g.nama} (${g.kode})`, '!text-left'))
     .join('')}</div>`;
 }
@@ -68,11 +70,11 @@ export function htmlPemilih(p: Proyek, s: KeadaanPemilih, idAktif: string): stri
     const chip = (h: string, label: string) => `<button type="button" data-pemilih-huruf="${h}" aria-pressed="${s.huruf === h}" class="h-8 min-w-8 rounded-md px-2 text-xs font-bold ${s.huruf === h ? 'bg-navy-700 text-white' : 'bg-slate-100 text-tinta hover:bg-slate-200'}">${label}</button>`;
     isi = `<input id="pemilihCari" type="search" autocomplete="off" value="${esc(s.cari)}" placeholder="Cari nama atau kode guru" class="pk-isian w-full py-2.5" aria-label="Cari guru">
       <div class="mt-2 flex flex-wrap gap-1">${chip('', 'Semua')}${awal.map((h) => chip(h, h)).join('')}</div>
-      <div id="pemilihDaftar" class="mt-2">${daftarGuruPemilih(p, idAktif, s.cari, s.huruf, pakai)}</div>`;
+      <div id="pemilihDaftar" class="mt-2">${daftarGuruPemilih(p, idAktif, s.cari, s.huruf, pakai, !s.untuk)}</div>`;
   }
   // sengaja tanpa penutup di latar: jendela ini hanya ditutup lewat tombol ✕ (atau setelah memilih)
   // "Semua guru" / "Semua ruang": tabel semua x semua hari (dulu di tab Semua); tidak ditawarkan saat memilih untuk dicetak (Cetak punya pilihan sendiri)
-  if (s.mode !== 'rombel' && !s.untuk) {
+  if (s.mode === 'ruang' && !s.untuk) {
     isi = `<button type="button" data-pemilih-id="*" aria-pressed="${idAktif === '*'}" class="mb-3 flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${idAktif === '*' ? 'border-navy-700 bg-navy-700 text-white shadow' : 'border-slate-200 bg-white text-tinta hover:border-navy-600 hover:bg-blue-50'}"><span class="flex-1"><span class="block text-sm font-bold">Semua ${NAMA[s.mode]}</span><span class="block text-[11px] font-normal ${idAktif === '*' ? 'text-white/85' : 'text-abu'}">Tabel semua ${NAMA[s.mode]} dan semua hari pekan ini</span></span><span aria-hidden="true" class="text-lg">›</span></button>${isi}`;
   }
   return `<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" data-pemilih-latar>

@@ -90,3 +90,15 @@ describe('pilihan Semua guru / Semua ruang', () => {
     expect(htmlPemilih(p, { mode: 'rombel', cari: '', huruf: '' }, '')).not.toContain('data-pemilih-id="*"');
   });
 });
+
+describe('Semua guru/ruang sebagai pilihan awal', () => {
+  it('daftar guru: kartu Semua guru pertama dan aktif bila id *, tanpa saat dicari atau tanpa opsi', () => {
+    const pakai = guruTerpakai(p);
+    const h = daftarGuruPemilih(p, '*', '', '', pakai, true);
+    expect(h.indexOf('data-pemilih-id="*"')).toBeGreaterThan(-1);
+    expect(h.indexOf('data-pemilih-id="*"')).toBeLessThan(h.indexOf('data-pemilih-id="', h.indexOf('data-pemilih-id="*"') + 10));
+    expect(h).toContain('aria-pressed="true"');
+    expect(daftarGuruPemilih(p, '*', 'a', '', pakai, true)).not.toContain('data-pemilih-id="*"');
+    expect(daftarGuruPemilih(p, '*', '', '', pakai)).not.toContain('data-pemilih-id="*"');
+  });
+});

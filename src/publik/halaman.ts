@@ -877,7 +877,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   const rapikan = () => {
     const daftar = daftarEntitasP(p, modeAktif());
     const semuaPilihan = k.id === '*' && (k.tab === 'guru' || k.tab === 'ruang');
-    if (!semuaPilihan && !daftar.some((e) => e.id === k.id)) k.id = daftar[0]?.id ?? '';
+    if (!semuaPilihan && !daftar.some((e) => e.id === k.id)) k.id = k.tab === 'guru' || k.tab === 'ruang' ? '*' : (daftar[0]?.id ?? '');
     if (k.tab !== 'semua' && k.tab !== 'kalender' && k.tata === 'hari' && hariPekan(k.tanggal) >= n) k.tanggal = hariKerjaTerdekat(k.tanggal, n);
   };
   const gambar = () => {
@@ -1060,7 +1060,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     if (el.id !== 'pemilihCari' || !pemilih) return;
     pemilih.cari = el.value;
     const daftar = document.getElementById('pemilihDaftar');
-    if (daftar) daftar.innerHTML = daftarGuruPemilih(p, k.id, pemilih.cari, pemilih.huruf, guruTerpakai(p));
+    if (daftar) daftar.innerHTML = daftarGuruPemilih(p, k.id, pemilih.cari, pemilih.huruf, guruTerpakai(p), !pemilih.untuk);
   });
 
   // Modal sambutan (pilih peran): lapisan sendiri agar isian pencarian tidak hilang saat halaman digambar ulang
