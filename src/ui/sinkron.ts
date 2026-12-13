@@ -1,7 +1,8 @@
 import { bacaSinkron, tulisSinkron, type KeadaanDraf } from '../io/simpan';
 import { ambilTinjauan, dariRemoteUntukLokal, kirimKeGitHub, penandaDariRemote, type PenandaDasar, type Tinjauan } from '../sinkron/alur';
 import { bandingkan, belumDipilih, gabung, pilihanAwal, ringkas, URUT_BAGIAN, type Bagian, type Perbedaan, type Pilihan } from '../sinkron/banding';
-import { TARGET_ADMIN } from '../terbit/github';
+import { TARGET_ADMIN, aturKabarGitHub } from '../terbit/github';
+import { GalatDenganTeknis, htmlTeknis, teknisDari } from './galatTeknis';
 import { brankasSesi, bukaDenganPin, muatBrankas } from './brankasSesi';
 import type { Konteks } from './konteks';
 import type { Proyek } from '../model/tipe';
@@ -35,9 +36,13 @@ interface Status {
   galatDrafRusak: string;
   /** sha berkas GitHub yang tidak terbaca, bila admin memilih menimpanya */
   shaRusak: string;
+  /** detail teknis galat terakhir (untuk dilaporkan) */
+  teknis: string;
+  /** tahap yang sedang berjalan saat menghubungi GitHub (mis. "mencoba lagi 2 dari 3") */
+  kabar: string;
 }
 
-const st: Status = { terbuka: false, tahap: 'memuat', tinj: null, pilih: new Map(), mode: 'manual', rinci: new Set(), sibuk: false, galat: '', info: '', penanda: undefined, spanduk: null, galatDrafRusak: '', shaRusak: '' };
+const st: Status = { terbuka: false, tahap: 'memuat', tinj: null, pilih: new Map(), mode: 'manual', rinci: new Set(), sibuk: false, galat: '', info: '', penanda: undefined, spanduk: null, galatDrafRusak: '', shaRusak: '', teknis: '', kabar: '' };
 const vs = brankasSesi;
 const BATAS_RINCI = 300;
 const waktuLokal = (iso: string): string => (iso ? `${new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' })} WIB` : '-');
@@ -57,18 +62,34 @@ export function spandukSinkron(): string {
     <button class="tombol !bg-navy-600 !text-white" data-aksi="snBuka">Muat dari GitHub</button><button class="tombol" data-aksi="snSpandukTutup">Pakai data bawaan</button></div>`;
 }
 
+/** Menampilkan tahap jaringan selama `f` berjalan. */
+async function denganKabar<T>(k: Konteks, f: () => Promise<T>): Promise<T> {
+  aturKabarGitHub((t) => {
+    st.kabar = t;
+    if (st.terbuka) k.gambar();
+  });
+  try {
+    return await f();
+  } finally {
+    aturKabarGitHub(undefined);
+    st.kabar = '';
+  }
+}
+
 async function muatTinjauan(k: Konteks): Promise<void> {
   st.tahap = 'memuat';
   st.galat = '';
+  st.teknis = '';
   st.tinj = null;
   st.shaRusak = '';
   st.pilih = new Map();
   k.gambar();
   st.penanda = await bacaSinkron().catch(() => undefined);
-  const h = await ambilTinjauan({ lokal: k.p, ...(vs.terbuka && vs.token ? { token: vs.token } : {}), ...(st.penanda ? { penanda: st.penanda } : {}) });
+  const h = await denganKabar(k, () => ambilTinjauan({ lokal: k.p, ...(vs.terbuka && vs.token ? { token: vs.token } : {}), ...(st.penanda ? { penanda: st.penanda } : {}) }));
   if (!h.ok) {
     st.tahap = 'galat';
     st.galat = h.galat;
+    st.teknis = h.teknis ?? '';
     st.shaRusak = h.shaRemote ?? '';
   } else {
     st.tinj = h.tinjauan;
@@ -135,9 +156,9 @@ function bisaTerapkan(k: Konteks, sisa: number, adaKirim: boolean): boolean {
 }
 
 function isiModal(k: Konteks): string {
-  if (st.tahap === 'memuat') return '<div class="py-8 text-center text-sm text-slate-500">Membaca data dari GitHub…</div>';
+  if (st.tahap === 'memuat') return `<div class="py-8 text-center text-sm text-slate-500">${esc(st.kabar || 'Membaca data dari GitHub…')}</div>`;
   if (st.tahap === 'galat') {
-    return `<div class="rounded-lg bg-red-50 p-3 text-sm text-red-800">${esc(st.galat)}</div><div class="mt-3 flex gap-2"><button class="tombol" data-aksi="snMuatUlang">Coba lagi</button>${st.shaRusak ? `<button class="tombol !text-red-700" data-aksi="snKirimSemua">Timpa berkas GitHub dengan data di sini</button>` : ''}</div>${kartuAkses()}`;
+    return `<div class="rounded-lg bg-red-50 p-3 text-sm text-red-800">${esc(st.galat)}${htmlTeknis(st.teknis)}</div><div class="mt-3 flex gap-2"><button class="tombol" data-aksi="snMuatUlang">Coba lagi</button>${st.shaRusak ? `<button class="tombol !text-red-700" data-aksi="snKirimSemua">Timpa berkas GitHub dengan data di sini</button>` : ''}</div>${kartuAkses()}`;
   }
   if (st.tahap === 'selesai') return `<div class="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">${esc(st.info)}</div><div class="mt-3"><button class="tombol" data-aksi="snTutup">Tutup</button></div>`;
   const t = st.tinj as Tinjauan;
@@ -175,7 +196,7 @@ export function renderSinkron(k: Konteks): string {
     <div id="snIsi" class="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl" data-aksi="snDiam">
       <div class="mb-1 flex items-center gap-2"><h2 class="text-lg font-bold">Sinkron dengan GitHub</h2><button class="tombol ml-auto !px-2" data-aksi="snTutup" aria-label="Tutup">✕</button></div>
       <p class="mb-3 text-xs text-slate-500">Berkas <span class="font-mono">${esc(TARGET_ADMIN.berkas)}</span> di repo ${esc(TARGET_ADMIN.pemilik)}/${esc(TARGET_ADMIN.repo)}. Berisi data kerja admin (tanpa token dan kunci AI), terpisah dari berkas terbit yang dilihat publik.</p>
-      ${st.galat && st.tahap !== 'galat' ? `<div class="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(st.galat)}</div>` : ''}${isiModal(k)}</div></div>`;
+      ${st.galat && st.tahap !== 'galat' ? `<div class="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(st.galat)}${htmlTeknis(st.teknis)}</div>` : ''}${st.sibuk && st.kabar && st.tahap !== 'memuat' ? `<div class="mb-3 rounded-lg bg-sky-50 p-2 text-sm text-sky-900">${esc(st.kabar)}</div>` : ''}${isiModal(k)}</div></div>`;
 }
 
 const bagianDari = (s: string | undefined): Bagian | undefined => URUT_BAGIAN.find((b) => b === s);
@@ -193,14 +214,14 @@ async function selesaikan(k: Konteks, hasil: Proyek, ringkasan: string): Promise
   if (perluKirim && !adaToken()) throw new Error('Mengirim ke GitHub memerlukan token. Buka brankas atau siapkan token di tab Terapkan.');
   const berubahDiSini = bandingkan(k.p, hasil).length > 0;
   if (perluKirim) {
-    const h = await kirimKeGitHub({ token: vs.token, proyek: hasil, shaDiharapkan: t.shaRemote, pesan: `Sinkron data admin (${waktuLokal(new Date().toISOString())})` });
+    const h = await denganKabar(k, () => kirimKeGitHub({ token: vs.token, proyek: hasil, shaDiharapkan: t.shaRemote, pesan: `Sinkron data admin (${waktuLokal(new Date().toISOString())})` }));
     if (!h.ok) {
       if (h.kode === 'bentrok') {
         st.galat = 'Data di GitHub berubah sejak dibandingkan (mungkin disimpan admin lain). Perbandingan dimuat ulang; tidak ada yang ditimpa.';
         await muatTinjauan(k);
         return;
       }
-      throw new Error(h.galat);
+      throw new GalatDenganTeknis(h.galat, h.teknis);
     }
     await simpanPenanda(h.penanda);
   } else await simpanPenanda(penandaDariRemote(t));
@@ -212,10 +233,12 @@ async function selesaikan(k: Konteks, hasil: Proyek, ringkasan: string): Promise
 function jalankan(k: Konteks, f: () => Promise<void>): void {
   st.sibuk = true;
   st.galat = '';
+  st.teknis = '';
   k.gambar();
   void f()
     .catch((e) => {
       st.galat = e instanceof Error ? e.message : String(e);
+      st.teknis = teknisDari(e);
     })
     .finally(() => {
       st.sibuk = false;
@@ -337,14 +360,14 @@ function kirimSemua(k: Konteks): void {
   jalankan(k, async () => {
     const t = st.tinj;
     if (!adaToken()) throw new Error('Mengirim ke GitHub memerlukan token.');
-    const h = await kirimKeGitHub({ token: vs.token, proyek: k.p, shaDiharapkan: t?.shaRemote ?? st.shaRusak, pesan: `Sinkron data admin: kirim dari peramban (${waktuLokal(new Date().toISOString())})` });
+    const h = await denganKabar(k, () => kirimKeGitHub({ token: vs.token, proyek: k.p, shaDiharapkan: t?.shaRemote ?? st.shaRusak, pesan: `Sinkron data admin: kirim dari peramban (${waktuLokal(new Date().toISOString())})` }));
     if (!h.ok) {
       if (h.kode === 'bentrok') {
         st.galat = 'Data di GitHub berubah sejak dibandingkan. Perbandingan dimuat ulang; tidak ada yang ditimpa.';
         await muatTinjauan(k);
         return;
       }
-      throw new Error(h.galat);
+      throw new GalatDenganTeknis(h.galat, h.teknis);
     }
     await simpanPenanda(h.penanda);
     st.tahap = 'selesai';

@@ -333,6 +333,8 @@ Yang **tidak** ikut terbit: NIP dan tanggal lahir (tidak pernah disimpan), atura
 
 Bila admin lain menyimpan di antaranya, GitHub menolak dan perbandingan dimuat ulang, jadi tidak ada yang tertimpa diam-diam.
 
+**Sinyal lemah atau koneksi berpindah (WiFi ↔ data seluler).** Membaca berkas dari GitHub dicoba sampai 3 kali dengan jeda singkat, masing-masing paling lama 45 detik. Mengirim berkas (±1 MB) paling lama 2 menit; bila sambungan putus di tengah, aplikasi memeriksa isi repo dulu: sudah tersimpan berarti selesai, belum berubah berarti dikirim ulang sekali, berubah oleh orang lain berarti dibatalkan tanpa menimpa. Tahap yang sedang berjalan tampil di layar. Bila tetap gagal, pesan menyebut tahapnya (membaca atau mengirim) dan jenisnya (terputus, tidak menjawab, atau luring); buka **Detail teknis**, tekan **Salin detail teknis**, lalu kirimkan ke pengelola aplikasi. Hindari berpindah WiFi/data saat Sinkron atau Terapkan sedang berjalan, karena peramban memutus sambungan yang sedang berlangsung.
+
 Cadangan:
 
 - **Ekspor JSON** mengunduh paket lengkap: draf, semua dataset tersimpan, pengaturan dan riwayat Asisten AI. Brankas hanya ikut bila dicentang (tetap terenkripsi PIN).
@@ -694,6 +696,9 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Apakah Terapkan juga menyimpan draf saya ke GitHub?', j: 'Tidak. Lakukan Sinkron terpisah agar data kerja tersimpan.' },
       { t: 'Apa saja yang tidak ikut terbit?', j: 'Aturan dan akses ruang, catatan admin kegiatan, pelanggaran yang diterima, ruang terkunci, tugas mengawas, kelas tanpa ruang, kantong sementara, preferensi penyusun, dan pengaturan Asisten.' },
       { t: 'Terapkan berhasil tetapi tidak ada commit baru.', j: 'Isi versi terbit sama dengan yang sudah ada di repo, jadi tidak perlu commit.' },
+      { t: 'Muncul "Sambungan ke GitHub terputus" atau "GitHub tidak selesai menjawab".', j: 'Aplikasi sudah mencoba ulang otomatis (baca sampai 3 kali; kirim diperiksa dulu lalu diulang sekali) sebelum pesan ini muncul. Tekan Coba lagi. Bila terus gagal di satu jaringan (mis. data seluler) tetapi berhasil di jaringan lain, buka Detail teknis di bawah pesan, tekan Salin detail teknis, dan kirimkan ke pengelola aplikasi: isinya jejak tiap percobaan (status HTTP atau jenis galat, ukuran, lama), jenis jaringan menurut peramban, dan versi peramban, tanpa token. Saat pengiriman terputus, data di GitHub tidak pernah tertimpa tanpa diperiksa.' },
+      { t: 'Muncul "Perangkat sedang tidak tersambung ke internet".', j: 'Peramban melaporkan perangkat luring, jadi aplikasi tidak mencoba sama sekali. Nyalakan data seluler atau WiFi, lalu Coba lagi.' },
+      { t: 'Muncul "GitHub sedang gangguan (HTTP 5xx)".', j: 'Masalah di sisi GitHub, bukan di perangkat. Sudah dicoba ulang otomatis; tunggu beberapa menit. Status GitHub bisa dilihat di githubstatus.com.' },
       { t: 'Muncul galat 409 atau 422 saat Terapkan/Sinkron.', j: 'Berkas di GitHub berubah sejak dibaca (mis. admin lain menyimpan). Ulangi; Sinkron memuat ulang perbandingan dan tidak menimpa apa pun.' },
       { t: 'Bagaimana kembali ke versi publik sebelumnya?', j: 'Semua versi yang pernah diterapkan atau disinkron tersimpan di riwayat commit GitHub. Ambil berkas lamanya dari sana dan Impor JSON, lalu Terapkan lagi.' },
       { t: 'Bisakah dua admin bekerja bersamaan?', j: 'Bisa, dengan disiplin: masing-masing Sinkron sebelum dan sesudah bekerja. Gabung otomatis mengambil yang hanya berubah di satu sisi; yang berubah di kedua sisi dipilih manual.' },

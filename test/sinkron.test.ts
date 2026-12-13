@@ -4,36 +4,18 @@ import { validasiProyek } from '../src/model/validasi';
 import { bandingkan, belumDipilih, gabung, pilihanAwal, stabil, urai, type Pilihan } from '../src/sinkron/banding';
 import { bacaBerkasAdmin, bangunBerkasAdmin } from '../src/sinkron/format';
 import { ambilTinjauan, kirimKeGitHub } from '../src/sinkron/alur';
-import { dariBase64Utf8, keBase64Utf8, shaBlobGit } from '../src/terbit/github';
+import { shaBlobGit } from '../src/terbit/github';
+import { githubPalsu as gp } from './fixtures/githubPalsu';
 import type { Proyek } from '../src/model/tipe';
 
 const asli = proyekSekolah('tahun');
 const salin = (): Proyek => structuredClone(asli);
 
-/** GitHub palsu di memori: satu berkas, sha dihitung dari isi, PUT menolak sha yang tidak cocok. */
+const BERKAS = 'data/admin/proyek.json';
+/** GitHub palsu (sha blob asli, baca mentah, PUT menolak sha yang tidak cocok); lihat test/fixtures/githubPalsu.ts. */
 function githubPalsu(awal?: string) {
-  let isi = awal;
-  let sha = awal === undefined ? '' : 'sha0';
-  let n = 0;
-  const catatan: string[] = [];
-  const f = (async (_url: string, init?: RequestInit) => {
-    const metode = init?.method ?? 'GET';
-    catatan.push(metode);
-    const jawab = (status: number, badan: unknown) => new Response(JSON.stringify(badan), { status });
-    if (metode === 'GET') {
-      if (isi === undefined) return jawab(404, { message: 'Not Found' });
-      const minta = new Headers(init?.headers).get('Accept') ?? '';
-      if (/raw/.test(minta)) return new Response(isi, { status: 200 });
-      return jawab(200, { sha, encoding: 'base64', content: keBase64Utf8(isi) });
-    }
-    const b = JSON.parse(String(init?.body)) as { content: string; sha?: string };
-    if (isi !== undefined && b.sha !== sha) return jawab(409, { message: 'sha mismatch' });
-    if (isi === undefined && b.sha) return jawab(422, { message: 'invalid' });
-    isi = dariBase64Utf8(b.content);
-    sha = `sha${++n}`;
-    return jawab(200, { content: { sha }, commit: { html_url: 'https://github.test/c' } });
-  }) as unknown as typeof fetch;
-  return { f, isi: () => isi, sha: () => sha, catatan, ubahDiLuar: (x: string) => { isi = x; sha = `luar${++n}`; } };
+  const g = gp(awal === undefined ? {} : { [BERKAS]: awal });
+  return { f: g.f, isi: () => g.isi(BERKAS), sha: async () => shaBlobGit(g.isi(BERKAS) ?? ''), catatan: g.catatan, ubahDiLuar: (x: string) => g.ubahDiLuar(BERKAS, x) };
 }
 
 describe('banding dan gabungan', () => {
@@ -155,20 +137,18 @@ describe('alur sinkron dengan GitHub palsu', () => {
     const k = await kirimKeGitHub({ token: 'ghp_x'.padEnd(30, 'x'), proyek: asli, shaDiharapkan: '', pesan: 'uji' }, gh.f);
     expect(k.ok).toBe(true);
     expect(gh.isi()).toBeDefined();
-    if (k.ok) expect(k.penanda.sha).toBe(gh.sha());
+    if (k.ok) expect(k.penanda.sha).toBe(await gh.sha());
     const t2 = await ambilTinjauan({ lokal: asli }, gh.f);
     expect(t2.ok && t2.tinjauan.beda).toEqual([]);
   });
 
-  it('membaca berkas besar lewat jalur mentah bila isi base64 kosong', async () => {
+  it('membaca lewat jalur mentah (satu permintaan) dan sha dihitung dari bita, sama dengan sha blob git', async () => {
     const isi = bangunBerkasAdmin(asli);
-    const f = (async (_u: string, init?: RequestInit) => {
-      const raw = /raw/.test(new Headers(init?.headers).get('Accept') ?? '');
-      return raw ? new Response(isi, { status: 200 }) : new Response(JSON.stringify({ sha: 'abc', encoding: 'none', content: '' }), { status: 200 });
-    }) as unknown as typeof fetch;
-    const t = await ambilTinjauan({ lokal: asli }, f);
-    expect(t.ok && t.tinjauan.shaRemote).toBe('abc');
+    const gh = githubPalsu(isi);
+    const t = await ambilTinjauan({ lokal: asli }, gh.f);
+    expect(t.ok && t.tinjauan.shaRemote).toBe(await shaBlobGit(isi));
     expect(t.ok && t.tinjauan.beda).toEqual([]);
+    expect(gh.catatan).toEqual([`GET ${BERKAS}`]);
   });
 
   it('repo berubah di antara perbandingan dan kirim: ditolak, isi orang lain tidak tertimpa', async () => {
@@ -226,7 +206,7 @@ describe('alur sinkron dengan GitHub palsu', () => {
     expect(t.ok).toBe(false);
     if (!t.ok) {
       expect(t.kode).toBe('format');
-      expect(t.shaRemote).toBe('sha0');
+      expect(t.shaRemote).toBe(await shaBlobGit('{"format":"lain"}'));
     }
   });
 });

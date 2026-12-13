@@ -1,6 +1,7 @@
 import { PIN_MINIMAL, samarkan } from '../ai/brankas';
 import { bangunTerbit, bacaTerbit, type Terbit } from '../terbit/format';
-import { TARGET_BAWAAN, terapkanKeRepo, type HasilTerapkan } from '../terbit/github';
+import { TARGET_BAWAAN, aturKabarGitHub, terapkanKeRepo, type HasilTerapkan } from '../terbit/github';
+import { htmlTeknis } from './galatTeknis';
 import { periksaSemuaPekan } from '../terbit/gerbang';
 import { brankasSesi, bukaDenganPin, buatBrankas, kunciSesi, muatBrankas, simpanBrankas } from './brankasSesi';
 import type { Konteks } from './konteks';
@@ -23,9 +24,11 @@ interface StatusTerapkan {
   hasil: HasilTerapkan | null;
   galat: string;
   info: string;
+  /** tahap yang sedang berjalan saat menghubungi GitHub */
+  kabar: string;
 }
 
-const st: StatusTerapkan = { memuatPublik: false, publik: undefined, semuaPekan: false, paksa: false, catatan: '', sibuk: false, hasil: null, galat: '', info: '' };
+const st: StatusTerapkan = { memuatPublik: false, publik: undefined, semuaPekan: false, paksa: false, catatan: '', sibuk: false, hasil: null, galat: '', info: '', kabar: '' };
 const vs = brankasSesi;
 const nilai = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value ?? '';
 const KOTAK = 'kartu p-4';
@@ -118,8 +121,12 @@ export function renderTerapkan(k: Konteks): string {
     if (h.ok) {
       const kata = h.status === 'tanpaPerubahan' ? 'Isi sama dengan yang sudah ada di repo, jadi tidak ada commit baru.' : `Berkas terbit ${h.status === 'dibuat' ? 'dibuat' : 'diperbarui'} di repo.${h.urlCommit ? ` <a class="underline" target="_blank" rel="noopener" href="${esc(h.urlCommit)}">Lihat commit</a>.` : ''} Situs memperbarui diri setelah proses deploy selesai (biasanya 1 sampai 2 menit); <a class="underline" target="_blank" rel="noopener" href="https://github.com/${esc(TARGET_BAWAAN.pemilik)}/${esc(TARGET_BAWAAN.repo)}/actions">pantau di GitHub Actions</a>.`;
       hasil = `<div class="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">${kata}</div>`;
-    } else hasil = `<div class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">${esc(h.galat)}</div>`;
+    } else {
+      const bisaUlang = h.kode !== 'token' && h.kode !== 'izin' && siap;
+      hasil = `<div class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">${esc(h.galat)}${bisaUlang ? '<div class="mt-2"><button class="tombol" data-aksi="tpTerapkan">Coba lagi</button></div>' : ''}${htmlTeknis(h.teknis)}</div>`;
+    }
   }
+  if (st.sibuk && st.kabar) hasil += `<div class="mt-3 rounded-lg bg-sky-50 p-2 text-sm text-sky-900">${esc(st.kabar)}</div>`;
 
   const publik = st.publik === undefined ? 'memeriksa…' : st.publik ? `${waktuLokal(st.publik)} WIB` : 'belum ada atau tidak terbaca';
   return `<div class="mx-auto grid max-w-3xl gap-4">
@@ -221,8 +228,17 @@ export function klikTerapkan(k: Konteks, el: HTMLElement): boolean {
         st.sibuk = true;
         st.hasil = null;
         k.gambar();
-        st.hasil = await terapkanKeRepo({ token: vs.token, isi, pesan, samaDengan: (lama) => isiTanpaWaktu(lama) === baru });
-        st.sibuk = false;
+        aturKabarGitHub((t) => {
+          st.kabar = t;
+          k.gambar();
+        });
+        try {
+          st.hasil = await terapkanKeRepo({ token: vs.token, isi, pesan, samaDengan: (lama) => isiTanpaWaktu(lama) === baru });
+        } finally {
+          aturKabarGitHub(undefined);
+          st.kabar = '';
+          st.sibuk = false;
+        }
         if (st.hasil.ok && st.hasil.status !== 'tanpaPerubahan') {
           st.publik = undefined;
           st.memuatPublik = false;

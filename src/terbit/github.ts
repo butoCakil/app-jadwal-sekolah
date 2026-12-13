@@ -11,9 +11,12 @@ export const TARGET_BAWAAN: TargetRepo = { pemilik: 'butoCakil', repo: 'app-jadw
 
 export type KodeGalat = 'token' | 'izin' | 'tidakAda' | 'bentrok' | 'batas' | 'jaringan' | 'lain';
 
+/** Kegagalan yang bisa ditampilkan langsung ke admin. `teknis` = jejak percobaan dan keadaan jaringan, untuk dilaporkan (tanpa token). */
+export type Gagal = { ok: false; kode: KodeGalat; galat: string; teknis?: string };
+
 export type HasilTerapkan =
   | { ok: true; status: 'dibuat' | 'diperbarui' | 'tanpaPerubahan'; urlCommit?: string; shaCommit?: string }
-  | { ok: false; kode: KodeGalat; galat: string };
+  | Gagal;
 
 const enc = new TextEncoder();
 
@@ -35,7 +38,11 @@ export function dariBase64Utf8(b64: string): string {
 
 /** SHA git sebuah berkas (blob): SHA-1 dari "blob <panjang>\0<isi>". Dipakai untuk mengenali isi yang tidak berubah tanpa mengunduhnya. */
 export async function shaBlobGit(teks: string): Promise<string> {
-  const isi = enc.encode(teks);
+  return shaBlobBita(enc.encode(teks));
+}
+
+/** Sama dengan shaBlobGit, dari bita mentah (persis seperti yang dikirim GitHub). */
+export async function shaBlobBita(isi: Uint8Array): Promise<string> {
   const kepala = enc.encode(`blob ${isi.length}\0`);
   const semua = new Uint8Array(kepala.length + isi.length);
   semua.set(kepala, 0);
@@ -48,14 +55,134 @@ export const alamat = (t: TargetRepo): string => `https://api.github.com/repos/$
 
 export const kepala = (token: string): Record<string, string> => ({ Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
 
-async function pesanGalat(r: Response): Promise<string> {
+// ------------------------------------------------------------------ jaringan yang tahan sinyal tersendat
+//
+// Semua permintaan ke GitHub lewat `minta`: ada batas waktu (AbortController), badan jawaban dibaca utuh di dalam batas
+// waktu yang sama (jawaban yang terpotong di tengah ikut dianggap putus), dan permintaan baca diulang otomatis dengan jeda.
+// Permintaan tulis (PUT) tidak diulang membabi buta: setelah putus, isi repo diperiksa dulu (lihat `kirimBerkas`).
+
+/** Setelan jaringan; bisa diubah oleh uji (jeda 0). */
+export const setelJaringan = { batasBacaMs: 45_000, batasTulisMs: 120_000, cobaBaca: 3, jedaUlangMs: [1_500, 4_000] as number[] };
+
+let pengabar: ((teks: string) => void) | undefined;
+/** UI mendaftarkan fungsi untuk menampilkan tahap yang sedang berjalan (mis. "mencoba lagi 2 dari 3"). */
+export function aturKabarGitHub(f: ((teks: string) => void) | undefined): void {
+  pengabar = f;
+}
+const kabar = (teks: string): void => {
   try {
-    const j = (await r.json()) as { message?: unknown };
-    return typeof j.message === 'string' ? j.message : '';
+    pengabar?.(teks);
   } catch {
-    return '';
+    /* tampilan gagal tidak boleh menggagalkan pengiriman */
+  }
+};
+
+type JenisPutus = 'waktuHabis' | 'putus' | 'luring';
+
+class GalatSambungan extends Error {
+  constructor(readonly jenis: JenisPutus, readonly percobaan: number, readonly batasMs: number) {
+    super(jenis);
   }
 }
+
+interface Jawaban {
+  status: number;
+  ok: boolean;
+  bita: Uint8Array;
+}
+
+/** Catatan teknis satu operasi (baca/kirim). Tidak pernah memuat token. */
+class Jejak {
+  readonly baris: string[] = [];
+  private readonly mulai = Date.now();
+  tambah(s: string): void {
+    this.baris.push(`[+${((Date.now() - this.mulai) / 1000).toFixed(1)} dtk] ${s}`);
+  }
+  teks(): string {
+    return [...this.baris, lingkungan()].join('\n');
+  }
+}
+
+const luring = (): boolean => (globalThis.navigator as { onLine?: boolean } | undefined)?.onLine === false;
+
+/** Keadaan jaringan menurut peramban (Network Information API; tersedia di Chrome Android). */
+function lingkungan(): string {
+  const n = globalThis.navigator as (Navigator & { connection?: { type?: string; effectiveType?: string; downlink?: number; rtt?: number; saveData?: boolean } }) | undefined;
+  const c = n?.connection;
+  const jar = c ? `jenis=${c.type ?? '?'}, efektif=${c.effectiveType ?? '?'}, downlink=${c.downlink ?? '?'} Mbps, rtt=${c.rtt ?? '?'} ms${c.saveData ? ', hemat data AKTIF' : ''}` : 'tidak dilaporkan peramban';
+  const host = (globalThis as { location?: { host?: string } }).location?.host ?? '-';
+  return `Keadaan: daring=${n?.onLine ?? '?'}; jaringan: ${jar}; alamat=${host}; waktu=${new Date().toISOString()}\nPeramban: ${n?.userAgent ?? '?'}`;
+}
+
+const namaGalat = (e: unknown): string => (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 200);
+const tunda = (ms: number): Promise<void> => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
+const STATUS_ULANG = new Set([500, 502, 503, 504]);
+const kB = (n: number): string => `${Math.max(1, Math.round(n / 1024)).toLocaleString('id-ID')} kB`;
+
+async function minta(ambil: typeof fetch, url: string, init: RequestInit, o: { batasMs: number; coba: number; label: string; jejak: Jejak; nomorAwal?: number }): Promise<Jawaban> {
+  let akhir = new GalatSambungan('putus', 0, o.batasMs);
+  for (let i = 1; i <= o.coba; i++) {
+    if (i > 1) {
+      kabar(`${o.label}: gagal, mencoba lagi (${i} dari ${o.coba})…`);
+      await tunda(setelJaringan.jedaUlangMs[i - 2] ?? setelJaringan.jedaUlangMs.at(-1) ?? 0);
+    }
+    if (luring()) {
+      o.jejak.tambah(`${o.label} #${i}: perangkat luring (navigator.onLine=false)`);
+      throw new GalatSambungan('luring', i, o.batasMs);
+    }
+    const ac = new AbortController();
+    let habis = false;
+    const pewaktu = setTimeout(() => {
+      habis = true;
+      ac.abort();
+    }, o.batasMs);
+    const t0 = Date.now();
+    const no = (o.nomorAwal ?? 1) + i - 1;
+    try {
+      const r = await ambil(url, { ...init, signal: ac.signal });
+      const bita = new Uint8Array(await r.arrayBuffer());
+      o.jejak.tambah(`${o.label} #${no}: HTTP ${r.status}, ${bita.length.toLocaleString('id-ID')} bita, ${Date.now() - t0} ms`);
+      if (i < o.coba && STATUS_ULANG.has(r.status)) continue;
+      return { status: r.status, ok: r.ok, bita };
+    } catch (e) {
+      const jenis: JenisPutus = habis ? 'waktuHabis' : luring() ? 'luring' : 'putus';
+      o.jejak.tambah(`${o.label} #${no}: ${jenis === 'waktuHabis' ? `tidak selesai dalam ${o.batasMs / 1000} dtk` : jenis} (${namaGalat(e)}) setelah ${Date.now() - t0} ms`);
+      akhir = new GalatSambungan(jenis, i, o.batasMs);
+      if (jenis === 'luring') break;
+    } finally {
+      clearTimeout(pewaktu);
+    }
+  }
+  throw akhir;
+}
+
+const teksDari = (b: Uint8Array): string => new TextDecoder().decode(b);
+function jsonDari(b: Uint8Array): unknown {
+  try {
+    return JSON.parse(teksDari(b));
+  } catch {
+    return undefined;
+  }
+}
+const pesanDari = (b: Uint8Array): string => {
+  const j = jsonDari(b) as { message?: unknown } | undefined;
+  return typeof j?.message === 'string' ? j.message : '';
+};
+
+const SARAN = ' Tekan Coba lagi. Bila terus gagal, buka "Detail teknis" di bawah pesan ini, salin, lalu kirimkan ke pengelola aplikasi.';
+
+function pesanPutus(g: GalatSambungan, apa: string): string {
+  if (g.jenis === 'luring') return 'Perangkat sedang tidak tersambung ke internet. Nyalakan data seluler atau WiFi, lalu tekan Coba lagi.';
+  const kali = g.percobaan > 1 ? ` (sudah dicoba ${g.percobaan} kali)` : '';
+  if (g.jenis === 'waktuHabis') return `GitHub tidak selesai menjawab dalam ${g.batasMs / 1000} detik saat ${apa}${kali}. Sinyal kemungkinan tersendat.${SARAN}`;
+  return `Sambungan ke GitHub terputus saat ${apa}${kali}.${SARAN}`;
+}
+
+const gagalPutus = (g: unknown, apa: string, jejak: Jejak): Gagal => {
+  if (!(g instanceof GalatSambungan)) jejak.tambah(`galat tak terduga: ${namaGalat(g)}`);
+  const galat = g instanceof GalatSambungan ? pesanPutus(g, apa) : `Terjadi galat tak terduga saat ${apa}.${SARAN}`;
+  return { ok: false, kode: 'jaringan', galat, teknis: jejak.teks() };
+};
 
 export function petakanGalat(status: number, pesan: string, tahap: 'baca' | 'tulis'): { kode: KodeGalat; galat: string } {
   if (status === 401) return { kode: 'token', galat: 'Token ditolak GitHub (salah, kedaluwarsa, atau dicabut). Buat token baru lalu simpan di brankas.' };
@@ -63,7 +190,101 @@ export function petakanGalat(status: number, pesan: string, tahap: 'baca' | 'tul
   if (status === 403) return { kode: 'izin', galat: 'Token tidak punya izin menulis. Token fine-grained harus punya Contents: Read and write untuk repo ini.' };
   if (status === 404) return { kode: 'tidakAda', galat: 'Repo atau cabang tidak ditemukan, atau token tidak punya akses ke repo ini (GitHub menjawab 404 pada kedua kasus).' };
   if (status === 409 || status === 422) return { kode: 'bentrok', galat: 'Berkas di repo berubah saat disimpan. Coba Terapkan sekali lagi.' };
+  if (status >= 500) return { kode: 'lain', galat: `GitHub sedang gangguan (HTTP ${status}) saat ${tahap === 'baca' ? 'membaca' : 'menyimpan'} berkas. Coba lagi beberapa menit lagi; status GitHub bisa dilihat di githubstatus.com.` };
   return { kode: 'lain', galat: `GitHub menjawab ${status} saat ${tahap === 'baca' ? 'membaca' : 'menyimpan'} berkas${pesan ? `: ${pesan}` : ''}.` };
+}
+
+const gagalHttp = (r: Jawaban, tahap: 'baca' | 'tulis', jejak: Jejak): Gagal => {
+  const pesan = pesanDari(r.bita);
+  jejak.tambah(`jawaban GitHub: ${pesan || '(tanpa pesan)'}`);
+  return { ok: false, ...petakanGalat(r.status, pesan, tahap), teknis: jejak.teks() };
+};
+
+const kepalaBaca = (token: string): Record<string, string> => (token ? kepala(token) : { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+
+type HasilMentah = { ok: true; ada: false } | { ok: true; ada: true; bita: Uint8Array; sha: string } | Gagal;
+
+/**
+ * Membaca isi berkas dalam bentuk mentah (media type raw), bukan JSON base64: unduhan ±25% lebih kecil, tanpa batas 1 MB API JSON,
+ * dan sha blob dihitung sendiri dari bita yang diterima (sama persis dengan sha di GitHub).
+ */
+async function bacaMentah(ambil: typeof fetch, target: TargetRepo, token: string, jejak: Jejak): Promise<HasilMentah> {
+  const url = `${alamat(target)}?ref=${encodeURIComponent(target.cabang)}`;
+  kabar(`Membaca ${target.berkas} dari GitHub…`);
+  try {
+    const r = await minta(ambil, url, { headers: { ...kepalaBaca(token), Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' }, { batasMs: setelJaringan.batasBacaMs, coba: setelJaringan.cobaBaca, label: `Baca ${target.berkas}`, jejak });
+    if (r.status === 404) return { ok: true, ada: false };
+    if (!r.ok) return gagalHttp(r, 'baca', jejak);
+    return { ok: true, ada: true, bita: r.bita, sha: await shaBlobBita(r.bita) };
+  } catch (e) {
+    return gagalPutus(e, 'membaca berkas', jejak);
+  }
+}
+
+/** sha berkas saat ini lewat daftar isi folder (jawaban kecil, beberapa kB). null = berkas tidak ada. */
+async function shaSekarang(ambil: typeof fetch, target: TargetRepo, token: string, jejak: Jejak): Promise<{ ok: true; sha: string | null } | Gagal> {
+  const bagian = target.berkas.split('/');
+  const nama = bagian.pop() ?? '';
+  const url = `https://api.github.com/repos/${encodeURIComponent(target.pemilik)}/${encodeURIComponent(target.repo)}/contents/${bagian.map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(target.cabang)}`;
+  try {
+    const r = await minta(ambil, url, { headers: kepalaBaca(token), cache: 'no-store' }, { batasMs: setelJaringan.batasBacaMs, coba: setelJaringan.cobaBaca, label: 'Periksa isi repo', jejak });
+    if (r.status === 404) return { ok: true, sha: null };
+    if (!r.ok) return gagalHttp(r, 'baca', jejak);
+    const daftar = jsonDari(r.bita);
+    if (!Array.isArray(daftar)) return { ok: false, kode: 'lain', galat: 'Jawaban GitHub saat memeriksa isi repo tidak terbaca.', teknis: jejak.teks() };
+    const b = (daftar as { name?: unknown; sha?: unknown }[]).find((x) => x.name === nama);
+    return { ok: true, sha: typeof b?.sha === 'string' ? b.sha : null };
+  } catch (e) {
+    return gagalPutus(e, 'memeriksa isi repo', jejak);
+  }
+}
+
+type HasilKirimBerkas = { ok: true; dibuat: boolean; sha: string; urlCommit?: string; shaCommit?: string } | Gagal;
+
+/**
+ * PUT berkas dengan sha yang diharapkan. Bila sambungan putus atau GitHub gangguan (5xx), hasilnya tidak diketahui; maka isi repo
+ * diperiksa dulu: sha sudah sama dengan isi baru = berhasil; masih sha lama = belum tersimpan, dikirim ulang sekali; lainnya = bentrok.
+ */
+async function kirimBerkas(ambil: typeof fetch, o: { target: TargetRepo; token: string; isi: string; pesan: string; shaDiharapkan?: string; jejak: Jejak }): Promise<HasilKirimBerkas> {
+  const badan = JSON.stringify({ message: o.pesan, content: keBase64Utf8(o.isi), branch: o.target.cabang, ...(o.shaDiharapkan ? { sha: o.shaDiharapkan } : {}) });
+  const ukuran = kB(badan.length);
+  const shaBaru = await shaBlobGit(o.isi);
+  const KALI = 2;
+  let terakhir: unknown;
+  for (let kali = 1; kali <= KALI; kali++) {
+    kabar(kali === 1 ? `Mengirim ${o.target.berkas} (±${ukuran})…` : `Mengirim ulang ${o.target.berkas} (±${ukuran})…`);
+    try {
+      const r = await minta(ambil, alamat(o.target), { method: 'PUT', headers: { ...kepala(o.token), 'Content-Type': 'application/json' }, body: badan }, { batasMs: setelJaringan.batasTulisMs, coba: 1, label: `Kirim ±${ukuran}`, jejak: o.jejak, nomorAwal: kali });
+      if (r.ok) {
+        // status 2xx = commit sudah dibuat; jawaban yang tidak terbaca tidak mengubah itu
+        const j = jsonDari(r.bita) as { content?: { sha?: unknown }; commit?: { sha?: unknown; html_url?: unknown } } | undefined;
+        return {
+          ok: true,
+          dibuat: r.status === 201 || !o.shaDiharapkan,
+          sha: typeof j?.content?.sha === 'string' ? j.content.sha : shaBaru,
+          ...(typeof j?.commit?.html_url === 'string' ? { urlCommit: j.commit.html_url } : {}),
+          ...(typeof j?.commit?.sha === 'string' ? { shaCommit: j.commit.sha } : {}),
+        };
+      }
+      if (!STATUS_ULANG.has(r.status)) return gagalHttp(r, 'tulis', o.jejak);
+      terakhir = r;
+    } catch (e) {
+      if (e instanceof GalatSambungan && e.jenis === 'luring') return gagalPutus(e, 'mengirim berkas', o.jejak);
+      terakhir = e;
+    }
+    kabar('Sambungan terputus. Memeriksa apakah berkas sudah tersimpan di GitHub…');
+    const s = await shaSekarang(ambil, o.target, o.token, o.jejak);
+    if (!s.ok) return { ...s, galat: `Sambungan terputus saat mengirim berkas, dan isi repo tidak bisa diperiksa. Buka Sinkron atau Terapkan lagi setelah sinyal pulih; tidak ada data yang ditimpa tanpa pemeriksaan.${SARAN}` };
+    o.jejak.tambah(`sha di repo: ${s.sha ?? '(tidak ada)'}; sha isi baru: ${shaBaru}; sha diharapkan: ${o.shaDiharapkan ?? '(berkas baru)'}`);
+    if (s.sha === shaBaru) return { ok: true, dibuat: !o.shaDiharapkan, sha: shaBaru };
+    if (s.sha !== (o.shaDiharapkan ?? null)) return { ok: false, ...petakanGalat(409, '', 'tulis'), teknis: o.jejak.teks() };
+    // repo belum berubah: aman dikirim ulang
+  }
+  if (terakhir instanceof GalatSambungan) {
+    const g = gagalPutus(terakhir, `mengirim berkas (±${ukuran})`, o.jejak);
+    return { ...g, galat: `${g.galat.replace(SARAN, '')} Sudah diperiksa: berkas di GitHub belum berubah, jadi aman untuk dicoba lagi.${SARAN}` };
+  }
+  return gagalHttp(terakhir as Jawaban, 'tulis', o.jejak);
 }
 
 /**
@@ -73,71 +294,49 @@ export function petakanGalat(status: number, pesan: string, tahap: 'baca' | 'tul
 export async function terapkanKeRepo(opsi: { token: string; target?: TargetRepo; isi: string; pesan: string; samaDengan?: (isiLama: string) => boolean }, ambil: typeof fetch = fetch): Promise<HasilTerapkan> {
   const target = opsi.target ?? TARGET_BAWAAN;
   if (!opsi.token.trim()) return { ok: false, kode: 'token', galat: 'Token GitHub belum diisi.' };
-  const url = alamat(target);
+  const jejak = new Jejak();
   try {
-    let shaLama: string | undefined;
-    const baca = await ambil(`${url}?ref=${encodeURIComponent(target.cabang)}`, { headers: kepala(opsi.token), cache: 'no-store' });
-    if (baca.ok) {
-      const j = (await baca.json()) as { sha?: unknown; content?: unknown; encoding?: unknown };
-      if (typeof j.sha === 'string') shaLama = j.sha;
-      // isi lama (berkas di bawah 1 MB dikirim GitHub sebagai base64): bila dianggap sama oleh pemanggil, tidak perlu commit
-      if (opsi.samaDengan && j.encoding === 'base64' && typeof j.content === 'string') {
+    const lama = await bacaMentah(ambil, target, opsi.token, jejak);
+    if (!lama.ok) return lama;
+    const shaLama = lama.ada ? lama.sha : undefined;
+    if (lama.ada) {
+      if (shaLama === (await shaBlobGit(opsi.isi))) return { ok: true, status: 'tanpaPerubahan' };
+      // bila dianggap sama oleh pemanggil (mis. beda hanya di waktu penerapan), tidak perlu commit
+      if (opsi.samaDengan) {
         try {
-          if (opsi.samaDengan(dariBase64Utf8(j.content))) return { ok: true, status: 'tanpaPerubahan' };
+          if (opsi.samaDengan(teksDari(lama.bita))) return { ok: true, status: 'tanpaPerubahan' };
         } catch {
           /* isi lama tidak terbaca: lanjut menyimpan */
         }
       }
-    } else if (baca.status !== 404) {
-      return { ok: false, ...petakanGalat(baca.status, await pesanGalat(baca), 'baca') };
     }
-    if (shaLama && shaLama === (await shaBlobGit(opsi.isi))) return { ok: true, status: 'tanpaPerubahan' };
-
-    const tulis = await ambil(url, {
-      method: 'PUT',
-      headers: { ...kepala(opsi.token), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: opsi.pesan, content: keBase64Utf8(opsi.isi), branch: target.cabang, ...(shaLama ? { sha: shaLama } : {}) }),
-    });
-    if (!tulis.ok) return { ok: false, ...petakanGalat(tulis.status, await pesanGalat(tulis), 'tulis') };
-    const j = (await tulis.json()) as { commit?: { sha?: unknown; html_url?: unknown } };
-    return {
-      ok: true,
-      status: shaLama ? 'diperbarui' : 'dibuat',
-      ...(typeof j.commit?.html_url === 'string' ? { urlCommit: j.commit.html_url } : {}),
-      ...(typeof j.commit?.sha === 'string' ? { shaCommit: j.commit.sha } : {}),
-    };
-  } catch {
-    return { ok: false, kode: 'jaringan', galat: 'Tidak bisa menghubungi GitHub. Periksa koneksi internet lalu coba lagi.' };
+    const w = await kirimBerkas(ambil, { target, token: opsi.token, isi: opsi.isi, pesan: opsi.pesan, ...(shaLama ? { shaDiharapkan: shaLama } : {}), jejak });
+    if (!w.ok) return w;
+    return { ok: true, status: shaLama ? 'diperbarui' : 'dibuat', ...(w.urlCommit ? { urlCommit: w.urlCommit } : {}), ...(w.shaCommit ? { shaCommit: w.shaCommit } : {}) };
+  } catch (e) {
+    return gagalPutus(e, 'menerapkan', jejak);
+  } finally {
+    kabar('');
   }
 }
-
 
 export const TARGET_ADMIN: TargetRepo = { ...TARGET_BAWAAN, berkas: 'data/admin/proyek.json' };
 
-export type HasilBaca = { ok: true; ada: false } | { ok: true; ada: true; isi: string; sha: string } | { ok: false; kode: KodeGalat; galat: string };
+export type HasilBaca = { ok: true; ada: false } | { ok: true; ada: true; isi: string; sha: string } | Gagal;
 
-/** Membaca satu berkas repo beserta sha-nya. Berkas di atas 1 MB tidak dikirim isinya oleh API JSON, jadi diambil ulang dalam bentuk mentah. Token opsional (repo publik). */
+/** Membaca satu berkas repo beserta sha-nya (sha dihitung dari bita mentah). Token opsional (repo publik). */
 export async function bacaDariRepo(opsi: { token?: string; target?: TargetRepo }, ambil: typeof fetch = fetch): Promise<HasilBaca> {
-  const target = opsi.target ?? TARGET_ADMIN;
-  const url = `${alamat(target)}?ref=${encodeURIComponent(target.cabang)}`;
-  const token = opsi.token?.trim() ?? '';
-  const kepalaDasar: Record<string, string> = token ? kepala(token) : { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  const jejak = new Jejak();
   try {
-    const r = await ambil(url, { headers: kepalaDasar, cache: 'no-store' });
-    if (r.status === 404) return { ok: true, ada: false };
-    if (!r.ok) return { ok: false, ...petakanGalat(r.status, await pesanGalat(r), 'baca') };
-    const j = (await r.json()) as { sha?: unknown; content?: unknown; encoding?: unknown };
-    if (typeof j.sha !== 'string') return { ok: false, kode: 'lain', galat: 'Jawaban GitHub tidak memuat sha berkas.' };
-    if (j.encoding === 'base64' && typeof j.content === 'string' && j.content.length > 0) return { ok: true, ada: true, isi: dariBase64Utf8(j.content), sha: j.sha };
-    const mentah = await ambil(url, { headers: { ...kepalaDasar, Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' });
-    if (!mentah.ok) return { ok: false, ...petakanGalat(mentah.status, await pesanGalat(mentah), 'baca') };
-    return { ok: true, ada: true, isi: await mentah.text(), sha: j.sha };
-  } catch {
-    return { ok: false, kode: 'jaringan', galat: 'Tidak bisa menghubungi GitHub. Periksa koneksi internet lalu coba lagi.' };
+    const r = await bacaMentah(ambil, opsi.target ?? TARGET_ADMIN, opsi.token?.trim() ?? '', jejak);
+    if (!r.ok || !r.ada) return r;
+    return { ok: true, ada: true, isi: teksDari(r.bita), sha: r.sha };
+  } finally {
+    kabar('');
   }
 }
 
-export type HasilTulis = { ok: true; sha: string; urlCommit?: string } | { ok: false; kode: KodeGalat; galat: string };
+export type HasilTulis = { ok: true; sha: string; urlCommit?: string } | Gagal;
 
 /**
  * Menulis berkas dengan sha yang diharapkan (sha berkas pada saat dibaca). Bila repo sudah berubah sejak itu, GitHub menolak (409) dan
@@ -146,16 +345,14 @@ export type HasilTulis = { ok: true; sha: string; urlCommit?: string } | { ok: f
 export async function tulisKeRepo(opsi: { token: string; target?: TargetRepo; isi: string; pesan: string; shaDiharapkan?: string }, ambil: typeof fetch = fetch): Promise<HasilTulis> {
   const target = opsi.target ?? TARGET_ADMIN;
   if (!opsi.token.trim()) return { ok: false, kode: 'token', galat: 'Token GitHub belum diisi.' };
+  const jejak = new Jejak();
   try {
-    const r = await ambil(alamat(target), {
-      method: 'PUT',
-      headers: { ...kepala(opsi.token), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: opsi.pesan, content: keBase64Utf8(opsi.isi), branch: target.cabang, ...(opsi.shaDiharapkan ? { sha: opsi.shaDiharapkan } : {}) }),
-    });
-    if (!r.ok) return { ok: false, ...petakanGalat(r.status, await pesanGalat(r), 'tulis') };
-    const j = (await r.json()) as { content?: { sha?: unknown }; commit?: { html_url?: unknown } };
-    return { ok: true, sha: typeof j.content?.sha === 'string' ? j.content.sha : '', ...(typeof j.commit?.html_url === 'string' ? { urlCommit: j.commit.html_url } : {}) };
-  } catch {
-    return { ok: false, kode: 'jaringan', galat: 'Tidak bisa menghubungi GitHub. Periksa koneksi internet lalu coba lagi.' };
+    const w = await kirimBerkas(ambil, { target, token: opsi.token, isi: opsi.isi, pesan: opsi.pesan, ...(opsi.shaDiharapkan ? { shaDiharapkan: opsi.shaDiharapkan } : {}), jejak });
+    if (!w.ok) return w;
+    return { ok: true, sha: w.sha, ...(w.urlCommit ? { urlCommit: w.urlCommit } : {}) };
+  } catch (e) {
+    return gagalPutus(e, 'mengirim berkas', jejak);
+  } finally {
+    kabar('');
   }
 }

@@ -28,6 +28,7 @@ import { klikIdentitas, ubahIdentitas } from './identitas';
 import { klikDataset, muatDaftarDataset, ubahDataset } from './dataset';
 import { bulanDari, renderDlgKegiatan, tanggalUntukPeriode } from './kalenderTab';
 import { esc, isoLokal } from './util';
+import { salinTeknis } from './galatTeknis';
 import { panduanHtml, pasangPanduan } from '../panduan/tampil';
 import { pasangPetaRuang, tutupPeta } from './petaRuang';
 import { identitasEfektif, pertahankanIdentitas } from '../model/identitas';
@@ -320,6 +321,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       case 'undo': return urungkan();
       case 'redo': return ulangi();
       case 'keInspektur': return ctx.ke('inspektur');
+      case 'salinTeknis': return salinTeknis(el);
       case 'muat': {
         const set = el.dataset.set as IdDataSekolah | 'contoh';
         if (!confirm('Memuat data ini mengganti draf yang ada di peramban ini. Lanjutkan?')) return;

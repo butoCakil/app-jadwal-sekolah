@@ -4,7 +4,7 @@ import { sinkronkanAi, type DataAi } from '../src/ai/sinkronAi';
 import { SesiAi, type PemanggilAi } from '../src/ai/sesi';
 import { proyekSekolah } from '../src/model/sekolahData';
 import { PENGATURAN_BAWAAN } from '../src/ai/rotasi';
-import { dariBase64Utf8, keBase64Utf8 } from '../src/terbit/github';
+import { githubPalsu as gp } from './fixtures/githubPalsu';
 
 const pc = (id: string, diubah: number, teks = 'halo'): Percakapan => ({
   ...percakapanBaru(diubah),
@@ -13,27 +13,18 @@ const pc = (id: string, diubah: number, teks = 'halo'): Percakapan => ({
   tampil: [{ id: 1, peran: 'admin', teks, galat: [] }],
 });
 
-/** GitHub palsu satu berkas: GET/PUT Contents API dengan sha. */
+/** GitHub palsu satu berkas (lihat test/fixtures/githubPalsu.ts). */
 function githubPalsu(awal?: string) {
-  const st = { isi: awal, sha: awal ? 'sha1' : '', n: 1, tulis: 0, tabrakanSekali: false as boolean };
-  const ambil = (async (url: RequestInfo | URL, init?: RequestInit) => {
-    if (!String(url).includes('/contents/data/admin/ai.json')) return new Response('x', { status: 404 });
-    if (!init || !init.method || init.method === 'GET') {
-      if (st.isi === undefined) return new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 });
-      return new Response(JSON.stringify({ sha: st.sha, encoding: 'base64', content: keBase64Utf8(st.isi) }), { status: 200 });
-    }
-    const b = JSON.parse(String(init.body)) as { content: string; sha?: string };
-    if (st.tabrakanSekali) {
-      st.tabrakanSekali = false;
-      return new Response(JSON.stringify({ message: 'conflict' }), { status: 409 });
-    }
-    if ((st.isi !== undefined && b.sha !== st.sha) || (st.isi === undefined && b.sha)) return new Response(JSON.stringify({ message: 'sha mismatch' }), { status: 409 });
-    st.isi = dariBase64Utf8(b.content);
-    st.sha = `sha${++st.n}`;
-    st.tulis++;
-    return new Response(JSON.stringify({ content: { sha: st.sha }, commit: { html_url: 'https://x' } }), { status: 200 });
-  }) as typeof fetch;
-  return { st, ambil };
+  const g = gp(awal === undefined ? {} : { 'data/admin/ai.json': awal });
+  const st = {
+    get tulis() {
+      return g.tulis;
+    },
+    set tabrakanSekali(v: boolean) {
+      if (v) g.tabrakan();
+    },
+  };
+  return { st, ambil: g.f };
 }
 
 describe('riwayat percakapan: gabung', () => {

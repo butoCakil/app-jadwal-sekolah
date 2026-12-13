@@ -15,7 +15,7 @@ export interface DataAi {
 
 export type HasilSinkronAi =
   | { ok: true; data: DataAi; dikirim: boolean; baruDariRemote: number; dilewati: number }
-  | { ok: false; kode: KodeGalat | 'format'; galat: string };
+  | { ok: false; kode: KodeGalat | 'format'; galat: string; teknis?: string };
 
 /** Membaca berkas di repo, menggabungkannya dengan data lokal, dan menulis balik bila ada yang berbeda. Mencoba lagi sekali bila ada tabrakan. */
 export async function sinkronkanAi(opsi: { token: string; lokal: DataAi; target?: TargetRepo; sekarang?: () => number }, ambil: typeof fetch = fetch): Promise<HasilSinkronAi> {
@@ -24,7 +24,7 @@ export async function sinkronkanAi(opsi: { token: string; lokal: DataAi; target?
   let lokal = opsi.lokal;
   for (let percobaan = 0; percobaan < 3; percobaan++) {
     const r = await bacaDariRepo({ token: opsi.token, target }, ambil);
-    if (!r.ok) return { ok: false, kode: r.kode, galat: r.galat };
+    if (!r.ok) return { ok: false, kode: r.kode, galat: r.galat, ...(r.teknis ? { teknis: r.teknis } : {}) };
     let remote: DataAi = { percakapan: [] };
     let dilewati = 0;
     if (r.ada) {
@@ -43,7 +43,7 @@ export async function sinkronkanAi(opsi: { token: string; lokal: DataAi; target?
     if (r.ada && kunciIsi(gabung, pengaturan) === kunciIsi(remote.percakapan, remote.pengaturan)) return { ok: true, data, dikirim: false, baruDariRemote, dilewati };
     const w = await tulisKeRepo({ token: opsi.token, target, isi: buatBerkasAi(gabung, pengaturan, new Date(sekarang())), pesan: 'Sinkron riwayat asisten AI', ...(r.ada ? { shaDiharapkan: r.sha } : {}) }, ambil);
     if (w.ok) return { ok: true, data, dikirim: true, baruDariRemote, dilewati };
-    if (w.kode !== 'bentrok') return { ok: false, kode: w.kode, galat: w.galat };
+    if (w.kode !== 'bentrok') return { ok: false, kode: w.kode, galat: w.galat, ...(w.teknis ? { teknis: w.teknis } : {}) };
     lokal = data; // baca ulang dan gabung lagi
   }
   return { ok: false, kode: 'bentrok', galat: 'Berkas di GitHub terus berubah saat disimpan. Coba lagi sebentar lagi.' };

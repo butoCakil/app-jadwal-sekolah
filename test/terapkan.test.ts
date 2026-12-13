@@ -3,7 +3,8 @@ import 'fake-indexeddb/auto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { proyekSekolah } from '../src/model/sekolahData';
 import { bukaBrankas, kunciBrankas } from '../src/ai/brankas';
-import { dariBase64Utf8, keBase64Utf8, shaBlobGit, terapkanKeRepo, TARGET_BAWAAN } from '../src/terbit/github';
+import { bacaDariRepo, dariBase64Utf8, keBase64Utf8, setelJaringan, shaBlobGit, terapkanKeRepo, tulisKeRepo, TARGET_BAWAAN } from '../src/terbit/github';
+import { githubPalsu } from './fixtures/githubPalsu';
 import { periksaSemuaPekan } from '../src/terbit/gerbang';
 import { bacaTerbit, periksaPrivasi } from '../src/terbit/format';
 import { hitungTurunan } from '../src/ui/turunan';
@@ -12,6 +13,9 @@ import { brankasSesi } from '../src/ui/brankasSesi';
 import type { Konteks, StatusUI } from '../src/ui/konteks';
 
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status });
+
+// uji tidak menunggu jeda coba ulang sungguhan
+setelJaringan.jedaUlangMs = [0, 0];
 
 describe('GitHub: menyimpan berkas terbit', () => {
   it('base64 UTF-8 bolak-balik dan SHA blob git sesuai nilai yang dikenal git', async () => {
@@ -47,25 +51,23 @@ describe('GitHub: menyimpan berkas terbit', () => {
 
   it('berkas sudah ada: memperbarui dengan sha lama; isi sama (sha atau pembanding) tidak membuat commit', async () => {
     const isi = '{"b":2}';
-    const sha = await shaBlobGit(isi);
-    let tulisan = 0;
-    const ambil = (shaServer: string, content?: string) => (async (_u: string, init?: RequestInit) => {
-      if (!init?.method) return json({ sha: shaServer, encoding: 'base64', ...(content ? { content } : {}) });
-      tulisan++;
-      expect(JSON.parse(String(init.body)).sha).toBe(shaServer);
-      return json({ commit: { sha: 'k1' } }, 200);
-    }) as unknown as typeof fetch;
-    // isi byte-per-byte sama -> sha sama
-    expect(await terapkanKeRepo({ token: 't', isi, pesan: 'm' }, ambil(sha))).toEqual({ ok: true, status: 'tanpaPerubahan' });
-    expect(tulisan).toBe(0);
+    const B = TARGET_BAWAAN.berkas;
+    // isi byte-per-byte sama -> sha sama -> tanpa commit
+    const sama = githubPalsu({ [B]: isi });
+    expect(await terapkanKeRepo({ token: 't', isi, pesan: 'm' }, sama.f)).toEqual({ ok: true, status: 'tanpaPerubahan' });
+    expect(sama.tulis).toBe(0);
     // beda isi -> diperbarui dan membawa sha lama
-    const h = await terapkanKeRepo({ token: 't', isi, pesan: 'm' }, ambil('sha-lama'));
+    const beda = githubPalsu({ [B]: '{"b":1}' });
+    const h = await terapkanKeRepo({ token: 't', isi, pesan: 'm' }, beda.f);
     expect(h.ok && h.status).toBe('diperbarui');
-    expect(tulisan).toBe(1);
+    expect(beda.tulis).toBe(1);
+    expect(beda.isi(B)).toBe(isi);
     // isi lama dianggap sama oleh pemanggil (mis. beda hanya di waktu penerapan)
-    const h2 = await terapkanKeRepo({ token: 't', isi, pesan: 'm', samaDengan: (lama) => lama === '{"b":1}' }, ambil('sha-lama', keBase64Utf8('{"b":1}')));
+    const mirip = githubPalsu({ [B]: '{"b":1}' });
+    const h2 = await terapkanKeRepo({ token: 't', isi, pesan: 'm', samaDengan: (lama) => lama === '{"b":1}' }, mirip.f);
     expect(h2).toEqual({ ok: true, status: 'tanpaPerubahan' });
-    expect(tulisan).toBe(1);
+    expect(mirip.tulis).toBe(0);
+    expect(keBase64Utf8('x')).toBe('eA==');
   });
 
   it('galat dipetakan ke pesan yang jelas dan tidak membocorkan token', async () => {
@@ -88,6 +90,113 @@ describe('GitHub: menyimpan berkas terbit', () => {
     expect(await kode((async () => { throw new TypeError('Failed to fetch'); }) as unknown as typeof fetch)).toBe('jaringan');
     const kosong = await terapkanKeRepo({ token: '  ', isi: 'x', pesan: 'm' }, (async () => json({})) as unknown as typeof fetch);
     expect(kosong.ok).toBe(false);
+  });
+});
+
+describe('GitHub: jaringan tersendat (data seluler / WiFi lemah)', () => {
+  const B = TARGET_BAWAAN.berkas;
+  const ADMIN = 'data/admin/proyek.json';
+
+  it('baca: putus dan 503 diulang otomatis lalu berhasil', async () => {
+    const gh = githubPalsu({ [ADMIN]: '{"a":1}' });
+    gh.ganggu('putus', 503);
+    const r = await bacaDariRepo({ token: 't' }, gh.f);
+    expect(r.ok && r.ada && r.isi).toBe('{"a":1}');
+    expect(gh.catatan.length).toBe(3);
+  });
+
+  it('baca: tetap putus setelah 3 kali -> pesan menyebut tahap dan jumlah percobaan, ada detail teknis tanpa token', async () => {
+    const gh = githubPalsu({ [ADMIN]: '{"a":1}' });
+    gh.ganggu('putus', 'putus', 'putus');
+    const r = await bacaDariRepo({ token: 'RAHASIA-XYZ' }, gh.f);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.kode).toBe('jaringan');
+    expect(r.galat).toContain('membaca berkas');
+    expect(r.galat).toContain('3 kali');
+    expect(r.teknis).toContain('TypeError: Failed to fetch');
+    expect(r.teknis).toContain('Peramban:');
+    expect(JSON.stringify(r)).not.toContain('RAHASIA-XYZ');
+  });
+
+  it('baca: macet dibatalkan oleh batas waktu dan dilaporkan sebagai waktu habis', async () => {
+    const lama = setelJaringan.batasBacaMs;
+    setelJaringan.batasBacaMs = 30;
+    try {
+      const gh = githubPalsu({ [ADMIN]: '{"a":1}' });
+      gh.ganggu('macet', 'macet', 'macet');
+      const r = await bacaDariRepo({}, gh.f);
+      expect(!r.ok && r.galat).toMatch(/tidak selesai menjawab dalam 0.03 detik/);
+      expect(!r.ok && r.teknis).toContain('AbortError');
+      // satu kali macet lalu normal: berhasil
+      gh.ganggu('macet');
+      const r2 = await bacaDariRepo({}, gh.f);
+      expect(r2.ok).toBe(true);
+    } finally {
+      setelJaringan.batasBacaMs = lama;
+    }
+  });
+
+  it('kirim: tersimpan tetapi jawabannya hilang -> diperiksa, dianggap berhasil, tidak dikirim dua kali', async () => {
+    const antre = githubPalsu({ [ADMIN]: 'lama' });
+    antre.ganggu('putusSetelahSimpan');
+    const w = await tulisKeRepo({ token: 't', isi: 'baru', pesan: 'm', shaDiharapkan: await shaBlobGit('lama') }, antre.f);
+    expect(w).toEqual({ ok: true, sha: await shaBlobGit('baru') });
+    expect(antre.tulis).toBe(1);
+    expect(antre.catatan).toEqual([`PUT ${ADMIN}`, 'GET data/admin']);
+  });
+
+  it('kirim: putus sebelum sampai -> repo diperiksa masih lama -> dikirim ulang sekali dan berhasil', async () => {
+    const gh = githubPalsu({ [ADMIN]: 'lama' });
+    gh.ganggu('putus');
+    const w = await tulisKeRepo({ token: 't', isi: 'baru', pesan: 'm', shaDiharapkan: await shaBlobGit('lama') }, gh.f);
+    expect(w.ok).toBe(true);
+    expect(gh.isi(ADMIN)).toBe('baru');
+    expect(gh.catatan).toEqual([`PUT ${ADMIN}`, 'GET data/admin', `PUT ${ADMIN}`]);
+  });
+
+  it('kirim: putus dua kali -> pesan jelas bahwa repo belum berubah dan aman dicoba lagi', async () => {
+    const gh = githubPalsu({ [ADMIN]: 'lama' });
+    gh.ganggu('putus', undefined, 'putus', undefined);
+    const w = await tulisKeRepo({ token: 't', isi: 'baru', pesan: 'm', shaDiharapkan: await shaBlobGit('lama') }, gh.f);
+    expect(w.ok).toBe(false);
+    if (w.ok) return;
+    expect(w.kode).toBe('jaringan');
+    expect(w.galat).toContain('mengirim berkas');
+    expect(w.galat).toContain('belum berubah');
+    expect(w.teknis).toMatch(/Kirim ±1 kB #2: putus/);
+    expect(gh.isi(ADMIN)).toBe('lama');
+  });
+
+  it('kirim: putus lalu ternyata repo diubah orang lain -> bentrok, tidak menimpa', async () => {
+    const gh = githubPalsu({ [ADMIN]: 'lama' });
+    const sha = await shaBlobGit('lama');
+    gh.ganggu('putus');
+    gh.ubahDiLuar(ADMIN, 'punya admin lain');
+    const w = await tulisKeRepo({ token: 't', isi: 'baru', pesan: 'm', shaDiharapkan: sha }, gh.f);
+    expect(!w.ok && w.kode).toBe('bentrok');
+    expect(gh.isi(ADMIN)).toBe('punya admin lain');
+  });
+
+  it('terapkan: unduhan lewat jalur mentah dan hasil commit tetap terbaca setelah coba ulang', async () => {
+    const gh = githubPalsu({ [B]: '{"lama":1}' });
+    gh.ganggu('putus');
+    const h = await terapkanKeRepo({ token: 't', isi: '{"baru":1}', pesan: 'm' }, gh.f);
+    expect(h.ok && h.status).toBe('diperbarui');
+    expect(gh.catatan).toEqual([`GET ${B}`, `GET ${B}`, `PUT ${B}`]);
+  });
+
+  it('perangkat luring: tidak mencoba berulang, pesan meminta menyalakan data/WiFi', async () => {
+    const asli = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', { value: { onLine: false, userAgent: 'uji' }, configurable: true });
+    try {
+      const gh = githubPalsu({ [ADMIN]: 'x' });
+      const r = await bacaDariRepo({}, gh.f);
+      expect(!r.ok && r.galat).toContain('tidak tersambung ke internet');
+      expect(gh.catatan).toEqual([]);
+    } finally {
+      if (asli) Object.defineProperty(globalThis, 'navigator', asli);
+    }
   });
 });
 

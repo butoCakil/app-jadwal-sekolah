@@ -27,7 +27,7 @@ export interface Tinjauan {
   beda: Perbedaan[];
 }
 
-export type HasilTinjau = { ok: true; tinjauan: Tinjauan } | { ok: false; kode: KodeGalat | 'format'; galat: string; /** sha berkas yang tidak terbaca (untuk menimpanya dengan sadar) */ shaRemote?: string };
+export type HasilTinjau = { ok: true; tinjauan: Tinjauan } | { ok: false; kode: KodeGalat | 'format'; galat: string; teknis?: string; /** sha berkas yang tidak terbaca (untuk menimpanya dengan sadar) */ shaRemote?: string };
 
 export async function ambilTinjauan(opsi: { lokal: Proyek; token?: string; penanda?: PenandaDasar; target?: TargetRepo }, ambil: typeof fetch = fetch): Promise<HasilTinjau> {
   const r = await bacaDariRepo({ ...(opsi.token ? { token: opsi.token } : {}), ...(opsi.target ? { target: opsi.target } : {}) }, ambil);
@@ -44,7 +44,7 @@ export async function ambilTinjauan(opsi: { lokal: Proyek; token?: string; penan
   return { ok: true, tinjauan: { remote: b.berkas.proyek, isiRemote: r.isi, shaRemote: r.sha, waktuRemote: b.berkas.disimpan, beda: bandingkan(opsi.lokal, b.berkas.proyek, basis), ...dasar } };
 }
 
-export type HasilKirim = { ok: true; penanda: PenandaDasar; urlCommit?: string } | { ok: false; kode: KodeGalat; galat: string };
+export type HasilKirim = { ok: true; penanda: PenandaDasar; urlCommit?: string } | { ok: false; kode: KodeGalat; galat: string; teknis?: string };
 
 /** Menulis `proyek` ke berkas admin. `shaDiharapkan` = sha berkas saat dibandingkan ('' bila belum ada); repo yang berubah sejak itu menghasilkan kode `bentrok`. */
 export async function kirimKeGitHub(opsi: { token: string; proyek: Proyek; shaDiharapkan: string; pesan: string; target?: TargetRepo }, ambil: typeof fetch = fetch): Promise<HasilKirim> {
