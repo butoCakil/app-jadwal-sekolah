@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-13T14:35:25.299Z",
+ "disimpan": "2026-12-13T14:37:57.558Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmxlwpsqjazb",
    "judul": "",
    "dibuat": 1797170168251,
-   "diubah": 1797172478293,
+   "diubah": 1797172631282,
    "sasaran": {
     "mode": "ikut"
    },
@@ -99,6 +99,14 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Usulan untuk mengatur jadwal kegiatan Classmeet dan Persiapan PKL pada tanggal 14 - 16 Desember 2026 dengan menetapkan ruang tetap bagi setiap kelas sesuai dengan daftar yang diminta.\",\n  \"instruksi\": [\n    {\n      \"op\": \"ruangKelas\",\n      \"kelas\": {\n        \"X TE 1\": \"J1\",\n        \"X TE 2\": \"J2\",\n        \"X TE 3\": \"J3\",\n        \"X DKV 1\": \"K1\",\n        \"X DKV 2\": \"K2\",\n        \"X DKV 3\": \"K3\",\n        \"X DKV 4\": \"R1\",\n        \"X AT 1\": \"M1\",\n        \"X AT 2\": \"M2\",\n        \"X AT 3\": \"M3\",\n        \"XI AT 1\": \"N1\",\n        \"XI AT 2\": \"L2\",\n        \"XI TE 1\": \"L1\",\n        \"XI TE 2\": \"R2\",\n        \"XI TE 3\": \"R3\",\n        \"XII AT 1\": \"M1\",\n        \"XII AT 2\": \"M2\",\n        \"XII AT 3\": \"M3\",\n        \"XII DKV 1\": \"Q\",\n        \"XII DKV 2\": \"G3\",\n        \"XII DKV 3\": \"I3\",\n        \"XII TE 1\": \"B3\",\n        \"XII TE 2\": \"C1\",\n        \"XII TE 3\": \"D1\",\n        \"XII TE 4\": \"I1\"\n      },\n      \"mutlak\": true,\n      \"abaikanPrioritas\": true\n    },\n    {\n      \"op\": \"susun\",\n      \"cara\": \"nol\",\n      \"berani\": 2\n    }\n  ]\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: Ruang tetap X TE 1: J1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X TE 2: J2 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X TE 3: J3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X DKV 1: K1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X DKV 2: K2 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X DKV 3: K3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X DKV 4: R1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X AT 1: M1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X AT 2: M2 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X AT 3: M3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XI AT 1: N1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XI AT 2: L2 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XI TE 1: L1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XI TE 2: R2 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XI TE 3: R3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII AT 1: M1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII AT 2: M2 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII AT 3: M3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII DKV 1: Q (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII DKV 2: G3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII DKV 3: I3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII TE 1: B3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII TE 2: C1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII TE 3: D1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII TE 4: I1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap kelas mengalahkan ruang prioritas mapel | Ruang prioritas beban diabaikan (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Penyusunan jadwal dijalankan.\n[Catatan sistem] Hasil penyusunan otomatis: 1056 dari 1202 JP tertempatkan, 58 beban belum penuh. SISA PER KELAS: X AT 1: BK(FIT) kurang 1, PA(NJT) kurang 3, PJO(TOM) kurang 3, SJR(RES) kurang 2, TAT(NUR) kurang 2, PP(SGG) kurang 2, SEN(NOV) kurang 2, ENG(IKA) kurang 4, BI(APR) kurang 4, MTK(WID) kurang 4, JAW(AHM) kurang 2, CM(WLS) kurang 2 | X AT 2: BK(FIT) kurang 1, IT(NLW) kurang 1, PJO(TOM) kurang 3, PA(NJT) kurang 3, MTK(WID) kurang 4, JAW(AHM) kurang 2, PP(SGG) kurang 2, SEN(NOV) kurang 2, SJR(RES) kurang 2, ENG(IKA) kurang 4, BI(APR) kurang 4, TAT(NUR) kurang 2 | X AT 3: BK(FIT) kurang 1, IT(NLW) kurang 1, PJO(TOM) kurang 3, PA(NJT) kurang 3, ENG(IKA) kurang 4, MTK(WID) kurang 4, SEN(NOV) kurang 2, PP(SGG) kurang 2, BI(APR) kurang 4, TAT(OKN) kurang 2, JAW(AHM) kurang 2, SJR(RES) kurang 2 | XII AT 1: BK(MIF) kurang 1, MPA(MUC) kurang 1, PA(NJT) kurang 3, BI(CHN) kurang 3, MTK(WID) kurang 3, JAW(SOF) kurang 2, ENG(WIW) kurang 4, PP(YNH) kurang 2 | XII AT 2: BK(MIF) kurang 1, MTK(WID) kurang 3, PA(NJT) kurang 3, BI(CHN) kurang 3, ENG(WIW) kurang 4, PP(YNH) kurang 2, JAW(SOF) kurang 2 | XII AT 3: BK(MIF) kurang 1, PA(NJT) kurang 3, BI(CHN) kurang 3, MTK(WID) kurang 3, PP(YNH) kurang 2, JAW(SOF) kurang 2, ENG(WIW) kurang 4. ALASAN TERBANYAK: Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): ruang (M1) terpakai pada 48; jam X AT 1 sudah terisi pada 19; guru FIT sudah mengajar pada 7. (1 beban) ; Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): ruang (M2) terpakai pada 48; jam X AT 2 sudah terisi pada 18; guru FIT sudah mengajar pada 7. (1 beban) ; Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): ruang (M3) terpakai pada 48; jam X AT 3 sudah terisi pada 18; guru FIT sudah mengajar pada 7. (1 beban). Dibanding jadwal sebelumnya: 29 JP tetap, 378 JP bergeser jam/hari, 43 JP hanya berganti ruang, 984 JP baru ditempatkan. YANG BERUBAH (maks. 25 beban): XI AT 1 AT 5 JP bergeser 7 JP ganti ruang | XII AT 1 AT 5 JP bergeser 5 JP ganti ruang | XI AT 2 AT 7 JP bergeser | X AT 2 DAT 5 JP bergeser | X AT 3 DAT 5 JP bergeser | X DKV 1 IPA 5 JP bergeser | X DKV 4 DDK 5 JP bergeser | X DKV 4 IPA 5 JP bergeser | XI AT 1 KIK 5 JP bergeser | XII DKV 1 MPD 5 JP bergeser | XII DKV 1 KIK 5 JP bergeser | XII DKV 2 DKV 5 JP bergeser | XII DKV 3 MPD 2 JP bergeser 3 JP ganti ruang | XII DKV 3 DKV 5 JP bergeser | XII DKV 3 MPD 5 JP bergeser | X DKV 4 DDK 5 JP bergeser | X DKV 3 IPA 1 JP bergeser 4 JP ganti ruang | X AT 1 DAT 5 JP ganti ruang | X AT 2 IPA 5 JP bergeser | X AT 1 IT 4 JP bergeser | X AT 3 IT 4 JP bergeser | X DKV 3 ENG 2 JP bergeser 2 JP ganti ruang | X TE 1 BI 2 JP bergeser 2 JP ganti ruang | X TE 2 ENG 4 JP bergeser | X TE 2 BI 4 JP bergeser | ...dan 125 beban lain\n[Catatan sistem] Admin MEMBUANG hasil penyusunan otomatis; jadwal tidak berubah.\n[Catatan sistem] Admin mengubah data di luar percakapan: Aturan ditambah: akses ruang [kegiatan] XI DKV 3 → utama R3 | Aturan ditambah: akses ruang [kegiatan] XI TE 1, XI TE 2 → utama L1 | Aturan ditambah: akses ruang [kegiatan] X AT 2 → utama M2 | Aturan ditambah: akses ruang [kegiatan] XI TE 3 → utama R2 | Aturan ditambah: akses ruang [kegiatan] XII AT 1 → utama N2 | Aturan ditambah: akses ruang [kegiatan] XII AT 2 → utama N3 | Aturan ditambah: akses ruang [kegiatan] XII AT 3 → utama O3 | Aturan ditambah: akses ruang [kegiatan] X AT 3 → utama M3 | Aturan dihapus: akses ruang [kegiatan] X AT 2 → utama M2 | Aturan dihapus: akses ruang [kegiatan] X AT 3 → utama M3 | Aturan dihapus: akses ruang [kegiatan] XI TE 1 → utama L1 | Aturan dihapus: akses ruang [kegiatan] XI TE 2 → utama R2 | Aturan dihapus: akses ruang [kegiatan] XI TE 3 → utama R3 | Aturan dihapus: akses ruang [kegiatan] XII AT 1 → utama M1 | Aturan dihapus: akses ruang [kegiatan] XII AT 2 → utama M2 | Aturan dihapus: akses ruang [kegiatan] XII AT 3 → utama M3\n\nSekarang sudah saya set ulang ruang, untuk classmeet, jadwal samakan apa adanya dengan remidial, hanya ruangan yang di sesuaikan dengan set sekarang."
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Usulan penyusunan jadwal kegiatan Classmeet (X, XI) & Persiapan PKL (XII) dengan menyamakan struktur jadwal seperti remidial namun dengan penyesuaian ruang tetap untuk setiap kelas sesuai permintaan.\",\n  \"instruksi\": [\n    {\n      \"op\": \"susun\",\n      \"cara\": \"induk\",\n      \"berani\": 2\n    }\n  ]\n}"
     }
    ],
    "tampil": [
@@ -814,17 +822,62 @@
       },
       "status": "diterapkan",
       "diputuskan": 1797172309082,
-      "susunRingkas": "1056 dari 1202 JP tertempatkan, 58 beban belum penuh"
+      "susunRingkas": "1056 dari 1202 JP tertempatkan, 58 beban belum penuh",
+      "susunStatus": "dibuang"
      },
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 110,
      "waktu": 1797172301201
+    },
+    {
+     "peran": "admin",
+     "teks": "Sekarang sudah saya set ulang ruang, untuk classmeet, jadwal samakan apa adanya dengan remidial, hanya ruangan yang di sesuaikan dengan set sekarang.",
+     "galat": [],
+     "id": 111,
+     "waktu": 1797172580078
+    },
+    {
+     "peran": "ai",
+     "teks": "Usulan penyusunan jadwal kegiatan Classmeet (X, XI) & Persiapan PKL (XII) dengan menyamakan struktur jadwal seperti remidial namun dengan penyesuaian ruang tetap untuk setiap kelas sesuai permintaan.",
+     "galat": [],
+     "rencana": {
+      "balasan": {
+       "jawaban": "Usulan penyusunan jadwal kegiatan Classmeet (X, XI) & Persiapan PKL (XII) dengan menyamakan struktur jadwal seperti remidial namun dengan penyesuaian ruang tetap untuk setiap kelas sesuai permintaan.",
+       "instruksi": [
+        {
+         "op": "susun",
+         "cara": "induk",
+         "berani": 2
+        }
+       ],
+       "tidakBisa": [],
+       "galat": []
+      },
+      "hasil": {
+       "ok": true,
+       "galat": [],
+       "peringatan": [],
+       "perubahan": [],
+       "susun": {
+        "cara": "induk",
+        "berani": 2
+       }
+      },
+      "status": "diterapkan",
+      "diputuskan": 1797172585678,
+      "susunRingkas": "1200 dari 1202 JP tertempatkan, 1 beban belum penuh",
+      "susunStatus": "dibuang"
+     },
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 112,
+     "waktu": 1797172583596
     }
    ],
-   "urut": 110,
+   "urut": 112,
    "catatan": [
-    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: Ruang tetap X TE 1: J1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X TE 2: J2 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X TE 3: J3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X DKV 1: K1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X DKV 2: K2 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X DKV 3: K3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X DKV 4: R1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X AT 1: M1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X AT 2: M2 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap X AT 3: M3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XI AT 1: N1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XI AT 2: L2 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XI TE 1: L1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XI TE 2: R2 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XI TE 3: R3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII AT 1: M1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII AT 2: M2 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII AT 3: M3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII DKV 1: Q (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII DKV 2: G3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII DKV 3: I3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII TE 1: B3 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII TE 2: C1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII TE 3: D1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap XII TE 4: I1 (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Ruang tetap kelas mengalahkan ruang prioritas mapel | Ruang prioritas beban diabaikan (hanya kegiatan Classmeet (X, XI) & Persiapan PKL (XII)) | Penyusunan jadwal dijalankan.",
-    "[Catatan sistem] Hasil penyusunan otomatis: 1056 dari 1202 JP tertempatkan, 58 beban belum penuh. SISA PER KELAS: X AT 1: BK(FIT) kurang 1, PA(NJT) kurang 3, PJO(TOM) kurang 3, SJR(RES) kurang 2, TAT(NUR) kurang 2, PP(SGG) kurang 2, SEN(NOV) kurang 2, ENG(IKA) kurang 4, BI(APR) kurang 4, MTK(WID) kurang 4, JAW(AHM) kurang 2, CM(WLS) kurang 2 | X AT 2: BK(FIT) kurang 1, IT(NLW) kurang 1, PJO(TOM) kurang 3, PA(NJT) kurang 3, MTK(WID) kurang 4, JAW(AHM) kurang 2, PP(SGG) kurang 2, SEN(NOV) kurang 2, SJR(RES) kurang 2, ENG(IKA) kurang 4, BI(APR) kurang 4, TAT(NUR) kurang 2 | X AT 3: BK(FIT) kurang 1, IT(NLW) kurang 1, PJO(TOM) kurang 3, PA(NJT) kurang 3, ENG(IKA) kurang 4, MTK(WID) kurang 4, SEN(NOV) kurang 2, PP(SGG) kurang 2, BI(APR) kurang 4, TAT(OKN) kurang 2, JAW(AHM) kurang 2, SJR(RES) kurang 2 | XII AT 1: BK(MIF) kurang 1, MPA(MUC) kurang 1, PA(NJT) kurang 3, BI(CHN) kurang 3, MTK(WID) kurang 3, JAW(SOF) kurang 2, ENG(WIW) kurang 4, PP(YNH) kurang 2 | XII AT 2: BK(MIF) kurang 1, MTK(WID) kurang 3, PA(NJT) kurang 3, BI(CHN) kurang 3, ENG(WIW) kurang 4, PP(YNH) kurang 2, JAW(SOF) kurang 2 | XII AT 3: BK(MIF) kurang 1, PA(NJT) kurang 3, BI(CHN) kurang 3, MTK(WID) kurang 3, PP(YNH) kurang 2, JAW(SOF) kurang 2, ENG(WIW) kurang 4. ALASAN TERBANYAK: Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): ruang (M1) terpakai pada 48; jam X AT 1 sudah terisi pada 19; guru FIT sudah mengajar pada 7. (1 beban) ; Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): ruang (M2) terpakai pada 48; jam X AT 2 sudah terisi pada 18; guru FIT sudah mengajar pada 7. (1 beban) ; Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): ruang (M3) terpakai pada 48; jam X AT 3 sudah terisi pada 18; guru FIT sudah mengajar pada 7. (1 beban). Dibanding jadwal sebelumnya: 29 JP tetap, 378 JP bergeser jam/hari, 43 JP hanya berganti ruang, 984 JP baru ditempatkan. YANG BERUBAH (maks. 25 beban): XI AT 1 AT 5 JP bergeser 7 JP ganti ruang | XII AT 1 AT 5 JP bergeser 5 JP ganti ruang | XI AT 2 AT 7 JP bergeser | X AT 2 DAT 5 JP bergeser | X AT 3 DAT 5 JP bergeser | X DKV 1 IPA 5 JP bergeser | X DKV 4 DDK 5 JP bergeser | X DKV 4 IPA 5 JP bergeser | XI AT 1 KIK 5 JP bergeser | XII DKV 1 MPD 5 JP bergeser | XII DKV 1 KIK 5 JP bergeser | XII DKV 2 DKV 5 JP bergeser | XII DKV 3 MPD 2 JP bergeser 3 JP ganti ruang | XII DKV 3 DKV 5 JP bergeser | XII DKV 3 MPD 5 JP bergeser | X DKV 4 DDK 5 JP bergeser | X DKV 3 IPA 1 JP bergeser 4 JP ganti ruang | X AT 1 DAT 5 JP ganti ruang | X AT 2 IPA 5 JP bergeser | X AT 1 IT 4 JP bergeser | X AT 3 IT 4 JP bergeser | X DKV 3 ENG 2 JP bergeser 2 JP ganti ruang | X TE 1 BI 2 JP bergeser 2 JP ganti ruang | X TE 2 ENG 4 JP bergeser | X TE 2 BI 4 JP bergeser | ...dan 125 beban lain"
+    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: (tidak ada perubahan data) | Penyusunan jadwal dijalankan.",
+    "[Catatan sistem] Hasil penyusunan otomatis: 1200 dari 1202 JP tertempatkan, 1 beban belum penuh. SISA PER KELAS: X AT 1: CM(WLS) kurang 2. ALASAN TERBANYAK: Tidak ada waktu 1 JP berurutan yang muat (dari 48 kemungkinan): jam X AT 1 sudah terisi pada 48; ruang (M1) terpakai pada 48. (1 beban). Dibanding jadwal sebelumnya: 94 JP tetap, 0 JP bergeser jam/hari, 356 JP hanya berganti ruang, 750 JP baru ditempatkan. YANG BERUBAH (maks. 25 beban): XI AT 1 AT 12 JP ganti ruang | XII AT 1 AT 11 JP ganti ruang | XII AT 3 AT 10 JP ganti ruang | XI AT 2 AT 7 JP ganti ruang | X AT 2 DAT 5 JP ganti ruang | X AT 3 DAT 5 JP ganti ruang | X DKV 4 DDK 5 JP ganti ruang | X DKV 4 IPA 5 JP ganti ruang | XI AT 1 KIK 5 JP ganti ruang | XII AT 2 AT 5 JP ganti ruang | XII AT 3 KIK 5 JP ganti ruang | XII DKV 1 MPD 5 JP ganti ruang | XII DKV 1 KIK 5 JP ganti ruang | XII DKV 3 MPD 5 JP ganti ruang | XII DKV 3 DKV 5 JP ganti ruang | XII DKV 3 MPD 5 JP ganti ruang | X DKV 4 DDK 5 JP ganti ruang | X DKV 3 IPA 5 JP ganti ruang | X AT 1 DAT 5 JP ganti ruang | X AT 2 IPA 5 JP ganti ruang | X AT 1 IT 4 JP ganti ruang | X AT 3 IT 4 JP ganti ruang | XII AT 1 MPA 4 JP ganti ruang | XII TE 1 PRE 4 JP ganti ruang | XII TE 1 PISS 4 JP ganti ruang | ...dan 98 beban lain",
+    "[Catatan sistem] Admin MEMBUANG hasil penyusunan otomatis; jadwal tidak berubah."
    ]
   },
   {
