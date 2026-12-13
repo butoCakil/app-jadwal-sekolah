@@ -1,10 +1,12 @@
 // Modal sambutan: pengunjung memilih peran (Siswa, Guru, Lainnya) agar halaman langsung membuka jadwalnya.
 // Pilihan disimpan sebagai "tampilan awal" (bintang) di perangkat itu; "Nanti saja" menunda pengingat.
 
-import type { Proyek } from '../model/tipe';
+import type { Proyek, Ruang } from '../model/tipe';
 import { esc } from '../ui/util';
 import { panahBuka } from './panah';
 import { daftarEntitasP, type ModeP } from './tampil';
+import { ruangDijadwalkan } from '../model/ruang';
+import { kelompokRuangHtml } from '../ui/kelompokRuang';
 
 const KUNCI = 'jadwal-publik-sambutan';
 /** Jeda (hari) sebelum modal muncul lagi setelah "Nanti saja". Tercantum di modal dan di Panduan. */
@@ -67,6 +69,15 @@ const IKON: Record<Peran, string> = {
   lainnya: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>',
 };
 
+const svg = (d: string) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+/** Ikon kartu di langkah "Tampilan lain". */
+const IKON_LAIN = {
+  kelas: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.5h18M9 4v16"/>'),
+  guru: svg('<circle cx="9" cy="8" r="3"/><path d="M3.5 19c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/><circle cx="17" cy="9" r="2.3"/><path d="M16 13.6c2.6.2 4.5 2.4 4.5 5"/>'),
+  ruang: svg('<path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5M9 10h.01M15 10h.01"/>'),
+  satuRuang: svg('<path d="M4 21h16"/><path d="M6 21V4h9l3 2v15"/><circle cx="13.5" cy="12.5" r=".6" fill="currentColor"/>'),
+};
+
 const tombolPilih = (atr: string, label: string, kelas = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-tinta hover:border-navy-600 hover:bg-blue-50') => `<button type="button" data-sambut="pilih" ${atr} class="${kelas}">${label}</button>`;
 
 /** Isi modal sambutan sesuai langkah. */
@@ -92,17 +103,22 @@ export function htmlSambutan(p: Proyek, s: KeadaanSambutan, otomatis: boolean): 
     isi = `<input id="sambutCari" type="search" autocomplete="off" value="${esc(s.cari ?? '')}" placeholder="Ketik nama atau kode, mis. Benny atau BEN" class="pk-isian w-full py-2.5" aria-label="Cari nama guru">
       <div id="sambutDaftar" class="mt-2">${daftarGuru(cocok)}</div>`;
   } else {
-    const ruang = daftarEntitasP(p, 'ruang');
-    isi = `<div class="grid gap-2 sm:grid-cols-3">${tombolPilih('data-tab="semua" data-baris="rombel"', 'Semua kelas', KARTU + ' !py-2.5 font-semibold')}${tombolPilih('data-tab="semua" data-baris="guru"', 'Semua guru', KARTU + ' !py-2.5 font-semibold')}${tombolPilih('data-tab="semua" data-baris="ruang"', 'Semua ruang', KARTU + ' !py-2.5 font-semibold')}</div>
-      <button type="button" data-sambut="ruangTukar" aria-expanded="${!!s.pilihRuang}" class="mt-3 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-navy-700 underline">Satu ruang tertentu ${panahBuka(!!s.pilihRuang, false)}</button>
-      ${s.pilihRuang ? `<div class="mt-2 flex flex-wrap gap-1.5">${ruang.map((r) => tombolPilih(`data-tab="ruang" data-id="${esc(r.id)}"`, esc(r.label), 'rounded-md border border-slate-300 bg-white px-2 py-1 font-mono text-xs font-semibold hover:border-navy-600 hover:bg-blue-50')).join('')}</div>` : ''}`;
+    // Tampilan lain: empat kartu seragam (ikon, judul, keterangan, panah); "Pilih satu ruang" membuka daftar ruang per gedung di bawahnya
+    const ruang = p.master.ruang.filter(ruangDijadwalkan);
+    const isiKartu = (ikon: string, judulK: string, sub: string, ekor: string) => `<span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-blue-50 text-navy-700">${ikon}</span><span class="min-w-0 flex-1"><span class="block text-[15px] font-bold text-tinta">${judulK}</span><span class="block text-xs text-abu">${sub}</span></span>${ekor}`;
+    const ekorPanah = '<span class="text-slate-400" aria-hidden="true">›</span>';
+    const kartuSemua = (baris: ModeP, ikon: string, judulK: string, sub: string) => tombolPilih(`data-tab="semua" data-baris="${baris}"`, isiKartu(ikon, judulK, sub, ekorPanah), KARTU);
+    const kartuRuang = (r: Ruang) => tombolPilih(`data-tab="ruang" data-id="${esc(r.id)}"`, `<span class="block font-mono text-[13px]">${esc(r.kode)}</span><span class="block truncate text-[10px] font-normal text-abu">${esc(r.nama)}</span>`, 'w-[5.6rem] min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-center text-sm font-semibold text-tinta hover:border-navy-600 hover:bg-blue-50');
+    isi = `<div class="space-y-2">${kartuSemua('rombel', IKON_LAIN.kelas, 'Semua kelas', 'Tabel jadwal semua kelas pekan ini')}${kartuSemua('guru', IKON_LAIN.guru, 'Semua guru', 'Tabel jadwal semua guru pekan ini')}${kartuSemua('ruang', IKON_LAIN.ruang, 'Semua ruang', 'Tabel pemakaian semua ruang pekan ini')}
+      <button type="button" data-sambut="ruangTukar" aria-expanded="${!!s.pilihRuang}" class="${KARTU}${s.pilihRuang ? ' !border-navy-600 !bg-blue-50' : ''}">${isiKartu(IKON_LAIN.satuRuang, 'Pilih satu ruang', 'Jadwal satu ruang saja, mis. lab atau bengkel', panahBuka(!!s.pilihRuang))}</button></div>
+      ${s.pilihRuang ? `<div class="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">${ruang.length ? kelompokRuangHtml(ruang, kartuRuang) : '<p class="text-sm text-abu">Belum ada ruang yang dijadwalkan.</p>'}</div>` : ''}`;
   }
   const judul = !s.peran ? 'Selamat datang' : s.peran === 'siswa' ? 'Saya siswa' : s.peran === 'guru' ? 'Saya guru' : 'Tampilan lain';
   const kembali = s.peran ? '<button type="button" data-sambut="kembali" class="pk-btn !h-8 !px-3 text-xs">‹ Kembali</button>' : '';
   const tunda = JEDA_HARI_SAMBUTAN === 1 ? 'besok' : `${JEDA_HARI_SAMBUTAN} hari lagi`;
   const kaki = `<div class="border-t border-garis px-4 py-3">
       <div class="flex items-center gap-3"><button type="button" data-sambut="nanti" class="pk-btn !h-9 !px-4 text-sm">Nanti saja</button></div>
-      <p class="mt-2 text-[11px] leading-snug text-abu">${otomatis ? `Bila dilewati, pengingat ini muncul lagi ${tunda}. ` : ''}Bisa diubah kapan saja lewat tombol <b>Pilih peran</b> atau bintang <b>☆ Jadikan tampilan awal</b>.</p></div>`;
+      <p class="mt-2 text-[11px] leading-snug text-abu">${otomatis ? `Bila dilewati, pengingat ini muncul lagi ${tunda}. ` : ''}Bisa diubah kapan saja lewat ikon bintang <b>☆</b> di bilah tab.</p></div>`;
   return `<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" data-sambut-latar>
     <div class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" role="dialog" aria-modal="true" aria-label="Pilih peran">
       <div class="flex items-center gap-2 border-b border-garis px-4 py-3">${kembali}<h2 class="flex-1 text-base font-bold text-tinta">${judul}</h2></div>

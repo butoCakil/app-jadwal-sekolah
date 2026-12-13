@@ -42,5 +42,11 @@ describe('modal sambutan pilih peran', () => {
     const l = htmlSambutan(p, { peran: 'lainnya', pilihRuang: true }, true);
     for (const b of ['rombel', 'guru', 'ruang']) expect(l).toContain(`data-tab="semua" data-baris="${b}"`);
     expect(l).toContain('data-tab="ruang"');
+    // keempat pilihan berupa kartu seragam; "Pilih satu ruang" bukan lagi tautan bergaris bawah
+    expect(l).toContain('Pilih satu ruang');
+    expect(l).not.toContain('Satu ruang tertentu');
+    expect(l).not.toMatch(/data-sambut="ruangTukar"[^>]*underline/);
+    expect(htmlSambutan(p, { peran: 'lainnya' }, true)).not.toContain('data-tab="ruang"');
+    expect(htmlSambutan(p, {}, true)).not.toContain('Pilih peran</b>');
   });
 });

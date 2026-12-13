@@ -92,7 +92,7 @@ Alat lain di kepala halaman:
 
 - **Siswa**: pilih jurusan, tingkat, lalu kelas.
 - **Guru**: ketik nama atau kode, lalu pilih nama Anda.
-- **Lainnya**: semua kelas, semua guru, semua ruang, atau satu ruang tertentu.
+- **Lainnya**: empat kartu: **Semua kelas**, **Semua guru**, **Semua ruang** (tabel pekan ini), atau **Pilih satu ruang** yang membuka daftar ruang per jenis dan gedung (mis. satu lab atau bengkel).
 
 Pilihan itu langsung menjadi tampilan awal (bintang ★). **Nanti saja** menutup jendela; jendela muncul lagi besok (hari berikutnya) sampai Anda memilih peran. Bila jendela ditutup tanpa memilih apa pun (menyentuh di luar jendela atau tombol Esc), jendela muncul lagi saat halaman dibuka berikutnya. Tidak ada pilihan untuk menyembunyikannya selamanya. Jendela bisa dibuka kapan saja dengan menyentuh ikon bintang (☆) yang sedang mati.
 
@@ -428,7 +428,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Bagaimana memilih kelas, guru, atau ruang lain?', j: 'Sentuh tab Kelas, Guru, atau Ruang: jendela pilihan langsung muncul (kelas per tingkat dan jurusan, ruang per jenis dan gedung, guru dengan huruf awal dan pencarian). Sentuh salah satu dan jadwalnya tampil. Jendela ditutup hanya dengan tombol ✕, bukan dengan menyentuh di luar jendela. Untuk memilih ulang, sentuh nama di atas tabel (Ganti ▾) atau sentuh lagi tabnya.' },
       { t: 'Bagaimana agar halaman langsung membuka kelas saya?', j: 'Sentuh ikon **bintang** (☆) di atas tabel, lalu pilih di jendela Pilih peran: Siswa › jurusan › tingkat › kelas. Setiap kali halaman dibuka tanpa tautan khusus, kelas itu yang tampil. Sentuh bintang yang menyala (★) untuk melepasnya. Pengaturan ini hanya di perangkat itu.' },
       { t: 'Jendela "Selamat datang" muncul terus. Bagaimana menghentikannya?', j: 'Pilih peran (Siswa, Guru, atau Lainnya), maka jendela tidak muncul lagi selama bintang tampilan awal menyala. **Nanti saja** menunda sampai besok. Menutup jendela tanpa memilih (sentuh di luar atau Esc) tidak menunda, jadi jendela muncul lagi saat halaman dibuka berikutnya. Jendela juga bisa dibuka kapan saja dengan menyentuh bintang yang mati.' },
-      { t: 'Saya bukan siswa atau guru. Pilih apa?', j: '**Lainnya**: semua kelas, semua guru, semua ruang, atau satu ruang tertentu. Pilihan itu menjadi tampilan awal seperti bintang.' },
+      { t: 'Saya bukan siswa atau guru. Pilih apa?', j: '**Lainnya**: Semua kelas, Semua guru, Semua ruang, atau **Pilih satu ruang** (daftar ruang per gedung). Pilihan itu menjadi tampilan awal seperti bintang.' },
       { t: 'Bagaimana melihat jadwal guru tertentu?', j: 'Tab Guru, lalu pilih nama guru. Kotak berisi kelas, mapel, dan ruang.' },
       { t: 'Bagaimana tahu ruang mana yang kosong?', j: 'Tab Ruang untuk satu ruang, atau tab Semua dengan baris Ruang. Bisa juga bertanya lewat kaca pembesar: "ruang yang kosong jam ke-3".' },
       { t: 'Ke mana perginya pilihan baris, zoom, dan chip hari di tab Semua?', j: 'Dihapus supaya tampilan bersih. Tab Semua kini khusus semua kelas pada pekan berjalan. Semua guru dan semua ruang pindah ke tab Guru dan Ruang (kartu Semua di jendela pilih). Untuk satu hari, pakai tab Kelas, Guru, atau Ruang yang punya chip Sen–Jum.' },
