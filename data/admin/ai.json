@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-13T14:48:23.194Z",
+ "disimpan": "2026-12-13T14:51:14.015Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmxlwpsqjazb",
    "judul": "",
    "dibuat": 1797170168251,
-   "diubah": 1797173256870,
+   "diubah": 1797173427487,
    "sasaran": {
     "mode": "ikut"
    },
@@ -123,6 +123,22 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Usulan untuk menetapkan kegiatan Classmeet tanggal 14-15 Desember 2026 dan kegiatan PJJ pada tanggal 16 Desember 2026.\",\n  \"instruksi\": [\n    {\n      \"op\": \"tambahKegiatan\",\n      \"nama\": \"Classmeet\",\n      \"jenis\": \"lain\",\n      \"mulai\": \"2026-12-14\",\n      \"selesai\": \"2026-12-15\",\n      \"agenda\": false,\n      \"untuk\": \"semua\"\n    },\n    {\n      \"op\": \"tambahKegiatan\",\n      \"nama\": \"PJJ\",\n      \"jenis\": \"lain\",\n      \"mulai\": \"2026-12-16\",\n      \"selesai\": \"2026-12-16\",\n      \"agenda\": false,\n      \"untuk\": \"semua\"\n    }\n  ]\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: Kegiatan baru: “Classmeet” Sen 2026-12-14 – Sel 2026-12-15 · lain · kegiatan (semua kelas tetap mengikuti jadwal induk) | Kegiatan baru: “PJJ” Rab 2026-12-16 · lain · kegiatan (semua kelas tetap mengikuti jadwal induk)\n\nPada grid classmeet, ubah kelas, menjadi tetap di kelas ini tanpa perpindahan. Dan untuk kelas XII di bengkel atau lab jurusan masing-masing. Memakai yang tidak dipakai kelas x dan xi. \n\nJ1 : x te 1\nJ2 : x te 2\nJ3 : x te 3\nK1 : x dkv 1\nK2 : x dkv 2\nK3 : x dkv 3\nR1 : x dkv 4\nM1 : x at 1\nM2 : x at 2\nM3 : x at 3\nN1 : xi at 1\nL2 : xi at 2\nL1 : xi te 2\nR2 : xi te 3\nR3 : xi dkv 3"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Usulan untuk menetapkan ruang tetap setiap kelas selama kegiatan Classmeet (X dan XI) serta Persiapan PKL (XII) pada tanggal 14-15 Desember 2026 sesuai dengan daftar ruang yang diminta, tanpa perpindahan ruang dalam sehari.\",\n  \"instruksi\": [\n    {\n      \"op\": \"ruangKelas\",\n      \"kelas\": {\n        \"X TE 1\": \"J1\",\n        \"X TE 2\": \"J2\",\n        \"X TE 3\": \"J3\",\n        \"X DKV 1\": \"K1\",\n        \"X DKV 2\": \"K2\",\n        \"X DKV 3\": \"K3\",\n        \"X DKV 4\": \"R1\",\n        \"X AT 1\": \"M1\",\n        \"X AT 2\": \"M2\",\n        \"X AT 3\": \"M3\",\n        \"XI AT 1\": \"N1\",\n        \"XI AT 2\": \"L2\",\n        \"XI TE 2\": \"L1\",\n        \"XI TE 3\": \"R2\",\n        \"XI DKV 3\": \"R3\",\n        \"XII AT 1\": \"B1\",\n        \"XII AT 2\": \"B2\",\n        \"XII AT 3\": \"C2\",\n        \"XII DKV 1\": \"D2\",\n        \"XII DKV 2\": \"I2\",\n        \"XII DKV 3\": \"I4\",\n        \"XII TE 1\": \"N2\",\n        \"XII TE 2\": \"N4\",\n        \"XII TE 3\": \"O1\",\n        \"XII TE 4\": \"O2\"\n      },\n      \"mutlak\": true,\n      \"abaikanPrioritas\": true\n    },\n    {\n      \"op\": \"susun\",\n      \"cara\": \"nol\",\n      \"berani\": 2\n    }\n  ]\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "[Catatan sistem] Admin MENOLAK usulan Anda sebelumnya; tidak ada yang diubah.\n\nRuang yang bukan ruang kelas tetap terlarang, ulangi"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Usulan untuk menetapkan ruang tetap setiap kelas selama kegiatan Classmeet (X dan XI) dan Persiapan PKL (XII) pada tanggal 14-15 Desember 2026 dengan menggunakan ruang teori untuk kelas X dan XI serta ruang lab/praktik/nonbelajar yang sesuai untuk kelas XII.\",\n  \"instruksi\": [\n    {\n      \"op\": \"ruangKelas\",\n      \"kelas\": {\n        \"X AT 1\": \"P1\",\n        \"X AT 2\": \"P2\",\n        \"X AT 3\": \"S1\",\n        \"X DKV 1\": \"K1\",\n        \"X DKV 2\": \"K2\",\n        \"X DKV 3\": \"K3\",\n        \"X DKV 4\": \"R1\",\n        \"X TE 1\": \"J1\",\n        \"X TE 2\": \"J2\",\n        \"X TE 3\": \"J3\",\n        \"XI AT 1\": \"L1\",\n        \"XI AT 2\": \"L2\",\n        \"XI TE 2\": \"S2\",\n        \"XI TE 3\": \"R2\",\n        \"XI DKV 3\": \"R3\",\n        \"XII AT 1\": \"M1\",\n        \"XII AT 2\": \"M2\",\n        \"XII AT 3\": \"M3\",\n        \"XII DKV 1\": \"Q\",\n        \"XII DKV 2\": \"G3\",\n        \"XII DKV 3\": \"I3\",\n        \"XII TE 1\": \"B3\",\n        \"XII TE 2\": \"C1\",\n        \"XII TE 3\": \"D1\",\n        \"XII TE 4\": \"I1\"\n      },\n      \"mutlak\": true,\n      \"abaikanPrioritas\": true\n    },\n    {\n      \"op\": \"susun\",\n      \"cara\": \"nol\",\n      \"berani\": 2\n    }\n  ]\n}"
     }
    ],
    "tampil": [
@@ -988,11 +1004,434 @@
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 116,
      "waktu": 1797172983759
+    },
+    {
+     "peran": "admin",
+     "teks": "Pada grid classmeet, ubah kelas, menjadi tetap di kelas ini tanpa perpindahan. Dan untuk kelas XII di bengkel atau lab jurusan masing-masing. Memakai yang tidak dipakai kelas x dan xi. \n\nJ1 : x te 1\nJ2 : x te 2\nJ3 : x te 3\nK1 : x dkv 1\nK2 : x dkv 2\nK3 : x dkv 3\nR1 : x dkv 4\nM1 : x at 1\nM2 : x at 2\nM3 : x at 3\nN1 : xi at 1\nL2 : xi at 2\nL1 : xi te 2\nR2 : xi te 3\nR3 : xi dkv 3",
+     "galat": [],
+     "id": 117,
+     "waktu": 1797173353749
+    },
+    {
+     "peran": "ai",
+     "teks": "Usulan untuk menetapkan ruang tetap setiap kelas selama kegiatan Classmeet (X dan XI) serta Persiapan PKL (XII) pada tanggal 14-15 Desember 2026 sesuai dengan daftar ruang yang diminta, tanpa perpindahan ruang dalam sehari.",
+     "galat": [],
+     "rencana": {
+      "balasan": {
+       "jawaban": "Usulan untuk menetapkan ruang tetap setiap kelas selama kegiatan Classmeet (X dan XI) serta Persiapan PKL (XII) pada tanggal 14-15 Desember 2026 sesuai dengan daftar ruang yang diminta, tanpa perpindahan ruang dalam sehari.",
+       "instruksi": [
+        {
+         "op": "ruangKelas",
+         "kelas": {
+          "X TE 1": "J1",
+          "X TE 2": "J2",
+          "X TE 3": "J3",
+          "X DKV 1": "K1",
+          "X DKV 2": "K2",
+          "X DKV 3": "K3",
+          "X DKV 4": "R1",
+          "X AT 1": "M1",
+          "X AT 2": "M2",
+          "X AT 3": "M3",
+          "XI AT 1": "N1",
+          "XI AT 2": "L2",
+          "XI TE 2": "L1",
+          "XI TE 3": "R2",
+          "XI DKV 3": "R3",
+          "XII AT 1": "B1",
+          "XII AT 2": "B2",
+          "XII AT 3": "C2",
+          "XII DKV 1": "D2",
+          "XII DKV 2": "I2",
+          "XII DKV 3": "I4",
+          "XII TE 1": "N2",
+          "XII TE 2": "N4",
+          "XII TE 3": "O1",
+          "XII TE 4": "O2"
+         },
+         "mutlak": true,
+         "abaikanPrioritas": true
+        },
+        {
+         "op": "susun",
+         "cara": "nol",
+         "berani": 2
+        }
+       ],
+       "tidakBisa": [],
+       "galat": []
+      },
+      "hasil": {
+       "ok": true,
+       "galat": [],
+       "peringatan": [],
+       "perubahan": [
+        {
+         "teks": "Ruang tetap X TE 1: J1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X TE 2: J2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X TE 3: J3 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X DKV 1: K1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X DKV 2: K2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X DKV 3: K3 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X DKV 4: R1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X AT 1: M1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X AT 2: M2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X AT 3: M3 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XI AT 1: N1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XI AT 2: L2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XI TE 2: L1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XI TE 3: R2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XI DKV 3: R3 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII AT 1: B1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII AT 2: B2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII AT 3: C2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII DKV 1: D2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII DKV 2: I2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII DKV 3: I4 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII TE 1: N2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII TE 2: N4 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII TE 3: O1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII TE 4: O2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap kelas mengalahkan ruang prioritas mapel",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang prioritas beban diabaikan (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        }
+       ],
+       "susun": {
+        "cara": "nol",
+        "berani": 2
+       }
+      },
+      "status": "ditolak",
+      "diputuskan": 1797173373787
+     },
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 118,
+     "waktu": 1797173356357
+    },
+    {
+     "peran": "admin",
+     "teks": "Ruang yang bukan ruang kelas tetap terlarang, ulangi",
+     "galat": [],
+     "id": 119,
+     "waktu": 1797173395687
+    },
+    {
+     "peran": "ai",
+     "teks": "Usulan untuk menetapkan ruang tetap setiap kelas selama kegiatan Classmeet (X dan XI) dan Persiapan PKL (XII) pada tanggal 14-15 Desember 2026 dengan menggunakan ruang teori untuk kelas X dan XI serta ruang lab/praktik/nonbelajar yang sesuai untuk kelas XII.",
+     "galat": [],
+     "rencana": {
+      "balasan": {
+       "jawaban": "Usulan untuk menetapkan ruang tetap setiap kelas selama kegiatan Classmeet (X dan XI) dan Persiapan PKL (XII) pada tanggal 14-15 Desember 2026 dengan menggunakan ruang teori untuk kelas X dan XI serta ruang lab/praktik/nonbelajar yang sesuai untuk kelas XII.",
+       "instruksi": [
+        {
+         "op": "ruangKelas",
+         "kelas": {
+          "X AT 1": "P1",
+          "X AT 2": "P2",
+          "X AT 3": "S1",
+          "X DKV 1": "K1",
+          "X DKV 2": "K2",
+          "X DKV 3": "K3",
+          "X DKV 4": "R1",
+          "X TE 1": "J1",
+          "X TE 2": "J2",
+          "X TE 3": "J3",
+          "XI AT 1": "L1",
+          "XI AT 2": "L2",
+          "XI TE 2": "S2",
+          "XI TE 3": "R2",
+          "XI DKV 3": "R3",
+          "XII AT 1": "M1",
+          "XII AT 2": "M2",
+          "XII AT 3": "M3",
+          "XII DKV 1": "Q",
+          "XII DKV 2": "G3",
+          "XII DKV 3": "I3",
+          "XII TE 1": "B3",
+          "XII TE 2": "C1",
+          "XII TE 3": "D1",
+          "XII TE 4": "I1"
+         },
+         "mutlak": true,
+         "abaikanPrioritas": true
+        },
+        {
+         "op": "susun",
+         "cara": "nol",
+         "berani": 2
+        }
+       ],
+       "tidakBisa": [],
+       "galat": []
+      },
+      "hasil": {
+       "ok": true,
+       "galat": [],
+       "peringatan": [],
+       "perubahan": [
+        {
+         "teks": "Ruang tetap X AT 1: P1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X AT 2: P2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X AT 3: S1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X DKV 1: K1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X DKV 2: K2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X DKV 3: K3 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X DKV 4: R1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X TE 1: J1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X TE 2: J2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap X TE 3: J3 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XI AT 1: L1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XI AT 2: L2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XI TE 2: S2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XI TE 3: R2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XI DKV 3: R3 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII AT 1: M1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII AT 2: M2 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII AT 3: M3 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII DKV 1: Q (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII DKV 2: G3 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII DKV 3: I3 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII TE 1: B3 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII TE 2: C1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII TE 3: D1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap XII TE 4: I1 (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang tetap kelas mengalahkan ruang prioritas mapel",
+         "instruksi": 0,
+         "jenis": "ubah"
+        },
+        {
+         "teks": "Ruang prioritas beban diabaikan (hanya kegiatan Classmeet)",
+         "instruksi": 0,
+         "jenis": "ubah"
+        }
+       ],
+       "susun": {
+        "cara": "nol",
+        "berani": 2
+       }
+      },
+      "status": "diterapkan",
+      "diputuskan": 1797173420606,
+      "susunRingkas": "1200 dari 1200 JP tertempatkan, 0 beban belum penuh",
+      "susunStatus": "diterapkan",
+      "susunDiputuskan": 1797173424125
+     },
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 120,
+     "waktu": 1797173398346
     }
    ],
-   "urut": 116,
+   "urut": 120,
    "catatan": [
-    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: Kegiatan baru: “Classmeet” Sen 2026-12-14 – Sel 2026-12-15 · lain · kegiatan (semua kelas tetap mengikuti jadwal induk) | Kegiatan baru: “PJJ” Rab 2026-12-16 · lain · kegiatan (semua kelas tetap mengikuti jadwal induk)"
+    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: Ruang tetap X AT 1: P1 (hanya kegiatan Classmeet) | Ruang tetap X AT 2: P2 (hanya kegiatan Classmeet) | Ruang tetap X AT 3: S1 (hanya kegiatan Classmeet) | Ruang tetap X DKV 1: K1 (hanya kegiatan Classmeet) | Ruang tetap X DKV 2: K2 (hanya kegiatan Classmeet) | Ruang tetap X DKV 3: K3 (hanya kegiatan Classmeet) | Ruang tetap X DKV 4: R1 (hanya kegiatan Classmeet) | Ruang tetap X TE 1: J1 (hanya kegiatan Classmeet) | Ruang tetap X TE 2: J2 (hanya kegiatan Classmeet) | Ruang tetap X TE 3: J3 (hanya kegiatan Classmeet) | Ruang tetap XI AT 1: L1 (hanya kegiatan Classmeet) | Ruang tetap XI AT 2: L2 (hanya kegiatan Classmeet) | Ruang tetap XI TE 2: S2 (hanya kegiatan Classmeet) | Ruang tetap XI TE 3: R2 (hanya kegiatan Classmeet) | Ruang tetap XI DKV 3: R3 (hanya kegiatan Classmeet) | Ruang tetap XII AT 1: M1 (hanya kegiatan Classmeet) | Ruang tetap XII AT 2: M2 (hanya kegiatan Classmeet) | Ruang tetap XII AT 3: M3 (hanya kegiatan Classmeet) | Ruang tetap XII DKV 1: Q (hanya kegiatan Classmeet) | Ruang tetap XII DKV 2: G3 (hanya kegiatan Classmeet) | Ruang tetap XII DKV 3: I3 (hanya kegiatan Classmeet) | Ruang tetap XII TE 1: B3 (hanya kegiatan Classmeet) | Ruang tetap XII TE 2: C1 (hanya kegiatan Classmeet) | Ruang tetap XII TE 3: D1 (hanya kegiatan Classmeet) | Ruang tetap XII TE 4: I1 (hanya kegiatan Classmeet) | Ruang tetap kelas mengalahkan ruang prioritas mapel | Ruang prioritas beban diabaikan (hanya kegiatan Classmeet) | Penyusunan jadwal dijalankan.",
+    "[Catatan sistem] Hasil penyusunan otomatis: 1200 dari 1200 JP tertempatkan, 0 beban belum penuh. Tidak ada perubahan dari jadwal sebelumnya.",
+    "[Catatan sistem] Admin MENERAPKAN hasil penyusunan otomatis: 1200 dari 1200 JP tertempatkan, 0 beban belum penuh."
    ]
   },
   {
