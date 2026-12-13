@@ -1,0 +1,273 @@
+From 9671be43db4d2191e3d70aae85d0a2155264d3b3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 13 Dec 2026 15:12:47 +0000
+Subject: [PATCH] Opsi Kegiatan di sekolah: label kegiatan dan ruang utama
+ tanpa pelajaran
+
+---
+ src/model/diSekolah.ts   | 14 ++++++++++++++
+ src/model/tipe.ts        |  4 ++++
+ src/publik/halaman.ts    |  2 +-
+ src/publik/pdf/asc.ts    |  2 +-
+ src/publik/pdf/bawaan.ts |  2 +-
+ src/publik/pdf/rekap.ts  |  2 +-
+ src/publik/tampil.ts     | 14 ++++++++++++--
+ src/publik/tanya.ts      |  4 ++--
+ src/terbit/format.ts     |  3 +++
+ src/ui/grid.ts           |  8 ++++++++
+ src/ui/hub.ts            | 11 ++++++++++-
+ test/di-sekolah.test.ts  | 18 ++++++++++++++++++
+ 12 files changed, 75 insertions(+), 9 deletions(-)
+ create mode 100644 src/model/diSekolah.ts
+ create mode 100644 test/di-sekolah.test.ts
+
+diff --git a/src/model/diSekolah.ts b/src/model/diSekolah.ts
+new file mode 100644
+index 0000000..0dd29ac
+--- /dev/null
++++ b/src/model/diSekolah.ts
+@@ -0,0 +1,14 @@
++import type { Kegiatan, Proyek, Semester } from './tipe';
++import { selesaikanAkses } from './akses';
++
++/** Ruang berstatus Utama di matriks per kelas untuk kegiatan di sekolah; kelas "tanpa ruang" dilewati. */
++export function ruangKegiatan(p: Proyek, g: Kegiatan, sem?: Semester): Record<string, string> {
++  if (g.ruangKegiatan) return g.ruangKegiatan;
++  const tanpa = new Set(g.rombelTanpaRuang ?? []);
++  const hasil: Record<string, string> = {};
++  for (const [rombelId, m] of selesaikanAkses(p, sem, g).sel) {
++    if (tanpa.has(rombelId)) continue;
++    for (const [ruangId, status] of m) if (status === 'utama') hasil[rombelId] = ruangId;
++  }
++  return hasil;
++}
+diff --git a/src/model/tipe.ts b/src/model/tipe.ts
+index ac7e509..52a6c44 100644
+--- a/src/model/tipe.ts
++++ b/src/model/tipe.ts
+@@ -104,6 +104,10 @@ export interface Kegiatan {
+   pengawas?: TugasPengawas[];
+   /** Rombel yang belajar tanpa ruang selama kegiatan (mis. PJJ): slotnya tidak dilaporkan "belum punya ruang". */
+   rombelTanpaRuang?: string[];
++  /** Kegiatan di sekolah tanpa pelajaran (classmeet, PJJ, rapor): kelas aktif hanya menampilkan nama kegiatan dan ruang utamanya. */
++  diSekolah?: boolean;
++  /** Hanya di berkas terbit: ruang utama per kelas (rombelId → ruangId) untuk kegiatan `diSekolah`, karena akses ruang tidak ikut terbit. */
++  ruangKegiatan?: Record<string, string>;
+   catatan?: string;
+ }
+ 
+diff --git a/src/publik/halaman.ts b/src/publik/halaman.ts
+index 8fce476..b80d9e4 100644
+--- a/src/publik/halaman.ts
++++ b/src/publik/halaman.ts
+@@ -665,7 +665,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
+       if (h.status === 'tidakAktif') {
+         const a = h.alasan as { kode: string; nama: string };
+         const wa = warnaAlasan(a.kode);
+-        return `<td colspan="${g.jumlah}" class="border-b border-r border-white text-center font-bold" style="height:${tinggi}px;background:${wa.bg};color:${wa.fg};font-size:${Math.min(huruf, 10)}px" title="${esc(h.keterangan)}">${bacaTeks ? esc(a.kode) : ''}</td>`;
++        return `<td colspan="${g.jumlah}" class="border-b border-r border-white text-center font-bold" style="height:${tinggi}px;background:${wa.bg};color:${wa.fg};font-size:${Math.min(huruf, 10)}px" title="${esc(h.keterangan)}">${bacaTeks ? esc(h.ruang ? `${a.kode} · ${h.ruang}` : a.kode) : ''}</td>`;
+       }
+       if (h.status !== 'normal') return `<td class="border-b border-r border-slate-200 bg-slate-100" style="height:${tinggi}px"></td>`;
+       return h.elemen.map((e) => {
+diff --git a/src/publik/pdf/asc.ts b/src/publik/pdf/asc.ts
+index fe2ea96..c8fd7e0 100644
+--- a/src/publik/pdf/asc.ts
++++ b/src/publik/pdf/asc.ts
+@@ -97,7 +97,7 @@ export function halamanAsc(pen: PenulisPdf, p: Proyek, mode: ModeP, id: string,
+       const lebar = lebarTabel - wLabel;
+       pen.persegi(m + wLabel, y, lebar, tRow, { isi: w.bg, garis: '#000000', tebal: 0.8 });
+       const ket = h.keterangan || (h.status === 'akhirPekan' ? 'Akhir pekan' : '');
+-      tulisDi(pen, a ? `${a.kode} · ${ket}` : ket, { x: m + wLabel, y, w: lebar, h: tRow }, 'tengah', 13 * s, { tebal: true, warna: w.fg });
++      tulisDi(pen, a && !h.diSekolah ? `${a.kode} · ${ket}` : ket, { x: m + wLabel, y, w: lebar, h: tRow }, 'tengah', 13 * s, { tebal: true, warna: w.fg });
+       return;
+     }
+     // kotak kosong per kolom
+diff --git a/src/publik/pdf/bawaan.ts b/src/publik/pdf/bawaan.ts
+index a44b411..2e998ac 100644
+--- a/src/publik/pdf/bawaan.ts
++++ b/src/publik/pdf/bawaan.ts
+@@ -64,7 +64,7 @@ export function halamanBawaan(pen: PenulisPdf, p: Proyek, mode: ModeP, id: strin
+       const w = a ? warnaAlasan(a.kode) : { bg: '#f1f5f9', fg: '#475569' };
+       pen.persegi(x, y0 + tHead, wHari, yAkhir - y0 - tHead, { isi: w.bg, garis: '#ffffff', tebal: 0.6 });
+       const ket = h.keterangan || (h.status === 'akhirPekan' ? 'Akhir pekan' : '');
+-      const teks = a ? [a.kode, ...bungkus(ket, wHari - 8 * s, 8 * s, false)] : bungkus(ket, wHari - 8 * s, 8 * s, false);
++      const teks = a && !h.diSekolah ? [a.kode, ...bungkus(ket, wHari - 8 * s, 8 * s, false)] : bungkus(ket, wHari - 8 * s, 8 * s, false);
+       teks.forEach((t, i) => pen.teks(t, x + wHari / 2, y0 + tHead + 20 * s + i * 10 * s, { ukuran: (i === 0 && a ? 11 : 8) * s, tebal: i === 0 && !!a, rata: 'tengah', warna: w.fg }));
+       return;
+     }
+diff --git a/src/publik/pdf/rekap.ts b/src/publik/pdf/rekap.ts
+index 4945589..4c58ba1 100644
+--- a/src/publik/pdf/rekap.ts
++++ b/src/publik/pdf/rekap.ts
+@@ -88,7 +88,7 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
+         if (h.status === 'tidakAktif' && h.alasan) {
+           const wa = warnaAlasan(h.alasan.kode);
+           pen.persegi(xx, y, w, tBaris, { isi: wa.bg, garis: '#ffffff', tebal: 0.4 });
+-          tulisDi(pen, h.alasan.kode, { x: xx, y, w, h: tBaris }, 'tengah', 6.5, { tebal: true, warna: wa.fg });
++          tulisDi(pen, h.ruang ? `${h.alasan.kode} · ${h.ruang}` : h.alasan.kode, { x: xx, y, w, h: tBaris }, 'tengah', 6.5, { tebal: true, warna: wa.fg });
+           return;
+         }
+         if (h.status !== 'normal') {
+diff --git a/src/publik/tampil.ts b/src/publik/tampil.ts
+index f635c1a..f786a7c 100644
+--- a/src/publik/tampil.ts
++++ b/src/publik/tampil.ts
+@@ -1,5 +1,6 @@
+ // Logika tampilan publik (tanpa DOM, bisa diuji): jadwal satu hari, satu pekan, dan matriks semua kelas/guru/ruang.
+ 
++import { ruangKegiatan } from '../model/diSekolah';
+ import type { Beban, Kegiatan, KeteranganTingkat, Proyek, Skema } from '../model/tipe';
+ import { NAMA_HARI } from '../model/tipe';
+ import { dalamRentang, hariPekan, skemaUntukTanggal } from '../model/kalender';
+@@ -51,6 +52,9 @@ export interface HariP {
+   keterangan: string;
+   /** alasan kelas tidak belajar di sekolah (hanya status tidakAktif): singkatan dan nama lengkap */
+   alasan?: { kode: string; nama: string };
++  /** true = siswa di sekolah mengikuti kegiatan (bukan tidak hadir); `ruang` = kode ruang utama kelas */
++  diSekolah?: boolean;
++  ruang?: string;
+   /** kegiatan yang mengatur hari itu (TKA, ASAS, ...), bila ada */
+   kegiatan?: { nama: string; jenis: string; keteranganPublik?: string };
+   agenda: { nama: string; jenis: string; untuk?: string }[];
+@@ -202,8 +206,14 @@ export function jadwalHariP(p: Proyek, tanggal: string, mode: ModeP, id: string)
+     const alasan = dari ?? (info.kegiatan ? { kode: info.kegiatan.jenis, nama: info.kegiatan.nama } : { kode: 'Lain', nama: 'Tidak belajar di sekolah' });
+     return { ...dasar, status: 'tidakAktif', alasan, keterangan: `${alasan.nama}${info.kegiatan && info.kegiatan.nama !== alasan.nama ? ` (${info.kegiatan.nama})` : ''}` };
+   }
++  const kg = info.kegiatan?.diSekolah ? info.kegiatan : undefined;
++  if (kg && mode === 'rombel') {
++    const idRuang = ruangKegiatan(p, kg, semesterKegiatan(p, kg))[id];
++    const ruang = idRuang ? c.ruang.get(idRuang)?.kode : undefined;
++    return { ...dasar, status: 'tidakAktif', diSekolah: true, ...(ruang ? { ruang } : {}), alasan: { kode: kg.nama, nama: kg.nama }, keterangan: ruang ? `${kg.nama} · Ruang ${ruang}` : kg.nama };
++  }
+   const h = hariPekan(tanggal);
+-  const milik = info.jp.slots.filter((s) => {
++  const milik = (kg ? [] : info.jp.slots).filter((s) => {
+     if (s.hari !== h) return false;
+     const b = c.beban.get(s.bebanId);
+     if (!b) return false;
+@@ -303,5 +313,5 @@ export function matriksP(p: Proyek, tanggal: string, mode: ModeP): MatriksP {
+ /** Kelas yang sepanjang pekan itu tidak belajar di sekolah (setiap hari berstatus tidak aktif: PKL, PJJ, ujian di tempat lain). */
+ export function rombelTidakAktifPekan(p: Proyek, tanggal: string): Set<string> {
+   const mt = matriksP(p, tanggal, 'rombel');
+-  return new Set(mt.baris.filter((b) => b.hari.length > 0 && b.hari.every((h) => h.status === 'tidakAktif')).map((b) => b.id));
++  return new Set(mt.baris.filter((b) => b.hari.length > 0 && b.hari.every((h) => h.status === 'tidakAktif' && !h.diSekolah)).map((b) => b.id));
+ }
+diff --git a/src/publik/tanya.ts b/src/publik/tanya.ts
+index b7a0559..a8df37a 100644
+--- a/src/publik/tanya.ts
++++ b/src/publik/tanya.ts
+@@ -280,7 +280,7 @@ function jawabanEntitas(p: Proyek, e: Ditemukan, w: Waktu, kini: Kini): Jawaban
+   const tautan: Tautan = { label: `Buka jadwal ${e.mode === 'guru' ? e.nama : e.label}`, tab: e.mode, id: e.id, tanggal: w.tanggal };
+   const judulDasar = e.mode === 'guru' ? e.nama : e.mode === 'ruang' ? `Ruang ${e.label}` : `Kelas ${e.label}`;
+   if (h.status !== 'normal') {
+-    const kata = h.status === 'tidakAktif' ? `tidak belajar di sekolah (${h.keterangan})` : h.keterangan || 'tidak ada KBM';
++    const kata = h.status === 'tidakAktif' && !h.diSekolah ? `tidak belajar di sekolah (${h.keterangan})` : h.keterangan || 'tidak ada KBM';
+     return { judul: `${judulDasar} · ${tglPanjang(w.tanggal)}`, status: 'kosong', baris: [`Tidak ada jadwal: ${kata}.`], tautan };
+   }
+   const at = blokPada(h, w);
+@@ -318,7 +318,7 @@ function jawabanPekan(p: Proyek, e: Ditemukan, senin: string): Jawaban {
+     const t = tambahHari(senin, i);
+     const h = jadwalHariP(p, t, e.mode, e.id);
+     if (h.status !== 'normal') {
+-      baris.push(`${SUB}${hariSingkat(t)} · ${h.status === 'tidakAktif' ? `tidak belajar di sekolah (${h.keterangan})` : h.keterangan || 'tidak ada KBM'}`);
++      baris.push(`${SUB}${hariSingkat(t)} · ${h.status === 'tidakAktif' && !h.diSekolah ? `tidak belajar di sekolah (${h.keterangan})` : h.keterangan || 'tidak ada KBM'}`);
+       continue;
+     }
+     const daftar = blokDi(h);
+diff --git a/src/terbit/format.ts b/src/terbit/format.ts
+index 1252389..8ec33ae 100644
+--- a/src/terbit/format.ts
++++ b/src/terbit/format.ts
+@@ -1,3 +1,5 @@
++import { ruangKegiatan } from '../model/diSekolah';
++import { semesterKegiatan } from '../model/simpul';
+ import type { Proyek } from '../model/tipe';
+ import { migrasiPola } from '../model/kalender';
+ import { bersihkanIdentitas } from '../model/identitas';
+@@ -37,6 +39,7 @@ export function bangunTerbit(p: Proyek, waktu: Date = new Date()): Terbit {
+     kalender: s.kalender.map((k) => {
+       // catatan kegiatan adalah catatan admin (sumber data, keputusan lapangan): tidak ikut terbit
+       const { ruangKunci: _a, pengawas: _b, rombelTanpaRuang: _c, catatan: _d, ruangBuka: _e, jurusanRuang: _f, pakaiPengawas: _g, ruangKelas: _h, ruangKelasMutlak: _i, abaikanPrioritas: _j2, akses: _ak2, ...sisa } = k;
++      if (k.diSekolah) sisa.ruangKegiatan = ruangKegiatan(p, k, semesterKegiatan(p, k));
+       return sisa;
+     }),
+     master: {
+diff --git a/src/ui/grid.ts b/src/ui/grid.ts
+index b6fa1a7..753dd3e 100644
+--- a/src/ui/grid.ts
++++ b/src/ui/grid.ts
+@@ -1,3 +1,5 @@
++import { ruangKegiatan } from '../model/diSekolah';
++import { berlakuPada } from '../model/kalender';
+ import type { Beban, KantongItem, Proyek, Slot } from '../model/tipe';
+ import { NAMA_HARI } from '../model/tipe';
+ import { hitungSkema, kapasitasKbm } from '../model/skema';
+@@ -360,6 +362,12 @@ function tabelSemua(k: Konteks, pk: Peta, entitas: { id: string; label: string }
+       const sel = ih
+         .map((x, i) => {
+           if (x.kap === 0) return `<td class="border-l-2 border-white bg-slate-100"></td>`;
++          const tgl = k.turunan.hari[i]?.tgl;
++          if (k.ui.mode === 'rombel' && g?.diSekolah && tgl && berlakuPada(g, tgl) && !k.turunan.rombelTidakAktif.has(e.id)) {
++            const idRuang = ruangKegiatan(k.p, g, k.turunan.semester)[e.id];
++            const ruang = k.p.master.ruang.find((r) => r.id === idRuang)?.kode;
++            return `<td colspan="${Math.max(1, kolHari[i]?.length ?? 1)}" class="border-l-2 border-white bg-sky-100 text-center text-xs font-bold text-sky-900">${esc(ruang ? `${g.nama} · ${ruang}` : g.nama)}</td>`;
++          }
+           const bloks = susunBlok(peta.get(`${e.id}|${i}`) ?? []);
+           const mulaiBlok = new Map<number, Blok>(); // jam -> blok (untuk slot tunggal per jam)
+           for (const b of bloks) for (const s of b.slots) mulaiBlok.set(s.jam, b);
+diff --git a/src/ui/hub.ts b/src/ui/hub.ts
+index 1311501..2f59d0c 100644
+--- a/src/ui/hub.ts
++++ b/src/ui/hub.ts
+@@ -387,7 +387,7 @@ function kelasKegiatan(k: Konteks, g: Kegiatan): string {
+   const ket = warisan
+     ? 'Tiap kelas memakai <b>jadwal reguler</b> (ikut induk), <b>jadwal sendiri</b> untuk kegiatan ini (mis. kelas yang belajar reguler saat ujian tetapi ruangnya berbeda), atau <b>tidak di sekolah</b> (ujian di tempat lain, PKL). Kelas yang dijadikan jadwal sendiri mula-mula mendapat salinan jadwal induknya.'
+     : 'Data lama: semua kelas aktif memakai jadwal kegiatan ini. Ubah ke model ikut induk di sub-tab Info.';
+-  return `<div class="kartu p-3"><div class="mb-2 text-sm text-slate-600">${ket}</div>${ringkas ? `<div class="mb-3 flex flex-wrap gap-1.5">${ringkas}</div>` : ''}${tabelKelas(k, baris, grup, alasan)}</div>`;
++  return `<div class="kartu p-3"><label class="mb-3 flex items-start gap-2 rounded-lg bg-sky-50 p-2 text-sm text-sky-900"><input type="checkbox" data-aksi="diSekolah" data-keg="${esc(g.id)}" ${g.diSekolah ? 'checked' : ''}><span><b>Kegiatan di sekolah</b>: tanpa pelajaran, grid hanya menampilkan nama kegiatan dan ruang utama kelas.</span></label><div class="mb-2 text-sm text-slate-600">${ket}</div>${ringkas ? `<div class="mb-3 flex flex-wrap gap-1.5">${ringkas}</div>` : ''}${tabelKelas(k, baris, grup, alasan)}</div>`;
+ }
+ 
+ // ------------------------------------------------------------------ tampilan
+@@ -720,6 +720,15 @@ export function ubahHub(k: Konteks, el: HTMLInputElement): boolean {
+     });
+     return true;
+   }
++  if (el.dataset.aksi === 'diSekolah') {
++    k.ubah((x) => {
++      const kg = x.kalender.find((y) => y.id === el.dataset.keg);
++      if (!kg) return;
++      if (el.checked) kg.diSekolah = true;
++      else delete kg.diSekolah;
++    });
++    return true;
++  }
+   if (el.dataset.aksi === 'tanpaRuangKelas') {
+     k.ubah((x) => {
+       const kg = x.kalender.find((y) => y.id === el.dataset.keg);
+diff --git a/test/di-sekolah.test.ts b/test/di-sekolah.test.ts
+new file mode 100644
+index 0000000..4a06a52
+--- /dev/null
++++ b/test/di-sekolah.test.ts
+@@ -0,0 +1,18 @@
++import { expect, it } from 'vitest';
++import { readFileSync } from 'node:fs';
++import { jadwalHariP, rombelTidakAktifPekan } from '../src/publik/tampil';
++import { bangunTerbit } from '../src/terbit/format';
++
++it('kegiatan di sekolah: label dan ruang utama, PKL tetap, ikut terbit', () => {
++  const p = JSON.parse(readFileSync('data/admin/proyek.json', 'utf8'));
++  const d = p.proyek ?? p;
++  d.kalender.find((k: any) => k.id === 'kmxlyeazhv6').diSekolah = true;
++  const terbit: any = bangunTerbit(d);
++  for (const x of [d, terbit.proyek ?? terbit]) {
++    const h = jadwalHariP(x, '2026-12-14', 'rombel', 'r1');
++    expect(h.keterangan).toBe('Classmeet · Ruang P1');
++    expect(h.elemen).toEqual([]);
++    expect(jadwalHariP(x, '2026-12-14', 'rombel', 'r13').alasan?.kode).toBe('PKL');
++    expect(rombelTidakAktifPekan(x, '2026-12-14').has('r1')).toBe(false);
++  }
++});
+-- 
+2.43.0
+
