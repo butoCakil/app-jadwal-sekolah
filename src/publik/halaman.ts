@@ -665,7 +665,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
       if (h.status === 'tidakAktif') {
         const a = h.alasan as { kode: string; nama: string };
         const wa = warnaAlasan(a.kode);
-        return `<td colspan="${g.jumlah}" class="border-b border-r border-white text-center font-bold" style="height:${tinggi}px;background:${wa.bg};color:${wa.fg};font-size:${Math.min(huruf, 10)}px" title="${esc(h.keterangan)}">${bacaTeks ? esc(a.kode) : ''}</td>`;
+        return `<td colspan="${g.jumlah}" class="border-b border-r border-white text-center font-bold" style="height:${tinggi}px;background:${wa.bg};color:${wa.fg};font-size:${Math.min(huruf, 10)}px" title="${esc(h.keterangan)}">${bacaTeks ? esc(h.ruang ? `${a.kode} · ${h.ruang}` : a.kode) : ''}</td>`;
       }
       if (h.status !== 'normal') return `<td class="border-b border-r border-slate-200 bg-slate-100" style="height:${tinggi}px"></td>`;
       return h.elemen.map((e) => {

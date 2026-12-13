@@ -104,6 +104,10 @@ export interface Kegiatan {
   pengawas?: TugasPengawas[];
   /** Rombel yang belajar tanpa ruang selama kegiatan (mis. PJJ): slotnya tidak dilaporkan "belum punya ruang". */
   rombelTanpaRuang?: string[];
+  /** Kegiatan di sekolah tanpa pelajaran (classmeet, PJJ, rapor): kelas aktif hanya menampilkan nama kegiatan dan ruang utamanya. */
+  diSekolah?: boolean;
+  /** Hanya di berkas terbit: ruang utama per kelas (rombelId → ruangId) untuk kegiatan `diSekolah`, karena akses ruang tidak ikut terbit. */
+  ruangKegiatan?: Record<string, string>;
   catatan?: string;
 }
 

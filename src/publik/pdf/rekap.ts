@@ -88,7 +88,7 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
         if (h.status === 'tidakAktif' && h.alasan) {
           const wa = warnaAlasan(h.alasan.kode);
           pen.persegi(xx, y, w, tBaris, { isi: wa.bg, garis: '#ffffff', tebal: 0.4 });
-          tulisDi(pen, h.alasan.kode, { x: xx, y, w, h: tBaris }, 'tengah', 6.5, { tebal: true, warna: wa.fg });
+          tulisDi(pen, h.ruang ? `${h.alasan.kode} · ${h.ruang}` : h.alasan.kode, { x: xx, y, w, h: tBaris }, 'tengah', 6.5, { tebal: true, warna: wa.fg });
           return;
         }
         if (h.status !== 'normal') {

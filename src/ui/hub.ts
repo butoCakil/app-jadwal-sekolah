@@ -387,7 +387,7 @@ function kelasKegiatan(k: Konteks, g: Kegiatan): string {
   const ket = warisan
     ? 'Tiap kelas memakai <b>jadwal reguler</b> (ikut induk), <b>jadwal sendiri</b> untuk kegiatan ini (mis. kelas yang belajar reguler saat ujian tetapi ruangnya berbeda), atau <b>tidak di sekolah</b> (ujian di tempat lain, PKL). Kelas yang dijadikan jadwal sendiri mula-mula mendapat salinan jadwal induknya.'
     : 'Data lama: semua kelas aktif memakai jadwal kegiatan ini. Ubah ke model ikut induk di sub-tab Info.';
-  return `<div class="kartu p-3"><div class="mb-2 text-sm text-slate-600">${ket}</div>${ringkas ? `<div class="mb-3 flex flex-wrap gap-1.5">${ringkas}</div>` : ''}${tabelKelas(k, baris, grup, alasan)}</div>`;
+  return `<div class="kartu p-3"><label class="mb-3 flex items-start gap-2 rounded-lg bg-sky-50 p-2 text-sm text-sky-900"><input type="checkbox" data-aksi="diSekolah" data-keg="${esc(g.id)}" ${g.diSekolah ? 'checked' : ''}><span><b>Kegiatan di sekolah</b>: tanpa pelajaran, grid hanya menampilkan nama kegiatan dan ruang utama kelas.</span></label><div class="mb-2 text-sm text-slate-600">${ket}</div>${ringkas ? `<div class="mb-3 flex flex-wrap gap-1.5">${ringkas}</div>` : ''}${tabelKelas(k, baris, grup, alasan)}</div>`;
 }
 
 // ------------------------------------------------------------------ tampilan
@@ -717,6 +717,15 @@ export function ubahHub(k: Konteks, el: HTMLInputElement): boolean {
       if (!kg) return;
       if (el.checked) kg.pakaiPengawas = true;
       else delete kg.pakaiPengawas;
+    });
+    return true;
+  }
+  if (el.dataset.aksi === 'diSekolah') {
+    k.ubah((x) => {
+      const kg = x.kalender.find((y) => y.id === el.dataset.keg);
+      if (!kg) return;
+      if (el.checked) kg.diSekolah = true;
+      else delete kg.diSekolah;
     });
     return true;
   }

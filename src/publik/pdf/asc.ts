@@ -97,7 +97,7 @@ export function halamanAsc(pen: PenulisPdf, p: Proyek, mode: ModeP, id: string, 
       const lebar = lebarTabel - wLabel;
       pen.persegi(m + wLabel, y, lebar, tRow, { isi: w.bg, garis: '#000000', tebal: 0.8 });
       const ket = h.keterangan || (h.status === 'akhirPekan' ? 'Akhir pekan' : '');
-      tulisDi(pen, a ? `${a.kode} · ${ket}` : ket, { x: m + wLabel, y, w: lebar, h: tRow }, 'tengah', 13 * s, { tebal: true, warna: w.fg });
+      tulisDi(pen, a && !h.diSekolah ? `${a.kode} · ${ket}` : ket, { x: m + wLabel, y, w: lebar, h: tRow }, 'tengah', 13 * s, { tebal: true, warna: w.fg });
       return;
     }
     // kotak kosong per kolom

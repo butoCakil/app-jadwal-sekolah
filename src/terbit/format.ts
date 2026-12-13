@@ -1,3 +1,5 @@
+import { ruangKegiatan } from '../model/diSekolah';
+import { semesterKegiatan } from '../model/simpul';
 import type { Proyek } from '../model/tipe';
 import { migrasiPola } from '../model/kalender';
 import { bersihkanIdentitas } from '../model/identitas';
@@ -37,6 +39,7 @@ export function bangunTerbit(p: Proyek, waktu: Date = new Date()): Terbit {
     kalender: s.kalender.map((k) => {
       // catatan kegiatan adalah catatan admin (sumber data, keputusan lapangan): tidak ikut terbit
       const { ruangKunci: _a, pengawas: _b, rombelTanpaRuang: _c, catatan: _d, ruangBuka: _e, jurusanRuang: _f, pakaiPengawas: _g, ruangKelas: _h, ruangKelasMutlak: _i, abaikanPrioritas: _j2, akses: _ak2, ...sisa } = k;
+      if (k.diSekolah) sisa.ruangKegiatan = ruangKegiatan(p, k, semesterKegiatan(p, k));
       return sisa;
     }),
     master: {

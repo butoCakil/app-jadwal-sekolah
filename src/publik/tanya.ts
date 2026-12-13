@@ -280,7 +280,7 @@ function jawabanEntitas(p: Proyek, e: Ditemukan, w: Waktu, kini: Kini): Jawaban 
   const tautan: Tautan = { label: `Buka jadwal ${e.mode === 'guru' ? e.nama : e.label}`, tab: e.mode, id: e.id, tanggal: w.tanggal };
   const judulDasar = e.mode === 'guru' ? e.nama : e.mode === 'ruang' ? `Ruang ${e.label}` : `Kelas ${e.label}`;
   if (h.status !== 'normal') {
-    const kata = h.status === 'tidakAktif' ? `tidak belajar di sekolah (${h.keterangan})` : h.keterangan || 'tidak ada KBM';
+    const kata = h.status === 'tidakAktif' && !h.diSekolah ? `tidak belajar di sekolah (${h.keterangan})` : h.keterangan || 'tidak ada KBM';
     return { judul: `${judulDasar} · ${tglPanjang(w.tanggal)}`, status: 'kosong', baris: [`Tidak ada jadwal: ${kata}.`], tautan };
   }
   const at = blokPada(h, w);
@@ -318,7 +318,7 @@ function jawabanPekan(p: Proyek, e: Ditemukan, senin: string): Jawaban {
     const t = tambahHari(senin, i);
     const h = jadwalHariP(p, t, e.mode, e.id);
     if (h.status !== 'normal') {
-      baris.push(`${SUB}${hariSingkat(t)} · ${h.status === 'tidakAktif' ? `tidak belajar di sekolah (${h.keterangan})` : h.keterangan || 'tidak ada KBM'}`);
+      baris.push(`${SUB}${hariSingkat(t)} · ${h.status === 'tidakAktif' && !h.diSekolah ? `tidak belajar di sekolah (${h.keterangan})` : h.keterangan || 'tidak ada KBM'}`);
       continue;
     }
     const daftar = blokDi(h);

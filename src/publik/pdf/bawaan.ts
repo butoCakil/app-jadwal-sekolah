@@ -64,7 +64,7 @@ export function halamanBawaan(pen: PenulisPdf, p: Proyek, mode: ModeP, id: strin
       const w = a ? warnaAlasan(a.kode) : { bg: '#f1f5f9', fg: '#475569' };
       pen.persegi(x, y0 + tHead, wHari, yAkhir - y0 - tHead, { isi: w.bg, garis: '#ffffff', tebal: 0.6 });
       const ket = h.keterangan || (h.status === 'akhirPekan' ? 'Akhir pekan' : '');
-      const teks = a ? [a.kode, ...bungkus(ket, wHari - 8 * s, 8 * s, false)] : bungkus(ket, wHari - 8 * s, 8 * s, false);
+      const teks = a && !h.diSekolah ? [a.kode, ...bungkus(ket, wHari - 8 * s, 8 * s, false)] : bungkus(ket, wHari - 8 * s, 8 * s, false);
       teks.forEach((t, i) => pen.teks(t, x + wHari / 2, y0 + tHead + 20 * s + i * 10 * s, { ukuran: (i === 0 && a ? 11 : 8) * s, tebal: i === 0 && !!a, rata: 'tengah', warna: w.fg }));
       return;
     }

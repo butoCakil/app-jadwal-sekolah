@@ -1,3 +1,5 @@
+import { ruangKegiatan } from '../model/diSekolah';
+import { berlakuPada } from '../model/kalender';
 import type { Beban, KantongItem, Proyek, Slot } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { hitungSkema, kapasitasKbm } from '../model/skema';
@@ -360,6 +362,12 @@ function tabelSemua(k: Konteks, pk: Peta, entitas: { id: string; label: string }
       const sel = ih
         .map((x, i) => {
           if (x.kap === 0) return `<td class="border-l-2 border-white bg-slate-100"></td>`;
+          const tgl = k.turunan.hari[i]?.tgl;
+          if (k.ui.mode === 'rombel' && g?.diSekolah && tgl && berlakuPada(g, tgl) && !k.turunan.rombelTidakAktif.has(e.id)) {
+            const idRuang = ruangKegiatan(k.p, g, k.turunan.semester)[e.id];
+            const ruang = k.p.master.ruang.find((r) => r.id === idRuang)?.kode;
+            return `<td colspan="${Math.max(1, kolHari[i]?.length ?? 1)}" class="border-l-2 border-white bg-sky-100 text-center text-xs font-bold text-sky-900">${esc(ruang ? `${g.nama} · ${ruang}` : g.nama)}</td>`;
+          }
           const bloks = susunBlok(peta.get(`${e.id}|${i}`) ?? []);
           const mulaiBlok = new Map<number, Blok>(); // jam -> blok (untuk slot tunggal per jam)
           for (const b of bloks) for (const s of b.slots) mulaiBlok.set(s.jam, b);
