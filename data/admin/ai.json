@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-13T13:43:21.160Z",
+ "disimpan": "2026-12-13T13:59:49.424Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -20,10 +20,38 @@
  },
  "percakapan": [
   {
+   "id": "pmxlwpsqjazb",
+   "judul": "",
+   "dibuat": 1797170168251,
+   "diubah": 1797170353730,
+   "sasaran": {
+    "mode": "ikut"
+   },
+   "riwayat": [],
+   "tampil": [
+    {
+     "peran": "admin",
+     "teks": "Buatkan jadwal khusus minggu depan tgl 14 - 18 Desember 2026.\n\nNama kegiatan sudah ada di kalender. \nKegiatan sekolah semacam classmeet untuk kelas X dan XI. Persiapan PKL untuk kelas XII. \n\nDaftar ruang terkunci sepanjang Minggu. \n\nJ1 : x te 1\nJ2 : x te 2\nJ3 : x te 3\nK1 : x dkv 1\nK2 : x dkv 2\nK3 : x dkv 3\nR1 : x dkv 4\nM1 : x at 1\nM2 : x at 2\nM3 : x at 3\nN1 : xi at\nL2 : xi at\nL1 : xi te\nR2 : xi te\nR3 : xi dkv\n\nKemudian untuk kelas XII di bengkel atau lab jurusan masing-masing, tidak pindah-pindah ruang.",
+     "galat": [],
+     "id": 85,
+     "waktu": 1797170353562
+    },
+    {
+     "peran": "sistem",
+     "teks": "Belum ada kunci API Gemini yang aktif. Tambahkan di Pengaturan AI.",
+     "galat": [],
+     "id": 86,
+     "waktu": 1797170353729
+    }
+   ],
+   "urut": 86,
+   "catatan": []
+  },
+  {
    "id": "pmxgy6cxhciq",
    "judul": "",
    "dibuat": 1796870289653,
-   "diubah": 1797158743327,
+   "diubah": 1797170172464,
    "sasaran": {
     "mode": "tetap",
     "semesterId": "genap"
