@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-14T00:18:53.688Z",
+ "disimpan": "2026-12-14T00:24:36.165Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmxmiw9ysa7g",
    "judul": "",
    "dibuat": 1797207422068,
-   "diubah": 1797207487168,
+   "diubah": 1797207829473,
    "sasaran": {
     "mode": "ikut"
    },
@@ -35,6 +35,14 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Berdasarkan data kalender, kegiatan PKL untuk kelas XI terjadwal berakhir pada 19 Desember 2026 (sesuai agenda libur dan akhir semester). Saat ini konteks berada pada kegiatan Classmeet (14-15 Desember 2026).\",\n  \"instruksi\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Pkl kelas xi berakhir kapan"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan data kalender, kegiatan PKL untuk kelas XII semester gasal tidak ada, tetapi terdapat agenda PKL kelas XII di semester genap yang dijadwalkan mulai 21 Desember 2026 (k-pkl-xii-genap) hingga 16 April 2027 (a40). Untuk kelas XI, tidak ada jadwal PKL di kalender pada semester gasal ini (kecuali jadwal KBM aktif, remedial, classmeet, dan laporan hasil belajar).\",\n  \"instruksi\": []\n}"
     }
    ],
    "tampil": [
@@ -52,9 +60,24 @@
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 126,
      "waktu": 1797207474965
+    },
+    {
+     "peran": "admin",
+     "teks": "Pkl kelas xi berakhir kapan",
+     "galat": [],
+     "id": 127,
+     "waktu": 1797207827815
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data kalender, kegiatan PKL untuk kelas XII semester gasal tidak ada, tetapi terdapat agenda PKL kelas XII di semester genap yang dijadwalkan mulai 21 Desember 2026 (k-pkl-xii-genap) hingga 16 April 2027 (a40). Untuk kelas XI, tidak ada jadwal PKL di kalender pada semester gasal ini (kecuali jadwal KBM aktif, remedial, classmeet, dan laporan hasil belajar).",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 128,
+     "waktu": 1797207829472
     }
    ],
-   "urut": 126,
+   "urut": 128,
    "catatan": []
   },
   {
