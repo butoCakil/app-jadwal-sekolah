@@ -13,6 +13,7 @@ import type { Konteks, SubMaster } from './konteks';
 import { ringkasKode, tombolPemilih } from './pemilih';
 import { esc, idBaru, opsi, simpanCek } from './util';
 import { klikPenugasan, renderPenugasan, ubahPenugasan } from './penugasan';
+import { klikWali, renderWali, ubahWali } from './wali';
 import { barisAturan, klikAturan, tombolTambahAturan, ubahAturan } from './aturanEditor';
 
 type Tabel = 'guru' | 'mapel' | 'rombel' | 'ruang';
@@ -79,6 +80,7 @@ const SUB: { id: SubMaster; label: string }[] = [
   { id: 'guru', label: 'Guru' },
   { id: 'mapel', label: 'Mapel & elemen' },
   { id: 'rombel', label: 'Rombel' },
+  { id: 'wali', label: 'Wali kelas' },
   { id: 'ruang', label: 'Ruang' },
   { id: 'akses', label: 'Akses ruang' },
   { id: 'penugasan', label: 'Penugasan guru' },
@@ -158,10 +160,10 @@ function kartuAturan(k: Konteks): string {
 
 export function renderMaster(k: Konteks): string {
   const t = k.ui.masterTab;
-  const isi = t === 'penugasan' ? renderPenugasan(k) : t === 'akses' ? renderPetaRuang(k, true, { lanjutan: kartuInventaris(k.p, undefined, undefined) }) : t === 'aturan' ? kartuAturan(k) : t === 'data' ? renderDataTab(k) : t === 'identitas' ? renderIdentitas(k) : kartuTabel(k, t);
+  const isi = t === 'penugasan' ? renderPenugasan(k) : t === 'akses' ? renderPetaRuang(k, true, { lanjutan: kartuInventaris(k.p, undefined, undefined) }) : t === 'aturan' ? kartuAturan(k) : t === 'data' ? renderDataTab(k) : t === 'identitas' ? renderIdentitas(k) : t === 'wali' ? renderWali(k) : kartuTabel(k, t);
   return `<div class="mb-3 text-lg font-semibold">Master Data</div>
     <div class="mb-3 flex gap-1 overflow-x-auto border-b border-slate-200 sm:flex-wrap [&>*]:shrink-0 [&>*]:whitespace-nowrap">${SUB.map((s) => {
-      const n = s.id === 'aturan' ? k.p.aturan.length : s.id === 'penugasan' ? '' : s.id === 'akses' ? (k.p.akses?.length ?? 0) : s.id === 'data' || s.id === 'identitas' ? '' : daftar(k.p, s.id).length;
+      const n = s.id === 'aturan' ? k.p.aturan.length : s.id === 'penugasan' ? '' : s.id === 'akses' ? (k.p.akses?.length ?? 0) : s.id === 'data' || s.id === 'identitas' ? '' : s.id === 'wali' ? k.p.master.rombel.filter((r) => r.waliKelasId).length : daftar(k.p, s.id).length;
       return `<button data-aksi="subMaster" data-sub="${s.id}" class="-mb-px border-b-2 px-3 py-1.5 text-sm font-medium ${s.id === t ? 'border-navy-600 text-navy-600' : 'border-transparent text-slate-500 hover:text-slate-800'}">${s.label}${n === '' ? '' : ` <span class="text-xs text-slate-400">${n}</span>`}</button>`;
     }).join('')}</div>${isi}`;
 }
@@ -173,6 +175,7 @@ function pemakai(p: Proyek, t: Tabel, id: string): string[] {
   if (t === 'guru') {
     hitung(p.beban.filter((b) => b.guruId === id || b.timGuruIds.includes(id)).length, 'beban');
     hitung(p.aturan.filter((a) => (a.jenis === 'guruTidakTersedia' || a.jenis === 'guruRuang') && a.guruId === id).length, 'aturan');
+    hitung(p.master.rombel.filter((r) => r.waliKelasId === id || r.guruWaliIds?.includes(id)).length, 'peran wali kelas / guru wali');
   } else if (t === 'mapel') {
     hitung(p.beban.filter((b) => b.mapelId === id).length, 'beban');
     hitung(p.master.mapel.filter((m) => m.induk === id).length, 'elemen turunan');
@@ -234,6 +237,7 @@ export function klikMaster(k: Konteks, el: HTMLElement): boolean {
     });
     return true;
   }
+  if (d.aksi === 'waliLepas') return klikWali(k, el);
   if (d.aksi === 'atambah' || d.aksi === 'ahapus') return klikAturan(k, d);
   if (d.aksi === 'pnLihat' || d.aksi === 'pnTambah') return klikPenugasan(k, el);
   return false;
@@ -241,6 +245,7 @@ export function klikMaster(k: Konteks, el: HTMLElement): boolean {
 
 export function ubahMaster(k: Konteks, el: HTMLInputElement & HTMLSelectElement): boolean {
   const d = el.dataset;
+  if (ubahWali(k, el)) return true;
   const tolak = (pesan: string) => {
     k.lapor(pesan);
     k.gambar();

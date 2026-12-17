@@ -209,6 +209,10 @@ export interface Rombel {
   jpButuh?: number;
   /** Ruang yang boleh dipakai rombel ini (daftar putih). Kosong = tidak dibatasi. */
   ruangIds?: string[];
+  /** Wali kelas: satu guru per rombel */
+  waliKelasId?: string;
+  /** Guru wali: bisa lebih dari satu per rombel; boleh juga wali kelas rombel lain atau rombel ini sendiri */
+  guruWaliIds?: string[];
 }
 export interface Ruang {
   id: string;
