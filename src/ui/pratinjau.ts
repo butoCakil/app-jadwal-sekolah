@@ -5,8 +5,11 @@
 import { bangunTerbit } from '../terbit/format';
 import type { Proyek } from '../model/tipe';
 import { PARAM_PRATINJAU, daftarkanSumberPratinjau } from '../publik/pratinjau';
-import { isiTanpaWaktu, serialTerbit } from './terapkan';
+import { isiTanpaWaktu, isiTerakhirDiterapkan, serialTerbit, tombolTerapkanCepat } from './terapkan';
 import { waktuDrafDiubah, waktuWib } from './waktuDraf';
+
+/** Jam saja (HP), mis. "13.45". */
+const jamWib = (iso: string): string => new Date(iso).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
 import { esc } from './util';
 
 export type LebarPratinjau = 'pc' | 'hp';
@@ -75,19 +78,23 @@ export function bilahPratinjau(p: Proyek): string {
   const s = statusTayang();
   const diubah = waktuDrafDiubah();
   const tayang = st.waktuTayang ? `Tayang sejak Terapkan ${waktuWib(st.waktuTayang)}` : '';
+  const menunggu = s === 'beda' && isiTerakhirDiterapkan() === isiTanpaWaktu(st.isiBaru);
   const lencana = s === 'sama'
-    ? `<span class="lencana bg-emerald-100 text-emerald-800" title="${esc(tayang)}">Sudah diterapkan</span>`
+    ? `<span class="lencana shrink-0 bg-emerald-100 text-emerald-800" title="${esc(tayang)}">Sudah diterapkan</span>`
+    : menunggu
+    ? '<span class="lencana shrink-0 bg-sky-100 text-sky-800" title="Sudah dikirim ke repo; situs memperbarui diri setelah deploy selesai (biasanya 1 sampai 2 menit). Tekan Muat ulang untuk memeriksa lagi.">Menunggu tayang…</span>'
     : s === 'beda'
-    ? `<button class="lencana bg-amber-100 text-amber-900 hover:bg-amber-200" data-tab="terapkan" title="Buka tab Terapkan${tayang ? `. ${esc(tayang)}` : ''}">Belum diterapkan</button>`
+    ? `<span class="lencana shrink-0 bg-amber-100 text-amber-900" title="${esc(tayang || 'Draf berbeda dari halaman publik yang tayang')}">Belum diterapkan</span>`
     : s === 'belum'
-    ? '<span class="lencana bg-slate-100 text-slate-600">Halaman publik belum terbaca</span>'
-    : '<span class="lencana bg-slate-100 text-slate-500">Memeriksa…</span>';
+    ? '<span class="lencana shrink-0 bg-slate-100 text-slate-600">Publik belum terbaca</span>'
+    : '<span class="lencana shrink-0 bg-slate-100 text-slate-500">Memeriksa…</span>';
   const seg = (v: LebarPratinjau, label: string) => `<button data-aksi="pratinjauLebar" data-v="${v}" aria-pressed="${st.lebar === v}">${label}</button>`;
-  return `<div class="mb-2 flex flex-wrap items-center gap-2 text-sm">
-    ${diubah ? `<span class="text-slate-600">Perubahan terakhir <b>${esc(waktuWib(diubah))}</b></span>` : ''}${lencana}
-    <span class="ml-auto flex items-center gap-2"><span class="pk-seg">${seg('pc', 'PC')}${seg('hp', 'HP')}</span>
-    <button class="tombol !py-0.5 !text-xs" data-aksi="pratinjauMuatUlang" title="Muat ulang pratinjau">⟳ Muat ulang</button>
-    <a class="tombol !py-0.5 !text-xs" href="#/" target="_blank" rel="noopener" title="Buka halaman publik yang tayang di tab baru">Buka publik ↗</a></span></div>`;
+  // satu baris di PC dan HP: di HP label "Perubahan terakhir", Muat ulang, dan Buka publik diringkas jadi ikon/jam saja
+  return `<div class="mb-2 flex flex-nowrap items-center gap-1.5 text-sm sm:gap-2">
+    ${diubah ? `<span class="shrink-0 text-slate-600" title="Perubahan terakhir pada draf"><span class="hidden sm:inline">Perubahan terakhir <b>${esc(waktuWib(diubah))}</b></span><b class="sm:hidden">${esc(jamWib(diubah))}</b></span>` : ''}${lencana}${s === 'sama' ? '' : tombolTerapkanCepat()}
+    <span class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2"><span class="hidden sm:inline-flex"><span class="pk-seg">${seg('pc', 'PC')}${seg('hp', 'HP')}</span></span>
+    <button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="pratinjauMuatUlang" title="Muat ulang pratinjau" aria-label="Muat ulang pratinjau">⟳<span class="hidden sm:inline"> Muat ulang</span></button>
+    <a class="tombol !px-2 !py-0.5 !text-xs" href="#/" target="_blank" rel="noopener" title="Buka halaman publik yang tayang di tab baru" aria-label="Buka halaman publik">↗<span class="hidden sm:inline"> Buka publik</span></a></span></div>`;
 }
 
 function buatWadah(akar: HTMLElement): HTMLElement {

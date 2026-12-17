@@ -20,7 +20,7 @@ import { klikMaster, renderMaster, ubahMaster } from './master';
 import { klikImpor, renderImpor, ubahImpor } from './imporExcel';
 import { klikSusun, renderSusun, ubahSusun } from './susun';
 import { pasangAi, segarkanAi } from './ai';
-import { klikTerapkan, masukanTerapkan, renderTerapkan, ubahTerapkan } from './terapkan';
+import { klikTerapkan, masukanTerapkan, renderTerapkan, renderTerapkanCepat, tutupTerapkanCepat, ubahTerapkan } from './terapkan';
 import { klikSkema, renderDlgSkema, renderSkemaTab, ubahSkema } from './skemaTab';
 import { klikPemilih, renderPemilih, segarkanPemilih, ubahPemilih } from './pemilih';
 import { klikBawaan, renderBawaan, tutupBawaan } from './bawaan';
@@ -35,18 +35,10 @@ import { panduanHtml, pasangPanduan } from '../panduan/tampil';
 import { pasangPetaRuang, tutupPeta } from './petaRuang';
 import { identitasEfektif, pertahankanIdentitas } from '../model/identitas';
 import { logoHtml, namaSekolahKapital, terapkanKeDokumen } from './identitasHtml';
+import { IKON_KEPALA, TAB_KEPALA, lampuBentrok, letakkanMenu, renderMenuKepala, tombolIkon, tombolMenu, tombolSinkron, keadaanSambung, type MenuKepala } from './kepala';
+import { dengarBrankas, muatBrankas } from './brankasSesi';
 
-const TAB: { id: Tab; label: string }[] = [
-  { id: 'langsung', label: 'Jadwal Berlangsung' },
-  { id: 'grid', label: 'Periode & Jadwal' },
-  { id: 'inspektur', label: 'Conflict Inspector' },
-  { id: 'master', label: 'Master Data' },
-  { id: 'skema', label: 'Skema & Kalender' },
-  { id: 'impor', label: 'Impor Excel' },
-  { id: 'susun', label: 'Susun Otomatis' },
-  { id: 'terapkan', label: 'Terapkan' },
-  { id: 'panduan', label: 'Panduan' },
-];
+
 
 export async function mulaiApp(akar: HTMLElement): Promise<void> {
   const keadaanDraf = await muatDrafRinci().catch((): Awaited<ReturnType<typeof muatDrafRinci>> => ({ status: 'kosong' }));
@@ -226,6 +218,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
   };
 
   let paksaPratinjau = false;
+  let menuKepala: MenuKepala = '';
   function gambar(): void {
     const entitas = daftarEntitas(p, ui.mode);
     if (!entitas.some((e) => e.id === ui.entitasId)) ui.entitasId = entitas[0]?.id ?? '';
@@ -241,9 +234,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     }
     const n = turunan.jumlahPelanggaran;
     const semua = turunan.masalah.filter((m) => !m.diterima).length;
-    const status = n === 0
-      ? `<button class="lencana bg-emerald-100 text-emerald-800 hover:bg-emerald-200" data-aksi="keInspektur" title="Tidak ada bentrok atau pelanggaran aturan">● 0 Bentrok</button>`
-      : `<button class="lencana bg-red-100 text-red-800 hover:bg-red-200" data-aksi="keInspektur" title="Lihat di Conflict Inspector">⚠ ${n} Bentrok</button>`;
+    const status = lampuBentrok(n);
     const badge = semua === 0 ? '' : `<span class="ml-1 rounded-full px-1.5 text-[11px] font-bold ${n > 0 ? 'bg-red-600 text-white' : 'bg-amber-400 text-slate-900'}">${semua}</span>`;
     const diHub = TAB_HUB.includes(ui.tab);
     if (diHub) tabHub = ui.tab;
@@ -266,20 +257,24 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     const ident = identitasEfektif(p);
     terapkanKeDokumen(ident);
     akar.innerHTML = `<header class="kepala-gelap sticky top-0 z-40 border-b-[3px] border-navy-600 bg-navy-900 text-white">
-        <div class="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 sm:py-2.5">
-          <div class="flex min-w-0 items-center gap-3">${logoHtml(ident, 'admin')}
-            <div class="min-w-0"><div class="hidden truncate text-[10px] font-bold tracking-[0.14em] text-kuning sm:block">${namaSekolahKapital(ident)}</div><div class="truncate text-base font-bold leading-tight">${esc(ident.aplikasi)} <span class="text-xs font-normal text-sky-200/80">· ${esc(p.nama)}</span></div></div></div>
-          <div class="sm:ml-2">${status}</div>
-          <div class="flex w-full items-center gap-1.5 overflow-x-auto sm:ml-auto sm:w-auto sm:flex-wrap sm:gap-2 sm:overflow-visible [&>*]:shrink-0 [&>*]:whitespace-nowrap">
-            <a class="tombol" href="#/" title="Lihat halaman publik">Halaman publik</a>
-            <button class="tombol disabled:opacity-40" data-aksi="undo" ${riwayat.bisaUndo() ? '' : 'disabled'} title="Urungkan (Ctrl+Z)">↶ Urungkan</button>
-            <button class="tombol disabled:opacity-40" data-aksi="redo" ${riwayat.bisaRedo() ? '' : 'disabled'} title="Ulangi (Ctrl+Y)">↷ Ulangi</button>
-            <button class="tombol" data-aksi="snBuka" title="Bandingkan dan samakan data admin dengan GitHub">⇅ Sinkron</button>
-            <button class="tombol" data-aksi="cdExcel" title="Unduh jadwal pekan acuan sebagai Excel (Kelas, Guru, Ruang, daftar, beban guru)">Ekspor Excel</button>
-            <button class="tombol" data-aksi="cdBuka" title="Unduh cadangan lengkap (draf, dataset, pengaturan AI)">Ekspor JSON</button>
-            <label class="tombol cursor-pointer">Impor JSON<input type="file" accept="application/json,.json" id="impor" class="hidden"></label></div></div>
-        <nav class="bg-navy-800"><div class="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-3">${TAB.map((t) => `<button data-tab="${t.id === 'grid' ? tabHub : t.id}" class="whitespace-nowrap border-b-[3px] px-3 py-2.5 text-sm font-semibold ${t.id === ui.tab || (t.id === 'grid' && diHub) ? 'border-kuning text-white' : 'border-transparent text-[#c8d6ea] hover:text-white'}">${t.label}${t.id === 'inspektur' ? badge : ''}</button>`).join('')}</div></nav></header>
-      <main class="mx-auto max-w-[1600px] px-4 py-4">${spandukSinkron()}${galat ? `<div class="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(galat)}</div>` : ''}${isi}</main>${renderPemilih(ctx)}${renderDlgKegiatan(ctx)}${renderDlgSkema(ctx)}${renderSinkron(ctx)}${renderCadangan()}${renderBawaan()}`;
+        <div class="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2">
+          <div class="flex min-w-0 flex-1 items-center gap-3 sm:flex-none">${logoHtml(ident, 'admin')}
+            <div class="min-w-0"><div class="hidden truncate text-[10px] font-bold tracking-[0.14em] text-kuning sm:block">${namaSekolahKapital(ident)}</div><div class="truncate text-base font-bold leading-tight">${esc(ident.aplikasi)} <span class="hidden text-xs font-normal text-sky-200/80 md:inline">· ${esc(p.nama)}</span></div></div>
+            <div class="ml-auto sm:ml-1">${status}</div></div>
+          <div class="flex w-full items-center gap-1.5 overflow-x-auto sm:ml-auto sm:w-auto sm:gap-2 [&>*]:shrink-0 [&>*]:whitespace-nowrap">
+            ${tombolIkon({ href: '#/', ikon: IKON_KEPALA.publik, judul: 'Lihat halaman publik' })}
+            ${tombolIkon({ aksi: 'undo', ikon: IKON_KEPALA.urungkan, judul: 'Urungkan (Ctrl+Z)', mati: !riwayat.bisaUndo() })}
+            ${tombolIkon({ aksi: 'redo', ikon: IKON_KEPALA.ulangi, judul: 'Ulangi (Ctrl+Y)', mati: !riwayat.bisaRedo() })}
+            ${tombolSinkron()}
+            ${tombolMenu('impor', menuKepala === 'impor')}
+            ${tombolMenu('ekspor', menuKepala === 'ekspor')}</div></div>
+        <nav class="bg-navy-800"><div class="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-3">${TAB_KEPALA.map((t) => {
+          const aktif = t.id === ui.tab || (t.id === 'grid' && diHub);
+          const kelas = `inline-flex items-center gap-1.5 whitespace-nowrap border-b-[3px] px-3 py-2.5 text-sm font-semibold ${aktif ? 'border-kuning text-white' : 'border-transparent text-[#c8d6ea] hover:text-white'}`;
+          return `<button data-tab="${t.id === 'grid' ? tabHub : t.id}" class="${kelas}${t.ikonSaja ? ' ml-auto' : ''}" ${t.ikonSaja ? `title="${t.label}" aria-label="${t.label}"` : ''}><span class="opacity-80">${t.ikon}</span>${t.ikonSaja ? '' : `<span>${t.label}</span>`}${t.id === 'inspektur' ? badge : ''}</button>`;
+        }).join('')}</div></nav></header>
+      <main class="mx-auto max-w-[1600px] px-4 py-4">${spandukSinkron()}${galat ? `<div class="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(galat)}</div>` : ''}${isi}</main>${renderPemilih(ctx)}${renderDlgKegiatan(ctx)}${renderDlgSkema(ctx)}${renderSinkron(ctx)}${renderCadangan()}${renderBawaan()}${renderTerapkanCepat(ctx)}${renderMenuKepala(menuKepala)}`;
+    letakkanMenu();
     gulirGrid.forEach(([kiri, atas], kunci) => {
       const el = document.querySelector<HTMLElement>(`[data-gulir="${kunci}"]`);
       if (el) {
@@ -315,6 +310,23 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     gambar();
   };
 
+  /** Berkas JSON dari menu Impor: paket cadangan, berkas admin GitHub, atau proyek lama. */
+  async function imporJson(f: File): Promise<void> {
+    const teks = await f.text();
+    const h = await imporBerkas(ctx, teks);
+    if (h.jenis === 'proyek') {
+      riwayat.catat(p);
+      p = h.proyek;
+      ui.entitasId = p.master.rombel[0]?.id ?? '';
+      ui.mode = 'rombel';
+      ui.tanggal = awalTanggal(p);
+      ui.bebanRombel = p.master.rombel[0]?.id ?? '';
+      galat = '';
+      simpanTertunda();
+    } else if (h.jenis === 'galat') galat = `Impor ditolak: ${h.galat}`;
+    gambar();
+  }
+
   // ---------------------------------------------------------------- klik & ubah
   akar.addEventListener('click', (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-tab],[data-aksi]');
@@ -323,9 +335,32 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       ui.bebanPop = undefined;
       if (!el) return gambar();
     }
+    // menu Impor/Ekspor tertutup oleh klik apa pun di luar tombol pembukanya (termasuk memilih butirnya)
+    if (menuKepala && !(el?.dataset.aksi === 'kpMenu')) {
+      menuKepala = '';
+      if (!el || !(e.target as HTMLElement).closest('#menuKepala')) gambar();
+    }
     if (!el) return;
     if (el.dataset.tab) return ctx.ke(el.dataset.tab as Tab);
     switch (el.dataset.aksi) {
+      case 'kpMenu': {
+        const m = el.dataset.menu as MenuKepala;
+        menuKepala = menuKepala === m ? '' : m;
+        return gambar();
+      }
+      case 'kpImporJson': {
+        // input berkas dibuat di luar akar: gambar ulang tidak boleh menghapusnya sebelum berkas dipilih
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = 'application/json,.json';
+        inp.addEventListener('change', () => {
+          const f = inp.files?.[0];
+          if (f) void imporJson(f);
+        });
+        inp.click();
+        return gambar();
+      }
+      case 'kpImporExcel': return ctx.ke('impor');
       case 'undo': return urungkan();
       case 'redo': return ulangi();
       case 'keInspektur': return ctx.ke('inspektur');
@@ -345,26 +380,6 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
 
   akar.addEventListener('change', (e) => {
     const el = e.target as HTMLInputElement & HTMLSelectElement;
-    if (el.id === 'impor') {
-      const f = el.files?.[0];
-      if (!f) return;
-      void f.text().then(async (teks) => {
-        el.value = '';
-        const h = await imporBerkas(ctx, teks);
-        if (h.jenis === 'proyek') {
-          riwayat.catat(p);
-          p = h.proyek;
-          ui.entitasId = p.master.rombel[0]?.id ?? '';
-          ui.mode = 'rombel';
-          ui.tanggal = awalTanggal(p);
-          ui.bebanRombel = p.master.rombel[0]?.id ?? '';
-          galat = '';
-          simpanTertunda();
-        } else if (h.jenis === 'galat') galat = `Impor ditolak: ${h.galat}`;
-        gambar();
-      });
-      return;
-    }
     void (ubahSinkron(ctx, el) || ubahPemilih(ctx, el) || ubahHub(ctx, el) || ubahDataset(ctx, el) || ubahGrid(ctx, el) || ubahBeban(ctx, el) || ubahIdentitas(ctx, el) || ubahMaster(ctx, el) || ubahImpor(ctx, el) || ubahSusun(ctx, el) || ubahTerapkan(ctx, el) || ubahSkema(ctx, el));
   });
 
@@ -376,7 +391,11 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
 
   document.addEventListener('keydown', (e) => {
     const t = e.target as HTMLElement;
-    if (e.key === 'Escape' && (tutupSinkron() || tutupBawaan() || tutupCadangan() || tutupPeta())) return gambar();
+    if (e.key === 'Escape' && menuKepala) {
+      menuKepala = '';
+      return gambar();
+    }
+    if (e.key === 'Escape' && (tutupTerapkanCepat() || tutupSinkron() || tutupBawaan() || tutupCadangan() || tutupPeta())) return gambar();
     if (e.key === 'Escape' && (ui.bebanPop || ui.bebanHapus || ui.bebanSalin) && !ui.pemilih) {
       ui.bebanPop = undefined;
       ui.bebanHapus = undefined;
@@ -514,4 +533,9 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
   pasangPetaRuang(akar, ctx);
   pasangAi(ctx);
   void muatDaftarDataset(ctx);
+  // status Lokal/Repo di tombol Sinkron
+  dengarBrankas(() => {
+    if (document.querySelector('[data-sambung]')?.getAttribute('data-sambung') !== keadaanSambung()) gambar();
+  });
+  void muatBrankas().catch(() => undefined);
 }

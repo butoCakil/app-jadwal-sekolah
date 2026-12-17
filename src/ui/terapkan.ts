@@ -26,9 +26,13 @@ interface StatusTerapkan {
   info: string;
   /** tahap yang sedang berjalan saat menghubungi GitHub */
   kabar: string;
+  /** Modal Terapkan cepat (pintasan dari Jadwal Berlangsung) terbuka. */
+  cepat: boolean;
+  /** Isi terbit (tanpa waktu) yang terakhir berhasil diterapkan dari perangkat ini: selama situs belum selesai deploy, pratinjau menulis "Menunggu tayang". */
+  terakhir: string;
 }
 
-const st: StatusTerapkan = { memuatPublik: false, publik: undefined, semuaPekan: false, paksa: false, catatan: '', sibuk: false, hasil: null, galat: '', info: '', kabar: '' };
+const st: StatusTerapkan = { memuatPublik: false, publik: undefined, semuaPekan: false, paksa: false, catatan: '', sibuk: false, hasil: null, galat: '', info: '', kabar: '', cepat: false, terakhir: '' };
 const vs = brankasSesi;
 const nilai = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value ?? '';
 const KOTAK = 'kartu p-4';
@@ -86,6 +90,22 @@ function kartuBrankas(): string {
       <span class="ml-auto"></span><button class="tombol !text-xs" data-aksi="tpGantiToken">Ganti token</button><button class="tombol !text-xs" data-aksi="tpHapusToken">Hapus token</button><button class="tombol !text-xs" data-aksi="tpKunci">Kunci brankas</button></div></div>`;
 }
 
+function htmlHasil(siap: boolean): string {
+  let hasil = '';
+  if (st.hasil) {
+    const h = st.hasil;
+    if (h.ok) {
+      const kata = h.status === 'tanpaPerubahan' ? 'Isi sama dengan yang sudah ada di repo, jadi tidak ada commit baru.' : `Berkas terbit ${h.status === 'dibuat' ? 'dibuat' : 'diperbarui'} di repo.${h.urlCommit ? ` <a class="underline" target="_blank" rel="noopener" href="${esc(h.urlCommit)}">Lihat commit</a>.` : ''} Situs memperbarui diri setelah proses deploy selesai (biasanya 1 sampai 2 menit); <a class="underline" target="_blank" rel="noopener" href="https://github.com/${esc(TARGET_BAWAAN.pemilik)}/${esc(TARGET_BAWAAN.repo)}/actions">pantau di GitHub Actions</a>.`;
+      hasil = `<div class="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">${kata}</div>`;
+    } else {
+      const bisaUlang = h.kode !== 'token' && h.kode !== 'izin' && siap;
+      hasil = `<div class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">${esc(h.galat)}${bisaUlang ? '<div class="mt-2"><button class="tombol" data-aksi="tpTerapkan">Coba lagi</button></div>' : ''}${htmlTeknis(h.teknis)}</div>`;
+    }
+  }
+  if (st.sibuk && st.kabar) hasil += `<div class="mt-3 rounded-lg bg-sky-50 p-2 text-sm text-sky-900">${esc(st.kabar)}</div>`;
+  return hasil;
+}
+
 export function renderTerapkan(k: Konteks): string {
   if (!vs.dimuat) void muatBrankas().then(() => k.gambar());
   if (st.publik === undefined) void muatPublik(k);
@@ -115,18 +135,7 @@ export function renderTerapkan(k: Konteks): string {
   const siap = !!terbit && vs.terbuka && !!vs.token && !st.sibuk && (gerbang.total === 0 || st.paksa);
   const alasanNonaktif = !terbit ? 'Data terbit ditolak (lihat di atas).' : !vs.terbuka ? 'Buka brankas dulu.' : !vs.token ? 'Isi token GitHub dulu.' : gerbang.total > 0 && !st.paksa ? 'Masih ada pelanggaran yang belum diputuskan.' : '';
 
-  let hasil = '';
-  if (st.hasil) {
-    const h = st.hasil;
-    if (h.ok) {
-      const kata = h.status === 'tanpaPerubahan' ? 'Isi sama dengan yang sudah ada di repo, jadi tidak ada commit baru.' : `Berkas terbit ${h.status === 'dibuat' ? 'dibuat' : 'diperbarui'} di repo.${h.urlCommit ? ` <a class="underline" target="_blank" rel="noopener" href="${esc(h.urlCommit)}">Lihat commit</a>.` : ''} Situs memperbarui diri setelah proses deploy selesai (biasanya 1 sampai 2 menit); <a class="underline" target="_blank" rel="noopener" href="https://github.com/${esc(TARGET_BAWAAN.pemilik)}/${esc(TARGET_BAWAAN.repo)}/actions">pantau di GitHub Actions</a>.`;
-      hasil = `<div class="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">${kata}</div>`;
-    } else {
-      const bisaUlang = h.kode !== 'token' && h.kode !== 'izin' && siap;
-      hasil = `<div class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">${esc(h.galat)}${bisaUlang ? '<div class="mt-2"><button class="tombol" data-aksi="tpTerapkan">Coba lagi</button></div>' : ''}${htmlTeknis(h.teknis)}</div>`;
-    }
-  }
-  if (st.sibuk && st.kabar) hasil += `<div class="mt-3 rounded-lg bg-sky-50 p-2 text-sm text-sky-900">${esc(st.kabar)}</div>`;
+  const hasil = htmlHasil(siap);
 
   const publik = st.publik === undefined ? 'memeriksa…' : st.publik ? `${waktuLokal(st.publik)} WIB` : 'belum ada atau tidak terbaca';
   return `<div class="mx-auto grid max-w-3xl gap-4">
@@ -217,6 +226,26 @@ export function klikTerapkan(k: Konteks, el: HTMLElement): boolean {
       st.info = 'Brankas dikunci.';
       k.gambar();
       return true;
+    case 'tpCepat':
+      st.cepat = true;
+      st.galat = '';
+      st.info = '';
+      if (!st.sibuk) st.hasil = null;
+      if (!vs.dimuat) void muatBrankas().then(() => k.gambar());
+      k.gambar();
+      return true;
+    case 'tpCepatTutup':
+    case 'tpCepatLatar':
+      if (a === 'tpCepatLatar' && el !== document.querySelector('[data-aksi="tpCepatLatar"]')) return true;
+      st.cepat = false;
+      k.gambar();
+      return true;
+    case 'tpCepatDiam':
+      return true;
+    case 'tpKeTab':
+      st.cepat = false;
+      k.ke('terapkan');
+      return true;
     case 'tpTerapkan':
       lakukan(async () => {
         if (st.sibuk || !vs.token) return;
@@ -239,6 +268,7 @@ export function klikTerapkan(k: Konteks, el: HTMLElement): boolean {
           st.kabar = '';
           st.sibuk = false;
         }
+        if (st.hasil.ok) st.terakhir = baru;
         if (st.hasil.ok && st.hasil.status !== 'tanpaPerubahan') {
           st.publik = undefined;
           st.memuatPublik = false;
@@ -251,4 +281,56 @@ export function klikTerapkan(k: Konteks, el: HTMLElement): boolean {
       return true;
   }
   return false;
+}
+
+/** Isi terbit terakhir yang berhasil diterapkan dari perangkat ini (tanpa waktu), atau '' bila belum ada. */
+export const isiTerakhirDiterapkan = (): string => st.terakhir;
+
+/** Tombol pintasan Terapkan di bilah Jadwal Berlangsung; membuka modal Terapkan cepat. */
+export function tombolTerapkanCepat(): string {
+  return `<button class="tombol inline-flex shrink-0 items-center gap-1 !border-emerald-600 !bg-emerald-600 !py-0.5 !text-xs !text-white hover:!bg-emerald-700" data-aksi="tpCepat" title="Terapkan draf ke halaman publik tanpa membuka tab Terapkan"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>Terapkan</button>`;
+}
+
+/** Tutup modal Terapkan cepat (Esc). */
+export function tutupTerapkanCepat(): boolean {
+  if (!st.cepat) return false;
+  st.cepat = false;
+  return true;
+}
+
+/**
+ * Modal Terapkan cepat: pemeriksaan bentrok (pekan dari hari ini), catatan commit, PIN bila brankas terkunci, lalu Terapkan.
+ * Proses dan hasilnya sama persis dengan tab Terapkan (status dan tombol yang sama). Menyiapkan token baru tetap di tab Terapkan.
+ */
+export function renderTerapkanCepat(k: Konteks): string {
+  if (!st.cepat) return '';
+  let terbit: Terbit | null = null;
+  let galatBangun = '';
+  try {
+    terbit = bangunTerbit(k.p, new Date());
+  } catch (e) {
+    galatBangun = e instanceof Error ? e.message : String(e);
+  }
+  const gerbang = periksaSemuaPekan(k.p, isoLokal(new Date()));
+  const siap = !!terbit && vs.terbuka && !!vs.token && !st.sibuk && (gerbang.total === 0 || st.paksa);
+  const akses = !vs.dimuat
+    ? '<div class="text-sm text-slate-500">Memuat…</div>'
+    : !vs.brankas || (vs.terbuka && !vs.token)
+    ? `<div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Token GitHub belum disiapkan di perangkat ini. <button class="underline" data-aksi="tpKeTab">Siapkan di tab Terapkan</button>.</div>`
+    : !vs.terbuka
+    ? `<div class="text-sm"><label class="block">PIN brankas token GitHub<div class="mt-1 flex gap-2"><input id="tpPin" type="password" class="isian w-full max-w-xs" autocomplete="current-password"><button class="tombol" data-aksi="tpBuka">Buka</button></div></label></div>`
+    : `<div class="flex items-center gap-2 text-xs text-slate-600"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Token GitHub siap (${esc(samarkan(vs.token))})</div>`;
+  const cek = galatBangun
+    ? `<div class="rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(galatBangun)}</div>`
+    : gerbang.total === 0
+    ? `<div class="rounded-lg bg-emerald-50 p-2 text-sm text-emerald-900">Tidak ada bentrok yang belum diputuskan pada ${gerbang.pekanDiperiksa} pekan dari hari ini.</div>`
+    : `<div class="rounded-lg bg-red-50 p-2 text-sm text-red-900"><b>${gerbang.total} pelanggaran</b> belum diputuskan pada ${gerbang.masalah.length} pekan. Rinciannya di tab Terapkan atau Conflict Inspector.
+        <label class="mt-2 flex items-start gap-2"><input type="checkbox" id="tpPaksa" class="mt-1" ${st.paksa ? 'checked' : ''}> Terapkan meskipun begitu (keputusan saya)</label></div>`;
+  return `<div class="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4" data-aksi="tpCepatLatar">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl" data-aksi="tpCepatDiam" role="dialog" aria-label="Terapkan ke halaman publik">
+      <div class="mb-3 flex items-center gap-2"><h2 class="text-lg font-bold">Terapkan ke halaman publik</h2><button class="tombol ml-auto !px-2" data-aksi="tpCepatTutup" aria-label="Tutup">✕</button></div>
+      <div class="grid gap-3">${st.galat ? `<div class="rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(st.galat)}</div>` : ''}${cek}${akses}
+        <label class="block text-sm">Catatan perubahan (opsional, masuk ke pesan commit)<input id="tpCatatan" class="isian mt-1 w-full" value="${esc(st.catatan)}" placeholder="mis. Rapor dipindah ke Jumat"></label></div>
+      <div class="mt-4 flex flex-wrap items-center gap-2"><button class="tombol !bg-emerald-600 !text-white disabled:opacity-40" data-aksi="tpTerapkan" ${siap ? '' : 'disabled'}>${st.sibuk ? 'Menyimpan ke repo…' : 'Terapkan'}</button><button class="tombol" data-aksi="tpCepatTutup">${st.hasil?.ok ? 'Tutup' : 'Batal'}</button><button class="ml-auto text-xs text-slate-500 underline" data-aksi="tpKeTab">Buka tab Terapkan</button></div>
+      ${htmlHasil(siap)}</div></div>`;
 }

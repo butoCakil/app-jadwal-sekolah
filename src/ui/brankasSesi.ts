@@ -146,8 +146,29 @@ async function simpanIngat(): Promise<void> {
   v.ingatSampai = sampai;
 }
 
-/** Membaca brankas tersimpan (terenkripsi) dan, bila perangkat ini masih mengingatnya, membukanya tanpa PIN. */
-export async function muatBrankas(): Promise<void> {
+const pendengar = new Set<() => void>();
+/** Dipanggil setiap keadaan brankas berubah (dimuat, dibuka, dikunci, dihapus): mis. bilah atas menggambar ulang penanda Lokal/Repo. */
+export function dengarBrankas(f: () => void): void {
+  pendengar.add(f);
+}
+function kabariBrankas(): void {
+  pendengar.forEach((f) => f());
+}
+
+let muatBerjalan: Promise<void> | null = null;
+
+/**
+ * Membaca brankas tersimpan (terenkripsi) dan, bila perangkat ini masih mengingatnya, membukanya tanpa PIN. Pemanggilan yang
+ * bersamaan (bilah atas, asisten, Sinkron) berbagi satu proses baca.
+ */
+export function muatBrankas(): Promise<void> {
+  muatBerjalan ??= muatBrankasInti().finally(() => {
+    muatBerjalan = null;
+  });
+  return muatBerjalan;
+}
+
+async function muatBrankasInti(): Promise<void> {
   const v = brankasSesi;
   const kunci = await bacaKunci().catch(() => undefined);
   v.kunci = kunci ?? [];
@@ -173,6 +194,7 @@ export async function muatBrankas(): Promise<void> {
     }
   }
   v.dimuat = true;
+  kabariBrankas();
 }
 
 /** Menyimpan ulang brankas dengan token sekarang memakai kunci turunan sesi. */
@@ -181,6 +203,7 @@ export async function simpanBrankas(): Promise<void> {
   if (!v.brankas || !v.kunciKripto) throw new Error('Brankas belum terbuka.');
   v.brankas = await kunciDenganKunci(v.kunciKripto, v.brankas, { kunci: [], token: v.token });
   await tulisAi('brankas', v.brankas);
+  kabariBrankas();
 }
 
 /** Membuka brankas dengan PIN; PIN salah melempar galat. */
@@ -205,6 +228,7 @@ export async function bukaDenganPin(pin: string): Promise<void> {
   v.terbuka = true;
   await pindahkanKunciLama(isi.kunci);
   await simpanIngat();
+  kabariBrankas();
 }
 
 /** Membuat brankas token baru dengan PIN, lalu membukanya. Kunci API (bila diberikan) disimpan tanpa PIN. */
@@ -223,6 +247,7 @@ export async function buatBrankas(pin: string, isi: { kunci?: KunciAi[]; token?:
   await tandaiDipindah();
   v.terbuka = true;
   await simpanIngat();
+  kabariBrankas();
 }
 
 /** Mengganti PIN: garam baru, isi dienkripsi ulang, ingatan lama diganti dengan yang baru. */
@@ -260,6 +285,7 @@ export function kunciSesi(): void {
   v.kunciKripto = null;
   v.ingatSampai = null;
   void hapusAi('ingat').catch(() => undefined);
+  kabariBrankas();
 }
 
 /** Menghapus brankas token (lupa PIN atau tidak ingin menyimpan token lagi). Kunci API tidak ikut terhapus. */
@@ -270,4 +296,5 @@ export async function hapusBrankasSesi(): Promise<void> {
   brankasSesi.brankas = null;
   brankasSesi.kunciLamaMungkin = false;
   kunciSesi();
+  kabariBrankas();
 }
