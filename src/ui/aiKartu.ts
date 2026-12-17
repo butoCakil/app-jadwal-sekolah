@@ -65,6 +65,13 @@ export function namaOp(ins: Instruksi): string {
     case 'geserKegiatan': return 'Geser kegiatan';
     case 'hapusKegiatan': return 'Hapus kegiatan';
     case 'salinKegiatan': return 'Salin kegiatan ke tanggal lain';
+    case 'waliKelas': return 'Atur wali kelas';
+    case 'guruWali': return 'Atur guru wali';
+    case 'mapelDiampu': return 'Atur mapel yang diampu guru';
+    case 'ubahMapel': return 'Ubah kategori mapel';
+    case 'ubahRuang': return 'Ubah data ruang';
+    case 'tambahGuru': return 'Tambah guru';
+    case 'ubahGuru': return 'Ubah nama guru';
   }
 }
 

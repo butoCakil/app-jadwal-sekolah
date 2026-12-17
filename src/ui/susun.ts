@@ -4,6 +4,7 @@ import { ruangDiluarPrioritas, type HasilSusun, type Kemajuan } from '../mesin/s
 import type { Beban, Proyek, Slot } from '../model/tipe';
 import type { AturanPekan } from '../model/aturanKegiatan';
 import type { Fokus } from '../model/simpul';
+import { ringkasKode, tombolPemilih } from './pemilih';
 import { esc } from './util';
 import { polaUntukTanggal } from '../model/kalender';
 import { kalenderFokus, modelWarisan, terdampak, versiSemester } from '../model/simpul';
@@ -114,6 +115,7 @@ export function renderSusun(k: Konteks): string {
   const mapelKejuruan = p.master.mapel.filter((m) => kategoriKejuruan(kategoriMapel(m, p.master.mapel), pref.kategoriKejuruan));
   const nKejuruan = mapelKejuruan.length;
   const contohKejuruan = `${mapelKejuruan.slice(0, 6).map((m) => m.kode).join(', ')}${nKejuruan > 6 ? ', …' : ''}`;
+  const opsiJam = [...new Set([...Array.from({ length: 9 }, (_, i) => `${String(10 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`), pref.batasPagi])].sort();
   const rinci: { kunci: KunciBobot; judul: string; pendek: string; penuh: string }[] = [
     { kunci: 'lubangGuru', judul: 'Jam kosong guru seminim mungkin', pendek: 'Guru tidak menunggu lama di antara jam mengajar.', penuh: 'Guru tidak menunggu lama di antara dua jam mengajar pada hari yang sama.' },
     { kunci: 'lubangRombel', judul: 'Jam kosong kelas seminim mungkin', pendek: 'Kelas tidak punya jam kosong di tengah hari.', penuh: 'Kelas tidak punya jam kosong di tengah hari.' },
@@ -130,10 +132,10 @@ export function renderSusun(k: Konteks): string {
   const isian = (judul: string, pendek: string, kelasPendek: string, input: string) => barisPilihan(judul, `<span class="${kelasPendek}">${pendek}</span>`, input);
   const lainnya = `<details class="mt-2 rounded-lg border border-slate-200 px-3 py-1 text-sm" ${p.preferensiSusun ? 'open' : ''}><summary class="cursor-pointer select-none py-1.5 font-semibold">Pengaturan kerapian lainnya</summary>
       ${rinci.slice(4).map(baris).join('')}
-      ${isian('Kode mapel pagi', `${kodeTakDikenal.length ? `Kode tidak ada di data mapel: ${esc(kodeTakDikenal.join(', '))}. ` : ''}Pisahkan dengan koma. PJOK memakai kode PJO.`, kodeTakDikenal.length ? 'text-amber-700' : '', `<input class="isian !w-36" data-pref="kodeMapelPagi" value="${esc(pref.kodeMapelPagi.join(', '))}" placeholder="mis. PJO" aria-label="Kode mapel pagi">`)}
-      ${isian('Batas pagi (jam)', 'Pelajaran pagi diusahakan berakhir paling lambat jam ini.', '', `<input class="isian !w-28" type="time" data-pref="batasPagi" value="${esc(pref.batasPagi)}" aria-label="Batas pagi">`)}
-      ${isian('Batas JP guru per hari', 'Bawaan 8 JP.', '', `<input class="isian !w-20" type="number" min="1" max="14" data-pref="batasJpGuru" value="${pref.batasJpGuru}" aria-label="Batas JP guru per hari">`)}
-      ${isian('Kategori mapel kejuruan', `Awalan kategori di Master Data › Mapel, pisahkan dengan koma. Saat ini cocok dengan ${nKejuruan} mapel${nKejuruan ? ` (${esc(contohKejuruan)})` : ''}.`, nKejuruan ? '' : 'text-amber-700', `<input class="isian !w-40" data-pref="kategoriKejuruan" value="${esc(pref.kategoriKejuruan.join(', '))}" placeholder="mis. Produktif, Jurusan" aria-label="Kategori mapel kejuruan">`)}</details>`;
+      ${isian('Mapel pagi', `${kodeTakDikenal.length ? `Kode lama tidak ada di data mapel: ${esc(kodeTakDikenal.join(', '))} (hilang bila Anda memilih ulang). ` : ''}Dipilih dari data mapel. PJOK memakai kode PJO.`, kodeTakDikenal.length ? 'text-amber-700' : '', tombolPemilih('prefMapelPagi', 'pref', ringkasKode(pref.kodeMapelPagi, 'mapel', 3), 'Belum ada', '!w-36'))}
+      ${isian('Batas pagi (jam)', 'Pelajaran pagi diusahakan berakhir paling lambat jam ini.', '', `<select class="isian !w-28" data-pref="batasPagi" aria-label="Batas pagi">${opsiJam.map((j) => `<option value="${j}" ${pref.batasPagi === j ? 'selected' : ''}>${j}</option>`).join('')}</select>`)}
+      ${isian('Batas JP guru per hari', 'Bawaan 8 JP.', '', `<select class="isian !w-24" data-pref="batasJpGuru" aria-label="Batas JP guru per hari">${Array.from({ length: 11 }, (_, i) => i + 4).map((n) => `<option value="${n}" ${pref.batasJpGuru === n ? 'selected' : ''}>${n} JP</option>`).join('')}</select>`)}
+      ${isian('Kategori mapel kejuruan', `Dipilih dari kategori di Master Data › Mapel. Saat ini cocok dengan ${nKejuruan} mapel${nKejuruan ? ` (${esc(contohKejuruan)})` : ''}.`, nKejuruan ? '' : 'text-amber-700', tombolPemilih('prefKategori', 'pref', ringkasKode(pref.kategoriKejuruan, 'kategori', 2), 'Belum ada', '!w-40'))}</details>`;
   const preferensi = `<div class="kartu mt-3 p-3">${judulKartu(3, 'Kerapian yang diutamakan', p.preferensiSusun ? '<span class="lencana bg-amber-100 text-amber-800">diubah</span>' : '')}
       <div class="mb-1 text-xs text-slate-500">Hal yang diusahakan penyusun, tidak pernah mengalahkan aturan wajib (tanpa bentrok guru, kelas, ruang; guru tidak tersedia; ruang terlarang). Berlaku juga untuk penyusunan lewat asisten AI. Tersimpan di data admin, tidak ikut terbit.</div>
       ${rinci.slice(0, 4).map(baris).join('')}

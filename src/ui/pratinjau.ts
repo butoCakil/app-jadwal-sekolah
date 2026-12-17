@@ -133,7 +133,7 @@ export function bilahPratinjau(p: Proyek): string {
 function buatWadah(akar: HTMLElement): HTMLElement {
   const w = document.createElement('div');
   w.id = 'pratinjauPublik';
-  w.className = 'mx-auto max-w-[1600px] px-4 pb-6';
+  w.className = 'mx-auto max-w-[1600px] px-4 pb-24 sm:pb-6';
   akar.after(w);
   return w;
 }

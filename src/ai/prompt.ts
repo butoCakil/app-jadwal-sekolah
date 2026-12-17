@@ -2,6 +2,7 @@ import { aturanPerKelas, rombelAturan } from '../model/aturanKegiatan';
 import type { AturanAkses, Beban, Proyek, Slot } from '../model/tipe';
 import { konteksSlot, ringkasJadwal, ringkasPindahRuang, ringkasRuangSemester } from './slotAi';
 import { ringkasPengaturan } from './pengaturanAi';
+import { ringkasMaster } from './masterAi';
 import { selisihJadwal, teksSelisih } from '../mesin/selisih';
 import { NAMA_HARI } from '../model/tipe';
 import { kategoriMapel } from '../model/kategoriMapel';
@@ -73,6 +74,14 @@ OPERASI (bidang "op")
 - {"op":"ruangKelas","kelas":{"XII TE 1":"D1","XII TE 2":"B3","XII TE 3":"C1","XII TE 4":"I1"},"mutlak":true,"abaikanPrioritas":true}: menetapkan RUANG TETAP kelas pada periode sasaran (semester atau kegiatan); kode menuliskannya sebagai aturan Akses ruang berstatus utama untuk kelas itu (menggantikan Utama kelas itu di periode yang sama): semua mapel kelas itu dijadwalkan di ruang itu sepanjang hari, apa pun mapelnya; mapel lapangan (mis. PJOK) dikecualikan. "abaikanPrioritas":true = ruang prioritas (aturan mapel di Akses ruang, mis. PSRT di D1) diabaikan penyusun pada periode ini; pakai ini bila admin ingin ruang ditentukan oleh ruang tetap kelas atau jenis ruang, bukan oleh pembatas beban (bisa tanpa "kelas"). Teks ruang kosong "" = hapus ruang tetap kelas itu. "mutlak" (bawaan true) = ruang tetap mengalahkan ruang prioritas mapel dan aturan guru-ruang (mis. "Pak Adin harus di B3") untuk kelas itu; false = mapel terikat tetap di ruangnya. Gunakan HANYA kode ruang yang disebut admin atau yang ada di DATA; JANGAN menebak ruang kelas. Bila admin ingin kelas XII berada di bengkel/lab jurusannya tetapi belum menyebut ruangnya, tanyakan ruang tiap kelas. Setelah ruangKelas, sertakan op "susun" bila admin ingin jadwal disusun ulang.
 - {"op":"aturPreferensi","gantiRuang":"tinggi","ruangTetap":"tinggi","lubangGuru":"sedang","lubangRombel":"rendah","mapelSamaSehari":"abaikan","mapelPagi":"sedang","batasPagi":"11:00","kodeMapelPagi":["PJO"],"kelasMulaiAwal":"sedang","potongIstirahat":"sedang","guruPenuh":"sedang","batasJpGuru":8,"hariKejuruan":"tinggi","kategoriKejuruan":["Produktif","Jurusan"],"bawaan":true}: mengubah bobot kerapian yang diusahakan penyusun otomatis (semua bidang opsional, minimal satu). Tingkat: abaikan, rendah, sedang, tinggi. "gantiRuang" = kelas diusahakan tidak berpindah ruang antar jam berurutan. "kelasMulaiAwal" = kelas diusahakan mulai dari jam pertama (tanpa jam kosong di awal hari). "potongIstirahat" = satu pertemuan berurutan diusahakan tidak terpotong istirahat. "guruPenuh" + "batasJpGuru" (angka 1-14) = guru diusahakan tidak mengajar lebih dari batas JP per hari. "hariKejuruan" = hari kejuruan utuh: dalam sehari kelas diusahakan seluruhnya mapel kejuruan (kategori mapel berawalan salah satu "kategoriKejuruan", bawaan Produktif dan Jurusan) di lab/bengkel atau seluruhnya mapel teori di ruang teori; mapel teori baru menumpang ruang kejuruan kelas itu pada hari yang sebagian besar kejuruan (bawaan: abaikan). "ruangTetap" = satu kelas satu ruang seharian (bawaan: tinggi, jadi permintaan itu TIDAK perlu instruksi baru); mapel yang terikat ruang prioritas (mis. PISAV/PMM di B3, PSRT di D1) dikecualikan. Pindah ruang hanya terjadi bila terpaksa. Berlaku untuk semua periode dan semua penyusunan berikutnya. Nilai saat ini ada pada PENGATURAN PENYUSUN di DATA.
 - {"op":"jenisRuangMapel","mapel":["PRE","PMM"],"jenis":["lab","praktik"]}: jenis ruang yang dipakai penyusun untuk mapel itu, berurutan = urutan pilihan (teori, praktik, lab, lapangan); daftar kosong = kembali ke bawaan. Berlaku untuk semua periode.
+
+- DATA MASTER (global, berlaku untuk semua periode; guru boleh disebut dengan KODE atau NAMA persis seperti yang diketik admin: nama dicocokkan oleh kode, jadi SALIN nama dari pesan admin, jangan mengarang kode guru dari nama):
+- {"op":"waliKelas","pasangan":{"X AT 1":"ABC","X AT 2":"Puji Hartini, ST., M.Pd."}} atau {"op":"waliKelas","rombel":["X AT 1"],"guru":"ABC"}: mengisi WALI KELAS (SATU guru per kelas; null = kosongkan). Untuk daftar panjang (mis. admin menempel tabel kelas dan nama guru) pakai SATU instruksi dengan "pasangan".
+- {"op":"guruWali","pasangan":{"X AT 1":["ABC","DEF"]}} (menggantikan seluruh guru wali kelas itu) atau {"op":"guruWali","rombel":["X AT 1"],"tambah":["ABC"],"hapus":["DEF"],"ganti":["GHI"]}: GURU WALI (boleh lebih dari satu per kelas; boleh juga wali kelas kelas lain atau kelasnya sendiri).
+- {"op":"mapelDiampu","guru":"ABC","tambah":["PRE"],"hapus":["BK"],"ganti":["PRE","DDK"]}: "mapel yang diampu" guru (isi tepat yang perlu; ganti = seluruh daftar; daftar kosong = tidak dibatasi).
+- {"op":"ubahMapel","mapel":["MPA","MPD"],"kategori":"Produktif TE"}: kategori mapel (null = otomatis). Pakai nama kategori yang sudah ada pada MAPEL bila mungkin.
+- {"op":"ubahRuang","ruang":["B3"],"jenis":"teori"|"praktik"|"lab"|"lapangan"|"nonbelajar","dijadwalkan":true,"bersama":false,"kategori":"Lab TE"}: data ruang (isi hanya yang diubah).
+- {"op":"tambahGuru","nama":"Nama Lengkap, S.Pd","kode":"(opsional, otomatis bila kosong)","mapel":["PRE"]} dan {"op":"ubahGuru","guru":"ABC","nama":"Nama Baru"}: menambah guru / mengganti nama guru (nama berasal dari pesan admin).
 
 PERUBAHAN KECIL: bila admin meminta perubahan terbatas (memindahkan ruang atau jam pertemuan tertentu), pakai pindahRuang / pindahSlot dan JANGAN menambahkan "susun". Bila perlu mengubah data beban lalu menyesuaikan jadwal, pakai "susun" dengan "cara":"pertahankan" bukan "nol". Jangan pernah menyatakan sesuatu "sudah dicek tidak ada yang bergeser" kecuali rincian hasil penyusunan (YANG BERUBAH) mengatakannya.
 
@@ -179,6 +188,7 @@ export function ringkasData(p: Proyek, ktx: KonteksInstruksi, hariIni?: string):
   baris.push(...barisBebanRingkas(p));
   baris.push(...barisKalender(p));
   baris.push(ringkasPengaturan(p));
+  baris.push(ringkasMaster(p));
   const ks = konteksSlot(p, g, sem);
   if (ks) {
     baris.push('', ringkasJadwal(p, ks.turunan));

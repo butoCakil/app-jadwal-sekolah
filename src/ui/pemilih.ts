@@ -8,6 +8,8 @@ import { kategoriMapel, urutKategori } from '../model/kategoriMapel';
 import type { Aturan, Proyek } from '../model/tipe';
 import type { Konteks, Pemilih } from './konteks';
 import { esc } from './util';
+import { KATEGORI_MAPEL_BAWAAN } from '../model/kategoriMapel';
+import { kategoriKejuruan, preferensiEfektif, ringkasPreferensi } from '../mesin/preferensi';
 
 interface Item {
   id: string;
@@ -43,6 +45,25 @@ function itemRuang(p: Proyek): Item[] {
 /** Daftar kelas untuk pemilih. Kelas yang tidak aktif pada periode yang dikerjakan ditandai dan tidak bisa dicentang. */
 function itemKelas(k: Konteks): Item[] {
   return k.p.master.rombel.map((r) => ({ id: r.id, label: r.kode, grup: `Kelas ${r.tingkat}`, sub: r.jurusan, kunci: r.kode, nonaktif: !aksesModeMaster() && k.turunan.rombelTidakAktif.has(r.id) ? 'tidak aktif' : undefined }));
+}
+
+/** Daftar mapel (elemen di bawah induknya) untuk pemilih, dikelompokkan menurut kategori. */
+function itemMapel(p: Proyek): Item[] {
+  const jurusan = [...new Set(p.master.rombel.map((r) => r.jurusan))];
+  const adaInduk = (m: { induk?: string }) => !!m.induk && p.master.mapel.some((x) => x.id === m.induk);
+  const urut = p.master.mapel.filter((m) => !adaInduk(m)).flatMap((m) => [m, ...p.master.mapel.filter((e) => e.induk === m.id)]);
+  const item: Item[] = urut.map((m) => {
+    const ind = adaInduk(m) ? p.master.mapel.find((x) => x.id === m.induk) : undefined;
+    return { id: m.id, label: `${ind ? '↳ ' : ''}${m.kode} · ${m.nama}`, ket: ind ? `elemen ${ind.kode}` : undefined, grup: kategoriMapel(m, p.master.mapel), sub: ind ? `Elemen ${ind.kode}` : undefined, kunci: `${m.kode} ${m.nama}` };
+  });
+  const nama = [...new Set(item.map((i) => i.grup))].sort((a, b) => urutKategori(a, jurusan) - urutKategori(b, jurusan));
+  return nama.flatMap((n) => item.filter((i) => i.grup === n));
+}
+
+/** Nama kategori mapel yang ada di Master Data (ditambah bawaan), untuk pemilih "kategori mapel kejuruan". */
+function namaKategoriMapel(p: Proyek): string[] {
+  const jurusan = [...new Set(p.master.rombel.map((r) => r.jurusan))];
+  return [...new Set([...KATEGORI_MAPEL_BAWAAN, ...p.master.mapel.map((m) => kategoriMapel(m, p.master.mapel))])].sort((a, b) => urutKategori(a, jurusan) - urutKategori(b, jurusan));
 }
 
 function aturanDariId(p: Proyek, id: string): Aturan | undefined {
@@ -103,6 +124,10 @@ function isi(k: Konteks, pm: Pemilih): Isi | null {
         item: nama.flatMap((n) => item.filter((i) => i.grup === n)),
       };
     }
+    case 'prefMapelPagi':
+      return { judul: 'Mapel pagi', petunjuk: 'Mapel yang dicentang diusahakan selesai sebelum batas pagi. Tidak ada yang dicentang = tidak ada mapel pagi.', item: itemMapel(p) };
+    case 'prefKategori':
+      return { judul: 'Kategori mapel kejuruan', petunjuk: 'Mapel dalam kategori yang dicentang dianggap kejuruan (dipakai Hari kejuruan utuh). Kategori diatur di Master Data > Mapel & elemen.', item: namaKategoriMapel(p).map((n) => ({ id: n, label: n, grup: 'Kategori mapel', kunci: n })) };
     case 'aksesMapel': {
       if (!cariAkses(p, pm.id)) return null;
       const jurusan = [...new Set(p.master.rombel.map((r) => r.jurusan))];
@@ -203,6 +228,14 @@ function awal(k: Konteks, sasaran: Pemilih['sasaran'], id: string): string[] {
     case 'aturanRombel': {
       const a = aturanDariId(p, id);
       return a && a.jenis === 'ruangTerlarang' ? rombelAturan(a) : [];
+    }
+    case 'prefMapelPagi': {
+      const kode = new Set(preferensiEfektif(p.preferensiSusun).kodeMapelPagi);
+      return p.master.mapel.filter((m) => kode.has(m.kode.toUpperCase())).map((m) => m.id);
+    }
+    case 'prefKategori': {
+      const aw = preferensiEfektif(p.preferensiSusun).kategoriKejuruan;
+      return namaKategoriMapel(p).filter((n) => kategoriKejuruan(n, aw));
     }
     case 'aksesKelas': return cariAkses(p, id)?.aturan.subjek.rombelIds ?? [];
     case 'aksesGuru': return cariAkses(p, id)?.aturan.subjek.guruIds ?? [];
@@ -511,6 +544,16 @@ function terapkanPemilih(p: Proyek, sasaran: Pemilih['sasaran'], id: string, ids
       else if (ids.length) daftar.push({ id: `kr${Date.now().toString(36)}`, ruangIds: ids });
       g.ruangKunci = daftar.filter((x) => x.ruangIds.length);
       if (!g.ruangKunci.length) delete g.ruangKunci;
+      return;
+    }
+    case 'prefMapelPagi':
+    case 'prefKategori': {
+      const sekarang = preferensiEfektif(p.preferensiSusun);
+      if (sasaran === 'prefMapelPagi') sekarang.kodeMapelPagi = p.master.mapel.filter((m) => ids.includes(m.id)).map((m) => m.kode.toUpperCase());
+      else sekarang.kategoriKejuruan = ids;
+      const simpan = ringkasPreferensi(sekarang);
+      if (simpan) p.preferensiSusun = simpan;
+      else delete p.preferensiSusun;
       return;
     }
     case 'kegiatanTanpaRuang': {

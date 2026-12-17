@@ -281,7 +281,7 @@ Semua perubahan bisa diurungkan (Ctrl+Z).`,
     pembaca: 'admin',
     isi: `Buka [[Susun Otomatis]], atau tekan tombol **Susun otomatis** di [[Periode & Jadwal › Info]] semester induk (sasarannya langsung semester itu). Sasaran (semester/kegiatan) tampil di atas; ganti di Periode & Jadwal.
 
-Halamannya terdiri dari tiga kartu bernomor: **1 Mode** (pilih satu kartu), **2 Waktu** (batas waktu dan ruang prioritas), dan **3 Kerapian yang diutamakan** (empat pilihan utama; sisanya di lipatan "Pengaturan kerapian lainnya", penjelasan lengkap di lipatan di bawahnya). Tombol **Mulai menyusun** menempel di bagian bawah layar dan merangkum pilihan Anda.
+Halamannya terdiri dari tiga kartu bernomor: **1 Mode** (pilih satu kartu), **2 Waktu** (batas waktu dan ruang prioritas), dan **3 Kerapian yang diutamakan** (empat pilihan utama; sisanya di lipatan "Pengaturan kerapian lainnya", penjelasan lengkap di lipatan di bawahnya). Isian yang berpotensi salah ketik (**Mapel pagi** dan **Kategori mapel kejuruan**) dipilih lewat jendela centang dari data master, bukan diketik; batas jam dan batas JP guru berupa daftar pilihan. Tombol **Mulai menyusun** menempel di bagian bawah layar dan merangkum pilihan Anda.
 
 Cara menyusun:
 
@@ -379,7 +379,7 @@ Cara memakai:
 3. Asisten menjawab dari data, atau menampilkan **kartu usulan** berisi daftar perubahan. Centang yang ingin dipakai, lalu **Terapkan** atau **Tolak**.
 4. Setelah diterapkan, **Urungkan** tersedia selama data belum berubah lagi.
 
-Asisten bisa: mengubah, menambah, menghapus, menyamakan beban (termasuk lintas periode), menyalin kegiatan ke tanggal lain beserta seluruh isinya, mengatur akses ruang (kelas, angkatan, jurusan, mapel, guru), ruang Utama kelas, kunci ruang kegiatan, guru tidak tersedia, menambah/mengubah/menggeser/menghapus kegiatan, memindah slot atau ruang, mengatur preferensi penyusun dan jenis ruang mapel, serta menjalankan Susun Otomatis di dalam chat.
+Asisten bisa: mengubah, menambah, menghapus, menyamakan beban (termasuk lintas periode), menyalin kegiatan ke tanggal lain beserta seluruh isinya, mengatur akses ruang (kelas, angkatan, jurusan, mapel, guru), ruang Utama kelas, kunci ruang kegiatan, guru tidak tersedia, menambah/mengubah/menggeser/menghapus kegiatan, memindah slot atau ruang, mengatur preferensi penyusun dan jenis ruang mapel, mengisi wali kelas dan guru wali (satu perintah bisa memuat daftar panjang, guru boleh disebut dengan nama), mengatur mapel yang diampu guru, kategori mapel, data ruang (jenis, ikut dijadwalkan, dipakai bersama), menambah guru atau mengganti namanya, serta menjalankan Susun Otomatis di dalam chat. Yang belum bisa lewat chat: menambah/menghapus mapel, kelas, dan ruang, skema jam, serta identitas sekolah (lewat layar masing-masing).
 
 Pengaturan ruang lewat asisten sama dengan yang di matriks: sel kelas, guru, dan mapel × ruang yang ditulis asisten langsung tampil di matriks (dan sebaliknya). Asisten juga bisa menghapus pengaturan satu sel (kembali ke induk), menyimpan/memakai/menyalin profil ruang, dan membagi ruang Utama yang berebut. Permintaan yang belum bisa dipenuhi dicatat otomatis: buka **Riwayat** di jendela Asisten lalu "Catatan: belum bisa" (ikut tersinkron, jadi bisa dibahas bersama).
 

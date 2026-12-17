@@ -6,6 +6,7 @@ import { kategoriMapel } from '../model/kategoriMapel';
 import { kapasitasPola, polaDariId } from '../model/kalender';
 import { jpRombel } from '../model/jp';
 import { setRuangKelasMutlak } from '../model/ruangKelas';
+import { DAFTAR_OP_MASTER, terapkanMaster, uraiMaster, type OpMaster } from './masterAi';
 import { DAFTAR_OP_PENGATURAN, terapkanPengaturan, uraiPengaturan, type OpPengaturan } from './pengaturanAi';
 import { DAFTAR_OP_SLOT, terapkanSlot, uraiSlot, type OpSlot } from './slotAi';
 import { DAFTAR_OP_RUANG, terapkanRuang, tulisAksesSederhana, uraiRuang, type OpRuang } from './ruangAi';
@@ -57,9 +58,10 @@ export type Instruksi =
   | OpKalender
   | OpSlot
   | OpRuang
-  | OpPengaturan;
+  | OpPengaturan
+  | OpMaster;
 
-export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'aksesRuang', 'kunciRuang', 'susun', 'ruangKelas', ...DAFTAR_OP_SLOT, ...DAFTAR_OP_RUANG, ...DAFTAR_OP_PENGATURAN, ...DAFTAR_OP_KALENDER] as const;
+export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'aksesRuang', 'kunciRuang', 'susun', 'ruangKelas', ...DAFTAR_OP_SLOT, ...DAFTAR_OP_RUANG, ...DAFTAR_OP_PENGATURAN, ...DAFTAR_OP_MASTER, ...DAFTAR_OP_KALENDER] as const;
 
 /** Di mana instruksi diterapkan: kegiatan (bila diisi) atau induk semester. */
 export interface KonteksInstruksi {
@@ -298,6 +300,17 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
       case 'bagiUtama': {
         const rg2 = uraiRuang(x, t, galat);
         if (rg2) hasil.push(rg2);
+        break;
+      }
+      case 'waliKelas':
+      case 'guruWali':
+      case 'mapelDiampu':
+      case 'ubahMapel':
+      case 'ubahRuang':
+      case 'tambahGuru':
+      case 'ubahGuru': {
+        const ms = uraiMaster(x, t, galat);
+        if (ms) hasil.push(ms);
         break;
       }
       case 'aturPreferensi':
@@ -846,6 +859,16 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
       case 'bagiUtama':
         terapkanRuang(p, g, sem, ins, t, peta, hasil);
         break;
+      case 'waliKelas':
+      case 'guruWali':
+      case 'mapelDiampu':
+      case 'ubahMapel':
+      case 'ubahRuang':
+      case 'tambahGuru':
+      case 'ubahGuru': {
+        hasil.perubahan.push(...terapkanMaster(p, ins, t, hasil.galat));
+        break;
+      }
       case 'aturPreferensi':
       case 'jenisRuangMapel': {
         const baris = terapkanPengaturan(p, ins, t, hasil.galat);

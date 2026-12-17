@@ -276,7 +276,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
           const kelas = `inline-flex items-center gap-1.5 whitespace-nowrap border-b-[3px] px-3 py-2.5 text-sm font-semibold ${aktif ? 'border-kuning text-white' : 'border-transparent text-[#c8d6ea] hover:text-white'}`;
           return `<button data-tab="${t.id === 'grid' ? tabHub : t.id}" class="${kelas}${t.ikonSaja ? ' ml-auto' : ''}" ${t.ikonSaja ? `title="${t.label}" aria-label="${t.label}"` : ''}><span class="opacity-80">${t.ikon}</span>${t.ikonSaja ? '' : `<span>${t.label}</span>`}${t.id === 'inspektur' ? badge : ''}</button>`;
         }).join('')}</div></nav></header>
-      <main class="mx-auto max-w-[1600px] px-4 py-4 pb-24 sm:pb-4">${spandukSinkron()}${galat ? `<div class="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(galat)}</div>` : ''}${isi}</main>${bilahBawahHp(ui.tab, diHub, tabHub, lainnyaBuka)}${renderPemilih(ctx)}${renderDlgKegiatan(ctx)}${renderDlgSkema(ctx)}${renderSinkron(ctx)}${renderCadangan()}${renderBawaan()}${renderTerapkanCepat(ctx)}${renderMenuKepala(menuKepala)}`;
+      <main class="mx-auto max-w-[1600px] px-4 pt-4 ${ui.tab === 'langsung' ? 'pb-1' : 'pb-24 sm:pb-4'}">${spandukSinkron()}${galat ? `<div class="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(galat)}</div>` : ''}${isi}</main>${bilahBawahHp(ui.tab, diHub, tabHub, lainnyaBuka)}${renderPemilih(ctx)}${renderDlgKegiatan(ctx)}${renderDlgSkema(ctx)}${renderSinkron(ctx)}${renderCadangan()}${renderBawaan()}${renderTerapkanCepat(ctx)}${renderMenuKepala(menuKepala)}`;
     letakkanMenu();
     gulirGrid.forEach(([kiri, atas], kunci) => {
       const el = document.querySelector<HTMLElement>(`[data-gulir="${kunci}"]`);
