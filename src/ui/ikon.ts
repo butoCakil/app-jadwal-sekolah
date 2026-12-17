@@ -25,6 +25,6 @@ export function ikon(nama: NamaIkon, ukuran = 16, kelas = ''): string {
 }
 
 /** Isi tombol: ikon di kiri, label di kanan (label boleh kosong untuk tombol ikon saja). */
-export function denganIkon(nama: NamaIkon, label: string, ukuran = 16): string {
-  return `<span class="inline-flex items-center gap-1.5">${ikon(nama, ukuran)}${label ? `<span>${label}</span>` : ''}</span>`;
+export function denganIkon(nama: NamaIkon, label: string, ukuran = 16, kelasIkon = ''): string {
+  return `<span class="inline-flex items-center gap-1.5">${ikon(nama, ukuran, kelasIkon)}${label ? `<span>${label}</span>` : ''}</span>`;
 }
