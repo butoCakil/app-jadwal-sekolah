@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-17T12:34:35.491Z",
+ "disimpan": "2026-12-17T15:24:02.785Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -20,10 +20,51 @@
  },
  "percakapan": [
   {
+   "id": "pmxrpgpavb09",
+   "judul": "",
+   "dibuat": 1797520783639,
+   "diubah": 1797520996075,
+   "sasaran": {
+    "mode": "ikut"
+   },
+   "riwayat": [
+    {
+     "peran": "user",
+     "teks": "Saya ingin tambahkan wali kelas. Sudah bisa? \n\nBerikut adalah daftar wali kelas Tahun Ajaran 2026–2027 berdasarkan dokumen tersebut:\n| No | Nama Wali Kelas | Kelas |\n|---|---|---|\n| 1 | Nur Laila Wahyuni, S.P | X AT 1 |\n| 2 | Aprisia Khairunnisa, S.Pd | X AT 2 |\n| 3 | Tommy Farid Rosyadhi, S.Pd | X AT 3 |\n| 4 | Galih Setyagus, S.Pd | X DKV 1 |\n| 5 | Khaireni Puspaningtyas, S.Pd | X DKV 2 |\n| 6 | Sofyan Reza Yahya, S.Pd | X DKV 3 |\n| 7 | Okta Wulan Nugraheni, S.Tr.Anim | X DKV 4 |\n| 8 | Arfan Sodik, S.Pd.I | X TE 1 |\n| 9 | Tety Ardiyani Triwardani, S.Pd | X TE 2 |\n| 10 | Arif Indra Nugroho, S.Pd | X TE 3 |\n| 11 | Yeni Hanifah, S.Pd | XI AT 1 |\n| 12 | Okta Nofiyanto, S.TP | XI AT 2 |\n| 13 | Chintya Febrie Hana Saputri, S.Pd | XI AT 3 |\n| 14 | Muchhammad Sofiyan Rafsanjani, S.P | XI AT 4 |\n| 15 | Setyo Purnawan, S.Pd.Kom | XI DKV 1 |\n| 16 | Tafakur Khoirot, S.Pd | XI DKV 2 |\n| 17 | Efry Widyanti, S.Kom | XI DKV 3 |\n| 18 | Dani Mardianto, S.Pd | XI TE 1 |\n| 19 | Benny Surahman, S.Pd | XI TE 2 |\n| 20 | Widya Pratiwi, S.Pd | XI TE 3 |\n| 21 | Bella Rosmanita, S.P | XII AT 1 |\n| 22 | Wiwit Nurohati, S.Pd | XII AT 2 |\n| 23 | Daryatmi, S.P | XII AT 3 |\n| 24 | Bangun Wijayanto, S.Kom | XII DKV 1 |\n| 25 | Desiana Anggraeni, S.Pd | XII DKV 2 |\n| 26 | Muhammad Agung Prabowo, S.Kom | XII DKV 3 |\n| 27 | Aziz Sofian Dahlan, S.Pd | XII TE 1 |\n| 28 | Drajat Nugroho, S.Pd | XII TE 2 |\n| 29 | Edward Harlin Setiawan Lumban Gaol, S.T | XII TE 3 |\n| 30 | Efi Kusmiati, S.T | XII TE 4 |"
+    },
+    {
+     "peran": "model",
+     "teks": "{\"jawaban\": \"Fitur untuk menambahkan data wali kelas saat ini belum didukung oleh sistem.\", \"instruksi\": [], \"tidakBisa\": [\"Menambahkan daftar wali kelas belum didukung oleh sistem.\"]}"
+    }
+   ],
+   "tampil": [
+    {
+     "peran": "admin",
+     "teks": "Saya ingin tambahkan wali kelas. Sudah bisa? \n\nBerikut adalah daftar wali kelas Tahun Ajaran 2026–2027 berdasarkan dokumen tersebut:\n| No | Nama Wali Kelas | Kelas |\n|---|---|---|\n| 1 | Nur Laila Wahyuni, S.P | X AT 1 |\n| 2 | Aprisia Khairunnisa, S.Pd | X AT 2 |\n| 3 | Tommy Farid Rosyadhi, S.Pd | X AT 3 |\n| 4 | Galih Setyagus, S.Pd | X DKV 1 |\n| 5 | Khaireni Puspaningtyas, S.Pd | X DKV 2 |\n| 6 | Sofyan Reza Yahya, S.Pd | X DKV 3 |\n| 7 | Okta Wulan Nugraheni, S.Tr.Anim | X DKV 4 |\n| 8 | Arfan Sodik, S.Pd.I | X TE 1 |\n| 9 | Tety Ardiyani Triwardani, S.Pd | X TE 2 |\n| 10 | Arif Indra Nugroho, S.Pd | X TE 3 |\n| 11 | Yeni Hanifah, S.Pd | XI AT 1 |\n| 12 | Okta Nofiyanto, S.TP | XI AT 2 |\n| 13 | Chintya Febrie Hana Saputri, S.Pd | XI AT 3 |\n| 14 | Muchhammad Sofiyan Rafsanjani, S.P | XI AT 4 |\n| 15 | Setyo Purnawan, S.Pd.Kom | XI DKV 1 |\n| 16 | Tafakur Khoirot, S.Pd | XI DKV 2 |\n| 17 | Efry Widyanti, S.Kom | XI DKV 3 |\n| 18 | Dani Mardianto, S.Pd | XI TE 1 |\n| 19 | Benny Surahman, S.Pd | XI TE 2 |\n| 20 | Widya Pratiwi, S.Pd | XI TE 3 |\n| 21 | Bella Rosmanita, S.P | XII AT 1 |\n| 22 | Wiwit Nurohati, S.Pd | XII AT 2 |\n| 23 | Daryatmi, S.P | XII AT 3 |\n| 24 | Bangun Wijayanto, S.Kom | XII DKV 1 |\n| 25 | Desiana Anggraeni, S.Pd | XII DKV 2 |\n| 26 | Muhammad Agung Prabowo, S.Kom | XII DKV 3 |\n| 27 | Aziz Sofian Dahlan, S.Pd | XII TE 1 |\n| 28 | Drajat Nugroho, S.Pd | XII TE 2 |\n| 29 | Edward Harlin Setiawan Lumban Gaol, S.T | XII TE 3 |\n| 30 | Efi Kusmiati, S.T | XII TE 4 |",
+     "galat": [],
+     "id": 135,
+     "waktu": 1797520988919
+    },
+    {
+     "peran": "ai",
+     "teks": "Fitur untuk menambahkan data wali kelas saat ini belum didukung oleh sistem.",
+     "galat": [],
+     "tidakBisa": [
+      "Menambahkan daftar wali kelas belum didukung oleh sistem."
+     ],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 136,
+     "waktu": 1797520996075
+    }
+   ],
+   "urut": 136,
+   "catatan": []
+  },
+  {
    "id": "pmxmjcx9qcg4",
    "judul": "",
    "dibuat": 1797208198766,
-   "diubah": 1797510781969,
+   "diubah": 1797520969880,
    "sasaran": {
     "mode": "ikut"
    },
