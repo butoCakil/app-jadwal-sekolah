@@ -281,6 +281,8 @@ Semua perubahan bisa diurungkan (Ctrl+Z).`,
     pembaca: 'admin',
     isi: `Buka [[Susun Otomatis]], atau tekan tombol **Susun otomatis** di [[Periode & Jadwal › Info]] semester induk (sasarannya langsung semester itu). Sasaran (semester/kegiatan) tampil di atas; ganti di Periode & Jadwal.
 
+Halamannya terdiri dari tiga kartu bernomor: **1 Mode** (pilih satu kartu), **2 Waktu** (batas waktu dan ruang prioritas), dan **3 Kerapian yang diutamakan** (empat pilihan utama; sisanya di lipatan "Pengaturan kerapian lainnya", penjelasan lengkap di lipatan di bawahnya). Tombol **Mulai menyusun** menempel di bagian bawah layar dan merangkum pilihan Anda.
+
 Cara menyusun:
 
 - **Susun dari nol**: membuang jadwal sasaran lalu menyusun semuanya.

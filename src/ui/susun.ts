@@ -93,49 +93,60 @@ export function renderSusun(k: Konteks): string {
   const peringatanKelas = tanpaKelasSendiri
     ? '<div class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><b>Belum ada kelas berjadwal sendiri di kegiatan ini.</b> Semua kelas masih mengikuti jadwal induk, jadi tidak ada yang disusun (hasilnya selalu sama dengan jadwal sekarang). Buka <b>Periode &amp; Jadwal → kegiatan ini → Kelas</b> dan pilih <b>Jadwal sendiri</b> untuk kelas yang ikut kegiatan, lalu susun di sini.</div>'
     : '';
-  const opsi = `${peringatanKelas}<div class="mt-3 grid gap-3 sm:grid-cols-2">
-      <fieldset class="rounded-lg border border-slate-200 p-3 text-sm"><legend class="px-1 text-xs font-semibold text-slate-500">Cara</legend>
-        <label class="flex items-start gap-2"><input type="radio" name="modeSusun" value="nol" ${st.mode === 'nol' ? 'checked' : ''}><span><b>Susun dari nol</b><br><span class="text-xs text-slate-500">Mengganti seluruh jadwal versi “${esc(versi?.nama ?? '—')}” (${kini} slot sekarang).</span></span></label>
-        <label class="mt-2 flex items-start gap-2"><input type="radio" name="modeSusun" value="lengkapi" ${st.mode === 'lengkapi' ? 'checked' : ''}><span><b>Lengkapi</b><br><span class="text-xs text-slate-500">Mempertahankan slot yang sudah ada, hanya mengisi sisa JP.</span></span></label>
-        <label class="mt-2 flex items-start gap-2"><input type="radio" name="modeSusun" value="pertahankan" ${st.mode === 'pertahankan' ? 'checked' : ''}><span><b>Pertahankan jadwal saat ini</b><br><span class="text-xs text-slate-500">Perubahan seminimal mungkin: pertemuan dan ruang yang masih sah tetap di tempatnya; hanya yang bentrok, kelebihan, atau belum tertempatkan yang digeser. Cocok setelah mengubah beban, guru, atau aturan.</span></span></label>
-        ${kegiatanAktif ? `<label class="mt-2 flex items-start gap-2"><input type="radio" name="modeSusun" value="induk" ${st.mode === 'induk' ? 'checked' : ''}><span><b>Mulai dari jadwal induk</b><br><span class="text-xs text-slate-500">Kelas terdampak mulai dari jadwal induknya; hanya pertemuan yang melanggar aturan kegiatan (ruang terkunci, pengawas) yang digeser, sisanya diusahakan tetap.</span></span></label>` : ''}</fieldset>
-      <fieldset class="rounded-lg border border-slate-200 p-3 text-sm"><legend class="px-1 text-xs font-semibold text-slate-500">Waktu menyusun</legend>
-        ${st.mode === 'pertahankan' || st.mode === 'induk' ? `<label class="mb-3 block"><span class="block text-xs font-medium">Seberapa berani menggeser jadwal yang ada</span><select id="beraniSusun" class="isian mt-1">${NAMA_BERANI.map((n, i) => `<option value="${i}" ${st.berani === i ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="mt-0.5 block text-xs text-slate-500">Makin berani, penyusun makin leluasa memindahkan pelajaran kelas lain agar jadwal rapi dan JP yang belum terisi tertampung, tanpa mulai dari nol.</span></label>` : ''}
-        <select id="detikSusun" class="isian">${[0, 10, 20, 40, 120].map((d) => `<option value="${d}" ${st.detik === d ? 'selected' : ''}>${d === 0 ? 'Otomatis (sampai tidak membaik)' : `${d} detik`}</option>`).join('')}</select>
-        <div class="mt-2 text-xs text-slate-500">${st.detik === 0 ? 'Berhenti sendiri bila selama 15 detik tidak ada perbaikan (paling lama 4 menit). Di ponsel penyusunan bisa lebih lambat daripada di komputer.' : 'Batas waktu keras: penyusunan berhenti pada waktu itu dengan hasil terbaik yang sudah ada.'} Lebih lama = jadwal lebih rapi (lebih sedikit jam kosong di tengah hari).</div>
-        <label class="mt-3 flex items-start gap-2"><input type="checkbox" id="lunakSusun" ${st.lunak ? 'checked' : ''}><span><b>Ruang prioritas boleh diganti</b><br><span class="text-xs text-slate-500">${kegiatanAktif ? 'Pada kegiatan, ruang prioritas hanya pilihan utama: bila penuh atau terkunci, dipakai ruang lain yang diizinkan.' : 'Pada jadwal reguler, ruang prioritas dijaga ketat: ruang lain dipakai hanya bila tanpa itu ada JP yang tidak muat.'} Ruang terlarang tetap tidak dipakai. Matikan agar ruang prioritas wajib.</span></span></label></fieldset></div>`;
+  const ubin = (nilai: Mode, judul: string, ket: string) => `<label class="block cursor-pointer"><input type="radio" name="modeSusun" value="${nilai}" class="peer sr-only" ${st.mode === nilai ? 'checked' : ''}><span class="block h-full rounded-xl border border-slate-200 bg-white p-2.5 transition peer-checked:border-navy-600 peer-checked:bg-blue-50 peer-checked:ring-1 peer-checked:ring-navy-600 peer-focus-visible:ring-2 peer-focus-visible:ring-navy-600"><span class="block text-sm font-bold text-slate-800">${judul}</span><span class="mt-0.5 block text-xs leading-snug text-slate-500">${ket}</span></span></label>`;
+  const judulKartu = (no: number, judul: string, ket = '') => `<div class="mb-2 flex items-center gap-2"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy-600 text-xs font-bold text-white">${no}</span><h3 class="text-base font-bold">${judul}</h3>${ket ? `<span class="ml-auto text-xs text-slate-500">${ket}</span>` : ''}</div>`;
+  const barisPilihan = (judul: string, pendek: string, kontrol: string) => `<div class="flex items-center justify-between gap-3 border-t border-slate-100 py-2 first:border-0"><div class="min-w-0"><div class="text-sm font-medium">${judul}</div><div class="text-xs leading-snug text-slate-500">${pendek}</div></div><div class="shrink-0">${kontrol}</div></div>`;
+  const opsi = `${peringatanKelas}
+    <div class="kartu mt-3 p-3">${judulKartu(1, 'Mode', `${kini} slot sekarang`)}
+      <div class="grid gap-2 sm:grid-cols-2 ${kegiatanAktif ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}">
+        ${ubin('nol', 'Susun dari nol', `Mengganti seluruh jadwal versi “${esc(versi?.nama ?? '—')}”.`)}
+        ${ubin('lengkapi', 'Lengkapi', 'Slot yang ada dipertahankan, hanya sisa JP diisi.')}
+        ${ubin('pertahankan', 'Pertahankan jadwal', 'Perubahan seminimal mungkin: hanya yang bentrok, kelebihan, atau belum tertempatkan yang digeser. Cocok setelah mengubah beban, guru, atau aturan.')}
+        ${kegiatanAktif ? ubin('induk', 'Mulai dari jadwal induk', 'Kelas terdampak mulai dari jadwal induk; hanya yang melanggar aturan kegiatan (ruang terkunci, pengawas) yang digeser.') : ''}</div>
+      ${st.mode === 'pertahankan' || st.mode === 'induk' ? `<div class="mt-2">${barisPilihan('Seberapa berani menggeser', 'Makin berani, penyusun makin leluasa memindahkan pelajaran kelas lain agar rapi, tanpa mulai dari nol.', `<select id="beraniSusun" class="isian !w-36" aria-label="Seberapa berani menggeser jadwal yang ada">${NAMA_BERANI.map((n, i) => `<option value="${i}" ${st.berani === i ? 'selected' : ''}>${n.replace(/ \(.*\)/, '')}</option>`).join('')}</select>`)}<div class="text-[11px] text-slate-500">${esc(NAMA_BERANI[st.berani] ?? '')}</div></div>` : ''}</div>
+    <div class="kartu mt-3 p-3">${judulKartu(2, 'Waktu')}
+      ${barisPilihan('Batas waktu menyusun', st.detik === 0 ? 'Berhenti sendiri bila 15 detik tanpa perbaikan (paling lama 4 menit). Lebih lama = lebih rapi.' : 'Batas keras: berhenti pada waktu itu dengan hasil terbaik. Lebih lama = lebih rapi.', `<select id="detikSusun" class="isian !w-32" aria-label="Waktu menyusun">${[0, 10, 20, 40, 120].map((x) => `<option value="${x}" ${st.detik === x ? 'selected' : ''}>${x === 0 ? 'Otomatis' : `${x} detik`}</option>`).join('')}</select>`)}
+      ${barisPilihan('Ruang prioritas boleh diganti', kegiatanAktif ? 'Pada kegiatan, ruang prioritas hanya pilihan utama: bila penuh atau terkunci, dipakai ruang lain yang diizinkan.' : 'Pada jadwal reguler, ruang prioritas dijaga ketat: ruang lain hanya dipakai bila ada JP yang tidak muat. Matikan agar ruang prioritas wajib.', `<label class="inline-flex min-h-10 min-w-10 items-center justify-center"><input type="checkbox" id="lunakSusun" class="h-5 w-5" ${st.lunak ? 'checked' : ''} aria-label="Ruang prioritas boleh diganti"></label>`)}
+      <div class="mt-1 text-[11px] text-slate-500">Ruang terlarang tetap tidak dipakai. Di ponsel penyusunan bisa lebih lambat daripada di komputer.</div></div>`;
   const pref = preferensiEfektif(p.preferensiSusun);
-  const pilih = (kunci: KunciBobot, judul: string, ket: string) => `<label class="block text-sm"><span class="block font-medium">${judul}</span><select class="isian mt-1" data-pref="${kunci}">${NAMA_TINGKAT.map((n, i) => `<option value="${i}" ${tingkatDari(kunci, pref[kunci]) === i ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="mt-0.5 block text-xs text-slate-500">${ket}</span></label>`;
   const kodeMapel = new Set(p.master.mapel.map((m) => m.kode));
   const kodeTakDikenal = pref.kodeMapelPagi.filter((x) => !kodeMapel.has(x));
   const mapelKejuruan = p.master.mapel.filter((m) => kategoriKejuruan(kategoriMapel(m, p.master.mapel), pref.kategoriKejuruan));
   const nKejuruan = mapelKejuruan.length;
   const contohKejuruan = `${mapelKejuruan.slice(0, 6).map((m) => m.kode).join(', ')}${nKejuruan > 6 ? ', …' : ''}`;
-  const preferensi = `<details class="mt-3 rounded-lg border border-slate-200 p-3 text-sm" ${p.preferensiSusun ? 'open' : ''}><summary class="cursor-pointer select-none font-semibold">Kerapian yang diutamakan${p.preferensiSusun ? ' <span class="lencana bg-amber-100 text-amber-800">diubah</span>' : ''}</summary>
-      <div class="mt-1 text-xs text-slate-500">Hal yang diusahakan penyusun otomatis, tidak pernah mengalahkan aturan wajib (tanpa bentrok guru, kelas, ruang; guru tidak tersedia; ruang terlarang). Berlaku juga untuk penyusunan lewat asisten AI. Pengaturan ini tersimpan di data admin, tidak ikut terbit.</div>
-      <div class="mt-3 grid gap-3 sm:grid-cols-2">
-        ${pilih('lubangGuru', 'Jam kosong guru seminim mungkin', 'Guru tidak menunggu lama di antara dua jam mengajar pada hari yang sama.')}
-        ${pilih('lubangRombel', 'Jam kosong kelas seminim mungkin', 'Kelas tidak punya jam kosong di tengah hari.')}
-        ${pilih('ruangTetap', 'Satu kelas satu ruang seharian', 'Bawaan Tinggi: kelas memakai satu ruang sepanjang hari dan baru berpindah bila terpaksa. Mapel yang terikat ruang tertentu (ruang prioritas, mis. PMM di B3 atau PSRT di D1) dikecualikan; kelas yang punya mapel seperti itu memakai ruangnya untuk mapel lain pada hari itu.')}
-        ${pilih('gantiRuang', 'Kelas tidak sering pindah ruang', 'Kelas diusahakan tetap di ruang yang sama pada jam-jam berurutan; berpindah ruang antara dua pelajaran dihitung kurang rapi.')}
-        ${pilih('mapelSamaSehari', 'Mapel yang sama tidak dua kali sehari', 'Mapel yang sama di satu kelas diusahakan tersebar di hari berbeda (kecuali satu pertemuan berurutan).')}
-        ${pilih('mapelPagi', 'Mapel pagi diselesaikan sebelum batas jam', 'Mapel di bawah ini diusahakan selesai sebelum batas jam; jam yang melewati batas dihitung kurang rapi.')}
-        <label class="block text-sm"><span class="block font-medium">Kode mapel pagi</span><input class="isian mt-1" data-pref="kodeMapelPagi" value="${esc(pref.kodeMapelPagi.join(', '))}" placeholder="mis. PJO"><span class="mt-0.5 block text-xs ${kodeTakDikenal.length ? 'text-amber-700' : 'text-slate-500'}">${kodeTakDikenal.length ? `Kode tidak ada di data mapel: ${esc(kodeTakDikenal.join(', '))}. ` : ''}Pisahkan dengan koma. PJOK memakai kode PJO.</span></label>
-        <label class="block text-sm"><span class="block font-medium">Batas pagi (jam)</span><input class="isian mt-1" type="time" data-pref="batasPagi" value="${esc(pref.batasPagi)}"><span class="mt-0.5 block text-xs text-slate-500">Pelajaran diusahakan berakhir paling lambat jam ini.</span></label>
-        ${pilih('kelasMulaiAwal', 'Kelas mulai dari jam pertama', 'Kelas tidak punya jam kosong di awal hari; pelajaran sedikit didorong ke jam-jam awal.')}
-        ${pilih('potongIstirahat', 'Pertemuan tidak terpotong istirahat', 'Dua JP atau lebih yang berurutan diusahakan tidak dipisah jam istirahat.')}
-        ${pilih('guruPenuh', 'Guru tidak mengajar melebihi batas JP sehari', 'Tiap JP guru di atas batas di bawah ini dihitung kurang rapi (tidak dilarang).')}
-        <label class="block text-sm"><span class="block font-medium">Batas JP guru per hari</span><input class="isian mt-1" type="number" min="1" max="14" data-pref="batasJpGuru" value="${pref.batasJpGuru}"><span class="mt-0.5 block text-xs text-slate-500">Bawaan 8 JP.</span></label>
-        ${pilih('hariKejuruan', 'Hari kejuruan utuh', 'Dalam sehari, kelas diusahakan mendapat mapel kejuruan seharian (di lab/bengkel) atau mapel teori seharian (di ruang teori). Mapel teori baru menumpang lab/bengkel kelasnya pada hari yang sebagian besar kejuruan (sisa JP kejuruan). Pertemuan mapel kejuruan yang sama boleh berkumpul di satu hari. Ruang terlarang tetap tidak dipakai. Bawaan Abaikan.')}
-        <label class="block text-sm"><span class="block font-medium">Kategori mapel kejuruan</span><input class="isian mt-1" data-pref="kategoriKejuruan" value="${esc(pref.kategoriKejuruan.join(', '))}" placeholder="mis. Produktif, Jurusan"><span class="mt-0.5 block text-xs ${nKejuruan ? 'text-slate-500' : 'text-amber-700'}">Awalan kategori di Master Data › Mapel, pisahkan dengan koma. Saat ini cocok dengan ${nKejuruan} mapel${nKejuruan ? ` (${esc(contohKejuruan)})` : ''}.</span></label></div>
+  const rinci: { kunci: KunciBobot; judul: string; pendek: string; penuh: string }[] = [
+    { kunci: 'lubangGuru', judul: 'Jam kosong guru seminim mungkin', pendek: 'Guru tidak menunggu lama di antara jam mengajar.', penuh: 'Guru tidak menunggu lama di antara dua jam mengajar pada hari yang sama.' },
+    { kunci: 'lubangRombel', judul: 'Jam kosong kelas seminim mungkin', pendek: 'Kelas tidak punya jam kosong di tengah hari.', penuh: 'Kelas tidak punya jam kosong di tengah hari.' },
+    { kunci: 'ruangTetap', judul: 'Satu kelas satu ruang seharian', pendek: 'Kelas memakai satu ruang sepanjang hari (bawaan Tinggi).', penuh: 'Bawaan Tinggi: kelas memakai satu ruang sepanjang hari dan baru berpindah bila terpaksa. Mapel yang terikat ruang tertentu (ruang prioritas, mis. PMM di B3 atau PSRT di D1) dikecualikan; kelas yang punya mapel seperti itu memakai ruangnya untuk mapel lain pada hari itu.' },
+    { kunci: 'hariKejuruan', judul: 'Hari kejuruan utuh', pendek: 'Sehari penuh kejuruan (lab/bengkel) atau penuh teori. Bawaan Abaikan.', penuh: 'Dalam sehari, kelas diusahakan mendapat mapel kejuruan seharian (di lab/bengkel) atau mapel teori seharian (di ruang teori). Mapel teori baru menumpang lab/bengkel kelasnya pada hari yang sebagian besar kejuruan (sisa JP kejuruan). Pertemuan mapel kejuruan yang sama boleh berkumpul di satu hari. Ruang terlarang tetap tidak dipakai. Bawaan Abaikan.' },
+    { kunci: 'gantiRuang', judul: 'Kelas tidak sering pindah ruang', pendek: 'Ruang sama pada jam-jam berurutan.', penuh: 'Kelas diusahakan tetap di ruang yang sama pada jam-jam berurutan; berpindah ruang antara dua pelajaran dihitung kurang rapi.' },
+    { kunci: 'mapelSamaSehari', judul: 'Mapel yang sama tidak dua kali sehari', pendek: 'Mapel tersebar di hari berbeda (kecuali satu pertemuan berurutan).', penuh: 'Mapel yang sama di satu kelas diusahakan tersebar di hari berbeda (kecuali satu pertemuan berurutan).' },
+    { kunci: 'mapelPagi', judul: 'Mapel pagi selesai sebelum batas jam', pendek: 'Mapel di "Kode mapel pagi" selesai sebelum batas pagi.', penuh: 'Mapel di bawah ini diusahakan selesai sebelum batas jam; jam yang melewati batas dihitung kurang rapi.' },
+    { kunci: 'kelasMulaiAwal', judul: 'Kelas mulai dari jam pertama', pendek: 'Tidak ada jam kosong di awal hari.', penuh: 'Kelas tidak punya jam kosong di awal hari; pelajaran sedikit didorong ke jam-jam awal.' },
+    { kunci: 'potongIstirahat', judul: 'Pertemuan tidak terpotong istirahat', pendek: 'Dua JP atau lebih berurutan tidak dipisah istirahat.', penuh: 'Dua JP atau lebih yang berurutan diusahakan tidak dipisah jam istirahat.' },
+    { kunci: 'guruPenuh', judul: 'Guru tidak melebihi batas JP sehari', pendek: 'JP di atas batas dihitung kurang rapi (tidak dilarang).', penuh: 'Tiap JP guru di atas batas di bawah ini dihitung kurang rapi (tidak dilarang).' },
+  ];
+  const baris = (r: (typeof rinci)[number]) => barisPilihan(r.judul, r.pendek, `<select class="isian !w-28" data-pref="${r.kunci}" aria-label="${esc(r.judul)}">${NAMA_TINGKAT.map((n, i) => `<option value="${i}" ${tingkatDari(r.kunci, pref[r.kunci]) === i ? 'selected' : ''}>${n}</option>`).join('')}</select>`);
+  const isian = (judul: string, pendek: string, kelasPendek: string, input: string) => barisPilihan(judul, `<span class="${kelasPendek}">${pendek}</span>`, input);
+  const lainnya = `<details class="mt-2 rounded-lg border border-slate-200 px-3 py-1 text-sm" ${p.preferensiSusun ? 'open' : ''}><summary class="cursor-pointer select-none py-1.5 font-semibold">Pengaturan kerapian lainnya</summary>
+      ${rinci.slice(4).map(baris).join('')}
+      ${isian('Kode mapel pagi', `${kodeTakDikenal.length ? `Kode tidak ada di data mapel: ${esc(kodeTakDikenal.join(', '))}. ` : ''}Pisahkan dengan koma. PJOK memakai kode PJO.`, kodeTakDikenal.length ? 'text-amber-700' : '', `<input class="isian !w-36" data-pref="kodeMapelPagi" value="${esc(pref.kodeMapelPagi.join(', '))}" placeholder="mis. PJO" aria-label="Kode mapel pagi">`)}
+      ${isian('Batas pagi (jam)', 'Pelajaran pagi diusahakan berakhir paling lambat jam ini.', '', `<input class="isian !w-28" type="time" data-pref="batasPagi" value="${esc(pref.batasPagi)}" aria-label="Batas pagi">`)}
+      ${isian('Batas JP guru per hari', 'Bawaan 8 JP.', '', `<input class="isian !w-20" type="number" min="1" max="14" data-pref="batasJpGuru" value="${pref.batasJpGuru}" aria-label="Batas JP guru per hari">`)}
+      ${isian('Kategori mapel kejuruan', `Awalan kategori di Master Data › Mapel, pisahkan dengan koma. Saat ini cocok dengan ${nKejuruan} mapel${nKejuruan ? ` (${esc(contohKejuruan)})` : ''}.`, nKejuruan ? '' : 'text-amber-700', `<input class="isian !w-40" data-pref="kategoriKejuruan" value="${esc(pref.kategoriKejuruan.join(', '))}" placeholder="mis. Produktif, Jurusan" aria-label="Kategori mapel kejuruan">`)}</details>`;
+  const preferensi = `<div class="kartu mt-3 p-3">${judulKartu(3, 'Kerapian yang diutamakan', p.preferensiSusun ? '<span class="lencana bg-amber-100 text-amber-800">diubah</span>' : '')}
+      <div class="mb-1 text-xs text-slate-500">Hal yang diusahakan penyusun, tidak pernah mengalahkan aturan wajib (tanpa bentrok guru, kelas, ruang; guru tidak tersedia; ruang terlarang). Berlaku juga untuk penyusunan lewat asisten AI. Tersimpan di data admin, tidak ikut terbit.</div>
+      ${rinci.slice(0, 4).map(baris).join('')}
+      ${lainnya}
+      <details class="mt-2 rounded-lg bg-slate-50 p-2 text-xs"><summary class="cursor-pointer font-semibold text-slate-700">Penjelasan lengkap setiap pilihan kerapian</summary><dl class="mt-1 space-y-1 text-slate-600">${rinci.map((r) => `<div><dt class="font-semibold text-slate-700">${esc(r.judul)}</dt><dd>${esc(r.penuh)}</dd></div>`).join('')}</dl></details>
       ${p.preferensiSusun ? '<div class="mt-3"><button class="tombol" data-aksi="prefBawaan">Kembalikan ke bawaan</button></div>' : ''}
-      <details class="mt-3 rounded-lg bg-slate-50 p-2 text-xs"><summary class="cursor-pointer font-semibold text-slate-700">Perilaku tetap penyusun (tanpa tombol)</summary><ul class="mt-1 list-disc pl-5 text-slate-600">${PERILAKU_TETAP_PENYUSUN.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details></details>`;
+      <details class="mt-3 rounded-lg bg-slate-50 p-2 text-xs"><summary class="cursor-pointer font-semibold text-slate-700">Perilaku tetap penyusun (tanpa tombol)</summary><ul class="mt-1 list-disc pl-5 text-slate-600">${PERILAKU_TETAP_PENYUSUN.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details></div>`;
   let bagian = '';
   if (st.jalan) {
     bagian = `<div class="mt-4 rounded-lg bg-slate-50 p-3" id="kemajuanSusun">${bar(st.kemajuan)}</div>
       <div class="mt-3"><button class="tombol" data-aksi="susunBatal">Batalkan</button></div>`;
   } else {
-    bagian = `<div class="mt-4"><button class="tombol !bg-navy-600 !text-white" data-aksi="susunMulai" ${k.turunan.beban.length === 0 ? 'disabled' : ''}>Mulai menyusun</button></div>`;
+    bagian = '';
   }
   if (st.galat) bagian += `<div class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">${esc(st.galat)}</div>`;
   const h = st.hasil;
@@ -178,10 +189,12 @@ export function renderSusun(k: Konteks): string {
       <div class="mt-2 text-xs text-slate-500">Menerapkan dapat dibatalkan dengan Urungkan. Hasil dilihat dulu di tab Grid Jadwal setelah diterapkan.</div></div>`;
   }
   void TINGKAT_BOBOT;
-  return `<h2 class="mb-3 text-lg font-bold">Susun Otomatis</h2>
-    <div class="kartu p-4"><div class="text-sm text-slate-600">Menempatkan JP semua beban (${k.turunan.beban.filter((b) => !b.nonTatapMuka).length} beban tatap muka) ke versi “${esc(versi?.nama ?? '—')}” tanpa bentrok guru, rombel, atau ruang, dengan memperhatikan guru tidak tersedia, ruang terlarang, jenis ruang per mapel, pola pertemuan, dan kelompok paralel. Yang tidak muat <b>tidak dipaksakan</b>: dilaporkan beserta alasannya.</div>
-      <div class="mt-2 text-xs text-slate-500">Kapasitas jam mengikuti skema mingguan pada tanggal acuan (${esc(k.ui.tanggal)}): ${esc(pola)} (Senin–Jum'at). Sasaran (induk atau kegiatan) dipilih di halaman Periode &amp; Jadwal; pada kegiatan, kelas yang ikut induk tidak disusun ulang.${tdkAktif.size ? ` ${tdkAktif.size} rombel tidak aktif (PKL) dilewati.` : ''}</div>
-      ${opsi}${preferensi}${laporanRuangHtml(k)}${bagian}</div>`;
+  const ringkasMode = { nol: 'Susun dari nol', lengkapi: 'Lengkapi', pertahankan: 'Pertahankan jadwal', induk: 'Mulai dari jadwal induk' }[st.mode];
+  const mulai = st.jalan ? '' : `<div class="sticky bottom-20 z-20 mt-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-white/95 p-2.5 max-sm:pr-16 shadow-sm backdrop-blur sm:bottom-2"><div class="min-w-0 flex-1 text-xs text-slate-600"><b class="text-slate-800">${ringkasMode}</b> · ${st.detik === 0 ? 'waktu otomatis' : `${st.detik} detik`} · ${k.turunan.beban.filter((b) => !b.nonTatapMuka).length} beban</div><button class="tombol !bg-navy-600 !text-white" data-aksi="susunMulai" ${k.turunan.beban.length === 0 ? 'disabled' : ''}>Mulai menyusun</button></div>`;
+  return `<h2 class="mb-1 text-lg font-bold">Susun Otomatis</h2>
+    <div class="text-sm text-slate-600">Sasaran: <b>${esc(versi?.nama ?? '—')}</b> · kapasitas jam mengikuti ${esc(pola)} (Senin–Jum'at, tanggal acuan ${esc(k.ui.tanggal)})${tdkAktif.size ? ` · ${tdkAktif.size} rombel tidak aktif (PKL) dilewati` : ''}.</div>
+    <details class="mt-1 text-xs text-slate-500"><summary class="cursor-pointer select-none font-semibold text-slate-600">Cara kerja</summary><div class="mt-1">Menempatkan JP semua beban tatap muka ke versi sasaran tanpa bentrok guru, rombel, atau ruang, dengan memperhatikan guru tidak tersedia, ruang terlarang, jenis ruang per mapel, pola pertemuan, dan kelompok paralel. Yang tidak muat <b>tidak dipaksakan</b>: dilaporkan beserta alasannya. Sasaran (induk atau kegiatan) dipilih di halaman Periode &amp; Jadwal; pada kegiatan, kelas yang ikut induk tidak disusun ulang.</div></details>
+    ${opsi}${preferensi}${laporanRuangHtml(k)}${mulai}${bagian}`;
 }
 
 
@@ -421,18 +434,22 @@ export function ubahSusun(k: Konteks, el: HTMLInputElement & HTMLSelectElement):
   }
   if (el.name === 'modeSusun') {
     st.mode = el.value as Mode;
+    k.gambar();
     return true;
   }
   if (el.id === 'detikSusun') {
     st.detik = Number(el.value);
+    k.gambar();
     return true;
   }
   if (el.id === 'beraniSusun') {
     st.berani = Number(el.value);
+    k.gambar();
     return true;
   }
   if (el.id === 'lunakSusun') {
     st.lunak = el.checked;
+    k.gambar();
     return true;
   }
   return false;
