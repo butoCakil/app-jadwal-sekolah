@@ -388,7 +388,7 @@ async function muat(k: Konteks): Promise<void> {
 
 // ------------------------------------------------------------------------------------------------------ tampilan
 
-const KELAS_TOMBOL_IKON = 'grid h-9 w-9 place-items-center rounded-lg text-slate-200 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60';
+const KELAS_TOMBOL_IKON = 'grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-200 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60';
 
 function tombolIkon(aksi: string, ikon: string, judul: string, tambahan = ''): string {
   return `<button class="${KELAS_TOMBOL_IKON}" data-aksi="${aksi}" title="${esc(judul)}" aria-label="${esc(judul)}" ${tambahan}>${ikon}</button>`;
@@ -419,15 +419,16 @@ function kepala(): string {
     ? `<button class="${KELAS_TOMBOL_IKON}" data-aksi="aiLayar" data-layar="chat" title="Kembali ke percakapan" aria-label="Kembali ke percakapan">${IKON.kembali}</button>`
     : logoAi(34, 'shrink-0');
   const judul = st.layar === 'catatan' ? 'Catatan: belum bisa' : st.layar === 'riwayat' ? 'Riwayat percakapan' : st.layar === 'pengaturan' ? 'Pengaturan asisten' : 'Asisten Jadwal';
-  return `<div class="flex shrink-0 items-center gap-2 bg-navy-800 px-3 py-2.5 text-white">
+  // dua baris: judul utuh bersama tombol, status dan sinkron di baris bawah selebar jendela (judul tidak terpotong di jendela sempit)
+  return `<div class="shrink-0 bg-navy-800 px-3 py-2 text-white"><div class="flex items-center gap-1">
     ${kiri}
-    <div class="min-w-0 flex-1"><div class="truncate text-[15px] font-bold leading-tight">${judul}</div><div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-300"><span class="min-w-0 truncate">${statusKepala()}</span>${chipSinkron()}</div></div>
+    <div class="ml-1 min-w-0 flex-1 truncate text-[15px] font-bold leading-tight" title="${esc(judul)}">${judul}</div>
     ${vs.terbuka && st.layar !== 'riwayat' ? tombolIkon('aiLayar', IKON.riwayat, 'Riwayat percakapan', 'data-layar="riwayat"') : ''}
     ${vs.terbuka ? tombolIkon('aiBaru', IKON.baru, 'Percakapan baru') : ''}
     ${vs.terbuka && st.layar !== 'pengaturan' ? tombolIkon('aiLayar', IKON.atur, 'Pengaturan', 'data-layar="pengaturan"') : ''}
     <span class="hidden sm:inline-grid">${tombolIkon('aiLebar', IKON.lebar, st.lebar ? 'Persempit jendela' : 'Lebarkan jendela')}</span>
     ${tombolIkon('aiTutupJendela', IKON.tutup, 'Tutup (percakapan tersimpan)')}
-  </div>`;
+  </div><div class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-300"><span class="min-w-0 truncate">${statusKepala()}</span>${chipSinkron()}</div></div>`;
 }
 
 const KELAS_KOTAK = 'mx-auto w-full max-w-md p-4';

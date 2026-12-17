@@ -78,17 +78,29 @@ export function jepitTanggal(k: Konteks, t: string): string {
   return t;
 }
 
-/** Fokus bawaan halaman Periode & Jadwal: semester yang berlangsung hari ini, selain itu semester pertama. */
 /** Pohon periode: semester terlipat secara bawaan (juga setelah muat ulang) agar daftar tidak memanjang.
  *  Dibentangkan bila dibuka pengguna, atau bila kegiatan yang sedang dibuka ada di dalamnya (kecuali diciutkan sendiri). */
 export function semesterTerlipat(k: Konteks, id: string, fokusDiDalam: boolean): boolean {
   if (k.ui.tutup.has(id)) return true;
   if (k.ui.buka.has(id)) return false;
-  return !fokusDiDalam;
+  // kegiatan yang terpilih otomatis (yang sedang berlangsung) tidak membentangkan semester: ditandai di ringkasan saja
+  return !fokusDiDalam || k.ui.fokusHub === fokusBawaan(k.p);
 }
 
+/** Kegiatan yang sedang berlangsung hari ini: yang berlaku hari ini (seperti halaman publik), selain itu yang rentang tanggalnya
+ *  mencakup hari ini (mis. akhir pekan di tengah kegiatan). */
+export function kegiatanBerlangsung(p: Proyek, hariIni = isoLokal(new Date())): Kegiatan | undefined {
+  const keg = daftarKegiatan(p);
+  return periodeUntukTanggal(hariIni, keg) ?? keg.filter((g) => dalamRentang(hariIni, g.mulai, g.selesai)).at(-1);
+}
+
+/** Fokus bawaan halaman Periode & Jadwal: kegiatan yang sedang berlangsung; bila tidak ada, semester yang berlangsung hari ini,
+ *  selain itu semester pertama. */
 export function fokusBawaan(p: Proyek): Fokus {
-  const s = semesterPada(p, isoLokal(new Date())) ?? daftarSemester(p)[0];
+  const hariIni = isoLokal(new Date());
+  const g = kegiatanBerlangsung(p, hariIni);
+  if (g) return g.id;
+  const s = semesterPada(p, hariIni) ?? daftarSemester(p)[0];
   return s ? fokusSemester(s.id) : 'induk';
 }
 
@@ -142,8 +154,9 @@ function pohon(k: Konteks): string {
     const st = s ? statusWaktu(s.mulai, s.selesai, hariIni) : { teks: 'belum bertanggal', cls: 'bg-slate-100 text-slate-500' };
     const tutup = semesterTerlipat(k, s?.id ?? '_', keg.some((g) => g.id === f));
     const aktifKini = keg.filter((g) => berlakuPada(g, hariIni));
+    const terpilih = keg.find((g) => g.id === f);
     const ringkas = tutup
-      ? `<div class="ml-6 text-[11px] text-slate-500">${keg.length} kegiatan${aktifKini.length ? ` · <b class="text-emerald-700">berlangsung: ${esc(aktifKini.map((g) => g.nama).join(', '))}</b>` : ''}</div>`
+      ? `<div class="ml-6 text-[11px] text-slate-500">${keg.length} kegiatan${aktifKini.length && !terpilih ? ` · <b class="text-emerald-700">berlangsung: ${esc(aktifKini.map((g) => g.nama).join(', '))}</b>` : ''}</div>${terpilih ? `<div class="ml-6">${kartuKeg(terpilih)}</div>` : ''}`
       : `<div class="ml-3 space-y-1 border-l-2 border-slate-200 pl-2">${keg.map(kartuKeg).join('') || '<div class="px-2 py-1 text-xs text-slate-400">Belum ada kegiatan.</div>'}
           <button class="tombol mt-1 w-full justify-center !py-1 !text-xs" data-aksi="hubKegBaru" data-sem="${esc(s?.id ?? '')}">+ Kegiatan</button></div>`;
     return `<div class="space-y-1"><div class="flex items-start gap-1"><button class="mt-1.5 w-5 shrink-0 text-xs text-slate-500 hover:text-slate-900" data-aksi="semTutup" data-id="${esc(s?.id ?? '_')}" title="${tutup ? 'Tampilkan kegiatan' : 'Ciutkan'}">${tutup ? '▶' : '▼'}</button>
