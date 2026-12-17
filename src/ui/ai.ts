@@ -736,8 +736,24 @@ export function segarkanAi(): void {
   gambarAi();
 }
 
+/** Entri riwayat penjaga: tombol/gestur Kembali di HP menutup jendela Asisten, bukan meninggalkan halaman. */
+let penjagaRiwayat = false;
+let menungguKembali = false;
+
+function selaraskanRiwayat(): void {
+  if (st.buka && !penjagaRiwayat) {
+    history.pushState({ ...(history.state ?? {}), aiJendela: 1 }, '', location.href);
+    penjagaRiwayat = true;
+  } else if (!st.buka && penjagaRiwayat) {
+    penjagaRiwayat = false;
+    menungguKembali = true;
+    history.back();
+  }
+}
+
 function bukaJendela(buka: boolean): void {
   st.buka = buka;
+  selaraskanRiwayat();
   simpanPrefJendela();
   st.gulirBawah = true;
   gambarAi();
@@ -1479,6 +1495,36 @@ export function pasangAi(k: Konteks): void {
   akar.addEventListener('change', (e) => void ubahAi(k, e.target as HTMLInputElement & HTMLSelectElement));
   akar.addEventListener('input', (e) => void masukanAi(e.target as HTMLInputElement));
   akar.addEventListener('keydown', (e) => void tombolAi(k, e));
+  addEventListener('popstate', () => {
+    if (menungguKembali) {
+      menungguKembali = false;
+      return;
+    }
+    if (penjagaRiwayat) {
+      penjagaRiwayat = false; // entri penjaga sudah dibuang oleh Kembali
+      if (st.buka) bukaJendela(false);
+    }
+  });
+  // PC: klik di luar jendela Asisten menutupnya (HP memakai tombol ✕ atau Kembali)
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!st.buka || layarKecil()) return;
+      const t = e.target as Node | null;
+      if (!t || !t.isConnected) return;
+      if (akar?.contains(t)) return;
+      if ((t as HTMLElement).closest?.('[role="dialog"],[data-menu-kepala],#menuKepala')) return;
+      bukaJendela(false);
+    },
+    true,
+  );
+  // klik di dalam bingkai pratinjau tidak sampai ke dokumen ini; yang terjadi hanyalah fokus pindah ke bingkai
+  addEventListener('blur', () => {
+    setTimeout(() => {
+      if (st.buka && !layarKecil() && document.activeElement?.tagName === 'IFRAME') bukaJendela(false);
+    }, 0);
+  });
+  if (st.buka) selaraskanRiwayat();
   addEventListener('resize', () => {
     if (!st.buka && posBalon) {
       posBalon = jepitBalon(posBalon, innerWidth, innerHeight);
