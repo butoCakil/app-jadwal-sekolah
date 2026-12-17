@@ -298,6 +298,15 @@ describe('halaman publik', () => {
     expect(readFileSync('src/publik/riwayatLapis.ts', 'utf8')).toContain('history.pushState');
   });
 
+  it('kontrol pekan admin: lebar tetap, tombol ke pekan ini hanya bila bukan pekan ini; skema publik tanpa batas lebar', () => {
+    const g = readFileSync('src/ui/grid.ts', 'utf8');
+    expect(g).toContain('data-kontrol-pekan');
+    expect(g).toContain('w-[9.2rem]');
+    expect(g).toContain("Kembali ke pekan ini");
+    const sk = readFileSync('src/publik/skemaJam.ts', 'utf8');
+    expect(sk).not.toContain('max-w-xl');
+  });
+
   it('revisi UI: tanpa pemilih pekan (panah/Pekan ini), tab Semua tanpa zoom dan chip hari, ikon kalender dan bintang saja', async () => {
     const { gambarHalaman } = await import('../src/publik/halaman');
     const semua = gambarHalaman(t, { ...K, tab: 'semua', baris: 'rombel', id: '' }, '2026-11-10');

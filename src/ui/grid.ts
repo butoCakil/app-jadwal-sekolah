@@ -16,7 +16,8 @@ import { kelompokRuangHtml } from './kelompokRuang';
 import type { RencanaPindah } from '../mesin/penempatan';
 import { tombolTerima } from './inspektur';
 import { jpRombel } from '../model/jp';
-import { esc, opsi, tambahHari, tanggalPendek, warnaMapel } from './util';
+import { denganIkon, ikon } from './ikon';
+import { esc, opsi, tambahHari, tanggalPendek, warnaMapel, isoLokal, seninPekan } from './util';
 import { modelWarisan, terdampak, fokusInduk, fokusSemester, semesterKegiatan, semesterPada } from '../model/simpul';
 import type { Kegiatan } from '../model/tipe';
 import { jepitTanggal } from './hub';
@@ -43,6 +44,21 @@ interface Peta {
   rombel: Map<string, string>;
   ruang: Map<string, string>;
 }
+/** Kontrol pekan satu baris: panah kiri/kanan, tombol tengah (pilih tanggal), dan "ke pekan ini" yang mencolok bila bukan pekan ini. Lebar tetap. */
+function kontrolPekan(k: Konteks, senin: string): string {
+  const pekanIni = seninPekan(isoLokal(new Date()), k.p.polaReguler.length);
+  const lain = senin !== pekanIni;
+  const akhir = tambahHari(senin, k.p.polaReguler.length - 1);
+  const [, bln1, tg1] = senin.split('-');
+  const [, bln2] = akhir.split('-');
+  const pendek = tanggalPendek(akhir);
+  const rentang = bln1 === bln2 ? `${Number(tg1)}–${pendek}` : `${tanggalPendek(senin)}–${pendek}`;
+  const panah = (tgl: string, arah: 'kiri' | 'kanan', judul: string) => `<button class="tombol !px-1.5" data-aksi="pekan" data-tgl="${tgl}" title="${judul}" aria-label="${judul}">${ikon(arah, 16)}</button>`;
+  const pilih = `<button type="button" class="tombol !px-1.5 ${lain ? 'w-[5.9rem]' : 'w-[9.2rem]'} justify-center whitespace-nowrap text-xs font-semibold" data-aksi="bukaTanggal" title="Pilih pekan lain (pekan yang tampil: ${esc(rentang)})" aria-label="Pilih tanggal, pekan ${esc(rentang)}">${denganIkon('kalender', esc(rentang), 15)}</button>`;
+  const keIni = lain ? `<button type="button" class="w-[3rem] shrink-0 rounded-lg border border-amber-500 bg-amber-400 px-1.5 py-1 text-slate-900 shadow-sm hover:bg-amber-300" data-aksi="pekan" data-tgl="${isoLokal(new Date())}" title="Kembali ke pekan ini" aria-label="Kembali ke pekan ini"><span class="flex justify-center">${ikon('pekanIni', 16)}</span></button>` : '';
+  return `<div class="ml-auto flex items-center gap-1" data-kontrol-pekan>${panah(tambahHari(senin, -7), 'kiri', 'Pekan sebelumnya')}<div class="relative flex w-[9.2rem] items-center justify-center gap-0.5">${pilih}${keIni}<input type="date" id="tanggal" tabindex="-1" aria-hidden="true" class="pointer-events-none absolute left-0 top-0 h-0 w-0 opacity-0" value="${k.ui.tanggal}"></div>${panah(tambahHari(senin, 7), 'kanan', 'Pekan berikutnya')}</div>`;
+}
+
 function petaKode(p: Proyek): Peta {
   return {
     beban: new Map(p.beban.map((b) => [b.id, b])),
@@ -492,21 +508,18 @@ export function renderGrid(k: Konteks): string {
   const idxEntitas = entitas.findIndex((e) => e.id === k.ui.entitasId);
 
   const kontrol = `<div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-    <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">${MODE.map((m) => `<button class="rounded-md px-3 py-1 text-sm font-medium ${m.id === k.ui.mode ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}" data-aksi="mode" data-mode="${m.id}">${m.label}</button>`).join('')}</div>
+    <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">${MODE.map((m) => `<button class="rounded-md px-3 py-1 text-sm font-medium ${m.id === k.ui.mode ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}" data-aksi="mode" data-mode="${m.id}" title="Lihat per ${m.label.toLowerCase()}">${denganIkon(m.id === 'rombel' ? 'kelas' : m.id === 'guru' ? 'guru' : 'ruang', m.label, 14)}</button>`).join('')}</div>
     <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5" title="Pilih cara melihat jadwal">${(
       [['hari', `Per ${NAMA_ENTITAS[k.ui.mode].per}`], ['semua', 'Semua']] as const
-    ).map(([id, label]) => `<button class="rounded-md px-3 py-1 text-sm font-medium ${id === k.ui.tata ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-slate-100'}" data-aksi="tata" data-tata="${id}">${label}</button>`).join('')}</div>
+    ).map(([id, label]) => `<button class="rounded-md px-3 py-1 text-sm font-medium ${id === k.ui.tata ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-slate-100'}" data-aksi="tata" data-tata="${id}">${denganIkon(id === 'semua' ? 'semua' : k.ui.mode === 'rombel' ? 'kelas' : k.ui.mode === 'guru' ? 'guru' : 'ruang', label, 14)}</button>`).join('')}</div>
     ${semua ? '' : `<div class="flex items-center gap-1"><span class="text-sm text-slate-600">${NAMA_ENTITAS[k.ui.mode].judul}</span>
       <button class="tombol !px-2" data-aksi="geserEntitas" data-arah="-1" ${idxEntitas <= 0 ? 'disabled' : ''} title="${NAMA_ENTITAS[k.ui.mode].judul} sebelumnya">◀</button>
       <select id="entitas" class="isian min-w-44">${opsi(entitas, k.ui.entitasId, (e) => e.id, (e) => e.label)}</select>
       <button class="tombol !px-2" data-aksi="geserEntitas" data-arah="1" ${idxEntitas < 0 || idxEntitas >= entitas.length - 1 ? 'disabled' : ''} title="${NAMA_ENTITAS[k.ui.mode].judul} berikutnya">▶</button></div>`}
-    <label class="flex items-center gap-1.5 text-sm text-slate-600" title="Sel merah tetap menerima kartu yang diseret (juga bisa dengan menahan Shift saat melepas). Bentroknya muncul di Inspector."><input type="checkbox" data-aksi="tempelPaksa" ${k.ui.tempelPaksa ? 'checked' : ''}>Tempel paksa</label>
-    <label class="flex items-center gap-1.5 text-sm text-slate-600" title="Menyeret kartu hanya memindah satu JP (jam yang dipegang), bukan seluruh blok. Bisa juga dengan menahan Alt saat mulai menyeret. Melepas di atas pelajaran lain kelas yang sama = tukar; dengan Tempel paksa boleh menumpuk."><input type="checkbox" data-aksi="geserPerJp" ${k.ui.geserPerJp ? 'checked' : ''}>Geser per 1 JP</label>
-    ${rencanaKosongkan(k.p, k.ui.fokus) ? `<button class="tombol !text-red-600" data-aksi="kosongkanGrid" title="Menghapus semua kartu jadwal sasaran ini (semester atau kegiatan yang dipilih di pohon) untuk mulai menyusun dari awal. Beban, aturan, kantong, dan periode lain tidak berubah. Bisa diurungkan.">Kosongkan jadwal…</button>` : ''}
-    <div class="ml-auto flex items-center gap-1">
-      <button class="tombol" data-aksi="pekan" data-tgl="${tambahHari(t.senin, -7)}" title="Pekan sebelumnya">◀</button>
-      <label class="text-sm text-slate-600">Pekan <input type="date" id="tanggal" class="isian" value="${k.ui.tanggal}"></label>
-      <button class="tombol" data-aksi="pekan" data-tgl="${tambahHari(t.senin, 7)}" title="Pekan berikutnya">▶</button></div></div>`;
+    <label class="flex items-center gap-1.5 text-sm text-slate-600" title="Sel merah tetap menerima kartu yang diseret (juga bisa dengan menahan Shift saat melepas). Bentroknya muncul di Inspector."><input type="checkbox" data-aksi="tempelPaksa" ${k.ui.tempelPaksa ? 'checked' : ''}>${denganIkon('paksa', 'Tempel paksa', 14)}</label>
+    <label class="flex items-center gap-1.5 text-sm text-slate-600" title="Menyeret kartu hanya memindah satu JP (jam yang dipegang), bukan seluruh blok. Bisa juga dengan menahan Alt saat mulai menyeret. Melepas di atas pelajaran lain kelas yang sama = tukar; dengan Tempel paksa boleh menumpuk."><input type="checkbox" data-aksi="geserPerJp" ${k.ui.geserPerJp ? 'checked' : ''}>${denganIkon('geser', 'Geser per 1 JP', 14)}</label>
+    ${rencanaKosongkan(k.p, k.ui.fokus) ? `<button class="tombol !px-2 !text-red-600" data-aksi="kosongkanGrid" aria-label="Kosongkan jadwal" title="Kosongkan jadwal…: menghapus semua kartu jadwal sasaran ini (semester atau kegiatan yang dipilih di pohon) untuk mulai menyusun dari awal. Beban, aturan, kantong, dan periode lain tidak berubah. Bisa diurungkan.">${ikon('sampah', 16)}</button>` : ''}
+    ${kontrolPekan(k, t.senin)}</div>`;
 
   const kapPekan = t.skemaPerHari.map((id) => (id && skemaById.get(id) ? kapasitasKbm(skemaById.get(id)!) : 0));
   const total = kapPekan.reduce((a, b) => a + b, 0);
@@ -915,6 +928,12 @@ export function klikGrid(k: Konteks, el: HTMLElement): boolean {
       const baru = daftar[i + Number(d.arah)];
       if (baru) k.ui.entitasId = baru.id;
       k.gambar();
+      return true;
+    }
+    case 'bukaTanggal': {
+      const el = document.getElementById('tanggal') as HTMLInputElement | null;
+      if (el && typeof el.showPicker === 'function') el.showPicker();
+      else el?.focus();
       return true;
     }
     case 'pekan':

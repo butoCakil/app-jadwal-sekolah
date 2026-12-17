@@ -1,6 +1,7 @@
 // Dialog "Cetak" pada halaman publik: pilih isi, tampilan, dan kertas, lalu buat PDF landscape (A4 atau F4) yang bisa dibuka atau diunduh.
 
 import { esc } from '../ui/util';
+import { denganIkon } from '../ui/ikon';
 import type { Proyek } from '../model/tipe';
 import type { Gaya, Lingkup } from './pdf/buat';
 import { daftarEntitasP, type ModeP } from './tampil';
@@ -114,7 +115,7 @@ export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek }): string {
         ? `<div class="rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800">PDF gagal dibuat: ${esc(c.galat ?? 'kesalahan tidak dikenal')}</div>`
         : c.status === 'selesai' && c.url
           ? `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><div class="mb-2 text-sm text-emerald-900">PDF siap · ${c.halaman ?? 1} halaman · landscape ${esc(c.kertas)}</div>
-              <div class="flex gap-2"><a href="${esc(c.url)}" target="_blank" rel="noopener" class="flex-1 rounded-xl bg-navy-800 px-3 py-2.5 text-center text-sm font-semibold text-white">Buka</a><a href="${esc(c.url)}" download="${esc(c.berkas ?? 'jadwal.pdf')}" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-semibold text-slate-700">Unduh</a></div></div>`
+              <div class="flex gap-2"><a href="${esc(c.url)}" target="_blank" rel="noopener" class="flex-1 rounded-xl bg-navy-800 px-3 py-2.5 text-center text-sm font-semibold text-white">Buka</a><a href="${esc(c.url)}" download="${esc(c.berkas ?? 'jadwal.pdf')}" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-semibold text-slate-700">${denganIkon('unduh', 'Unduh', 15)}</a></div></div>`
           : '';
   const kelasTerlibat = c.sasaran === 'rombel' || (rekap && c.baris === 'rombel');
   return `<div class="fixed inset-0 z-40 bg-black/30" data-aksi="cetakTutup"></div>
@@ -124,7 +125,7 @@ export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek }): string {
       ${sub}
       <div class="mt-2.5 grid grid-cols-2 gap-x-3"><div>${judul('Tampilan')}${rekap ? '<div class="flex min-h-9 items-center text-[13px] text-slate-500">Bawaan (padat)</div>' : seg('gaya', [['bawaan', 'Bawaan'], ['asc', 'Timetable']], c.gaya)}</div><div>${judul('Kertas (mendatar)')}${seg('kertas', [['A4', 'A4'], ['F4', 'F4']], c.kertas)}</div></div>
       <div class="mt-2 space-y-0.5 border-t border-slate-100 pt-1.5">${kelasTerlibat ? cek('tidakAktif', !!c.tidakAktif, 'Sertakan kelas yang tidak belajar (PKL, PJJ, dll.)') : ''}${rekap ? '' : cek('lampiranRekap', c.lampiranRekap !== false, 'Lampiran: rekap semua kelas (1 lembar)')}${cek('lampiranKode', c.lampiranKode !== false, 'Lampiran: denah dan keterangan kode')}</div>
-      <button data-aksi="cetakBuat" ${c.status === 'membuat' ? 'disabled' : ''} class="mt-3 w-full rounded-xl bg-amber-500 px-4 py-3 text-base font-bold text-white disabled:opacity-50">Buat PDF</button>
+      <button data-aksi="cetakBuat" ${c.status === 'membuat' ? 'disabled' : ''} class="mt-3 w-full rounded-xl bg-amber-500 px-4 py-3 text-base font-bold text-white disabled:opacity-50">${denganIkon('cetak', 'Buat PDF', 18)}</button>
       <div class="mt-2">${hasil}</div>
     </div>`;
 }

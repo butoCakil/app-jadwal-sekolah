@@ -79,15 +79,14 @@ describe('pilih kelas untuk dicetak', () => {
 });
 
 describe('pilihan Semua guru / Semua ruang', () => {
-  it('muncul di jendela pilih guru dan ruang (bukan kelas, bukan saat memilih untuk dicetak); aktif bila id = *', () => {
-    for (const mode of ['guru', 'ruang'] as const) {
+  it('muncul di jendela pilih kelas, guru, dan ruang (bukan saat memilih untuk dicetak); aktif bila id = *', () => {
+    for (const mode of ['rombel', 'guru', 'ruang'] as const) {
       const h = htmlPemilih(p, { mode, cari: '', huruf: '' }, '');
       expect(h).toContain('data-pemilih-id="*" aria-pressed="false"');
-      expect(h).toContain(`Semua ${mode}`);
+      expect(h).toContain(mode === 'rombel' ? 'Semua kelas' : `Semua ${mode}`);
       expect(htmlPemilih(p, { mode, cari: '', huruf: '' }, '*')).toContain('data-pemilih-id="*" aria-pressed="true"');
       expect(htmlPemilih(p, { mode, cari: '', huruf: '', untuk: 'cetak' }, '')).not.toContain('data-pemilih-id="*"');
     }
-    expect(htmlPemilih(p, { mode: 'rombel', cari: '', huruf: '' }, '')).not.toContain('data-pemilih-id="*"');
   });
 });
 

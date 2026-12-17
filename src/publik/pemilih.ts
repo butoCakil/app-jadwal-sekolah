@@ -1,6 +1,7 @@
 // Jendela pemilih kelas/guru/ruang (pengganti daftar tarik-turun): kartu berkelompok yang dipilih sekali sentuh.
 // Kelas per tingkat, ruang per jenis (dengan penanda jenis dari Master Data), guru dengan saringan huruf awal dan pencarian.
 
+import { denganIkon } from '../ui/ikon';
 import type { Proyek } from '../model/tipe';
 import { ruangDijadwalkan } from '../model/ruang';
 import { esc } from '../ui/util';
@@ -74,7 +75,7 @@ export function htmlPemilih(p: Proyek, s: KeadaanPemilih, idAktif: string): stri
   }
   // sengaja tanpa penutup di latar: jendela ini hanya ditutup lewat tombol ✕ (atau setelah memilih)
   // "Semua guru" / "Semua ruang": tabel semua x semua hari (dulu di tab Semua); tidak ditawarkan saat memilih untuk dicetak (Cetak punya pilihan sendiri)
-  if (s.mode === 'ruang' && !s.untuk) {
+  if (s.mode !== 'guru' && !s.untuk) {
     isi = `<button type="button" data-pemilih-id="*" aria-pressed="${idAktif === '*'}" class="mb-3 flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${idAktif === '*' ? 'border-navy-700 bg-navy-700 text-white shadow' : 'border-slate-200 bg-white text-tinta hover:border-navy-600 hover:bg-blue-50'}"><span class="flex-1"><span class="block text-sm font-bold">Semua ${NAMA[s.mode]}</span><span class="block text-[11px] font-normal ${idAktif === '*' ? 'text-white/85' : 'text-abu'}">Tabel semua ${NAMA[s.mode]} dan semua hari pekan ini</span></span><span aria-hidden="true" class="text-lg">›</span></button>${isi}`;
   }
   return `<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" data-pemilih-latar>
@@ -127,5 +128,5 @@ export function htmlPemilihKelasCetak(p: Proyek, pilih: string[]): string {
       <div class="flex items-center gap-2 border-b border-garis px-4 py-3"><h2 class="flex-1 text-base font-bold text-tinta">Pilih kelas <span class="text-sm font-normal text-abu">· ${pilih.length} dipilih</span></h2><button type="button" data-pemilih-tutup class="h-8 w-8 rounded-full bg-slate-100 text-slate-600" aria-label="Tutup">✕</button></div>
       <div class="flex flex-wrap gap-1 border-b border-garis px-4 py-2">${chips}<button type="button" data-pc-grup="kosong" class="h-8 rounded-md px-2.5 text-xs font-bold text-red-700 hover:bg-red-50">Kosongkan</button></div>
       <div class="overflow-y-auto px-4 py-3" id="pcIsi">${isi}</div>
-      <div class="border-t border-garis px-4 py-3"><button type="button" data-pemilih-tutup class="w-full rounded-xl bg-navy-800 px-4 py-3 text-base font-bold text-white">Selesai</button></div></div></div>`;
+      <div class="border-t border-garis px-4 py-3"><button type="button" data-pemilih-tutup class="w-full rounded-xl bg-navy-800 px-4 py-3 text-base font-bold text-white">${denganIkon('centang', 'Selesai', 18)}</button></div></div></div>`;
 }
