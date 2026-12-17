@@ -69,10 +69,14 @@ export function tanggalUntukFokus(p: Proyek, fokus: Fokus, sekarang: string): st
 }
 
 /** Membatasi tanggal acuan agar tetap di dalam kegiatan atau semester yang sedang dikerjakan. */
-export function jepitTanggal(k: Konteks, t: string): string {
+export function rentangFokus(k: Konteks): [string, string] {
   const g = kegiatanFokus(k.p, k.ui.fokus);
   const s = semesterFokus(k.p, k.ui.fokus);
-  const [a, b] = g ? [g.mulai, g.selesai] : s?.mulai && s.selesai ? [s.mulai, s.selesai] : ['', ''];
+  return g ? [g.mulai, g.selesai] : s?.mulai && s.selesai ? [s.mulai, s.selesai] : ['', ''];
+}
+
+export function jepitTanggal(k: Konteks, t: string): string {
+  const [a, b] = rentangFokus(k);
   if (!a || !b) return t;
   if (t < a) return a;
   if (t > b) return b;

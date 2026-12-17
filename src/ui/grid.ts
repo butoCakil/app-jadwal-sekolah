@@ -20,7 +20,7 @@ import { denganIkon, ikon } from './ikon';
 import { esc, opsi, tambahHari, tanggalPendek, warnaMapel, isoLokal, seninPekan } from './util';
 import { modelWarisan, terdampak, fokusInduk, fokusSemester, semesterKegiatan, semesterPada } from '../model/simpul';
 import type { Kegiatan } from '../model/tipe';
-import { jepitTanggal } from './hub';
+import { jepitTanggal, rentangFokus } from './hub';
 import type { Konteks, ModeLihat } from './konteks';
 import { blokSlot } from '../model/blokSlot';
 import { kosongkanJadwal, rencanaKosongkan } from '../model/kosongkan';
@@ -55,10 +55,15 @@ function kontrolPekan(k: Konteks, senin: string): string {
   const rentang = bln1 === bln2 ? `${Number(tg1)}–${pendek}` : `${tanggalPendek(senin)}–${pendek}`;
   // di HP cukup tanggalnya (tanpa nama bulan) agar tombol ringkas
   const rentangHp = `${Number(tg1)}–${Number(akhir.split('-')[2])}`;
-  const panah = (tgl: string, arah: 'kiri' | 'kanan', judul: string) => `<button class="tombol !px-1.5" data-aksi="pekan" data-tgl="${tgl}" title="${judul}" aria-label="${judul}">${ikon(arah, 16)}</button>`;
+  const [dari, sampai] = rentangFokus(k);
+  const panah = (tgl: string, arah: 'kiri' | 'kanan', judul: string) => {
+    // di luar rentang semester/kegiatan yang sedang dikerjakan tanggal dijepit, jadi tombol dimatikan dan alasannya dijelaskan
+    const luar = !!dari && !!sampai && (arah === 'kiri' ? tambahHari(tgl, 4) < dari : tgl > sampai);
+    return `<button class="tombol !px-1.5 ${luar ? 'opacity-40' : ''}" data-aksi="pekan" data-tgl="${tgl}" ${luar ? 'disabled' : ''} title="${luar ? `${judul}: di luar periode ini (${esc(tanggalPendek(dari))}–${esc(tanggalPendek(sampai))})` : judul}" aria-label="${judul}">${ikon(arah, 16)}</button>`;
+  };
   const pilih = `<button type="button" class="tombol !px-1.5 ${lain ? 'w-[4.4rem] sm:w-[5.9rem]' : 'w-[7rem] sm:w-[9.2rem]'} inline-flex items-center justify-center whitespace-nowrap text-xs font-semibold" data-aksi="bukaTanggal" title="Pilih pekan lain (pekan yang tampil: ${esc(rentang)})" aria-label="Pilih tanggal, pekan ${esc(rentang)}">${ikon('kalender', 15)}<span class="ml-1 sm:hidden">${esc(rentangHp)}</span><span class="ml-1 hidden sm:inline">${esc(rentang)}</span></button>`;
   const keIni = lain ? `<button type="button" class="w-[2.5rem] shrink-0 rounded-lg sm:w-[3rem] border border-amber-500 bg-amber-400 px-1.5 py-1 text-slate-900 shadow-sm hover:bg-amber-300" data-aksi="pekan" data-tgl="${isoLokal(new Date())}" title="Kembali ke pekan ini" aria-label="Kembali ke pekan ini"><span class="flex justify-center">${ikon('pekanIni', 16)}</span></button>` : '';
-  return `<div class="flex items-center gap-1" data-kontrol-pekan>${panah(tambahHari(senin, -7), 'kiri', 'Pekan sebelumnya')}<div class="relative flex w-[7rem] items-center sm:w-[9.2rem] justify-center gap-0.5">${pilih}${keIni}<input type="date" id="tanggal" tabindex="-1" aria-hidden="true" class="pointer-events-none absolute left-0 top-0 h-0 w-0 opacity-0" value="${k.ui.tanggal}"></div>${panah(tambahHari(senin, 7), 'kanan', 'Pekan berikutnya')}</div>`;
+  return `<div class="flex items-center gap-1" data-kontrol-pekan>${panah(tambahHari(senin, -7), 'kiri', 'Pekan sebelumnya')}<div class="relative flex w-[7rem] items-center sm:w-[9.2rem] justify-center gap-0.5"><span class="relative inline-flex">${pilih}<input type="date" id="tanggal" ${dari && sampai ? `min="${dari}" max="${sampai}"` : ''} class="pk-tglOverlay absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Pilih tanggal" title="Pilih pekan lain" value="${k.ui.tanggal}"></span>${keIni}</div>${panah(tambahHari(senin, 7), 'kanan', 'Pekan berikutnya')}</div>`;
 }
 
 function petaKode(p: Proyek): Peta {
