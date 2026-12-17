@@ -465,10 +465,9 @@ export function tabelHariBaris(p: Proyek, k: Keadaan, hariIni: string): string {
   }).join('');
 
   const ciri = cirikanHari(hari);
-  const alasan = [...new Set(hari.filter((h) => h.status !== 'normal').map((h) => h.keterangan).filter(Boolean))];
-  const kosongSemua = lajur.length === 0 ? `<tr><td colspan="6" class="px-3 py-6 text-center text-sm text-slate-500">Tidak ada KBM pada pekan ini.${alasan.length ? `<div class="mt-1 text-xs">${alasan.map(esc).join(' · ')}</div>` : ''}</td></tr>` : '';
+  const kosongSemua = lajur.length === 0 ? `<tr><td colspan="2" class="px-3 py-6 text-center text-sm text-slate-500">Tidak ada jam pelajaran pada pekan ini.</td></tr>` : '';
   return `
-    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="w-full table-fixed border-collapse" style="min-width:${Math.max(560, 56 + lajur.length * 58)}px"><colgroup><col style="width:56px">${lajur.map(() => '<col>').join('')}</colgroup><thead><tr>${kepala}</thead><tbody>${baris}${kosongSemua}</tbody></table></div>
+    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="w-full table-fixed border-collapse" style="min-width:${lajur.length ? Math.max(560, 56 + lajur.length * 58) : 0}px"><colgroup><col style="width:56px">${(lajur.length ? lajur : [0]).map(() => '<col>').join('')}</colgroup><thead><tr>${kepala}</thead><tbody>${baris}${kosongSemua}</tbody></table></div>
     ${catatanTabel([
       lajur.length > 0 && 'Baris = hari, kolom = jam ke- menurut poster skema.',
       ciri.blok && `Isi kotak dari atas: ${JUDUL_BARIS[mode]}.`,
