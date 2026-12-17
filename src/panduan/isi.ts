@@ -114,9 +114,9 @@ Kepala halaman admin berisi:
 
 - **Lampu bentrok** di samping judul: titik hijau = 0 bentrok; titik merah berkedip + angka = ada bentrok. Klik untuk membuka Conflict Inspector.
 - Tombol ikon: **mata** = Halaman publik, **panah melengkung kiri** = Urungkan (Ctrl+Z), **panah melengkung kanan** = Ulangi (Ctrl+Y). Arahkan tetikus ke tombol untuk melihat namanya.
-- **Sinkron** dengan penanda keadaan: **LOKAL** (titik abu-abu, tanpa token GitHub: draf hanya di peramban ini), **TERKUNCI** (titik kuning, token tersimpan tetapi PIN belum dimasukkan), **REPO** (titik hijau, token terbuka, bisa mengirim ke GitHub). Klik tetap membuka jendela Sinkron seperti biasa dalam ketiga keadaan; mengambil data dari GitHub tidak memerlukan token.
-- **Impor** (pilih **JSON** untuk cadangan/berkas admin, atau **Excel** untuk Pembagian Tugas) dan **Ekspor** (pilih **Excel** untuk jadwal pekan acuan, atau **JSON** untuk cadangan lengkap).
-- Bilah tab memakai ikon; **Panduan** cukup ikon tanda tanya di ujung kanan. Halaman Impor Excel dibuka dari tombol Impor › Excel (tidak lagi menjadi tab).
+- **Sinkron** dengan penanda keadaan: **LOKAL** (titik abu-abu, tanpa token GitHub: draf hanya di peramban ini), **TERKUNCI** (titik kuning, token tersimpan tetapi PIN belum dimasukkan), **TERSAMBUNG** (titik hijau, token terbuka, bisa mengirim ke GitHub). Klik tetap membuka jendela Sinkron seperti biasa dalam ketiga keadaan; mengambil data dari GitHub tidak memerlukan token.
+- **Impor** (ikon berkas dengan panah masuk; pilih **JSON** untuk cadangan/berkas admin, atau **Excel** untuk Pembagian Tugas) dan **Ekspor** (ikon bagikan; pilih **Excel** untuk jadwal pekan acuan, atau **JSON** untuk cadangan lengkap).
+- Bilah tab memakai ikon, urutannya mengikuti alur kerja: Jadwal Berlangsung, Periode & Jadwal, Susun Otomatis, Conflict Inspector, Terapkan, Skema & Kalender, Master Data, lalu Panduan; **Panduan** cukup ikon tanda tanya di ujung kanan. Halaman Impor Excel dibuka dari tombol Impor › Excel (tidak lagi menjadi tab).
 
 Di HP, label tombol disembunyikan dan hanya ikon yang tampil. Urungkan menyimpan sampai 100 langkah terakhir pada sesi ini.`,
   },
@@ -321,7 +321,7 @@ Bentrok yang belum diputuskan menahan tombol Terapkan (kecuali Anda sengaja menc
 4. Isi catatan perubahan (opsional, masuk ke pesan commit), lalu tekan **Terapkan ke halaman publik**.
 5. Setelah 1 sampai 2 menit, halaman publik memuat versi baru. Tombol **Lihat commit** menunjukkan catatannya di GitHub.
 
-**Pintasan dari Jadwal Berlangsung.** Selama draf belum sama dengan yang tayang, bilah [[Jadwal Berlangsung]] menampilkan tombol hijau **Terapkan** di samping lencana "Belum diterapkan". Tombol ini membuka jendela kecil berisi pemeriksaan bentrok (pekan dari hari ini), kotak PIN bila brankas terkunci, dan catatan perubahan untuk pesan commit. Prosesnya sama persis dengan tab Terapkan. Setelah berhasil, lencana menjadi "Menunggu tayang…" sampai situs selesai diperbarui (tekan ⟳ untuk memeriksa lagi). Token baru tetap disiapkan di tab Terapkan.
+**Pintasan dari Jadwal Berlangsung.** Selama draf belum sama dengan yang tayang dan sudah ada gubahan sejak sinkron terakhir, bilah [[Jadwal Berlangsung]] menampilkan tombol hijau **Terapkan** di samping lencana "Belum diterapkan". Bila data di perangkat ini sama persis dengan yang tersimpan di GitHub pada sinkron terakhir (belum ada gubahan), lencananya **Terkini** dan tombol Terapkan tidak muncul; lencana berganti "Belum diterapkan" begitu Anda mengubah sesuatu. Tombol ini membuka jendela kecil berisi pemeriksaan bentrok (pekan dari hari ini), kotak PIN bila brankas terkunci, dan catatan perubahan untuk pesan commit. Prosesnya sama persis dengan tab Terapkan. Setelah berhasil, lencana menjadi "Menunggu tayang…" sampai situs selesai diperbarui (tekan ⟳ untuk memeriksa lagi). Token baru tetap disiapkan di tab Terapkan.
 
 Membuat token GitHub (sekali saja):
 
@@ -719,7 +719,7 @@ export const KATEGORI: KategoriTanya[] = [
     butir: [
       { t: 'Apa beda Terapkan dan Sinkron?', j: 'Terapkan menerbitkan versi publik yang tersaring (data/terbit/jadwal.json). Sinkron menyimpan seluruh data kerja admin (data/admin/proyek.json) agar bisa dipakai di perangkat lain. Keduanya ke repo GitHub yang sama, tetapi berkas berbeda.' },
       { t: 'Bisakah menerapkan tanpa membuka tab Terapkan?', j: 'Bisa. Di [[Jadwal Berlangsung]], tombol hijau **Terapkan** muncul di samping lencana "Belum diterapkan". Jendela kecilnya berisi pemeriksaan bentrok, PIN bila brankas terkunci, dan catatan perubahan untuk pesan commit. Tombol itu tidak muncul bila draf sudah sama dengan yang tayang.' },
-      { t: 'Arti LOKAL, TERKUNCI, dan REPO di tombol Sinkron?', j: 'LOKAL (abu-abu): perangkat ini tidak punya token GitHub; draf hanya di peramban ini, tetapi Sinkron tetap bisa mengambil data dari GitHub. TERKUNCI (kuning): token tersimpan tetapi PIN belum dimasukkan pada sesi ini. REPO (hijau): token terbuka, Sinkron bisa mengirim ke GitHub. Fungsi klik sama dalam ketiga keadaan.' },
+      { t: 'Arti LOKAL, TERKUNCI, dan TERSAMBUNG di tombol Sinkron?', j: 'LOKAL (abu-abu): perangkat ini tidak punya token GitHub; draf hanya di peramban ini, tetapi Sinkron tetap bisa mengambil data dari GitHub. TERKUNCI (kuning): token tersimpan tetapi PIN belum dimasukkan pada sesi ini. TERSAMBUNG (hijau): token terbuka, Sinkron bisa mengirim ke GitHub. Fungsi klik sama dalam ketiga keadaan.' },
       { t: 'Apakah Terapkan juga menyimpan draf saya ke GitHub?', j: 'Tidak. Lakukan Sinkron terpisah agar data kerja tersimpan.' },
       { t: 'Apa saja yang tidak ikut terbit?', j: 'Aturan dan akses ruang, catatan admin kegiatan, pelanggaran yang diterima, ruang terkunci, tugas mengawas, kelas tanpa ruang, kantong sementara, preferensi penyusun, dan pengaturan Asisten.' },
       { t: 'Terapkan berhasil tetapi tidak ada commit baru.', j: 'Isi versi terbit sama dengan yang sudah ada di repo, jadi tidak perlu commit.' },

@@ -3,7 +3,7 @@ import { brankasSesi } from './brankasSesi';
 import { esc } from './util';
 
 /**
- * Bilah atas admin: ikon tab, lampu bentrok, tombol Sinkron yang menandai Lokal/Repo, serta menu Impor dan Ekspor
+ * Bilah atas admin: ikon tab, lampu bentrok, tombol Sinkron yang menandai Lokal/Tersambung, serta menu Impor dan Ekspor
  * (masing-masing satu tombol yang memilih JSON atau Excel). Impor Excel tidak lagi menjadi tab di bilah tab; halamannya
  * dibuka dari menu Impor.
  */
@@ -17,8 +17,9 @@ export const IKON_KEPALA = {
   inspektur: svg('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'),
   master: svg('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
   skema: svg('<path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3.5"/><path d="M18 14.6V16l1 .8"/>'),
-  impor: svg('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>'),
-  ekspor: svg('<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 21h14"/>'),
+  // Impor = berkas dengan panah masuk; Ekspor = ikon bagikan (tiga titik terhubung), supaya tidak dikira unduh/unggah
+  impor: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15h7M12 12l-3 3 3 3"/>'),
+  ekspor: svg('<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.7 7.4-4.4M8.3 13.3l7.4 4.4"/>'),
   susun: svg('<path d="m4 20 10-10M14 4v2M14 12v2M10 8h2M16 8h2"/><path d="M19 3l.7 1.6L21 5.3l-1.3.7L19 7.6l-.7-1.6L17 5.3l1.3-.7z"/>'),
   terapkan: svg('<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>'),
   panduan: svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/>', 18),
@@ -35,17 +36,17 @@ export const IKON_KEPALA = {
 export const TAB_KEPALA: { id: Tab; label: string; ikon: string; ikonSaja?: boolean }[] = [
   { id: 'langsung', label: 'Jadwal Berlangsung', ikon: IKON_KEPALA.langsung },
   { id: 'grid', label: 'Periode & Jadwal', ikon: IKON_KEPALA.grid },
-  { id: 'inspektur', label: 'Conflict Inspector', ikon: IKON_KEPALA.inspektur },
-  { id: 'master', label: 'Master Data', ikon: IKON_KEPALA.master },
-  { id: 'skema', label: 'Skema & Kalender', ikon: IKON_KEPALA.skema },
   { id: 'susun', label: 'Susun Otomatis', ikon: IKON_KEPALA.susun },
+  { id: 'inspektur', label: 'Conflict Inspector', ikon: IKON_KEPALA.inspektur },
   { id: 'terapkan', label: 'Terapkan', ikon: IKON_KEPALA.terapkan },
+  { id: 'skema', label: 'Skema & Kalender', ikon: IKON_KEPALA.skema },
+  { id: 'master', label: 'Master Data', ikon: IKON_KEPALA.master },
   { id: 'panduan', label: 'Panduan', ikon: IKON_KEPALA.panduan, ikonSaja: true },
 ];
 
 export type MenuKepala = '' | 'impor' | 'ekspor';
 
-/** Keadaan sambungan tombol Sinkron: Repo = token GitHub terbuka, Terkunci = brankas ada tetapi PIN belum dimasukkan, Lokal = tanpa token. */
+/** Keadaan sambungan tombol Sinkron: Tersambung (kunci 'repo') = token GitHub terbuka, Terkunci = brankas ada tetapi PIN belum dimasukkan, Lokal = tanpa token. */
 export type KeadaanSambung = 'repo' | 'terkunci' | 'lokal' | 'memuat';
 
 export function keadaanSambung(): KeadaanSambung {
@@ -57,13 +58,13 @@ export function keadaanSambung(): KeadaanSambung {
 }
 
 const SAMBUNG: Record<KeadaanSambung, { titik: string; label: string; judul: string }> = {
-  repo: { titik: 'bg-emerald-400', label: 'Repo', judul: 'Terhubung ke repo GitHub (token terbuka). Klik untuk membandingkan dan menyamakan data admin dengan GitHub.' },
+  repo: { titik: 'bg-emerald-400', label: 'Tersambung', judul: 'Tersambung ke GitHub (token terbuka). Klik untuk membandingkan dan menyamakan data admin dengan GitHub.' },
   terkunci: { titik: 'bg-amber-400', label: 'Terkunci', judul: 'Lokal: token GitHub tersimpan tetapi terkunci. Klik Sinkron untuk membuka dengan PIN, atau tetap mengambil data dari GitHub.' },
   lokal: { titik: 'bg-slate-400', label: 'Lokal', judul: 'Lokal: tanpa token GitHub, draf hanya di peramban ini. Klik Sinkron tetap bisa mengambil data dari GitHub; mengirim perlu token.' },
   memuat: { titik: 'bg-slate-500', label: '…', judul: 'Bandingkan dan samakan data admin dengan GitHub' },
 };
 
-/** Tombol Sinkron: fungsi klik tetap sama (membuka jendela Sinkron); titik warna + label kecil menandai Lokal/Repo. */
+/** Tombol Sinkron: fungsi klik tetap sama (membuka jendela Sinkron); titik warna + label kecil menandai Lokal/Tersambung. */
 export function tombolSinkron(): string {
   const s = SAMBUNG[keadaanSambung()];
   return `<button class="tombol inline-flex items-center gap-1.5 !px-2 sm:!px-3" data-aksi="snBuka" data-sambung="${keadaanSambung()}" title="${esc(s.judul)}" aria-label="Sinkron (${esc(s.label)})">${IKON_KEPALA.sinkron}<span class="hidden sm:inline">Sinkron</span><span class="inline-flex items-center gap-1 rounded-full bg-white/10 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide"><span class="h-1.5 w-1.5 rounded-full ${s.titik}"></span>${esc(s.label)}</span></button>`;
