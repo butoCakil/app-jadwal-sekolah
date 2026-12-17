@@ -66,13 +66,13 @@ function kartuBrankas(): string {
       <li>Atur masa berlaku (mis. 90 hari), buat token, lalu tempel di sini. Token hanya muncul sekali di GitHub.</li></ol>`;
   if (!vs.brankas) {
     return `<div class="${KOTAK}"><h3 class="mb-1 font-bold">Siapkan akses ke repo</h3>
-      <p class="text-sm text-slate-600">Token GitHub disimpan <b>terenkripsi dengan PIN di peramban ini</b> (brankas yang sama dengan kunci Gemini). Tidak pernah masuk ke repo atau dikirim ke tempat lain selain GitHub.</p>
+      <p class="text-sm text-slate-600">Token GitHub disimpan <b>terenkripsi dengan PIN di peramban ini</b>. PIN ini hanya untuk token; kunci Gemini asisten tidak memerlukan PIN. Token tidak pernah masuk ke repo atau dikirim ke tempat lain selain GitHub. Tanpa token, data tetap bisa dibaca dari GitHub tetapi tidak bisa diterapkan.</p>
       ${petunjukToken}
       <div class="mt-3 grid gap-2 sm:grid-cols-3"><label class="text-sm">PIN (minimal ${PIN_MINIMAL} karakter)<input id="tpPin" type="password" class="isian mt-1 w-full" autocomplete="new-password"></label>
         <label class="text-sm">Ulangi PIN<input id="tpPin2" type="password" class="isian mt-1 w-full" autocomplete="new-password"></label>
         <label class="text-sm">Token GitHub<input id="tpToken" type="password" class="isian mt-1 w-full" autocomplete="off"></label></div>
       <div class="mt-3"><button class="tombol !bg-navy-600 !text-white" data-aksi="tpBuat">Simpan dan buka</button></div>
-      <p class="mt-2 text-xs text-slate-500">PIN tidak bisa dipulihkan. Bila lupa, brankas dihapus dan token (dan kunci Gemini) dimasukkan lagi.</p></div>`;
+      <p class="mt-2 text-xs text-slate-500">PIN tidak bisa dipulihkan. Bila lupa, brankas dihapus dan token dimasukkan lagi (kunci Gemini tidak ikut terhapus).</p></div>`;
   }
   if (!vs.terbuka) {
     return `<div class="${KOTAK}"><h3 class="mb-1 font-bold">Buka brankas</h3><p class="text-sm text-slate-600">Masukkan PIN untuk memakai token GitHub pada sesi ini.</p>

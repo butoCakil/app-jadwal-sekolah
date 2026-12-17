@@ -48,17 +48,24 @@ describe('jendela Asisten AI: alur dari brankas sampai usulan diterapkan', () =>
     const { k, p } = buatKonteks();
     expect(renderAi(k)).toContain('Memuat');
     await tunggu(() => renderAi(k).includes('Siapkan Asisten Jadwal'));
-    expect(renderAi(k)).toContain('terenkripsi');
+    expect(renderAi(k)).toContain('hanya di peramban ini');
+    expect(renderAi(k)).not.toContain('id="aiPin"'); // cukup kunci API, tanpa PIN
 
-    // PIN tidak sama ditolak, lalu dibuat dengan benar
-    Object.assign(nilaiForm, { aiPin: '2468', aiPin2: '1111', aiLabel: 'Uji', aiKunciBaru: 'KUNCI-PALSU-UNTUK-UJI-1234567890' });
+    // kunci terlalu pendek ditolak, lalu disimpan dengan benar (tanpa PIN)
+    Object.assign(nilaiForm, { aiLabel: 'Uji', aiKunciBaru: 'PENDEK' });
     klikAi(k, tombol('aiBuat'));
-    await tunggu(() => renderAi(k).includes('Kedua PIN tidak sama'));
-    nilaiForm.aiPin2 = '2468';
+    await tunggu(() => renderAi(k).includes('Kunci API terlalu pendek'));
+    nilaiForm.aiKunciBaru = 'KUNCI-PALSU-UNTUK-UJI-1234567890';
     klikAi(k, tombol('aiBuat'));
     await tunggu(() => renderAi(k).includes('Apa yang ingin Anda ketahui'));
     expect(renderAi(k)).toContain('jadwal induk');
     expect(renderAi(k)).not.toContain('KUNCI-PALSU'); // kunci tidak tampil di mana pun pada percakapan
+    // tanpa token GitHub: status Lokal, bukan galat; menekan sinkron membuka pengaturan dengan penjelasan
+    expect(renderAi(k)).toContain('>Lokal</button>');
+    klikAi(k, tombol('aiSinkron'));
+    await tunggu(() => renderAi(k).includes('Status: Lokal.'));
+    expect(renderAi(k)).not.toContain('Gagal sinkron');
+    klikAi(k, tombol('aiLayar', { layar: 'chat' }));
 
     // kirim pesan; Gemini palsu mengembalikan usulan
     const fetchPalsu = vi.fn(async () => balasanGemini({ jawaban: 'PRE jadi 6 JP.', instruksi: [{ op: 'ubahJp', sasaran: { rombel: ['XII TE 1'], mapel: ['PRE'] }, jp: 6 }] }));

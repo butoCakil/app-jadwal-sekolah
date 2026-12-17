@@ -1,6 +1,6 @@
 import { bacaAi, tulisAi } from '../io/simpan';
 import { PIN_MINIMAL, samarkan } from '../ai/brankas';
-import { aturIngat, brankasSesi, bukaDenganPin, buatBrankas, gantiPin, hapusBrankasSesi, kunciSesi, muatBrankas, PILIHAN_INGAT_HARI, simpanBrankas } from './brankasSesi';
+import { aturIngat, brankasSesi, bukaDenganPin, buatBrankas, gantiPin, hapusBrankasSesi, hapusKunciPerangkat, kunciSesi, muatBrankas, PILIHAN_INGAT_HARI, simpanBrankas, simpanKunci } from './brankasSesi';
 import { klienGemini } from '../ai/klien';
 import { MODEL_REKOMENDASI, PENGATURAN_BAWAAN, PengaturRotasi, statusKosong, type PengaturanAi, type StatusRotasi } from '../ai/rotasi';
 import { SesiAi, type Giliran } from '../ai/sesi';
@@ -25,8 +25,8 @@ import type { Konteks } from './konteks';
 /**
  * Asisten Jadwal: balon mengambang di semua halaman admin yang membuka jendela percakapan. AI hanya mengusulkan instruksi
  * terstruktur; usulan diperiksa validator, lalu admin meninjau butir demi butir dan memutuskan Terapkan atau Tolak. Riwayat
- * percakapan tersimpan di peramban dan bisa disinkronkan ke GitHub; kunci API dan token tetap di brankas ber-PIN (perangkat
- * mengingatnya beberapa hari agar PIN tidak diminta berulang).
+ * percakapan tersimpan di peramban dan bisa disinkronkan ke GitHub bila token GitHub ada. Kunci API cukup dimasukkan sekali
+ * (tanpa PIN); token GitHub opsional dan tetap di brankas ber-PIN. Tanpa token, status sinkron "Lokal" (bukan galat).
  */
 
 type Layar = 'chat' | 'riwayat' | 'pengaturan' | 'catatan';
@@ -64,6 +64,8 @@ interface StatusAi {
 }
 
 const vs = brankasSesi;
+/** Asisten siap dipakai: ada kunci API di perangkat ini (tanpa PIN). */
+const siap = (): boolean => vs.kunci.length > 0;
 const st: StatusAi = {
   dimuat: false,
   memuat: false,
@@ -198,7 +200,12 @@ async function jalankanSinkron(manual: boolean): Promise<void> {
   if (st.sinkron.fase === 'jalan') return;
   if (!vs.terbuka || !vs.token) {
     if (manual) {
-      st.sinkron = { ...st.sinkron, fase: 'galat', pesan: 'Token GitHub belum diisi atau brankas terkunci. Isi token di Pengaturan.' };
+      // tanpa token bukan galat: riwayat memang hanya di perangkat ini
+      st.layar = 'pengaturan';
+      st.galat = '';
+      st.info = vs.brankas && !vs.terbuka
+        ? 'Lokal: token GitHub terkunci. Buka dengan PIN di bagian Token GitHub untuk menyinkronkan.'
+        : 'Lokal: riwayat percakapan hanya tersimpan di perangkat ini. Sinkron ke GitHub memerlukan token GitHub (opsional, untuk admin pemegang data).';
       gambarAi();
     }
     return;
@@ -246,10 +253,10 @@ const ringkasHasil = (h: HasilSusun) => `${h.terjadwal} dari ${h.total} JP terte
 
 /** Brankas bisa dibuka dari tab Terapkan atau otomatis saat dimuat; sinkronkan rotasi dan pengamat bila perlu. */
 function selaraskan(): void {
-  if (vs.terbuka && !st.rotasi) {
+  if (siap() && !st.rotasi) {
     buatRotasi();
     pasangPengamatSusun((h) => st.sesi.catatHasilSusun(ringkasHasil(h)));
-  } else if (!vs.terbuka && st.rotasi) {
+  } else if (!siap() && st.rotasi) {
     st.rotasi = null;
     pasangPengamatSusun(null);
   }
@@ -396,19 +403,23 @@ function tombolIkon(aksi: string, ikon: string, judul: string, tambahan = ''): s
 
 function statusKepala(): string {
   if (!st.dimuat) return 'Memuat…';
-  if (!vs.brankas) return 'Belum disiapkan';
-  if (!vs.terbuka) return 'Terkunci';
+  if (!siap()) return 'Belum disiapkan';
   return `<span class="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-400 align-middle"></span>Siap · ${esc(st.pengaturan.model)}`;
 }
 
 function chipSinkron(): string {
-  if (!st.dimuat || !vs.terbuka) return '';
+  if (!st.dimuat || !siap()) return '';
   const s = st.sinkron;
+  if (!vs.terbuka || !vs.token) {
+    const terkunci = !!vs.brankas && !vs.terbuka;
+    const judul = terkunci ? 'Riwayat hanya di perangkat ini; token GitHub terkunci (buka dengan PIN di Pengaturan)' : 'Riwayat hanya di perangkat ini; sinkron ke GitHub perlu token (opsional)';
+    return `<button class="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-slate-200 hover:bg-white/20" data-aksi="aiSinkron" title="${esc(judul)}">${IKON.sinkron}${terkunci ? 'Lokal · token terkunci' : 'Lokal'}</button>`;
+  }
   const teks =
     s.fase === 'jalan' ? 'Menyinkronkan…'
     : s.fase === 'ok' ? `Tersinkron ${jam(s.waktu ?? Date.now())}`
     : s.fase === 'galat' ? 'Gagal sinkron'
-    : vs.token ? 'Belum disinkron' : 'Lokal saja';
+    : 'Belum disinkron';
   const warna = s.fase === 'galat' ? 'bg-red-500/20 text-red-100' : s.fase === 'ok' ? 'bg-emerald-500/20 text-emerald-100' : 'bg-white/10 text-slate-200';
   return `<button class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${warna} hover:bg-white/20" data-aksi="aiSinkron" title="${esc(s.pesan || 'Sinkronkan riwayat dan pengaturan dengan GitHub')}">${IKON.sinkron}${esc(teks)}</button>`;
 }
@@ -423,9 +434,9 @@ function kepala(): string {
   return `<div class="shrink-0 bg-navy-800 px-3 py-2 text-white"><div class="flex items-center gap-1">
     ${kiri}
     <div class="ml-1 min-w-0 flex-1 truncate text-[15px] font-bold leading-tight" title="${esc(judul)}">${judul}</div>
-    ${vs.terbuka && st.layar !== 'riwayat' ? tombolIkon('aiLayar', IKON.riwayat, 'Riwayat percakapan', 'data-layar="riwayat"') : ''}
-    ${vs.terbuka ? tombolIkon('aiBaru', IKON.baru, 'Percakapan baru') : ''}
-    ${vs.terbuka && st.layar !== 'pengaturan' ? tombolIkon('aiLayar', IKON.atur, 'Pengaturan', 'data-layar="pengaturan"') : ''}
+    ${siap() && st.layar !== 'riwayat' ? tombolIkon('aiLayar', IKON.riwayat, 'Riwayat percakapan', 'data-layar="riwayat"') : ''}
+    ${siap() ? tombolIkon('aiBaru', IKON.baru, 'Percakapan baru') : ''}
+    ${siap() && st.layar !== 'pengaturan' ? tombolIkon('aiLayar', IKON.atur, 'Pengaturan', 'data-layar="pengaturan"') : ''}
     <span class="hidden sm:inline-grid">${tombolIkon('aiLebar', IKON.lebar, st.lebar ? 'Persempit jendela' : 'Lebarkan jendela')}</span>
     ${tombolIkon('aiTutupJendela', IKON.tutup, 'Tutup (percakapan tersimpan)')}
   </div><div class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-300"><span class="min-w-0 truncate">${statusKepala()}</span>${chipSinkron()}</div></div>`;
@@ -433,25 +444,51 @@ function kepala(): string {
 
 const KELAS_KOTAK = 'mx-auto w-full max-w-md p-4';
 
-function formBuat(): string {
-  const opsi = PILIHAN_INGAT_HARI.map((h) => `<option value="${h}" ${h === vs.ingatHari ? 'selected' : ''}>${h === 0 ? 'Jangan ingat (PIN setiap sesi)' : `Ingat ${h} hari`}</option>`).join('');
-  return `<div class="${KELAS_KOTAK}"><div class="mb-3 flex items-center gap-3">${logoAi(44)}<div><h2 class="text-lg font-bold leading-tight">Siapkan Asisten Jadwal</h2><p class="text-xs text-slate-500">Sekali saja di perangkat ini</p></div></div>
-    <p class="text-sm text-slate-600">Asisten memakai Gemini dari akun Google Anda sendiri. Kunci API disimpan <b>terenkripsi dengan PIN di peramban ini</b>; tidak pernah dikirim ke repo atau ke orang lain. Kunci gratis dibuat di <b>aistudio.google.com/apikey</b>.</p>
-    <div class="mt-3 grid gap-2">
-      <label class="text-sm">PIN (minimal ${PIN_MINIMAL} karakter)<input id="aiPin" type="password" class="isian mt-1 w-full" autocomplete="new-password"></label>
-      <label class="text-sm">Ulangi PIN<input id="aiPin2" type="password" class="isian mt-1 w-full" autocomplete="new-password"></label>
-      <label class="text-sm">Label kunci pertama<input id="aiLabel" class="isian mt-1 w-full" placeholder="mis. Akun Benny"></label>
-      <label class="text-sm">Kunci API Gemini<input id="aiKunciBaru" type="password" class="isian mt-1 w-full" autocomplete="off"></label>
-      <label class="text-sm">PIN diingat perangkat ini<select id="aiIngat" class="isian mt-1 w-full">${opsi}</select></label></div>
-    <div class="mt-3"><button class="tombol !bg-navy-600 !text-white" data-aksi="aiBuat">Simpan dan buka</button></div>
-    <p class="mt-2 text-xs text-slate-500">PIN tidak bisa dipulihkan. Bila lupa, brankas dihapus dan kunci dimasukkan lagi.</p></div>`;
+function opsiIngat(): string {
+  return PILIHAN_INGAT_HARI.map((h) => `<option value="${h}" ${h === vs.ingatHari ? 'selected' : ''}>${h === 0 ? 'Jangan ingat (PIN setiap sesi)' : `Ingat ${h} hari`}</option>`).join('');
 }
 
-function formBuka(): string {
-  const opsi = PILIHAN_INGAT_HARI.map((h) => `<option value="${h}" ${h === vs.ingatHari ? 'selected' : ''}>${h === 0 ? 'Jangan ingat' : `Ingat ${h} hari`}</option>`).join('');
-  return `<div class="${KELAS_KOTAK}"><div class="mb-3 flex items-center gap-3">${logoAi(44)}<div><h2 class="text-lg font-bold leading-tight">Buka brankas kunci</h2><p class="text-xs text-slate-500">Masukkan PIN sekali; perangkat ini mengingatnya sesuai pilihan.</p></div></div>
-    <div class="grid gap-2"><input id="aiPin" type="password" class="isian w-full" placeholder="PIN" autocomplete="current-password"><select id="aiIngat" class="isian w-full" aria-label="Lama PIN diingat">${opsi}</select><button class="tombol !bg-navy-600 !text-white" data-aksi="aiBuka">Buka</button></div>
-    <div class="mt-3"><button class="text-xs text-red-700 underline" data-aksi="aiHapusBrankas">Lupa PIN: hapus brankas</button></div></div>`;
+/** Siapkan asisten: cukup kunci API, tanpa PIN. Bila ada brankas lama yang mungkin masih berisi kunci, tawarkan membukanya. */
+function formBuat(): string {
+  const lama = vs.kunciLamaMungkin
+    ? `<div class="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3"><div class="text-sm font-semibold">Sudah pernah menyiapkan asisten dengan PIN?</div>
+        <p class="mt-0.5 text-xs text-slate-500">Masukkan PIN lama: kunci API di brankas lama dipindahkan ke sini (tanpa PIN lagi), token GitHub tetap ber-PIN.</p>
+        <div class="mt-2 flex flex-wrap gap-2"><input id="aiPin" type="password" class="isian min-w-0 flex-1" placeholder="PIN lama" autocomplete="current-password"><button class="tombol" data-aksi="aiBuka">Buka</button></div>
+        <div class="mt-2"><button class="text-xs text-red-700 underline" data-aksi="aiHapusBrankas">Lupa PIN: hapus brankas lama</button></div></div>`
+    : '';
+  return `<div class="${KELAS_KOTAK}"><div class="mb-3 flex items-center gap-3">${logoAi(44)}<div><h2 class="text-lg font-bold leading-tight">Siapkan Asisten Jadwal</h2><p class="text-xs text-slate-500">Sekali saja di perangkat ini, cukup kunci API</p></div></div>
+    <p class="text-sm text-slate-600">Asisten memakai Gemini dari akun Google Anda sendiri. Kunci API disimpan <b>hanya di peramban ini</b>; tidak pernah dikirim ke repo atau ke orang lain. Kunci gratis dibuat di <b>aistudio.google.com/apikey</b>.</p>
+    <div class="mt-3 grid gap-2">
+      <label class="text-sm">Label kunci<input id="aiLabel" class="isian mt-1 w-full" placeholder="mis. Akun pribadi"></label>
+      <label class="text-sm">Kunci API Gemini<input id="aiKunciBaru" type="password" class="isian mt-1 w-full" autocomplete="off"></label></div>
+    <div class="mt-3"><button class="tombol !bg-navy-600 !text-white" data-aksi="aiBuat">Simpan dan mulai</button></div>
+    <p class="mt-2 text-xs text-slate-500">Siapa pun yang memakai peramban ini bisa memakai kunci Anda. Di komputer bersama, hapus kunci lewat Pengaturan setelah selesai. Tanpa token GitHub, perubahan hanya tersimpan di perangkat ini dan riwayat tidak disinkron (status Lokal).</p>${lama}</div>`;
+}
+
+/** Kartu token GitHub (opsional, ber-PIN) di Pengaturan. */
+function kartuToken(kartu: string): string {
+  const intro = `<h3 class="mb-1 font-bold">Token GitHub <span class="text-xs font-normal text-slate-500">(opsional)</span></h3>
+      <p class="text-xs text-slate-500">Hanya untuk admin pemegang data asli: dipakai untuk menyinkronkan riwayat asisten, tombol Sinkron, dan tab Terapkan. Token disimpan terenkripsi dengan PIN. Tanpa token, asisten tetap bisa dipakai; statusnya Lokal.</p>`;
+  if (!vs.brankas) {
+    return `<div class="${kartu}">${intro}
+      <div class="mt-2 grid gap-2"><input id="aiToken" type="password" class="isian w-full" placeholder="Token GitHub (github_pat_…)" autocomplete="off">
+        <div class="grid grid-cols-2 gap-2"><input id="aiPin" type="password" class="isian min-w-0" placeholder="PIN (min. ${PIN_MINIMAL})" autocomplete="new-password"><input id="aiPin2" type="password" class="isian min-w-0" placeholder="Ulangi PIN" autocomplete="new-password"></div>
+        <label class="text-sm">PIN diingat perangkat ini<select id="aiIngat" class="isian mt-1 w-full">${opsiIngat()}</select></label>
+        <button class="tombol" data-aksi="aiBuatToken">Simpan token</button></div>
+      <p class="mt-1 text-xs text-slate-500">PIN tidak bisa dipulihkan. Bila lupa, hapus token lalu masukkan lagi.</p></div>`;
+  }
+  if (!vs.terbuka) {
+    return `<div class="${kartu}">${intro}
+      <div class="mt-2 grid gap-2"><input id="aiPin" type="password" class="isian w-full" placeholder="PIN" autocomplete="current-password"><select id="aiIngat" class="isian w-full" aria-label="Lama PIN diingat">${opsiIngat()}</select><button class="tombol" data-aksi="aiBuka">Buka token</button></div>
+      <div class="mt-2"><button class="text-xs text-red-700 underline" data-aksi="aiHapusBrankas">Lupa PIN: hapus token</button></div></div>`;
+  }
+  return `<div class="${kartu}">${intro}
+      <div class="mt-2 text-xs text-slate-600">${vs.token ? `Token tersimpan (<span class="font-mono">${esc(samarkan(vs.token))}</span>), dipakai juga oleh tab Terapkan dan tombol Sinkron.` : 'Brankas terbuka, tetapi belum ada token.'}</div>
+      <div class="mt-1 flex flex-wrap gap-2"><input id="aiToken" type="password" class="isian min-w-0 flex-1" placeholder="${vs.token ? 'Ganti token (github_pat_…)' : 'Token GitHub (github_pat_…)'}" autocomplete="off"><button class="tombol" data-aksi="aiSimpanToken">Simpan token</button></div>
+      <p class="mt-2 text-xs text-slate-500">${vs.ingatSampai ? `PIN diingat sampai ${esc(new Date(vs.ingatSampai).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}.` : 'PIN tidak diingat; diminta setiap peramban dibuka.'} Yang tersimpan hanya kunci turunan yang tidak bisa diekspor, bukan PIN dan bukan token.</p>
+      <label class="mt-2 block text-sm">Lama PIN diingat<select id="aiIngat" class="isian mt-1 w-full">${opsiIngat()}</select></label>
+      <div class="mt-2 flex flex-wrap items-end gap-2"><button class="tombol" data-aksi="aiKunci">Kunci token sekarang</button><button class="tombol !text-red-700" data-aksi="aiHapusBrankas">Hapus token</button></div>
+      <div class="mt-2 flex flex-wrap items-end gap-2"><label class="min-w-0 flex-1 text-sm">PIN baru<input id="aiPinBaru" type="password" class="isian mt-1 w-full" autocomplete="new-password"></label><button class="tombol" data-aksi="aiGantiPin">Ganti PIN</button></div></div>`;
 }
 
 const CONTOH = [
@@ -565,26 +602,24 @@ function renderPengaturan(): string {
     .map((r) => `<tr class="border-t border-slate-100"><td class="py-0.5 pr-2">${esc(r.label)}</td><td class="pr-2 font-mono text-xs">${esc(r.model)}</td><td class="pr-2 text-right">${r.permintaanHariIni} / ${r.batasHarian}</td></tr>`)
     .join('');
   const galat = (st.rotasi?.status.galat ?? []).slice(0, 5).map((g) => `<div>${esc(new Date(g.t).toLocaleTimeString('id-ID'))} · ${esc(g.kunci)} · ${esc(g.model)} · ${g.status}: ${esc(g.pesan)}</div>`).join('');
-  const opsiIngat = PILIHAN_INGAT_HARI.map((h) => `<option value="${h}" ${h === vs.ingatHari ? 'selected' : ''}>${h === 0 ? 'Jangan ingat (PIN setiap sesi)' : `Ingat ${h} hari`}</option>`).join('');
   const sk = st.sinkron;
+  const adaToken = vs.terbuka && !!vs.token;
   const kartu = 'rounded-xl border border-slate-200 bg-white p-3 shadow-sm';
   return `<div class="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-100/70 p-3">
     ${st.info ? `<div class="rounded-lg bg-emerald-50 p-2 text-sm text-emerald-800">${esc(st.info)}</div>` : ''}
-    <div class="${kartu}"><h3 class="mb-1 font-bold">Perangkat ini</h3>
-      <p class="text-xs text-slate-500">${vs.ingatSampai ? `PIN diingat sampai ${esc(new Date(vs.ingatSampai).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}.` : 'PIN tidak diingat; diminta setiap peramban dibuka.'} Yang tersimpan hanya kunci turunan yang tidak bisa diekspor, bukan PIN dan bukan isi brankas.</p>
-      <label class="mt-2 block text-sm">Lama PIN diingat<select id="aiIngat" class="isian mt-1 w-full">${opsiIngat}</select></label>
-      <div class="mt-2 flex flex-wrap items-end gap-2"><button class="tombol" data-aksi="aiKunci">Kunci sekarang</button><button class="tombol !text-red-700" data-aksi="aiHapusBrankas">Hapus brankas</button></div>
-      <div class="mt-2 flex flex-wrap items-end gap-2"><label class="min-w-0 flex-1 text-sm">PIN baru<input id="aiPinBaru" type="password" class="isian mt-1 w-full" autocomplete="new-password"></label><button class="tombol" data-aksi="aiGantiPin">Ganti PIN</button></div></div>
     <div class="${kartu}"><h3 class="mb-1 font-bold">Sinkron ke GitHub</h3>
       <p class="text-xs text-slate-600">Riwayat percakapan dan pengaturan model disalin ke <span class="font-mono">data/admin/ai.json</span> di repo (digabung per percakapan; yang terakhir diubah menang). Kunci API dan token tidak ikut. <b>Repo ini publik: isi percakapan dapat dibaca siapa pun yang tahu alamatnya, jadi jangan menulis data pribadi di chat.</b></p>
+      ${adaToken ? '' : '<p class="mt-2 rounded bg-slate-50 p-2 text-xs text-slate-600"><b>Status: Lokal.</b> Riwayat hanya tersimpan di perangkat ini sampai token GitHub diisi di bawah. Ini bukan galat.</p>'}
       <label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" id="aiOtomatis" ${sk.otomatis ? 'checked' : ''}> Sinkron otomatis setelah percakapan berubah</label>
-      <div class="mt-2 flex flex-wrap items-center gap-2"><button class="tombol !bg-navy-600 !text-white" data-aksi="aiSinkron" ${sk.fase === 'jalan' ? 'disabled' : ''}>${sk.fase === 'jalan' ? 'Menyinkronkan…' : 'Sinkron sekarang'}</button><span class="text-xs ${sk.fase === 'galat' ? 'text-red-700' : 'text-slate-500'}">${esc(sk.fase === 'galat' ? (sk.pesan ?? '') : sk.fase === 'ok' ? `Terakhir ${jam(sk.waktu ?? Date.now())}${sk.pesan ? ` · ${sk.pesan}` : ''}` : '')}</span></div>
-      <div class="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-600">${vs.token ? `Token GitHub tersimpan di brankas (<span class="font-mono">${esc(samarkan(vs.token))}</span>), dipakai juga oleh tab Terapkan dan tombol Sinkron.` : 'Belum ada token GitHub di brankas.'}
-        <div class="mt-1 flex flex-wrap gap-2"><input id="aiToken" type="password" class="isian min-w-0 flex-1" placeholder="${vs.token ? 'Ganti token (github_pat_…)' : 'Token GitHub (github_pat_…)'}" autocomplete="off"><button class="tombol" data-aksi="aiSimpanToken">Simpan token</button></div></div></div>
+      <div class="mt-2 flex flex-wrap items-center gap-2"><button class="tombol !bg-navy-600 !text-white" data-aksi="aiSinkron" ${sk.fase === 'jalan' || !adaToken ? 'disabled' : ''}>${sk.fase === 'jalan' ? 'Menyinkronkan…' : 'Sinkron sekarang'}</button><span class="text-xs ${sk.fase === 'galat' ? 'text-red-700' : 'text-slate-500'}">${esc(sk.fase === 'galat' ? (sk.pesan ?? '') : sk.fase === 'ok' ? `Terakhir ${jam(sk.waktu ?? Date.now())}${sk.pesan ? ` · ${sk.pesan}` : ''}` : '')}</span></div>
+</div>
+    ${kartuToken(kartu)}
     <div class="${kartu}"><h3 class="mb-2 font-bold">Kunci API</h3>
       <div>${barisKunci || '<p class="text-sm text-slate-500">Belum ada kunci.</p>'}</div>
       <div class="mt-3 grid min-w-0 gap-2 border-t border-slate-100 pt-3"><input id="aiLabel" class="isian min-w-0" placeholder="Label"><input id="aiKunciBaru" type="password" class="isian min-w-0" placeholder="Kunci API Gemini" autocomplete="off"><button class="tombol" data-aksi="aiTambahKunci">Tambah kunci</button></div>
-      <p class="mt-1 text-xs text-slate-500">Banyak kunci dari akun berbeda memperbesar jatah gratis: model utama dicoba di semua kunci dulu sebelum turun ke model cadangan.</p></div>
+      <p class="mt-1 text-xs text-slate-500">Banyak kunci dari akun berbeda memperbesar jatah gratis: model utama dicoba di semua kunci dulu sebelum turun ke model cadangan.</p>
+      <p class="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-500">Kunci API disimpan tanpa PIN di peramban ini saja. Siapa pun yang memakai peramban ini bisa memakainya; di komputer bersama, hapus setelah selesai.</p>
+      <div class="mt-1"><button class="tombol !text-xs !text-red-700" data-aksi="aiHapusSemuaKunci">Hapus semua kunci dari perangkat ini</button></div></div>
     <div class="${kartu}"><h3 class="mb-2 font-bold">Model dan batas</h3>
       <label class="text-sm">Model utama<input id="aiModel" list="aiDaftarModel" class="isian mt-1 w-full" value="${esc(st.pengaturan.model)}"></label>
       <datalist id="aiDaftarModel">${MODEL_REKOMENDASI.map((m) => `<option value="${esc(m.model)}">`).join('')}</datalist>
@@ -606,10 +641,9 @@ export function renderAi(k: Konteks): string {
     return '<div class="p-4 text-sm text-slate-500">Memuat…</div>';
   }
   selaraskan();
-  const banner = !vs.terbuka && (st.galat || st.info) ? `<div class="mx-auto w-full max-w-md px-4 pt-3"><div class="rounded-lg ${st.galat ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'} p-2 text-sm">${esc(st.galat || st.info)}</div></div>` : '';
+  const banner = !siap() && (st.galat || st.info) ? `<div class="mx-auto w-full max-w-md px-4 pt-3"><div class="rounded-lg ${st.galat ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'} p-2 text-sm">${esc(st.galat || st.info)}</div></div>` : '';
   let badan: string;
-  if (!vs.brankas) badan = `<div class="min-h-0 flex-1 overflow-y-auto">${banner}${formBuat()}</div>`;
-  else if (!vs.terbuka) badan = `<div class="min-h-0 flex-1 overflow-y-auto">${banner}${formBuka()}</div>`;
+  if (!siap()) badan = `<div class="min-h-0 flex-1 overflow-y-auto">${banner}${formBuat()}</div>`;
   else if (st.layar === 'pengaturan') badan = renderPengaturan();
   else if (st.layar === 'riwayat') badan = renderRiwayat();
   else if (st.layar === 'catatan') badan = renderCatatan();
@@ -695,7 +729,7 @@ let tandaTerakhir = '';
 export function segarkanAi(): void {
   if (!akar || !kRef || !st.dimuat) return;
   const k = kRef;
-  const tanda = [st.buka, st.layar, labelKtx(k, konteksInstruksi(k)), vs.terbuka, aktif().sasaran.mode, jumlahMenunggu(aktif()), daftarSemester(k.p).length, k.p.kalender.length].join('|');
+  const tanda = [st.buka, st.layar, labelKtx(k, konteksInstruksi(k)), vs.terbuka, siap(), aktif().sasaran.mode, jumlahMenunggu(aktif()), daftarSemester(k.p).length, k.p.kalender.length].join('|');
   if (tanda === tandaTerakhir) return;
   tandaTerakhir = tanda;
   if (document.activeElement && akar.contains(document.activeElement) && (document.activeElement as HTMLElement).id === 'aiTeks') return;
@@ -713,7 +747,8 @@ function bukaJendela(buka: boolean): void {
 // --------------------------------------------------------------------------------------------------- aksi
 
 async function bukaDengan(k: Konteks, pin: string): Promise<void> {
-  const hari = Number(nilai('aiIngat'));
+  // kotak "PIN lama" di layar siapkan tidak punya pilihan lama ingat: pakai setelan yang ada
+  const hari = document.getElementById('aiIngat') ? Number(nilai('aiIngat')) : NaN;
   if (Number.isInteger(hari) && PILIHAN_INGAT_HARI.includes(hari as (typeof PILIHAN_INGAT_HARI)[number])) await aturIngat(hari);
   await bukaDenganPin(pin);
   selaraskan();
@@ -1065,18 +1100,40 @@ export function klikAi(k: Konteks, el: HTMLElement): boolean {
       return true;
     case 'aiBuat':
       lakukan(async () => {
-        const pin = nilai('aiPin');
         const kunci = nilai('aiKunciBaru').trim();
-        if (pin.length < PIN_MINIMAL) throw new Error(`PIN minimal ${PIN_MINIMAL} karakter.`);
-        if (pin !== nilai('aiPin2')) throw new Error('Kedua PIN tidak sama.');
         if (kunci.length < 20) throw new Error('Kunci API terlalu pendek.');
-        const hari = Number(nilai('aiIngat'));
-        if (PILIHAN_INGAT_HARI.includes(hari as (typeof PILIHAN_INGAT_HARI)[number])) await aturIngat(hari);
-        await buatBrankas(pin, { kunci: [{ id: `k${Date.now().toString(36)}`, label: nilai('aiLabel').trim() || 'Kunci 1', nilai: kunci, aktif: true }] });
+        vs.kunci = [...vs.kunci.filter((x) => x.nilai !== kunci), { id: `k${Date.now().toString(36)}`, label: nilai('aiLabel').trim() || 'Kunci 1', nilai: kunci, aktif: true }];
+        await simpanKunci();
         await simpanPengaturan();
         selaraskan();
-        st.info = 'Brankas dibuat. Kunci tersimpan terenkripsi di peramban ini.';
+        st.info = 'Kunci tersimpan di peramban ini. Asisten siap dipakai.';
         st.galat = '';
+        gambarAi();
+      });
+      return true;
+    case 'aiBuatToken':
+      lakukan(async () => {
+        const token = nilai('aiToken').trim();
+        const pin = nilai('aiPin');
+        if (token.length < 20) throw new Error('Token GitHub terlalu pendek.');
+        if (pin.length < PIN_MINIMAL) throw new Error(`PIN minimal ${PIN_MINIMAL} karakter.`);
+        if (pin !== nilai('aiPin2')) throw new Error('Kedua PIN tidak sama.');
+        const hari = Number(nilai('aiIngat'));
+        if (PILIHAN_INGAT_HARI.includes(hari as (typeof PILIHAN_INGAT_HARI)[number])) await aturIngat(hari);
+        await buatBrankas(pin, { token });
+        st.info = 'Token GitHub disimpan terenkripsi dengan PIN.';
+        st.galat = '';
+        gambarAi();
+        void jalankanSinkron(false);
+      });
+      return true;
+    case 'aiHapusSemuaKunci':
+      if (!confirm('Semua kunci API dihapus dari peramban ini. Token GitHub tidak ikut terhapus. Lanjutkan?')) return true;
+      lakukan(async () => {
+        await hapusKunciPerangkat();
+        selaraskan();
+        st.layar = 'chat';
+        st.info = 'Kunci API dihapus dari perangkat ini.';
         gambarAi();
       });
       return true;
@@ -1086,17 +1143,15 @@ export function klikAi(k: Konteks, el: HTMLElement): boolean {
     case 'aiKunci':
       kunciSesi();
       selaraskan();
-      st.layar = 'chat';
-      st.info = 'Brankas dikunci dan ingatan PIN di perangkat ini dihapus.';
+      st.info = 'Token GitHub dikunci dan ingatan PIN di perangkat ini dihapus. Asisten tetap bisa dipakai (Lokal).';
       gambarAi();
       return true;
     case 'aiHapusBrankas':
-      if (!confirm('Brankas, semua kunci API, dan token GitHub di peramban ini akan dihapus. Lanjutkan?')) return true;
+      if (!confirm('Token GitHub (brankas ber-PIN) di peramban ini akan dihapus. Kunci API yang sudah dipindahkan tidak ikut terhapus. Lanjutkan?')) return true;
       lakukan(async () => {
         await hapusBrankasSesi();
         selaraskan();
-        st.layar = 'chat';
-        st.info = 'Brankas dihapus.';
+        st.info = 'Token GitHub dihapus. Asisten tetap bisa dipakai (Lokal).';
         gambarAi();
       });
       return true;
@@ -1240,6 +1295,7 @@ export function klikAi(k: Konteks, el: HTMLElement): boolean {
       lakukan(async () => {
         const t = nilai('aiToken').trim();
         if (t.length < 20) throw new Error('Token GitHub terlalu pendek.');
+        if (!vs.terbuka) throw new Error('Buka token dengan PIN dulu.');
         vs.token = t;
         await simpanBrankas();
         st.info = 'Token GitHub disimpan di brankas.';
@@ -1254,16 +1310,17 @@ export function klikAi(k: Konteks, el: HTMLElement): boolean {
         if (kunci.length < 20) throw new Error('Kunci API terlalu pendek.');
         if (vs.kunci.some((x) => x.nilai === kunci)) throw new Error('Kunci itu sudah ada.');
         vs.kunci = [...vs.kunci, { id: `k${Date.now().toString(36)}`, label: nilai('aiLabel').trim() || `Kunci ${vs.kunci.length + 1}`, nilai: kunci, aktif: true }];
-        await simpanBrankas();
+        await simpanKunci();
         st.galat = '';
         gambarAi();
       });
       return true;
     case 'aiHapusKunci':
-      if (!confirm('Hapus kunci ini dari brankas?')) return true;
+      if (!confirm('Hapus kunci ini dari perangkat ini?')) return true;
       lakukan(async () => {
         vs.kunci = vs.kunci.filter((x) => x.id !== el.dataset.id);
-        await simpanBrankas();
+        await simpanKunci();
+        selaraskan();
         gambarAi();
       });
       return true;
@@ -1274,7 +1331,7 @@ export function klikAi(k: Konteks, el: HTMLElement): boolean {
           x.aktif = !x.aktif;
           if (x.aktif && st.rotasi) delete st.rotasi.status.tidakSah[x.id];
         }
-        await simpanBrankas();
+        await simpanKunci();
         gambarAi();
       });
       return true;
@@ -1388,7 +1445,7 @@ export function tombolAi(k: Konteks, e: KeyboardEvent): boolean {
     void kirim(k);
     return true;
   }
-  if (t.id === 'aiPin' && e.key === 'Enter' && vs.brankas && !vs.terbuka) {
+  if (t.id === 'aiPin' && e.key === 'Enter' && vs.brankas && !vs.terbuka && !document.getElementById('aiPin2')) {
     e.preventDefault();
     void bukaDengan(k, (t as HTMLInputElement).value).catch((err) => {
       st.galat = err instanceof Error ? err.message : String(err);

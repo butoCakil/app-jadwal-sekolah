@@ -147,7 +147,7 @@ export function ringkasCadangan(p: PaketCadangan): string[] {
     p.ai.pengaturan || p.ai.status ? 'Pengaturan dan catatan pemakaian asisten AI (menggantikan yang ada)' : 'Tanpa pengaturan AI',
     p.ai.percakapan ? `${p.ai.percakapan.filter((c) => c.dihapus === undefined).length} percakapan asisten AI (digabung dengan riwayat di peramban ini; yang terakhir diubah menang)` : 'Tanpa riwayat percakapan AI',
     p.sinkron ? 'Penanda sinkron GitHub' : 'Tanpa penanda sinkron',
-    p.brankas ? 'Brankas terenkripsi (kunci Gemini dan token GitHub; menggantikan brankas di peramban ini, dibuka dengan PIN saat dibuat)' : 'Tanpa brankas',
+    p.brankas ? 'Brankas token GitHub terenkripsi PIN (menggantikan brankas di peramban ini, dibuka dengan PIN saat dibuat; kunci Gemini dari brankas lama dipindahkan saat dibuka)' : 'Tanpa brankas',
   ];
 }
 

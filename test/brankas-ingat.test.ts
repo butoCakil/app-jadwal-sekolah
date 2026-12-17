@@ -6,13 +6,13 @@ import { aturIngat, brankasSesi, buatBrankas, bukaDenganPin, gantiPin, kunciSesi
 
 /** Meniru tab baru: memori sesi dikosongkan, hanya IndexedDB yang tersisa. */
 function tabBaru() {
-  Object.assign(brankasSesi, { dimuat: false, brankas: null, terbuka: false, pin: '', kunci: [], token: '', kunciKripto: null, ingatHari: 7, ingatSampai: null });
+  Object.assign(brankasSesi, { dimuat: false, brankas: null, terbuka: false, pin: '', kunci: [], token: '', kunciKripto: null, kunciLamaMungkin: false, ingatHari: 7, ingatSampai: null });
 }
 const kunciContoh = { id: 'k1', label: 'Uji', nilai: 'KUNCI-PALSU-UNTUK-UJI-1234567890', aktif: true };
 
 beforeEach(async () => {
   tabBaru();
-  for (const k of ['brankas', 'ingat', 'ingatHari']) await hapusAi(k);
+  for (const k of ['brankas', 'ingat', 'ingatHari', 'kunciAi', 'kunciPerangkat', 'brankasDipindah']) await hapusAi(k);
 });
 
 describe('brankas: ingat di perangkat', () => {
@@ -101,5 +101,54 @@ describe('brankas: ingat di perangkat', () => {
     tabBaru();
     await muatBrankas();
     expect(brankasSesi.terbuka).toBe(false);
+  });
+});
+
+describe('kunci API tanpa PIN, token ber-PIN (keputusan 17 Des 2026)', () => {
+  it('kunci API tersimpan tanpa brankas dan tetap ada setelah token dikunci atau dihapus', async () => {
+    const { simpanKunci, hapusBrankasSesi, hapusKunciPerangkat } = await import('../src/ui/brankasSesi');
+    brankasSesi.kunci = [kunciContoh];
+    await simpanKunci();
+    tabBaru();
+    await muatBrankas();
+    expect(brankasSesi.brankas).toBeNull();
+    expect(brankasSesi.kunci[0]?.nilai).toBe(kunciContoh.nilai);
+    expect(JSON.stringify(await bacaAi('kunciAi'))).not.toContain(kunciContoh.nilai); // tidak tersimpan mentah
+    await buatBrankas('2468', { token: 'github_pat_UJI' });
+    kunciSesi();
+    expect(brankasSesi.token).toBe('');
+    expect(brankasSesi.kunci).toHaveLength(1);
+    await hapusBrankasSesi();
+    tabBaru();
+    await muatBrankas();
+    expect(brankasSesi.kunci).toHaveLength(1);
+    await hapusKunciPerangkat();
+    tabBaru();
+    await muatBrankas();
+    expect(brankasSesi.kunci).toHaveLength(0);
+  });
+
+  it('brankas lama (kunci + token) dipindah saat dibuka: kunci keluar tanpa PIN, token tetap ber-PIN', async () => {
+    const { buatBrankasBaru, bukaBrankas } = await import('../src/ai/brankas');
+    const { tulisAi } = await import('../src/io/simpan');
+    const lama = await buatBrankasBaru('2468', { kunci: [kunciContoh], token: 'github_pat_LAMA' });
+    await tulisAi('brankas', lama.brankas);
+    tabBaru();
+    await muatBrankas();
+    expect(brankasSesi.kunciLamaMungkin).toBe(true);
+    expect(brankasSesi.kunci).toHaveLength(0);
+    await bukaDenganPin('2468');
+    expect(brankasSesi.kunciLamaMungkin).toBe(false);
+    expect(brankasSesi.kunci[0]?.nilai).toBe(kunciContoh.nilai);
+    const isi = await bukaBrankas('2468', (await bacaAi('brankas'))!);
+    expect(isi.kunci).toHaveLength(0);
+    expect(isi.token).toBe('github_pat_LAMA');
+    // tab baru tanpa ingatan PIN: kunci tetap ada, token terkunci
+    await aturIngat(0);
+    tabBaru();
+    await muatBrankas();
+    expect(brankasSesi.terbuka).toBe(false);
+    expect(brankasSesi.kunciLamaMungkin).toBe(false);
+    expect(brankasSesi.kunci[0]?.nilai).toBe(kunciContoh.nilai);
   });
 });

@@ -38,7 +38,7 @@ export const BAB: BabPanduan[] = [
     isi: `Aplikasi ini punya dua halaman:
 
 - **Halaman publik** (alamat utama): untuk siswa, guru, dan siapa pun. Hanya menampilkan jadwal yang sudah **diterapkan** admin. Tidak perlu masuk.
-- **Halaman admin** (alamat yang sama ditambah \`#/admin\`): tempat menyusun dan mengubah jadwal. Halaman ini terbuka tanpa kata sandi, tetapi tindakan yang menulis ke luar perangkat (Terapkan, Sinkron, Asisten AI) dikunci dengan **token GitHub + PIN**.
+- **Halaman admin** (alamat yang sama ditambah \`#/admin\`): tempat menyusun dan mengubah jadwal. Halaman ini terbuka tanpa kata sandi, tetapi tindakan yang menulis ke GitHub (Terapkan, Sinkron, sinkron riwayat Asisten AI) dikunci dengan **token GitHub + PIN**. Asisten AI sendiri cukup dengan kunci API Gemini pribadi, tanpa PIN.
 
 Alur kerjanya:
 
@@ -105,7 +105,7 @@ Ikon **bintang** (di bilah tab, sebelah kanan; tab Semua, Kelas, Guru, Ruang) me
     pembaca: 'admin',
     isi: `1. Buka alamat aplikasi lalu tambahkan \`#/admin\` (atau tekan tautan **Admin** di kaki halaman publik).
 2. Bila muncul spanduk **Belum ada draf**, pilih **Muat dari GitHub** agar Anda bekerja dari data admin terakhir. **Pakai data bawaan** hanya untuk mulai dari data awal aplikasi.
-3. Siapkan **brankas PIN** di [[Terapkan]] (bagian Akses ke repo): masukkan token GitHub dan buat PIN. Kunci Gemini untuk Asisten AI ditambahkan ke brankas yang sama dari jendela Asisten. Satu PIN membuka keduanya.
+3. Siapkan **brankas PIN** di [[Terapkan]] (bagian Akses ke repo): masukkan token GitHub dan buat PIN. PIN hanya untuk token. Kunci Gemini untuk Asisten AI dimasukkan terpisah di jendela Asisten dan tidak memerlukan PIN.
 4. Sebelum mulai bekerja di perangkat lain, tekan **⇅ Sinkron** agar draf di perangkat itu sama dengan GitHub.
 
 Draf tersimpan otomatis di peramban ini (IndexedDB) setiap kali ada perubahan. Draf **tidak** otomatis pindah ke perangkat atau peramban lain: gunakan Sinkron atau Ekspor/Impor JSON.
@@ -339,7 +339,7 @@ Bila admin lain menyimpan di antaranya, GitHub menolak dan perbandingan dimuat u
 
 Cadangan:
 
-- **Ekspor JSON** mengunduh paket lengkap: draf, semua dataset tersimpan, pengaturan dan riwayat Asisten AI. Brankas hanya ikut bila dicentang (tetap terenkripsi PIN).
+- **Ekspor JSON** mengunduh paket lengkap: draf, semua dataset tersimpan, pengaturan dan riwayat Asisten AI. Brankas token hanya ikut bila dicentang (tetap terenkripsi PIN). Kunci API Gemini tidak ikut: masukkan lagi di perangkat baru.
 - **Impor JSON** memulihkan paket itu (juga menerima berkas admin dari GitHub dan ekspor lama) setelah konfirmasi.
 - [[Master Data › Data]]: dataset tersimpan di peramban, buat semester baru, dan **Kembali ke bawaan** (per bagian atau semuanya).
 
@@ -352,7 +352,9 @@ Ingat: repo ini publik. Berkas admin (\`data/admin/proyek.json\`) dan riwayat As
     pembaca: 'admin',
     isi: `Balon bulat berlogo di pojok kanan bawah halaman admin membuka jendela Asisten.
 
-Persiapan (sekali per perangkat): buat kunci API Gemini di Google AI Studio, lalu masukkan di jendela Asisten bersama PIN (PIN sama dengan brankas token GitHub). Pilih berapa lama PIN diingat perangkat: 0, 1, 7, atau 30 hari.
+Persiapan (sekali per perangkat): buat kunci API Gemini di Google AI Studio, lalu masukkan di jendela Asisten. Cukup itu, tanpa PIN, sehingga guru lain juga bisa memakai Asisten dengan kunci pribadinya. Kunci hanya tersimpan di peramban itu; siapa pun yang memakai peramban yang sama bisa memakainya, jadi di komputer bersama pakai **Hapus semua kunci dari perangkat ini** di Pengaturan Asisten setelah selesai.
+
+Token GitHub (opsional, khusus admin pemegang data asli) diisi di Pengaturan Asisten atau di [[Terapkan]] dan dilindungi PIN. Tanpa token, status sinkron Asisten **Lokal**: riwayat percakapan hanya di perangkat itu, dan perubahan jadwal hanya ada di draf perangkat itu. Ini bukan galat. Data asli di GitHub hanya bisa diubah pemegang token.
 
 Cara memakai:
 
@@ -489,11 +491,11 @@ export const KATEGORI: KategoriTanya[] = [
     butir: [
       { t: 'Bagaimana masuk ke halaman admin?', j: 'Tambahkan `#/admin` di akhir alamat, atau tekan tautan Admin di kaki halaman publik.' },
       { t: 'Halaman admin tanpa kata sandi, apa aman?', j: 'Siapa pun bisa membuka dan mengotak-atik draf di perangkatnya sendiri, tetapi tidak bisa mengubah halaman publik atau data di GitHub tanpa token GitHub yang tersimpan di brankas berkunci PIN. Draf orang lain tidak pernah menyentuh data Anda.' },
-      { t: 'Apa itu brankas?', j: 'Tempat penyimpanan terenkripsi di peramban untuk token GitHub dan kunci API Gemini. Satu PIN membukanya. Isinya tidak pernah dikirim ke mana pun dalam bentuk terbuka.' },
-      { t: 'Di mana membuat brankas?', j: 'Di [[Terapkan]] (bagian Akses ke repo) dengan token GitHub, atau di jendela Asisten AI dengan kunci Gemini. Yang lain bisa ditambahkan belakangan ke brankas yang sama.' },
+      { t: 'Apa itu brankas?', j: 'Tempat penyimpanan terenkripsi PIN di peramban untuk token GitHub. Isinya tidak pernah dikirim ke mana pun dalam bentuk terbuka. Kunci API Gemini tidak di brankas: disimpan terpisah tanpa PIN agar Asisten bisa dipakai siapa pun dengan kunci pribadinya.' },
+      { t: 'Di mana membuat brankas?', j: 'Di [[Terapkan]] (bagian Akses ke repo), atau di Pengaturan Asisten AI bagian Token GitHub (opsional). Keduanya brankas yang sama.' },
       { t: 'Bagaimana agar PIN tidak diminta terus?', j: 'Pilih lama "PIN diingat perangkat ini": 0, 1, 7, atau 30 hari. Yang diingat hanya kunci turunan yang tidak bisa dibaca keluar, bukan PIN.' },
-      { t: 'Saya lupa PIN.', j: 'PIN tidak bisa dipulihkan. Pakai "Lupa PIN: hapus brankas", lalu masukkan lagi token GitHub dan kunci Gemini dengan PIN baru. Draf jadwal tidak ikut terhapus.' },
-      { t: 'Bagaimana mengunci brankas saat meninggalkan perangkat?', j: 'Tombol "Kunci brankas" di [[Terapkan]] atau "Kunci sekarang" di pengaturan Asisten. Ingatan perangkat ikut dihapus.' },
+      { t: 'Saya lupa PIN.', j: 'PIN tidak bisa dipulihkan. Pakai "Lupa PIN: hapus brankas" (atau "Hapus token"), lalu masukkan lagi token GitHub dengan PIN baru. Kunci Gemini dan draf jadwal tidak ikut terhapus.' },
+      { t: 'Bagaimana mengunci brankas saat meninggalkan perangkat?', j: 'Tombol "Kunci brankas" di [[Terapkan]] atau "Kunci token sekarang" di pengaturan Asisten. Ingatan perangkat ikut dihapus. Kunci API Gemini tidak ikut terkunci; di komputer bersama hapus kunci itu dengan "Hapus semua kunci dari perangkat ini".' },
       { t: 'Token GitHub kedaluwarsa atau ditolak.', j: 'Buat token baru (lihat bab Terapkan), lalu "Ganti token" di [[Terapkan]]. Pesan galat menyebut sebabnya: token ditolak (401), izin kurang (403), atau repo tidak ditemukan (404).' },
       { t: 'Apakah token tampil di layar?', j: 'Tidak utuh; hanya 4 huruf awal dan akhir. Token juga tidak pernah ikut pesan galat atau berkas sinkron.' },
     ],
@@ -720,7 +722,10 @@ export const KATEGORI: KategoriTanya[] = [
     judul: 'Asisten AI',
     pembaca: 'admin',
     butir: [
-      { t: 'Apa yang dibutuhkan untuk memakai Asisten?', j: 'Kunci API Gemini (gratis dari Google AI Studio) dan PIN brankas. Bisa memakai beberapa kunci dari akun berbeda agar jatah harian lebih longgar.' },
+      { t: 'Apa yang dibutuhkan untuk memakai Asisten?', j: 'Cukup kunci API Gemini (gratis dari Google AI Studio), tanpa PIN. Bisa memakai beberapa kunci dari akun berbeda agar jatah harian lebih longgar. Token GitHub dan PIN hanya perlu bila riwayat ingin disinkron ke GitHub.' },
+      { t: 'Status sinkron Asisten tertulis "Lokal". Apakah rusak?', j: 'Tidak. Lokal berarti token GitHub tidak diisi (atau terkunci), sehingga riwayat percakapan hanya tersimpan di perangkat ini. Asisten tetap bekerja penuh. Untuk menyinkronkan, isi token GitHub (dengan PIN) di Pengaturan Asisten. "Lokal · token terkunci" berarti token ada tetapi PIN belum dimasukkan.' },
+      { t: 'Guru lain memakai Asisten dengan kuncinya sendiri. Apakah data asli aman?', j: 'Ya. Kunci API orang itu hanya tersimpan di perambannya sendiri dan tidak pernah terkirim ke Anda atau ke repo. Usulan Asisten yang diterapkannya hanya mengubah draf di perangkatnya. Halaman publik dan data di GitHub hanya bisa diubah lewat Terapkan atau Sinkron, yang memerlukan token GitHub ber-PIN.' },
+      { t: 'Dulu kunci API saya ada di brankas ber-PIN. Apa yang berubah?', j: 'Saat brankas lama dibuka (dengan PIN, atau otomatis bila PIN masih diingat perangkat), kunci API dipindahkan ke penyimpanan tanpa PIN dan brankas hanya berisi token GitHub. Bila jendela Asisten meminta kunci baru, isi PIN lama di kotak "Sudah pernah menyiapkan asisten dengan PIN?" untuk memindahkannya.' },
       { t: 'Apakah Asisten bisa langsung mengubah jadwal?', j: 'Tidak. Asisten mengusulkan perubahan, kode memeriksanya, lalu Anda memilih dan menekan Terapkan. Setelah itu masih bisa Urungkan.' },
       { t: 'Bagaimana menerapkan sebagian usulan saja?', j: 'Hilangkan centang butir yang tidak diinginkan; tombol berubah menjadi "Terapkan N dari M". Sisa usulan diperiksa ulang sebelum dipakai.' },
       { t: 'Apa itu Sasaran percakapan?', j: 'Periode yang dibicarakan: ikuti tampilan, atau semester/kegiatan tertentu. Perubahan beban berlaku pada sasaran, kecuali Anda menyebut "semua periode", "semua semester", atau periode tertentu.' },
@@ -751,7 +756,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Bagaimana mengubah kode guru/mapel hasil impor?', j: 'Di pratinjau impor, sebelum Terapkan. Setelahnya di Master Data.' },
       { t: 'Bagaimana mengekspor jadwal ke Excel?', j: 'Tombol Ekspor Excel di kepala admin: lembar Kelas, Guru, Ruang, Daftar, Beban guru, Kode untuk pekan acuan.' },
       { t: 'Apa isi Ekspor JSON?', j: 'Paket cadangan lengkap: draf, dataset tersimpan, pengaturan dan riwayat Asisten, penanda sinkron, dan (bila dicentang) brankas terenkripsi.' },
-      { t: 'Bagaimana memindah semua data ke perangkat baru?', j: 'Ekspor JSON di perangkat lama (centang brankas bila ingin membawa token dan kunci), lalu Impor JSON di perangkat baru. Atau cukup Sinkron bila hanya draf.' },
+      { t: 'Bagaimana memindah semua data ke perangkat baru?', j: 'Ekspor JSON di perangkat lama (centang brankas bila ingin membawa token GitHub), lalu Impor JSON di perangkat baru. Kunci API Gemini dimasukkan lagi di perangkat baru. Atau cukup Sinkron bila hanya draf.' },
     ],
   },
   {
