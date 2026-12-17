@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-17T06:46:35.614Z",
+ "disimpan": "2026-12-17T07:09:25.900Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -20,48 +20,10 @@
  },
  "percakapan": [
   {
-   "id": "pmxr4dp66xp9",
-   "judul": "",
-   "dibuat": 1797485371566,
-   "diubah": 1797489948721,
-   "sasaran": {
-    "mode": "ikut"
-   },
-   "riwayat": [
-    {
-     "peran": "user",
-     "teks": "kapan liburan"
-    },
-    {
-     "peran": "model",
-     "teks": "{\n  \"jawaban\": \"Berdasarkan kalender akademik, libur semester gasal (LS1) untuk kelas X dan XI dijadwalkan pada tanggal 21 sampai 31 Desember 2026. Selain itu, terdapat hari libur nasional dan cuti bersama Natal pada tanggal 24 dan 25 Desember 2026.\",\n  \"instruksi\": [],\n  \"tidakBisa\": []\n}"
-    }
-   ],
-   "tampil": [
-    {
-     "peran": "admin",
-     "teks": "kapan liburan",
-     "galat": [],
-     "id": 1,
-     "waktu": 1797485552584
-    },
-    {
-     "peran": "ai",
-     "teks": "Berdasarkan kalender akademik, libur semester gasal (LS1) untuk kelas X dan XI dijadwalkan pada tanggal 21 sampai 31 Desember 2026. Selain itu, terdapat hari libur nasional dan cuti bersama Natal pada tanggal 24 dan 25 Desember 2026.",
-     "galat": [],
-     "sumber": "gemini-3.5-flash-lite · benOffice",
-     "id": 2,
-     "waktu": 1797485555810
-    }
-   ],
-   "urut": 2,
-   "catatan": []
-  },
-  {
    "id": "pmxmjcx9qcg4",
    "judul": "",
    "dibuat": 1797208198766,
-   "diubah": 1797489061217,
+   "diubah": 1797491359320,
    "sasaran": {
     "mode": "ikut"
    },
@@ -179,6 +141,44 @@
    "catatan": [
     "[Catatan sistem] Admin MENOLAK usulan Anda sebelumnya; tidak ada yang diubah."
    ]
+  },
+  {
+   "id": "pmxr4dp66xp9",
+   "judul": "",
+   "dibuat": 1797485371566,
+   "diubah": 1797489948721,
+   "sasaran": {
+    "mode": "ikut"
+   },
+   "riwayat": [
+    {
+     "peran": "user",
+     "teks": "kapan liburan"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan kalender akademik, libur semester gasal (LS1) untuk kelas X dan XI dijadwalkan pada tanggal 21 sampai 31 Desember 2026. Selain itu, terdapat hari libur nasional dan cuti bersama Natal pada tanggal 24 dan 25 Desember 2026.\",\n  \"instruksi\": [],\n  \"tidakBisa\": []\n}"
+    }
+   ],
+   "tampil": [
+    {
+     "peran": "admin",
+     "teks": "kapan liburan",
+     "galat": [],
+     "id": 1,
+     "waktu": 1797485552584
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan kalender akademik, libur semester gasal (LS1) untuk kelas X dan XI dijadwalkan pada tanggal 21 sampai 31 Desember 2026. Selain itu, terdapat hari libur nasional dan cuti bersama Natal pada tanggal 24 dan 25 Desember 2026.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · benOffice",
+     "id": 2,
+     "waktu": 1797485555810
+    }
+   ],
+   "urut": 2,
+   "catatan": []
   },
   {
    "id": "pmxgy6cxhciq",
