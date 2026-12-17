@@ -8,6 +8,7 @@ import { jpRombel } from '../model/jp';
 import type { Konteks, Tab } from './konteks';
 import { TAB_HUB } from './konteks';
 import { renderGrid, renderModal } from './grid';
+import { aturLebarPratinjau, bilahPratinjau, type LebarPratinjau } from './pratinjau';
 import { renderBeban } from './beban';
 import { bukaDlgKegiatan, tanggalUntukPeriode, WARNA_JENIS } from './kalenderTab';
 import { esc, isoLokal, tambahHari } from './util';
@@ -460,10 +461,9 @@ export function renderLangsung(k: Konteks): string {
   const barisAgenda = agendaPekan.size
     ? `<details class="mb-3 rounded-lg bg-slate-50 px-3 py-1.5 text-xs text-slate-600"><summary class="cursor-pointer select-none font-semibold text-slate-500">Agenda pekan ini (${agendaPekan.size})</summary><div class="mt-1.5 flex flex-wrap gap-1.5 pb-1">${[...agendaPekan.values()].map((g) => `<span class="lencana ${WARNA_JENIS[g.jenis].chip} !py-0" title="${esc(`${g.jenis}${g.untuk ? ` · untuk ${g.untuk}` : ''}`)}">${esc(g.nama)}${g.untuk && g.untuk !== 'semua' ? ` (${esc(g.untuk)})` : ''}</span>`).join('')}</div></details>`
     : '';
-  return `<div class="mb-2 flex flex-wrap items-center gap-2"><span class="text-lg font-semibold">Jadwal berlangsung</span><span class="text-sm text-slate-500">pekan ${esc(tgl(t.senin))}</span>
-      <button class="tombol !py-0.5 !text-xs" data-aksi="pekanIni">Pekan ini</button></div>
-    <div class="mb-2 flex flex-wrap gap-1.5">${chip}</div>
-    ${barisAgenda}${renderGrid(k)}${renderModal(k)}`;
+  // isi utama = halaman publik yang sama, dibangun dari draf (bingkai dipasang app sesudah menggambar: ui/pratinjau.ts)
+  return `<div class="mb-2 flex flex-wrap items-center gap-2"><span class="text-lg font-semibold">Jadwal berlangsung</span><span class="text-sm text-slate-500">periode pekan ${esc(tgl(t.senin))} (klik untuk mengubah di Periode &amp; Jadwal):</span>${chip}</div>
+    ${barisAgenda}${bilahPratinjau(p)}`;
 }
 
 // ------------------------------------------------------------------ aksi
@@ -504,6 +504,10 @@ export function klikHub(k: Konteks, el: HTMLElement): boolean {
   const p = k.p;
   const g = kegiatanFokus(p, k.ui.fokus);
   switch (d.aksi) {
+    case 'pratinjauLebar':
+      aturLebarPratinjau(d.v as LebarPratinjau);
+      k.gambar();
+      return true;
     case 'simpul':
       bukaSimpul(k, d.fokus ?? fokusBawaan(p));
       return true;

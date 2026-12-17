@@ -8,6 +8,7 @@ import { Riwayat } from '../mesin/riwayat';
 import { amankanDrafRusak, hapusDraf, muatDrafRinci, simpanDraf } from '../io/simpan';
 import type { Konteks, StatusUI, Tab, Turunan } from './konteks';
 import { TAB_HUB } from './konteks';
+import { lupakanTayang, segarkanPratinjau } from './pratinjau';
 import { bilahSasaran, fokusBawaan, jepitTanggal, klikHub, renderHub, renderLangsung, ubahHub } from './hub';
 import { hitungTurunan } from './turunan';
 import { PETA_KOSONG, daftarEntitas, hasilSel, klikGrid, lepas, parkirKeKantong, siapkanSeret, ubahGrid } from './grid';
@@ -207,6 +208,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     },
     ke(tab) {
       // Jadwal Berlangsung selalu menurut tanggal; halaman Periode & Jadwal memulihkan sasaran terakhirnya
+      if (tab === 'langsung' && ui.tab !== 'langsung') lupakanTayang();
       if (tab === 'langsung' && ui.fokus !== 'auto') {
         ui.fokusHub = ui.fokus;
         ui.fokus = 'auto';
@@ -220,6 +222,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     },
   };
 
+  let paksaPratinjau = false;
   function gambar(): void {
     const entitas = daftarEntitas(p, ui.mode);
     if (!entitas.some((e) => e.id === ui.entitasId)) ui.entitasId = entitas[0]?.id ?? '';
@@ -284,6 +287,8 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
     if (window.scrollY !== gulirHalaman) window.scrollTo(0, gulirHalaman);
     segarkanPemilih(ctx);
     segarkanAi();
+    segarkanPratinjau(akar, ui.tab === 'langsung', gambar, paksaPratinjau);
+    paksaPratinjau = false;
     const modalSkema = document.getElementById('dlgSkemaIsi');
     if (modalSkema) modalSkema.scrollTop = gulirModal;
     const modalSinkron = document.getElementById('snIsi');
@@ -321,6 +326,10 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       case 'undo': return urungkan();
       case 'redo': return ulangi();
       case 'keInspektur': return ctx.ke('inspektur');
+      case 'pratinjauMuatUlang':
+        paksaPratinjau = true;
+        lupakanTayang();
+        return gambar();
       case 'salinTeknis': return salinTeknis(el);
       case 'muat': {
         const set = el.dataset.set as IdDataSekolah | 'contoh';

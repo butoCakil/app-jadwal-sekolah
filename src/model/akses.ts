@@ -58,6 +58,8 @@ export function selesaikanAkses(p: Dasar, sem?: Lapis, g?: Lapis): AksesEfektif 
   const sel = new Map<string, Map<string, StatusAkses>>();
   const asal = new Map<string, Map<string, string>>();
   const semuaRuang = p.master.ruang.filter(ruangDijadwalkan).map((u) => u.id);
+  // keadaan sel sebelum ditimpa Utama (kelas|ruang): bila Utama itu kemudian digantikan, sel kembali ke keadaan ini
+  const sebelumUtama = new Map<string, { st?: StatusAkses; id?: string }>();
   for (const lapis of [p.akses, sem?.akses, g?.akses]) {
     if (!lapis?.length) continue;
     const urut = lapis.map((a, i) => ({ a, i })).sort((x, y) => kekhususan(x.a.subjek) - kekhususan(y.a.subjek) || x.i - y.i);
@@ -68,8 +70,19 @@ export function selesaikanAkses(p: Dasar, sem?: Lapis, g?: Lapis): AksesEfektif 
         if (!subjekCocok(a.subjek, r)) continue;
         const m = sel.get(r.id) ?? new Map<string, StatusAkses>();
         const mm = asal.get(r.id) ?? new Map<string, string>();
-        // "Utama" hanya satu per kelas: yang terbaru menggantikan yang lama (yang lama turun menjadi Boleh)
-        if (a.status === 'utama') for (const [u, st] of m) if (st === 'utama' && !dalam.has(u)) m.set(u, 'boleh');
+        // "Utama" hanya satu per kelas: yang terbaru menggantikan yang lama. Ruang Utama lama kembali ke keadaannya sebelum
+        // dijadikan Utama (biasanya "tidak diatur"), tidak diam-diam menjadi Boleh: tak ada aturan tersembunyi yang tertinggal.
+        if (a.status === 'utama') {
+          for (const [u, st] of [...m]) {
+            if (st !== 'utama' || dalam.has(u)) continue;
+            const lama = sebelumUtama.get(`${r.id}|${u}`);
+            if (lama?.st) m.set(u, lama.st);
+            else m.delete(u);
+            if (lama?.id) mm.set(u, lama.id);
+            else mm.delete(u);
+          }
+          for (const u of a.ruangIds) if (m.get(u) !== 'utama') sebelumUtama.set(`${r.id}|${u}`, { st: m.get(u), id: mm.get(u) });
+        }
         for (const u of a.ruangIds) { m.set(u, a.status); mm.set(u, a.id); }
         if (a.lainnya) for (const u of semuaRuang) if (!dalam.has(u)) { m.set(u, a.lainnya); mm.set(u, a.id); }
         sel.set(r.id, m);

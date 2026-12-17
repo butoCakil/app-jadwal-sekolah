@@ -37,6 +37,21 @@ describe('akses ruang', () => {
     expect(selesaikanAkses(p).sel.get(rb(p, 'X TE 1'))?.get(ru(p, 'B3'))).toBe('tidak');
   });
 
+  it('mengganti Utama di kegiatan: Utama warisan kembali ke keadaan semula, tidak tertinggal sebagai Boleh', () => {
+    const p = proyekSekolah('tahun');
+    const te1 = rb(p, 'XII TE 1');
+    p.akses = [A({ subjek: { jurusan: ['TE'] }, ruangIds: [ru(p, 'C1')], status: 'cadangan' })];
+    const sem = { id: 's', akses: [A({ subjek: { rombelIds: [te1] }, ruangIds: [ru(p, 'B3')], status: 'utama' }), A({ subjek: { rombelIds: [te1] }, ruangIds: [ru(p, 'C1')], status: 'utama' })] };
+    const g = { id: 'g', akses: [A({ subjek: { rombelIds: [te1] }, ruangIds: [ru(p, 'D1')], status: 'utama' })] };
+    const e = selesaikanAkses(p, sem, g);
+    const m = e.sel.get(te1) as Map<string, string>;
+    expect(m.get(ru(p, 'D1'))).toBe('utama');
+    expect(m.has(ru(p, 'B3'))).toBe(false); // dulu: 'boleh' (centang hijau yang tak bisa dihapus)
+    expect(m.get(ru(p, 'C1'))).toBe('cadangan'); // kembali ke aturan Master sebelum dijadikan Utama
+    expect(e.asal.get(te1)?.has(ru(p, 'B3'))).toBe(false);
+    expect(kompilasiAkses(p, sem, g).boleh[te1] ?? []).not.toContain(ru(p, 'B3'));
+  });
+
   it('kompilasi: Tidak jadi ruang terlarang, Boleh mengalahkan larangan jurusan lama, Utama jadi ruang tetap', () => {
     const p = proyekSekolah('tahun');
     const te1 = rb(p, 'XII TE 1');

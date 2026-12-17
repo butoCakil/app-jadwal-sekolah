@@ -42,9 +42,16 @@ export type Tab = 'semua' | 'kalender' | ModeP;
 export type Zoom = 'peta' | 'sedang' | 'besar';
 
 const NAMA_MODE: Record<ModeP, string> = { rombel: 'Kelas', guru: 'Guru', ruang: 'Ruang' };
-const KUNCI_SIMPAN = 'jadwal-publik';
+let KUNCI_SIMPAN = 'jadwal-publik';
 /** Tampilan awal yang dipilih pengunjung (kelas/guru/ruang tertentu); dipakai saat halaman dibuka tanpa tautan khusus. */
-const KUNCI_AWAL = 'jadwal-publik-awal';
+let KUNCI_AWAL = 'jadwal-publik-awal';
+/** true = halaman ini pratinjau draf di dalam admin (Jadwal Berlangsung): pilihan disimpan terpisah, tanpa sambutan dan tombol pasang. */
+let pratinjau = false;
+export function aturPratinjau(): void {
+  pratinjau = true;
+  KUNCI_SIMPAN = 'jadwal-pratinjau';
+  KUNCI_AWAL = 'jadwal-pratinjau-awal';
+}
 
 export interface TampilanAwal {
   /** tab Kelas/Guru/Ruang dengan satu kelas/guru/ruang, atau tab Semua dengan jenis baris tertentu */
@@ -886,7 +893,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     const kiri = matriks?.scrollLeft ?? 0;
     const atas = matriks?.scrollTop ?? 0;
     const yHalaman = window.scrollY;
-    const cara = caraPasang();
+    const cara = pratinjau ? undefined : caraPasang();
     if (cara) k.pasang = cara;
     else delete k.pasang;
     akar.innerHTML = gambarHalaman(t, k, hariIni, window.innerWidth);
@@ -1378,5 +1385,5 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   window.setInterval(penjaga.selaras, 150);
   saatPasangBerubah(gambar);
   gambar();
-  if (perluSambutan(bacaSambutan(), !!bacaAwal(), hariIni)) bukaSambutan(true);
+  if (!pratinjau && perluSambutan(bacaSambutan(), !!bacaAwal(), hariIni)) bukaSambutan(true);
 }

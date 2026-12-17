@@ -190,7 +190,7 @@ Kepala halaman selalu menyebut lapisan yang sedang diubah, induk yang diikuti, d
 
 **Peta kelas × ruang** (sub-tab [[Periode & Jadwal › Ruang › Kelas × ruang]]): baris = kelas, kolom = ruang dikelompokkan per kategori. Tiap sel menunjukkan status yang berlaku:
 
-- **U Utama**: ruang induk kelas; kelas diusahakan di ruang itu sepanjang hari. Satu kelas hanya satu Utama, dipilih di kolom **Ruang utama**.
+- **U Utama**: ruang induk kelas; kelas diusahakan di ruang itu sepanjang hari. Satu kelas hanya satu Utama, dipilih di kolom **Ruang utama**. Mengganti Ruang utama (juga di kegiatan yang mewarisi Utama dari semester) mengembalikan ruang Utama lama ke keadaannya semula, biasanya kosong (tidak diatur), tanpa meninggalkan centang.
 - **✓ Boleh**: boleh dipakai, termasuk di luar jenis ruang mapelnya.
 - **C Cadangan**: hanya bila ruang lain penuh.
 - **× Tidak**: tidak boleh dipakai.
@@ -516,6 +516,7 @@ export const KATEGORI: KategoriTanya[] = [
     judul: 'Semester, kegiatan, dan kalender',
     pembaca: 'admin',
     butir: [
+      { t: 'Apa isi tab Jadwal Berlangsung di admin?', j: 'Pratinjau halaman publik yang dibangun dari draf, dengan cara yang sama persis dengan Terapkan. Jadi perubahan (mis. kegiatan di sekolah, ruang Utama) langsung terlihat seperti nanti di publik tanpa harus Terapkan dulu. Lencana di atasnya menyebut apakah draf sama dengan halaman publik yang tayang atau ada perubahan yang belum diterapkan. Pilih PC atau HP untuk melihat lebar layar. Lencana periode di atasnya membuka kegiatan itu di Periode & Jadwal untuk diubah. Pilihan tampilan di pratinjau disimpan terpisah dari halaman publik.' },
       { t: 'Mengapa daftar kegiatan di samping Periode & Jadwal terlipat setelah halaman dimuat ulang?', j: 'Agar panel samping tidak memanjang bila periode dan kegiatan banyak. Tiap semester induk tampil terlipat (▶) dengan ringkasan jumlah kegiatan dan yang sedang berlangsung. Klik ▶ untuk membentangkan. Semester yang berisi kegiatan yang sedang Anda buka otomatis terbentang. Pilihan bentang/lipat berlaku sampai halaman dimuat ulang.' },
       { t: 'Bagaimana membuat semester baru?', j: 'Cara cepat: [[Master Data › Data]] › Buat semester baru dari draf ini (master, beban, aturan, skema dipertahankan; jadwal dan kalender dikosongkan). Atau tambahkan semester di [[Periode & Jadwal]] lalu "Salin bebannya" dari semester lain.' },
       { t: 'Bagaimana menandai kelas XII PKL sepanjang semester?', j: 'Di Info semester ([[Periode & Jadwal]], pilih semesternya), isi "Kelas tidak aktif" dengan kelas XII. Isi alasan per tingkat (mis. XII = PKL) agar halaman publik menampilkannya.' },
@@ -599,6 +600,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Apa arti C di matriks Mapel terikat ruang dan Guru?', j: 'Cadangan: mapel (atau beban guru) itu memakai ruang tersebut hanya bila ruang pilihan utamanya penuh di jam itu. Sesudah menyusun, pertemuan di ruang Cadangan dipindah ke ruang pilihan utama yang kosong bila kelasnya tidak jadi lebih sering pindah ruang.' },
       { t: 'Apa beda Utama, Boleh, Cadangan, dan Tidak boleh?', j: 'Utama = ruang induk kelas sepanjang hari. Boleh = boleh dipakai, termasuk di luar jenis ruang mapel. Cadangan = hanya bila ruang lain penuh. Tidak boleh = dilarang.' },
       { t: 'Aturan mana yang menang bila bertentangan?', j: 'Lapisan kegiatan menimpa semester, semester menimpa Master. Dalam satu lapisan: kelas tertentu > angkatan + jurusan > angkatan saja atau jurusan saja > semua kelas. Bila aturan guru bertentangan dengan aturan kelas, muncul peringatan "Perlu diperiksa".' },
+      { t: 'Saya memindah Ruang utama kelas di kegiatan, kenapa ruang lama masih bercentang hijau?', j: 'Sejak 17 Des 2026 tidak lagi. Dulu ruang Utama warisan semester diam-diam turun menjadi Boleh (✓) dan tidak bisa dihapus. Kini ruang Utama lama kembali ke keadaannya sebelum dijadikan Utama (biasanya kosong). Bila sel masih bercentang dan berbingkai kuning, itu aturan Boleh yang memang tersimpan di lapisan ini: hapus dengan kuas Ikut induk. Memilih "—" di kolom Ruang utama sengaja menulis Boleh yang terlihat untuk menahan Utama warisan.' },
       { t: 'Apa arti lencana "ruang Utama dipakai lebih dari satu kelas" dan sel merah?', j: 'Beberapa kelas punya ruang Utama yang sama sehingga berebut; selnya merah dan pilihan Ruang utama kelas itu bergaris merah. Tombol "Bagi ruang Utama tanpa berebut" di bawah peta membantu membaginya.' },
       { t: 'Apa fungsi sakelar "Ruang Utama mengalahkan ruang prioritas mapel dan aturan guru"?', j: 'Bila menyala, kelas tetap di ruang Utamanya walau mapel atau gurunya punya ruang prioritas. Matikan bila mapel praktik harus tetap ke bengkel/lab.' },
       { t: 'Bagaimana mengisi aturan dari jadwal yang sudah ada?', j: 'Tombol "Isi dari jadwal yang tampil" di bawah peta (di Master: "Isi dari riwayat aSc"): Utama = ruang non-teori paling sering dipakai kelas, Boleh = ruang lain yang pernah dipakai. Periksa sebelum disimpan.' },
