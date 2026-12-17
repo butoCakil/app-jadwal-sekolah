@@ -207,25 +207,24 @@ export function jadwalHariP(p: Proyek, tanggal: string, mode: ModeP, id: string)
   const info = infoHariP(p, tanggal);
   const dasar = info.dasar;
   if (dasar.status !== 'normal' || !info.skema || !info.jp) return dasar;
+  const g = info.kegiatan;
   if (mode === 'rombel' && info.tdk.has(id)) {
-    const dari = info.ket[c.tingkat.get(id) as 'X' | 'XI' | 'XII'];
-    const alasan = dari ?? (info.kegiatan ? { kode: info.kegiatan.jenis, nama: info.kegiatan.nama } : { kode: 'Lain', nama: 'Tidak belajar di sekolah' });
-    return { ...dasar, status: 'tidakAktif', alasan, keterangan: `${alasan.nama}${info.kegiatan && info.kegiatan.nama !== alasan.nama ? ` (${info.kegiatan.nama})` : ''}` };
+    // alasan: per kelas di kegiatan ini, lalu per tingkat (kegiatan, lalu semester)
+    const dari = g?.alasanKelas?.[id] ?? info.ket[c.tingkat.get(id) as 'X' | 'XI' | 'XII'];
+    const alasan = dari ?? (g ? { kode: g.jenis, nama: g.nama } : { kode: 'Lain', nama: 'Tidak belajar di sekolah' });
+    return { ...dasar, status: 'tidakAktif', alasan, keterangan: `${alasan.nama}${g && g.nama !== alasan.nama ? ` (${g.nama})` : ''}` };
   }
-  const kg = info.kegiatan?.diSekolah ? info.kegiatan : undefined;
-  if (kg) {
-    // kegiatan di sekolah tanpa pelajaran: kelas aktif menempati ruangnya (Utama), guru tanpa jam mengajar
-    const ruangKelas = ruangKegiatan(p, kg, semesterKegiatan(p, kg));
-    if (mode === 'rombel') {
+  // kelas berstatus Kegiatan: di sekolah tanpa pelajaran, menempati ruang Utamanya
+  const ikut = g?.rombelDiSekolah?.length ? new Set(g.rombelDiSekolah) : undefined;
+  const ruangKelas = g && ikut ? ruangKegiatan(p, g, semesterKegiatan(p, g)) : undefined;
+  if (g && ikut && ruangKelas) {
+    if (mode === 'rombel' && ikut.has(id)) {
       const r = ruangKelas[id] ? c.ruang.get(ruangKelas[id]) : undefined;
-      return { ...dasar, status: 'diSekolah', ...(r ? { ruang: r.kode, ruangNama: r.nama } : {}), keterangan: r ? `${kg.nama} · Ruang ${r.kode}` : kg.nama };
+      return { ...dasar, status: 'diSekolah', ...(r ? { ruang: r.kode, ruangNama: r.nama } : {}), keterangan: r ? `${g.nama} · Ruang ${r.kode}` : g.nama };
     }
-    if (mode === 'ruang') {
-      const kelas = [...c.rombel].filter(([r]) => ruangKelas[r] === id && !info.tdk.has(r)).map(([, kode]) => kode);
-      return { ...dasar, status: 'diSekolah', kelas, keterangan: kelas.length ? `${kg.nama} · ${kelas.join(', ')}` : `${kg.nama} · ruang tidak dipakai` };
-    }
-    return { ...dasar, status: 'diSekolah', keterangan: `${kg.nama} · tanpa jam pelajaran` };
   }
+  // ruang: kelas berstatus Kegiatan yang menempatinya (bila ruang itu tidak dipakai pelajaran kelas lain hari itu)
+  const kelasRuang = g && ikut && ruangKelas && mode === 'ruang' ? [...c.rombel].filter(([r]) => ruangKelas[r] === id && ikut.has(r) && !info.tdk.has(r)).map(([, kode]) => kode) : [];
   const h = hariPekan(tanggal);
   const milik = info.jp.slots.filter((s) => {
     if (s.hari !== h) return false;
@@ -235,6 +234,8 @@ export function jadwalHariP(p: Proyek, tanggal: string, mode: ModeP, id: string)
     if (mode === 'guru') return b.guruId === id || b.timGuruIds.includes(id);
     return s.ruangId === id;
   });
+  if (kelasRuang.length && !milik.length) return { ...dasar, status: 'diSekolah', kelas: kelasRuang, keterangan: `${g?.nama ?? ''} · ${kelasRuang.join(', ')}` };
+  if (mode === 'guru' && ikut && !milik.length) return { ...dasar, status: 'diSekolah', keterangan: `${g?.nama ?? ''} · tanpa jam pelajaran` };
   const olehJam = new Map<number, typeof milik>();
   for (const s of milik) olehJam.set(s.jam, [...(olehJam.get(s.jam) ?? []), s]);
 

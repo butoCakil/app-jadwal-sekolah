@@ -11,12 +11,12 @@ const h = bacaTerbit(readFileSync(BERKAS_TERBIT, 'utf8'));
 if (!h.ok) throw new Error(h.galat);
 const t = h.terbit;
 const p = t.proyek;
-const g = p.kalender.find((x) => x.diSekolah && !x.agenda && Object.keys(x.ruangKegiatan ?? {}).length > 0);
+const g = p.kalender.find((x) => (x.rombelDiSekolah?.length ?? 0) > 0 && !x.agenda && Object.keys(x.ruangKegiatan ?? {}).length > 0);
 
 describe.skipIf(!g)('kegiatan di sekolah (data terbit nyata)', () => {
   const kg = g!;
-  const tgl = kg.mulai;
-  const ruangKelas = ruangKegiatan(p, kg);
+  const tgl = g?.mulai ?? '';
+  const ruangKelas = g ? ruangKegiatan(p, g) : {};
   const kodeRuang = new Map(p.master.ruang.map((r) => [r.id, r.kode]));
 
   it('kelas: status diSekolah dengan ruang Utama, tanpa pelajaran; kelas tidak di sekolah tetap tidakAktif', () => {

@@ -10,7 +10,7 @@ import { DAFTAR_OP_PENGATURAN, terapkanPengaturan, uraiPengaturan, type OpPengat
 import { DAFTAR_OP_SLOT, terapkanSlot, uraiSlot, type OpSlot } from './slotAi';
 import { DAFTAR_OP_RUANG, terapkanRuang, tulisAksesSederhana, uraiRuang, type OpRuang } from './ruangAi';
 import { DAFTAR_OP_KALENDER, terapkanKalender, uraiKalender, type OpKalender } from './kalenderAi';
-import { ubahBebanWaris, bebanInduk, bebanKegiatan, bebanUntukDiubah, hapusBebanKegiatan, jadikanTerdampak, modelWarisan, semesterKegiatan, tandaBebanInduk, daftarSemester } from '../model/simpul';
+import { ubahBebanWaris, bebanInduk, bebanKegiatan, bebanUntukDiubah, hapusBebanKegiatan, jadikanTerdampak, modelWarisan, semesterKegiatan, tandaBebanInduk, daftarSemester, tanpaPelajaranPada } from '../model/simpul';
 
 /**
  * Instruksi terstruktur: satu-satunya cara AI mengubah data. AI tidak pernah menulis slot jadwal; ia hanya mengusulkan daftar
@@ -391,7 +391,7 @@ export function bacaKonteks(p: Proyek, ktx: KonteksInstruksi): { g?: Kegiatan; s
 /** Beban yang berlaku pada konteks (kegiatan: beban kegiatan; induk: beban induk semester). Rombel yang tidak aktif dibuang. */
 export function bebanKonteks(p: Proyek, ktx: KonteksInstruksi): Beban[] {
   const { g, sem } = bacaKonteks(p, ktx);
-  const tidakAktif = new Set(g ? g.rombelTidakAktif : (sem?.rombelTidakAktif ?? []));
+  const tidakAktif = tanpaPelajaranPada(p, g, sem);
   return (g ? bebanKegiatan(p, g) : bebanInduk(p, sem)).filter((b) => !tidakAktif.has(b.rombelId));
 }
 
@@ -726,7 +726,7 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         const rombelIds = ins.rombel.map((k) => idDari(peta.rombel, k, 'rombel', galatLokal));
         if (ins.jp < 0 || ins.jp > MAKS_JP_BEBAN) galatLokal.push(`jp harus 0 sampai ${MAKS_JP_BEBAN}.`);
         if (galatLokal.length || !mapelId || !guruId) return void hasil.galat.push(...galatLokal.map((x) => `${t}: ${x}`));
-        const tdk = new Set(g ? g.rombelTidakAktif : (sem?.rombelTidakAktif ?? []));
+        const tdk = tanpaPelajaranPada(p, g, sem);
         for (const rombelId of rombelIds) {
           if (!rombelId) continue;
           const kodeR = p.master.rombel.find((r) => r.id === rombelId)?.kode ?? '?';

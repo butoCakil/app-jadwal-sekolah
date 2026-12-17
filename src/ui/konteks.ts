@@ -122,7 +122,15 @@ export interface Turunan {
   periode: Kegiatan | undefined;
   /** semester induk pekan ini (atau kegiatan yang difokuskan) */
   semester: Semester | undefined;
+  /** kelas tanpa pelajaran pada periode ini: tidak di sekolah + berstatus Kegiatan (di sekolah tanpa pelajaran) */
   rombelTidakAktif: ReadonlySet<string>;
+  /** kelas berstatus Kegiatan (subset rombelTidakAktif): tetap tampil di pengaturan ruang karena ruang Utamanya dipakai */
+  rombelDiSekolah: ReadonlySet<string>;
+  /**
+   * Saat satu kegiatan dibuka: hari pekan ini yang di luar kegiatan itu, beserta yang sebenarnya berlaku di sana (kegiatan lain
+   * atau jadwal reguler). Hanya untuk ditampilkan (redup, terkunci); validator tetap memakai `slots`.
+   */
+  luar?: { hari: Set<number>; slots: Slot[]; kegiatan: (Kegiatan | undefined)[]; skema: (string | null)[] };
   /** slot tampil per hari beserta asal versinya (untuk mengalihkan perubahan) */
   pekan: JadwalPekan;
   fokus: Fokus;

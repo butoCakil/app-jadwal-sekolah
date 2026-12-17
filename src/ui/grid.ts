@@ -17,7 +17,8 @@ import type { RencanaPindah } from '../mesin/penempatan';
 import { tombolTerima } from './inspektur';
 import { jpRombel } from '../model/jp';
 import { esc, opsi, tambahHari, tanggalPendek, warnaMapel } from './util';
-import { modelWarisan, terdampak, fokusInduk } from '../model/simpul';
+import { modelWarisan, terdampak, fokusInduk, fokusSemester, semesterKegiatan, semesterPada } from '../model/simpul';
+import type { Kegiatan } from '../model/tipe';
 import { jepitTanggal } from './hub';
 import type { Konteks, ModeLihat } from './konteks';
 import { blokSlot } from '../model/blokSlot';
@@ -58,9 +59,46 @@ export function daftarEntitas(p: Proyek, mode: ModeLihat): { id: string; label: 
   return p.master.ruang.map((r) => ({ id: r.id, label: `${r.kode} · ${r.nama}` }));
 }
 
+/** Hari ke-i di luar kegiatan yang sedang dibuka: tampil apa adanya, redup, tidak bisa disunting. */
+const diLuar = (k: Konteks, i: number): boolean => !!k.turunan.luar?.hari.has(i);
+
+/** Slot yang digambar: slot sasaran, kecuali hari di luar kegiatan yang memakai jadwal yang sebenarnya berlaku di sana. */
+function slotTampil(k: Konteks): Slot[] {
+  const l = k.turunan.luar;
+  return l ? [...k.turunan.slots.filter((s) => !l.hari.has(s.hari)), ...l.slots] : k.turunan.slots;
+}
+
+/** Kegiatan yang mengatur hari ke-i menurut tampilan grid (kegiatan yang dibuka, atau yang berlaku di hari luar). */
+function kegiatanHariGrid(k: Konteks, i: number): Kegiatan | undefined {
+  if (diLuar(k, i)) return k.turunan.luar?.kegiatan[i];
+  const g = k.turunan.periode;
+  const tgl = k.turunan.hari[i]?.tgl;
+  if (g && tgl && !fokusInduk(k.ui.fokus)) return berlakuPada(g, tgl) ? g : undefined;
+  return k.turunan.pekan.kegiatanHari[i];
+}
+
+/** Label kepala kolom hari di luar kegiatan: siapa yang mengaturnya, dengan tombol untuk membukanya. */
+function labelLuar(k: Konteks, i: number): string {
+  const g = k.turunan.luar?.kegiatan[i];
+  const tgl = k.turunan.hari[i]?.tgl ?? '';
+  const sem = g ? semesterKegiatan(k.p, g) : semesterPada(k.p, tgl);
+  const fokus = g ? g.id : sem ? fokusSemester(sem.id) : '';
+  const nama = g ? g.nama : sem ? `${sem.nama} (reguler)` : 'di luar semester';
+  return `<button class="mt-0.5 block max-w-full truncate rounded bg-white/90 px-1 py-px text-left text-[10px] font-semibold text-slate-700 hover:bg-white" ${fokus ? `data-aksi="simpul" data-fokus="${esc(fokus)}"` : ''} title="Di luar kegiatan ini, hanya dilihat. Hari ini diatur ${esc(nama)}. Klik untuk membukanya.">🔒 ${esc(nama)} ↗</button>`;
+}
+
+/** Sel bar "nama kegiatan · ruang" untuk kelas berstatus Kegiatan (di sekolah tanpa pelajaran) pada hari ke-i. */
+function barDiSekolah(k: Konteks, rombelId: string, i: number): string | undefined {
+  const g = kegiatanHariGrid(k, i);
+  if (!g?.rombelDiSekolah?.includes(rombelId)) return undefined;
+  const idRuang = ruangKegiatan(k.p, g, semesterKegiatan(k.p, g))[rombelId];
+  const ruang = k.p.master.ruang.find((r) => r.id === idRuang)?.kode;
+  return ruang ? `${g.nama} · ${ruang}` : g.nama;
+}
+
 function slotMilik(k: Konteks, pk: Peta): Slot[] {
   const id = k.ui.entitasId;
-  return k.turunan.slots.filter((s) => {
+  return slotTampil(k).filter((s) => {
     const b = pk.beban.get(s.bebanId);
     if (!b) return false;
     if (k.ui.mode === 'rombel') return b.rombelId === id;
@@ -148,7 +186,7 @@ interface InfoHari {
 function infoHari(k: Konteks): InfoHari[] {
   const skemaById = new Map(k.p.skema.map((s) => [s.id, s]));
   return k.turunan.hari.map((_h, i) => {
-    const id = k.turunan.skemaGrid[i];
+    const id = diLuar(k, i) ? (k.turunan.luar?.skema[i] ?? null) : k.turunan.skemaGrid[i];
     const skema = id ? skemaById.get(id) : undefined;
     const baris = skema ? hitungSkema(skema) : [];
     const waktu: InfoHari['waktu'] = new Map();
@@ -171,6 +209,11 @@ function tandaLibur(nama?: string): string {
 }
 
 function kepalaHari(k: Konteks, i: number, ih: InfoHari): string {
+  const isi = kepalaHariIsi(k, i, ih);
+  return diLuar(k, i) ? `${isi}${labelLuar(k, i)}` : isi;
+}
+
+function kepalaHariIsi(k: Konteks, i: number, ih: InfoHari): string {
   const h = k.turunan.hari[i];
   if (!h) return '';
   const nama = `${NAMA_HARI[i]} <span class="text-xs font-normal opacity-80">${tanggalPendek(h.tgl)}</span>`;
@@ -220,7 +263,7 @@ function tabelPekan(k: Konteks, pk: Peta, milik: Slot[]): string {
   const batas = (n: number) => (top.get(n) ?? 0) + (tinggi.get(n) ?? 0);
 
   const kepala = ih
-    .map((x, i) => `<div class="px-2 py-2 text-white" style="background:${esc(x.skema?.warna ?? '#64748b')}">${kepalaHari(k, i, x)}</div>`)
+    .map((x, i) => `<div class="px-2 py-2 text-white ${diLuar(k, i) ? 'opacity-60' : ''}" style="background:${esc(x.skema?.warna ?? '#64748b')}">${kepalaHari(k, i, x)}</div>`)
     .join('');
 
   const kolom = ih
@@ -234,6 +277,7 @@ function tabelPekan(k: Konteks, pk: Peta, milik: Slot[]): string {
         const w = x.waktu.get(n);
         if (n > x.kap) lapis.push(`<div class="absolute inset-x-0 bg-slate-50" style="top:${t}px;height:${h}px"></div>`);
         else if (n === 0) lapis.push(`<div class="absolute inset-x-0 px-2 pt-1 text-xs italic text-slate-500" style="top:${t}px;height:${h}px;background:${esc(x.skema.warna)}12">${w ? `${w.mulai}–${w.selesai} · ${esc(w.kegiatan)}` : ''}</div>`);
+        else if (diLuar(k, i)) lapis.push(`<div class="absolute inset-x-0 border-b border-slate-200 bg-slate-100/70" style="top:${t}px;height:${h}px"></div>`);
         else {
           const kosongKlik = rombelMode;
           lapis.push(`<div class="sel ${kosongKlik ? 'sel-kosong' : ''}" style="top:${t}px;height:${h}px" data-sel="1" data-hari="${i}" data-jam="${n}" ${kosongKlik ? 'data-aksi="selKosong"' : ''}><span class="waktu-sel">${w ? `${w.mulai}–${w.selesai}` : ''}</span>${kosongKlik ? '<span class="plus">＋</span>' : ''}</div>`);
@@ -242,7 +286,11 @@ function tabelPekan(k: Konteks, pk: Peta, milik: Slot[]): string {
         const ty = topIst.get(n);
         if (ist && ty !== undefined && n < x.kap) lapis.push(`<div class="strip-istirahat" style="top:${ty}px;height:${H_ISTIRAHAT}px">${esc(ist.kegiatan)} · ${ist.mulai}–${ist.selesai}</div>`);
       }
+      // kelas berstatus Kegiatan (di sekolah tanpa pelajaran): satu bar sepanjang hari
+      const bar = rombelMode ? barDiSekolah(k, k.ui.entitasId, i) : undefined;
+      if (bar) lapis.push(`<div class="absolute inset-x-1 top-1 rounded-lg bg-teal-100 p-2 text-center text-xs font-bold text-teal-900 ${diLuar(k, i) ? 'opacity-60' : ''}">${esc(bar)}</div>`);
       // kartu
+      const terkunci = diLuar(k, i);
       const bagian: { a: number; b: number; blok: Blok; ke: number; dari: number }[] = [];
       for (const blok of susunBlok(milik.filter((s) => s.hari === i && s.jam >= 1 && s.jam <= x.kap))) {
         const pot = [{ a: blok.jamAwal, b: blok.jamAkhir }]; // istirahat tidak memutus kartu
@@ -283,7 +331,7 @@ function tabelPekan(k: Konteks, pk: Peta, milik: Slot[]): string {
         const wb = x.waktu.get(b.b);
         const jp = slotsB.length;
         const info = `${jp} JP${b.dari > 1 ? ` · bagian ${b.ke + 1}/${b.dari}` : ''}`;
-        lapis.push(`<div class="chip chip-besar kartu-slot ${r.cls}" style="--bg:${r.warna.bg};--garis:${r.warna.garis};top:${t + 2}px;height:${tinggiKartu - 4}px;left:calc(${(l * 100) / n}% + 2px);width:calc(${100 / n}% - 4px)" title="${esc(r.judul)}${b.dari > 1 ? '\nTerpotong istirahat; seret untuk memindah seluruh blok.' : ''}" data-aksi="slotDetail" data-slot="${esc(slotsB[0]?.id ?? '')}" ${atrSeret(b.blok.slots)}>
+        lapis.push(`<div class="chip chip-besar kartu-slot ${terkunci ? 'opacity-50' : r.cls}" style="--bg:${r.warna.bg};--garis:${r.warna.garis};top:${t + 2}px;height:${tinggiKartu - 4}px;left:calc(${(l * 100) / n}% + 2px);width:calc(${100 / n}% - 4px)" title="${terkunci ? 'Di luar kegiatan ini (hanya dilihat). ' : ''}${esc(r.judul)}${b.dari > 1 && !terkunci ? '\nTerpotong istirahat; seret untuk memindah seluruh blok.' : ''}" ${terkunci ? '' : `data-aksi="slotDetail" data-slot="${esc(slotsB[0]?.id ?? '')}" ${atrSeret(b.blok.slots)}`}>
           <div class="flex w-full items-center justify-between gap-1"><b class="text-[13px]">${esc(r.mapel)}</b>${r.tanda ? '<span class="text-red-600">⚠</span>' : r.info ? '<span class="text-sky-600" title="Diterima (keputusan lapangan)">ℹ</span>' : ''}<span class="lencana-ruang">${esc(r.lencana)}</span></div>
           <div class="truncate text-[11px] text-slate-600">${esc(r.kedua)}</div>
           <div class="text-[10px] text-slate-500">${info}${wa && wb ? ` · ${wa.mulai}–${wb.selesai}` : ''}</div></div>`);
@@ -307,7 +355,7 @@ function tabelSemua(k: Konteks, pk: Peta, entitas: { id: string; label: string }
     if (l) l.push(s);
     else peta.set(key, [s]);
   };
-  for (const s of k.turunan.slots) {
+  for (const s of slotTampil(k)) {
     const b = pk.beban.get(s.bebanId);
     if (!b) continue;
     if (k.ui.mode === 'rombel') taruh(b.rombelId, s);
@@ -331,7 +379,7 @@ function tabelSemua(k: Konteks, pk: Peta, entitas: { id: string; label: string }
       const h = k.turunan.hari[i];
       const libur = h?.info.alasan === 'libur';
       const teks = x.skema ? `${NAMA_HARI[i]} ${h ? tanggalPendek(h.tgl) : ''}${libur ? ` ${tandaLibur(h?.info.kegiatanLibur)}` : ''}` : `${NAMA_HARI[i]} · ${libur ? 'libur' : 'tanpa KBM'}`;
-      return `<th colspan="${Math.max(1, kolHari[i]?.length ?? 1)}" class="sticky top-0 z-20 border-l-2 border-white px-2 py-1 text-left text-xs font-semibold text-white" style="background:${esc(x.skema?.warna ?? '#64748b')}">${teks}</th>`;
+      return `<th colspan="${Math.max(1, kolHari[i]?.length ?? 1)}" class="sticky top-0 z-20 border-l-2 border-white px-2 py-1 text-left text-xs font-semibold text-white ${diLuar(k, i) ? 'opacity-70' : ''}" style="background:${esc(x.skema?.warna ?? '#64748b')}">${teks}${diLuar(k, i) ? labelLuar(k, i) : ''}</th>`;
     })
     .join('');
   const kepala2 = ih
@@ -362,12 +410,9 @@ function tabelSemua(k: Konteks, pk: Peta, entitas: { id: string; label: string }
       const sel = ih
         .map((x, i) => {
           if (x.kap === 0) return `<td class="border-l-2 border-white bg-slate-100"></td>`;
-          const tgl = k.turunan.hari[i]?.tgl;
-          if (k.ui.mode === 'rombel' && g?.diSekolah && tgl && berlakuPada(g, tgl) && !k.turunan.rombelTidakAktif.has(e.id)) {
-            const idRuang = ruangKegiatan(k.p, g, k.turunan.semester)[e.id];
-            const ruang = k.p.master.ruang.find((r) => r.id === idRuang)?.kode;
-            return `<td colspan="${Math.max(1, kolHari[i]?.length ?? 1)}" class="border-l-2 border-white bg-sky-100 text-center text-xs font-bold text-sky-900">${esc(ruang ? `${g.nama} · ${ruang}` : g.nama)}</td>`;
-          }
+          const terkunci = diLuar(k, i);
+          const bar = k.ui.mode === 'rombel' ? barDiSekolah(k, e.id, i) : undefined;
+          if (bar) return `<td colspan="${Math.max(1, kolHari[i]?.length ?? 1)}" class="border-l-2 border-white bg-teal-100 text-center text-xs font-bold text-teal-900 ${terkunci ? 'opacity-60' : ''}">${esc(bar)}</td>`;
           const bloks = susunBlok(peta.get(`${e.id}|${i}`) ?? []);
           const mulaiBlok = new Map<number, Blok>(); // jam -> blok (untuk slot tunggal per jam)
           for (const b of bloks) for (const s of b.slots) mulaiBlok.set(s.jam, b);
@@ -417,10 +462,11 @@ function tabelSemua(k: Konteks, pk: Peta, entitas: { id: string; label: string }
               .map((grup) => {
                 const r = rujuk(k, pk, grup);
                 if (!r) return '';
+                if (terkunci) return `<div class="chip chip-mini opacity-50" style="--bg:${r.warna.bg};--garis:${r.warna.garis}" title="Di luar kegiatan ini (hanya dilihat). ${esc(r.judul)}"><b>${esc(r.mapel)}</b><span>${esc(r.kedua)}</span><span class="text-slate-500">${esc(r.lencana)}</span></div>`;
                 return `<div class="chip chip-mini ${r.cls}" style="--bg:${r.warna.bg};--garis:${r.warna.garis}" title="${esc(r.judul)}" data-aksi="slotDetail" data-slot="${esc(grup[0]?.id ?? '')}" ${atrSeret(s0 && blok ? bagian : grup)}><b>${esc(r.mapel)}</b><span>${esc(r.kedua)}</span><span class="text-slate-500">${esc(r.lencana)}</span>${r.tanda ? '<span class="text-red-600">⚠</span>' : r.info ? '<span class="text-sky-600" title="Diterima (keputusan lapangan)">ℹ</span>' : ''}</div>`;
               })
               .join('');
-            out.push(`<td ${lebar > 1 ? `colspan="${lebar}"` : ''} class="sel-mx ${pertama}" ${lebar > 1 ? 'style="max-width:none;width:auto"' : ''} data-sel="1" data-hari="${i}" data-jam="${c.n}" data-baris="${esc(e.id)}">${chips}</td>`);
+            out.push(`<td ${lebar > 1 ? `colspan="${lebar}"` : ''} class="sel-mx ${pertama} ${terkunci ? 'bg-slate-100/70' : ''}" ${lebar > 1 ? 'style="max-width:none;width:auto"' : ''} ${terkunci ? '' : `data-sel="1" data-hari="${i}" data-jam="${c.n}" data-baris="${esc(e.id)}"`}>${chips}</td>`);
             j += lebar - 1;
           }
           return out.join('');

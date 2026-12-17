@@ -95,7 +95,8 @@ function infoTanggal(k: Konteks, tgl: string): string {
   return `<div class="text-base font-bold">${esc(tglPanjang(tgl))}</div>
     <div class="mt-1 text-sm text-slate-600">${status}</div>
     ${kerja && info.alasan === 'normal' ? `<div class="mt-1 text-xs text-slate-500">Versi jadwal: <b>${esc(versi?.nama ?? '—')}</b>${periode ? ` · periode: <b>${esc(periode.nama)}</b>` : ''}</div>` : ''}
-    ${tdkAktif.length ? `<div class="mt-1 text-xs text-amber-800">Rombel tidak aktif: ${esc(ringkasKode(tdkAktif, 'rombel', 8))}</div>` : ''}
+    ${tdkAktif.length ? `<div class="mt-1 text-xs text-amber-800">Rombel tidak di sekolah: ${esc(ringkasKode(tdkAktif, 'rombel', 8))}</div>` : ''}
+    ${periode?.rombelDiSekolah?.length ? `<div class="mt-1 text-xs text-teal-800">Kegiatan di sekolah (tanpa pelajaran): ${esc(ringkasKode(periode.rombelDiSekolah.map((id) => p.master.rombel.find((r) => r.id === id)?.kode ?? '?'), 'rombel', 8))}</div>` : ''}
     <div class="mt-3 text-xs font-semibold text-slate-500">KEGIATAN PADA TANGGAL INI</div>
     <div class="mt-1 space-y-2">${keg.length
       ? keg.map((g) => `<div class="rounded-lg border border-slate-200 p-2"><div class="flex flex-wrap items-center gap-2"><span class="lencana ${WARNA[g.jenis].chip}">${g.jenis}</span><b class="text-sm">${esc(g.nama)}</b></div>

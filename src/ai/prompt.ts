@@ -7,7 +7,7 @@ import { NAMA_HARI } from '../model/tipe';
 import { kategoriMapel } from '../model/kategoriMapel';
 import { bacaKonteks, bebanKonteks, kebutuhanKapasitas, type KonteksInstruksi } from './instruksi';
 import { labelRentang, labelTanggal } from './kalenderAi';
-import { daftarSemester } from '../model/simpul';
+import { daftarSemester, tanpaPelajaranPada } from '../model/simpul';
 import { aturanMapel, denganPrioritas, konflikAkses, prioritasMapel, ringkasSubjek } from '../model/akses';
 import { jpRombel } from '../model/jp';
 import { ringkasProfil } from '../model/petaAkses';
@@ -142,7 +142,7 @@ export function ringkasSelisihUntukAi(p: Proyek | undefined, beban: Beban[], lam
 /** Ringkasan data pada konteks, hanya kode. Disisipkan di pesan pengguna terakhir. */
 export function ringkasData(p: Proyek, ktx: KonteksInstruksi, hariIni?: string): string {
   const { g, sem } = bacaKonteks(p, ktx);
-  const tdk = g ? g.rombelTidakAktif : (sem?.rombelTidakAktif ?? []);
+  const tdk = [...tanpaPelajaranPada(p, g, sem)];
   const kode = (ids: string[]) => ids.map((i) => p.master.rombel.find((r) => r.id === i)?.kode ?? '?').join(', ') || '—';
   const kodeGuru = (id: string) => p.master.guru.find((x) => x.id === id)?.kode ?? '?';
   const kodeRuang = (ids: string[]) => ids.map((i) => p.master.ruang.find((r) => r.id === i)?.kode ?? '?').join(',');
@@ -150,7 +150,7 @@ export function ringkasData(p: Proyek, ktx: KonteksInstruksi, hariIni?: string):
   baris.push(g ? `KONTEKS: kegiatan "${g.nama}" (${g.mulai} sampai ${g.selesai}); instruksi diterapkan pada jadwal kegiatan ini, bukan jadwal induk.` : `KONTEKS: jadwal induk semester "${sem?.nama ?? '—'}".`);
   baris.push(`Hari kerja: ${hariKerja(p)}.`);
   if (hariIni) baris.push(`Hari ini: ${labelTanggal(hariIni)}.`);
-  baris.push(`Kelas tidak aktif pada periode ini: ${kode(tdk)}.`);
+  baris.push(`Kelas tanpa pelajaran pada periode ini (tidak di sekolah atau berstatus Kegiatan): ${kode(tdk)}.`);
   if (g?.rombelTerdampak) baris.push(`Kelas yang punya jadwal khusus kegiatan ini: ${kode(g.rombelTerdampak)}. Kelas lain mengikuti jadwal induk; mengubah bebannya menjadikannya kelas khusus kegiatan.`);
   baris.push(`KELAS: ${p.master.rombel.map((r) => r.kode).join('; ')}`);
   baris.push(`GURU (kode): ${p.master.guru.map((x) => x.kode).join(' ')}`);
@@ -341,6 +341,7 @@ export function barisKalender(p: Proyek): string[] {
       g.tetapMasuk ? 'tetapMasuk=KBM tetap berjalan' : '',
       g.hariBerlaku?.length ? `hari=${g.hariBerlaku.map((h) => NAMA_HARI[h]).join('/')}` : '',
       beda ? `kelasTidakAktif=${kodeRombel(g.rombelTidakAktif) || '—'}` : '',
+      g.rombelDiSekolah?.length ? `kelasKegiatanDiSekolah=${kodeRombel(g.rombelDiSekolah)}` : '',
       g.rombelTerdampak?.length ? `kelasIkut=${kodeRombel(g.rombelTerdampak)}` : '',
       g.pengawas?.length ? `pengawas=${g.pengawas.length}` : '',
       g.ruangKunci?.length ? `ruangKunci=${g.ruangKunci.length}` : '',

@@ -64,6 +64,7 @@ export function validasiProyek(x: unknown): string[] {
   for (const kg of proyek.kalender) {
     if (kg.versiId && !idVersi.has(kg.versiId)) galat.push(`Kegiatan ${kg.nama}: versi jadwal tidak ada.`);
     if (kg.rombelTidakAktif.some((i) => !adaRombel.has(i))) galat.push(`Kegiatan ${kg.nama}: ada rombel yang tidak ada.`);
+    if (kg.rombelDiSekolah?.some((i) => !adaRombel.has(i))) galat.push(`Kegiatan ${kg.nama}: ada rombel berstatus Kegiatan yang tidak ada.`);
     if (kg.rombelTanpaRuang?.some((i) => !adaRombel.has(i))) galat.push(`Kegiatan ${kg.nama}: ada rombel tanpa ruang yang tidak ada.`);
     for (const kr of kg.ruangKunci ?? []) {
       if (kr.ruangIds.some((i) => !adaRuang.has(i))) galat.push(`Kegiatan ${kg.nama}: ada ruang terkunci yang tidak ada.`);

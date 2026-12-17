@@ -11,7 +11,7 @@ import { identitasEfektif } from '../model/identitas';
 import { daftarSemester } from '../model/simpul';
 import { seninPekan, tambahHari } from '../ui/util';
 
-export const VERSI_API = '1.2';
+export const VERSI_API = '1.3';
 export const NAMA_API = 'jadwal-smknbansari/v1';
 export const AKAR_API = 'api/v1';
 export const ZONA_WAKTU = 'Asia/Jakarta';

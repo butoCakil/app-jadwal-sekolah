@@ -66,8 +66,8 @@ Ambil slug dari `kelas.json`/`guru.json`/`ruang.json`, jangan menebak. Build gag
 | `agenda[]` | Agenda kalender akademik hari itu `{ nama, jenis, untuk? }` (keterangan saja, tidak mengubah jadwal) |
 | `skema` | `{ nama, warna }` skema jam hari itu, atau `null` |
 | `jam[]` | Urutan jam hari itu (objek Jam) |
-| `kelasTidakAktif[]` | `{ kelas, alasan: { kode, nama } }`, mis. PKL |
-| `kelasDiSekolah[]` | Hanya pada hari kegiatan di sekolah tanpa pelajaran (classmeet, rapor): `{ kelas, ruang: { kode, nama } \| null }`. Hari itu `sesi` kosong (sejak 1.2) |
+| `kelasTidakAktif[]` | `{ kelas, alasan: { kode, nama } }`, mis. PKL. Alasan bisa berbeda per kelas dalam satu angkatan (mis. PKL dan PJJ, sejak 1.3) |
+| `kelasDiSekolah[]` | Hanya pada hari kegiatan di sekolah tanpa pelajaran (classmeet, rapor): `{ kelas, ruang: { kode, nama } \| null }` (sejak 1.2). Sejak 1.3 status ini per kelas: kelas lain pada hari yang sama bisa tetap belajar, jadi `sesi` hanya kosong bila semua kelas tidak belajar |
 | `sesi[]` | Semua sesi semua kelas (objek Sesi) |
 
 ### Objek Jam
@@ -137,7 +137,8 @@ Contoh nyata (7 Des 2026, dipotong):
 Kunci entitasnya `kelas`, `guru`, atau `ruang`. Di berkas kelas, hari ketika kelas tidak belajar di sekolah berstatus
 `tidakAktif` dengan `alasan: { kode, nama }`. Hari kegiatan di sekolah tanpa pelajaran berstatus `diSekolah` (sejak 1.2):
 berkas kelas membawa `ruang: { kode, nama }` (ruang kelas itu selama kegiatan, bila ada), berkas ruang membawa `kelas: [kode…]`
-(kelas yang menempati ruang itu, bisa kosong), berkas guru hanya status dan keterangan. `sesi` hari itu kosong.
+(kelas yang menempati ruang itu, bisa kosong), berkas guru berstatus `diSekolah` bila guru itu tidak punya pelajaran hari itu. Kelas yang berstatus `diSekolah` tidak punya sesi;
+kelas lain pada hari yang sama bisa tetap belajar (sejak 1.3), dan ruang yang dipakai pelajaran tetap menampilkan sesinya.
 `kegiatan` dan `skema` di sini berupa nama saja; rinciannya ada di `hari/`.
 
 ## Cara pakai yang disarankan
@@ -234,6 +235,7 @@ bila ada yang lolos.
 
 | Versi | Perubahan |
 | --- | --- |
+| 1.3 | Status kegiatan per kelas: pada satu hari sebagian kelas bisa `diSekolah`, sebagian `tidakAktif`, sebagian belajar biasa; `alasan` kelas `tidakAktif` bisa berbeda per kelas. Bentuk berkas tidak berubah |
 | 1.2 | Status `diSekolah` (kegiatan di sekolah tanpa pelajaran) di berkas kelas/guru/ruang, `ruang` (kelas) dan `kelas` (ruang) pada hari itu, `kelasDiSekolah[]` di `hari/`. Sebelumnya kelas pada hari itu berstatus `tidakAktif` |
 | 1.1 | Berkas per pekan `pekan/{senin}.json` dan `pekan/{senin}/{kelas\|guru\|ruang}/{slug}.json`; `meta.pekan` |
 | 1.0 | Rilis pertama |

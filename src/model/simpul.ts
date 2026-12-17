@@ -105,6 +105,13 @@ export function kegiatanPadaTanggal(p: Proyek, tanggal: string, fokus: Fokus): K
 
 export const tidakAktifPada = (_p: Proyek, g: Kegiatan | undefined, sem?: Semester): Set<string> => new Set(g ? g.rombelTidakAktif : (sem?.rombelTidakAktif ?? []));
 
+/** Kelas tanpa pelajaran selama kegiatan: tidak di sekolah ditambah kelas berstatus Kegiatan (di sekolah tanpa pelajaran). */
+export const tanpaPelajaranPada = (p: Proyek, g: Kegiatan | undefined, sem?: Semester): Set<string> => {
+  const s = tidakAktifPada(p, g, sem);
+  for (const id of g?.rombelDiSekolah ?? []) s.add(id);
+  return s;
+};
+
 /** Semester yang mengatur satu tanggal pada fokus tertentu. */
 /**
  * Kegiatan yang sedang dikerjakan tetapi belum punya versi jadwal sendiri (mis. agenda kalender yang dijadikan kegiatan sebelum
@@ -155,7 +162,7 @@ export function jadwalPekan(p: Proyek, tanggalHari: string[], fokus: Fokus): Jad
   const kegiatanHari = tanggalHari.map((t) => kegiatanPadaTanggal(p, t, fokus));
   const semHari = tanggalHari.map((t, i) => (kegiatanHari[i] ? semesterKegiatan(p, kegiatanHari[i]) : semesterPadaFokus(p, t, fokus)));
   const indukHari = semHari.map((s) => versiSemester(p, s)?.id);
-  const tdkHari = kegiatanHari.map((g, i) => tidakAktifPada(p, g, semHari[i]));
+  const tdkHari = kegiatanHari.map((g, i) => tanpaPelajaranPada(p, g, semHari[i]));
   const slots: Slot[] = [];
   const asal = new Map<string, string>();
   const masuk = (s: Slot, vid: string) => {

@@ -30,7 +30,7 @@ export function kelompokRuang(p: Proyek): { kategori: string; ruang: Ruang[] }[]
   return [...peta].map(([kategori, ruang]) => ({ kategori, ruang })).sort((a, b) => urutKategoriRuang(a.kategori, b.kategori));
 }
 
-export const tidakAktif = (k: Konteks, l: Lapisan): ReadonlySet<string> => (l.master ? new Set<string>() : k.turunan.rombelTidakAktif);
+export const tidakAktif = (k: Konteks, l: Lapisan): ReadonlySet<string> => (l.master ? new Set<string>() : new Set([...k.turunan.rombelTidakAktif].filter((r) => !k.turunan.rombelDiSekolah.has(r))));
 
 /** Mengubah wadah lapisan pada salinan proyek (dengan Urungkan). */
 export function ubahWadah(k: Konteks, master: boolean, fn: (w: { akses?: AturanAkses[] } & Record<string, unknown>, x: Proyek) => void): void {

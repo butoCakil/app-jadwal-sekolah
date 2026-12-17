@@ -151,6 +151,13 @@ export function migrasiPola<T extends Proyek>(p: T): T {
   }
   delete p.semester;
   lengkapiKeterangan(p);
+  // "Kegiatan di sekolah" dulu satu centang untuk seluruh kegiatan; kini status per kelas
+  for (const k of p.kalender) {
+    if (!k.diSekolah) continue;
+    const tdk = new Set(k.rombelTidakAktif);
+    k.rombelDiSekolah = [...new Set([...(k.rombelDiSekolah ?? []), ...p.master.rombel.filter((r) => !tdk.has(r.id)).map((r) => r.id)])];
+    delete k.diSekolah;
+  }
   // aturan ruang kelompok dipecah per sel (hasil sama) agar semuanya tampil dan bisa disunting di matriks
   rapikanAksesProyek(p);
   return p;

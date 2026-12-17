@@ -183,7 +183,7 @@ let modeMaster = false;
 export const aksesModeMaster = (): boolean => modeMaster;
 /** Dipanggil tampilan peta: menentukan lapisan yang diubah tombol-tombol Akses ruang (Master atau periode). */
 export const aturModeAkses = (master: boolean): void => void (modeMaster = master);
-const tidakAktif = (k: Konteks): ReadonlySet<string> => (modeMaster ? new Set<string>() : k.turunan.rombelTidakAktif);
+const tidakAktif = (k: Konteks): ReadonlySet<string> => (modeMaster ? new Set<string>() : new Set([...k.turunan.rombelTidakAktif].filter((r) => !k.turunan.rombelDiSekolah.has(r))));
 
 /** Sakelar periode: apakah ruang Utama kelas mengalahkan ruang prioritas mapel dan aturan guru (hanya tampil bila ada kelas ber-Utama). */
 export function sakelarUtama(k: Konteks, sem: Semester | undefined, g: Kegiatan | undefined): string {
