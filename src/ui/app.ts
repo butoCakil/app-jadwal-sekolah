@@ -5,6 +5,7 @@ import { alihkanPerubahan, pastikanKegiatanNyata } from '../model/simpul';
 import { proyekContoh } from '../model/contoh';
 import { proyekSekolah, type IdDataSekolah } from '../model/sekolahData';
 import { Riwayat } from '../mesin/riwayat';
+import { catatDrafDiubah } from './waktuDraf';
 import { amankanDrafRusak, hapusDraf, muatDrafRinci, simpanDraf } from '../io/simpan';
 import type { Konteks, StatusUI, Tab, Turunan } from './konteks';
 import { TAB_HUB } from './konteks';
@@ -97,6 +98,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
   };
 
   const simpanTertunda = () => {
+    catatDrafDiubah();
     window.clearTimeout(timerSimpan);
     timerSimpan = window.setTimeout(() => void simpanDraf(p).catch(() => lapor('Gagal menyimpan draf ke peramban ini.')), 400);
   };
@@ -185,6 +187,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       ui.pemilih = null;
       ui.dlg = null;
       galat = periksaProyek();
+      catatDrafDiubah();
       void hapusDraf().then(() => simpanDraf(p)).catch(() => undefined);
       gambar();
       if (pesan) lapor(pesan);

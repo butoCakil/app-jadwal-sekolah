@@ -6,6 +6,8 @@ import { bangunTerbit } from '../terbit/format';
 import type { Proyek } from '../model/tipe';
 import { PARAM_PRATINJAU, daftarkanSumberPratinjau } from '../publik/pratinjau';
 import { isiTanpaWaktu, serialTerbit } from './terapkan';
+import { waktuDrafDiubah, waktuWib } from './waktuDraf';
+import { esc } from './util';
 
 export type LebarPratinjau = 'pc' | 'hp';
 
@@ -18,9 +20,11 @@ interface StatusPratinjau {
   /** isi berkas terbit yang tayang (tanpa waktu); null = belum ada/tidak terbaca; undefined = belum diambil */
   tayang: string | null | undefined;
   memuatTayang: boolean;
+  /** waktu Terapkan berkas yang tayang (ISO) */
+  waktuTayang: string;
 }
 
-const st: StatusPratinjau = { lebar: 'pc', isi: '', isiBaru: '', tayang: undefined, memuatTayang: false };
+const st: StatusPratinjau = { lebar: 'pc', isi: '', isiBaru: '', tayang: undefined, memuatTayang: false, waktuTayang: '' };
 let wadah: HTMLElement | null = null;
 let bingkai: HTMLIFrameElement | null = null;
 
@@ -41,7 +45,13 @@ async function muatTayang(gambar: () => void): Promise<void> {
   st.memuatTayang = true;
   try {
     const r = await fetch(`./terbit/jadwal.json?t=${Date.now()}`, { cache: 'no-store' });
-    st.tayang = r.ok ? isiTanpaWaktu(await r.text()) : null;
+    const teks = r.ok ? await r.text() : null;
+    st.tayang = teks === null ? null : isiTanpaWaktu(teks);
+    try {
+      st.waktuTayang = teks ? String((JSON.parse(teks) as { diterapkan?: unknown }).diterapkan ?? '') : '';
+    } catch {
+      st.waktuTayang = '';
+    }
   } catch {
     st.tayang = null;
   } finally {
@@ -59,20 +69,22 @@ export function aturLebarPratinjau(v: LebarPratinjau): void {
   st.lebar = v;
 }
 
-/** Bilah atas pratinjau: keterangan, status dibanding yang tayang, pilihan lebar. */
+/** Bilah atas pratinjau: kapan draf terakhir diubah dan apakah sudah diterapkan; pilihan lebar. */
 export function bilahPratinjau(p: Proyek): string {
   st.isiBaru = isiPratinjau(p);
   const s = statusTayang();
+  const diubah = waktuDrafDiubah();
+  const tayang = st.waktuTayang ? `Tayang sejak Terapkan ${waktuWib(st.waktuTayang)}` : '';
   const lencana = s === 'sama'
-    ? '<span class="lencana bg-emerald-100 text-emerald-800">Sama dengan halaman publik yang tayang</span>'
+    ? `<span class="lencana bg-emerald-100 text-emerald-800" title="${esc(tayang)}">Sudah diterapkan</span>`
     : s === 'beda'
-    ? '<button class="lencana bg-amber-100 text-amber-900 hover:bg-amber-200" data-tab="terapkan" title="Buka tab Terapkan">Ada perubahan yang belum diterapkan</button>'
+    ? `<button class="lencana bg-amber-100 text-amber-900 hover:bg-amber-200" data-tab="terapkan" title="Buka tab Terapkan${tayang ? `. ${esc(tayang)}` : ''}">Belum diterapkan</button>`
     : s === 'belum'
     ? '<span class="lencana bg-slate-100 text-slate-600">Halaman publik belum terbaca</span>'
-    : '<span class="lencana bg-slate-100 text-slate-500">Membandingkan dengan halaman publik…</span>';
+    : '<span class="lencana bg-slate-100 text-slate-500">Memeriksa…</span>';
   const seg = (v: LebarPratinjau, label: string) => `<button data-aksi="pratinjauLebar" data-v="${v}" aria-pressed="${st.lebar === v}">${label}</button>`;
   return `<div class="mb-2 flex flex-wrap items-center gap-2 text-sm">
-    <span class="text-slate-600">Pratinjau halaman publik dari <b>draf</b>: sama persis dengan yang tampil di publik setelah <b>Terapkan</b>.</span>${lencana}
+    ${diubah ? `<span class="text-slate-600">Perubahan terakhir <b>${esc(waktuWib(diubah))}</b></span>` : ''}${lencana}
     <span class="ml-auto flex items-center gap-2"><span class="pk-seg">${seg('pc', 'PC')}${seg('hp', 'HP')}</span>
     <button class="tombol !py-0.5 !text-xs" data-aksi="pratinjauMuatUlang" title="Muat ulang pratinjau">⟳ Muat ulang</button>
     <a class="tombol !py-0.5 !text-xs" href="#/" target="_blank" rel="noopener" title="Buka halaman publik yang tayang di tab baru">Buka publik ↗</a></span></div>`;
