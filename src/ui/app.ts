@@ -1,4 +1,5 @@
 import type { Proyek, Slot } from '../model/tipe';
+import { bilahBawahHp } from './bilahBawah';
 import { cekSkema } from '../model/skema';
 import { cekKegiatan, cekPola, migrasiPola } from '../model/kalender';
 import { alihkanPerubahan, pastikanKegiatanNyata } from '../model/simpul';
@@ -219,6 +220,8 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
 
   let paksaPratinjau = false;
   let menuKepala: MenuKepala = '';
+  /** HP: lembar menu "Lainnya" pada bilah tab bawah terbuka */
+  let lainnyaBuka = false;
   function gambar(): void {
     const entitas = daftarEntitas(p, ui.mode);
     if (!entitas.some((e) => e.id === ui.entitasId)) ui.entitasId = entitas[0]?.id ?? '';
@@ -268,12 +271,12 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
             ${tombolSinkron()}
             ${tombolMenu('impor', menuKepala === 'impor')}
             ${tombolMenu('ekspor', menuKepala === 'ekspor')}</div></div>
-        <nav class="bg-navy-800"><div class="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-3">${TAB_KEPALA.map((t) => {
+        <nav class="hidden bg-navy-800 sm:block"><div class="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-3">${TAB_KEPALA.map((t) => {
           const aktif = t.id === ui.tab || (t.id === 'grid' && diHub);
           const kelas = `inline-flex items-center gap-1.5 whitespace-nowrap border-b-[3px] px-3 py-2.5 text-sm font-semibold ${aktif ? 'border-kuning text-white' : 'border-transparent text-[#c8d6ea] hover:text-white'}`;
           return `<button data-tab="${t.id === 'grid' ? tabHub : t.id}" class="${kelas}${t.ikonSaja ? ' ml-auto' : ''}" ${t.ikonSaja ? `title="${t.label}" aria-label="${t.label}"` : ''}><span class="opacity-80">${t.ikon}</span>${t.ikonSaja ? '' : `<span>${t.label}</span>`}${t.id === 'inspektur' ? badge : ''}</button>`;
         }).join('')}</div></nav></header>
-      <main class="mx-auto max-w-[1600px] px-4 py-4">${spandukSinkron()}${galat ? `<div class="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(galat)}</div>` : ''}${isi}</main>${renderPemilih(ctx)}${renderDlgKegiatan(ctx)}${renderDlgSkema(ctx)}${renderSinkron(ctx)}${renderCadangan()}${renderBawaan()}${renderTerapkanCepat(ctx)}${renderMenuKepala(menuKepala)}`;
+      <main class="mx-auto max-w-[1600px] px-4 py-4 pb-24 sm:pb-4">${spandukSinkron()}${galat ? `<div class="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(galat)}</div>` : ''}${isi}</main>${bilahBawahHp(ui.tab, diHub, tabHub, lainnyaBuka)}${renderPemilih(ctx)}${renderDlgKegiatan(ctx)}${renderDlgSkema(ctx)}${renderSinkron(ctx)}${renderCadangan()}${renderBawaan()}${renderTerapkanCepat(ctx)}${renderMenuKepala(menuKepala)}`;
     letakkanMenu();
     gulirGrid.forEach(([kiri, atas], kunci) => {
       const el = document.querySelector<HTMLElement>(`[data-gulir="${kunci}"]`);
@@ -340,7 +343,15 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       menuKepala = '';
       if (!el || !(e.target as HTMLElement).closest('#menuKepala')) gambar();
     }
+    if (lainnyaBuka && !(el?.dataset.aksi === 'lainnya')) {
+      lainnyaBuka = false;
+      if (!el) return gambar();
+    }
     if (!el) return;
+    if (el.dataset.aksi === 'lainnya') {
+      lainnyaBuka = !lainnyaBuka;
+      return gambar();
+    }
     if (el.dataset.tab) return ctx.ke(el.dataset.tab as Tab);
     switch (el.dataset.aksi) {
       case 'kpMenu': {

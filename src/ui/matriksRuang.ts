@@ -86,8 +86,8 @@ function kuasHtml<T extends string>(daftar: { v: T; label: string; kelas: string
 }
 
 function kepalaTabel(grup: { kategori: string; ruang: Ruang[] }[], kolom: Ruang[], judul: string, aksiKolom: string): string {
-  return `<tr><th class="sticky left-0 z-20 w-[10.5rem] min-w-[10.5rem] bg-white"></th>${grup.map((x) => `<th colspan="${x.ruang.length}" class="border-l-2 border-white bg-slate-100 px-1 py-0.5 text-[11px] font-bold text-navy-700">${esc(x.kategori)}</th>`).join('')}</tr>
-    <tr><th class="sticky left-0 z-20 w-[10.5rem] min-w-[10.5rem] bg-white text-left text-[11px] font-semibold text-slate-500">${judul}</th>${kolom.map((r) => `<th class="px-0 align-bottom"><button data-aksi="${aksiKolom}" data-u="${esc(r.id)}" class="mx-auto block h-12 text-[10px] font-semibold text-slate-600 hover:text-navy-700" style="writing-mode:vertical-rl;transform:rotate(180deg)" title="${esc(`${r.kode} · ${r.nama}`)}: klik untuk mengecat satu kolom (baris yang tampil)">${esc(kodeRuang(r))}</button></th>`).join('')}</tr>`;
+  return `<tr><th class="sticky left-0 z-20 w-[3.4rem] min-w-[3.4rem] sm:w-[10.5rem] sm:min-w-[10.5rem] bg-white"></th>${grup.map((x) => `<th colspan="${x.ruang.length}" class="border-l-2 border-white bg-slate-100 px-1 py-0.5 text-[11px] font-bold text-navy-700">${esc(x.kategori)}</th>`).join('')}</tr>
+    <tr><th class="sticky left-0 z-20 w-[3.4rem] min-w-[3.4rem] sm:w-[10.5rem] sm:min-w-[10.5rem] bg-white text-left text-[11px] font-semibold text-slate-500">${judul}</th>${kolom.map((r) => `<th class="px-0 align-bottom"><button data-aksi="${aksiKolom}" data-u="${esc(r.id)}" class="mx-auto block h-12 text-[10px] font-semibold text-slate-600 hover:text-navy-700" style="writing-mode:vertical-rl;transform:rotate(180deg)" title="${esc(`${r.kode} · ${r.nama}`)}: klik untuk mengecat satu kolom (baris yang tampil)">${esc(kodeRuang(r))}</button></th>`).join('')}</tr>`;
 }
 
 const SEL = 'peta-sel h-6 w-6 min-w-6 cursor-pointer select-none rounded text-center text-[11px] font-extrabold';
@@ -216,7 +216,7 @@ export function renderGuruMatriks(k: Konteks, l: Lapisan): string {
       const pilih = mx.pilihG?.g === g.id && mx.pilihG?.u === r.id;
       return `<td data-msel="g|${esc(g.id)}|${esc(r.id)}" data-aksi="mxSel" class="${SEL} ${warna} ${s ? 'peta-ubah' : ''} ${x?.campur ? 'border border-dashed border-amber-600' : ''} ${pilih ? 'ring-2 ring-navy-600' : ''}">${huruf}</td>`;
     }).join('');
-    return `<tr><th class="sticky left-0 z-10 w-[10.5rem] min-w-[10.5rem] bg-white pr-1 text-left"><button data-aksi="mxBarisG" data-g="${esc(g.id)}" class="block w-full truncate text-left text-xs font-bold hover:text-navy-700" title="${esc(g.nama)}: klik untuk mengecat satu baris (kuas Hanya: menandai guru ini hanya di ruang Boleh)">${esc(g.kode)} <span class="font-normal text-slate-500">${esc(g.nama)}</span>${hanya ? ' <span class="rounded bg-violet-100 px-1 text-[10px] font-semibold text-violet-800" title="Hanya di ruang yang Boleh">hanya</span>' : ''}</button></th>${sel}</tr>`;
+    return `<tr><th class="sticky left-0 z-10 w-[3.4rem] min-w-[3.4rem] sm:w-[10.5rem] sm:min-w-[10.5rem] bg-white pr-1 text-left"><button data-aksi="mxBarisG" data-g="${esc(g.id)}" class="block w-full truncate text-left text-xs font-bold hover:text-navy-700" title="${esc(g.nama)}: klik untuk mengecat satu baris (kuas Hanya: menandai guru ini hanya di ruang Boleh)">${esc(g.kode)} <span class="hidden font-normal text-slate-500 sm:inline">${esc(g.nama)}</span>${hanya ? ' <span class="rounded bg-violet-100 px-1 text-[10px] font-semibold text-violet-800" title="Hanya di ruang yang Boleh">hanya</span>' : ''}</button></th>${sel}</tr>`;
   }).join('');
   void hanyaSini;
   return `<div class="kartu min-w-0 p-4"><div class="text-base font-bold">Guru × ruang</div>
@@ -491,7 +491,7 @@ export function renderMapelMatriks(k: Konteks, l: Lapisan): string {
       return `<td data-msel="m|${esc(m.id)}|${esc(r.id)}" data-aksi="mxSel" class="${SEL} ${warna} ${ditandai ? 'peta-ubah' : ''} ${pilih ? 'ring-2 ring-navy-600' : ''}">${huruf}</td>`;
     }).join('');
     const lencana = [ef.hanya && ef.prio.length ? '<span class="rounded bg-emerald-100 px-1 text-[10px] font-semibold text-emerald-800" title="Hanya di ruang prioritas">hanya</span>' : '', ef.lepas ? '<span class="rounded bg-slate-200 px-1 text-[10px] font-semibold text-slate-700" title="Prioritas dari induk dilepas">lepas</span>' : ''].filter(Boolean).join(' ');
-    return `<tr><th class="sticky left-0 z-10 w-[10.5rem] min-w-[10.5rem] bg-white pr-1 text-left"><div class="flex items-center gap-1"><button data-aksi="mxBarisM" data-m="${esc(m.id)}" class="min-w-0 flex-1 truncate text-left text-xs font-bold hover:text-navy-700" title="${esc(m.nama)}: klik untuk membuka pengaturan baris ini">${esc(m.kode)} <span class="font-normal text-slate-500">${esc(m.nama)}</span></button>${lencana}</div></th>${sel}</tr>`;
+    return `<tr><th class="sticky left-0 z-10 w-[3.4rem] min-w-[3.4rem] sm:w-[10.5rem] sm:min-w-[10.5rem] bg-white pr-1 text-left"><div class="flex items-center gap-1"><button data-aksi="mxBarisM" data-m="${esc(m.id)}" class="min-w-0 flex-1 truncate text-left text-xs font-bold hover:text-navy-700" title="${esc(m.nama)}: klik untuk membuka pengaturan baris ini">${esc(m.kode)} <span class="hidden font-normal text-slate-500 sm:inline">${esc(m.nama)}</span></button>${lencana}</div></th>${sel}</tr>`;
   }).join('');
   return `<div class="kartu min-w-0 p-4"><div class="text-base font-bold">Mapel terikat ruang</div>
     <div class="mt-0.5 text-xs text-slate-500">Satu baris per mapel: angka = ruang prioritas (dicoba berurutan), C = cadangan (dipakai hanya bila ruang pilihan utama penuh), × = tidak boleh. Berlaku untuk ${esc(namaLingkup(p))}.</div>

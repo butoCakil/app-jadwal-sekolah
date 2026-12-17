@@ -653,7 +653,7 @@ export function renderAi(k: Konteks): string {
 
 function balon(): string {
   const menunggu = jumlahMenunggu(aktif()) + kerjaMenunggu();
-  return `<button style="touch-action:none;${stilBalon()}" class="pointer-events-auto fixed bottom-4 right-4 z-[70] grid h-14 w-14 touch-none select-none place-items-center rounded-full bg-navy-800 shadow-xl ring-2 ring-white hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-navy-600 ${st.kirim || kerjaJalan() ? 'animate-pulse' : ''}" data-aksi="aiBalon" title="Asisten Jadwal (tahan lalu seret untuk memindahkan; klik dua kali untuk mengembalikan)" aria-label="Buka Asisten Jadwal">${logoAi(46)}${menunggu ? `<span class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[11px] font-bold text-slate-900 ring-2 ring-white">${menunggu}</span>` : ''}</button>`;
+  return `<button style="touch-action:none;${stilBalon()}" class="pointer-events-auto fixed bottom-20 right-4 z-[70] sm:bottom-4 grid h-14 w-14 touch-none select-none place-items-center rounded-full bg-navy-800 shadow-xl ring-2 ring-white hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-navy-600 ${st.kirim || kerjaJalan() ? 'animate-pulse' : ''}" data-aksi="aiBalon" title="Asisten Jadwal (tahan lalu seret untuk memindahkan; klik dua kali untuk mengembalikan)" aria-label="Buka Asisten Jadwal">${logoAi(46)}${menunggu ? `<span class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[11px] font-bold text-slate-900 ring-2 ring-white">${menunggu}</span>` : ''}</button>`;
 }
 
 function jendela(k: Konteks): string {

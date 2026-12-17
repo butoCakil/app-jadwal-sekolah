@@ -116,6 +116,7 @@ Kepala halaman admin berisi:
 - Tombol ikon: **mata** = Halaman publik, **panah melengkung kiri** = Urungkan (Ctrl+Z), **panah melengkung kanan** = Ulangi (Ctrl+Y). Arahkan tetikus ke tombol untuk melihat namanya.
 - **Sinkron** dengan penanda keadaan: **LOKAL** (titik abu-abu, tanpa token GitHub: draf hanya di peramban ini), **TERKUNCI** (titik kuning, token tersimpan tetapi PIN belum dimasukkan), **TERSAMBUNG** (titik hijau, token terbuka, bisa mengirim ke GitHub). Klik tetap membuka jendela Sinkron seperti biasa dalam ketiga keadaan; mengambil data dari GitHub tidak memerlukan token.
 - **Impor** (ikon berkas dengan panah masuk; pilih **JSON** untuk cadangan/berkas admin, atau **Excel** untuk Pembagian Tugas) dan **Ekspor** (ikon bagikan; pilih **Excel** untuk jadwal pekan acuan, atau **JSON** untuk cadangan lengkap).
+- **Di HP** bilah tab pindah ke bawah layar (pola aplikasi HP): Berlangsung, Periode, Susun, Terapkan, dan **Lainnya** yang membuka lembar berisi Conflict Inspector, Skema & Kalender, Master Data, dan Panduan (Help). Di PC bilah tab tetap di atas.
 - Bilah tab memakai ikon, urutannya mengikuti alur kerja: Jadwal Berlangsung, Periode & Jadwal, Susun Otomatis, Conflict Inspector, Terapkan, Skema & Kalender, Master Data, lalu Panduan; **Panduan** cukup ikon tanda tanya di ujung kanan. Halaman Impor Excel dibuka dari tombol Impor › Excel (tidak lagi menjadi tab).
 
 Di HP, label tombol disembunyikan dan hanya ikon yang tampil. Urungkan menyimpan sampai 100 langkah terakhir pada sesi ini.`,
@@ -363,7 +364,7 @@ Ingat: repo ini publik. Berkas admin (\`data/admin/proyek.json\`) dan riwayat As
     judul: 'Asisten AI',
     ringkas: 'Bertanya dan mengubah data dengan bahasa sehari-hari; tidak ada yang berubah tanpa persetujuan.',
     pembaca: 'admin',
-    isi: `Balon bulat berlogo di pojok kanan bawah halaman admin membuka jendela Asisten.
+    isi: `Balon bulat berlogo di pojok kanan bawah halaman admin membuka jendela Asisten. Jendela ditutup dengan tombol ✕, tombol Kembali di HP, atau klik di luar jendela di PC.
 
 Persiapan (sekali per perangkat): buat kunci API Gemini di Google AI Studio, lalu masukkan di jendela Asisten. Cukup itu, tanpa PIN, sehingga guru lain juga bisa memakai Asisten dengan kunci pribadinya. Kunci hanya tersimpan di peramban itu; siapa pun yang memakai peramban yang sama bisa memakainya, jadi di komputer bersama pakai **Hapus semua kunci dari perangkat ini** di Pengaturan Asisten setelah selesai.
 

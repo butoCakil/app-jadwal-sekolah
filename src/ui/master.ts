@@ -119,8 +119,17 @@ function sel(p: Proyek, t: Tabel, baris: Baris, c: Kolom): string {
   return `<input class="isian ${indukTebal}" ${c.tipe === 'angka' ? 'type="number" min="0"' : ''} value="${esc(nilai === undefined ? '' : String(nilai))}" ${attr}>`;
 }
 
-/** Di ponsel isian lebar (nama, pilihan panjang) memenuhi satu baris kartu; yang pendek berdampingan. */
-const spanHp = (lebar: string): string => (lebar.includes('flex-1') || Number(/w-(\d+)/.exec(lebar)?.[1] ?? 0) >= 36 ? 'col-span-2' : 'col-span-1');
+/**
+ * Di ponsel satu data = baris padat: kode/angka pendek di kiri, nama mengisi sisa baris pertama bersama tombol hapus, isian lain
+ * turun ke baris berikutnya dan berbagi lebar (pemilih panjang memenuhi satu baris).
+ */
+const lebarHp = (c: Kolom, i: number): string => {
+  if (i === 0) return 'w-[4.6rem] shrink-0';
+  if (c.lebar.includes('flex-1')) return 'min-w-0 flex-1 basis-0';
+  const n = Number(/w-(\d+)/.exec(c.lebar)?.[1] ?? 0);
+  if (c.tipe === 'cek') return 'basis-[44%]';
+  return n >= 44 || c.tipe === 'banyak' ? 'w-full' : n >= 28 ? 'basis-[calc(50%-0.2rem)]' : 'w-[4.6rem] shrink-0';
+};
 
 function kartuTabel(k: Konteks, t: Tabel): string {
   const p = k.p;
@@ -135,7 +144,7 @@ function kartuTabel(k: Konteks, t: Tabel): string {
     ${t === 'ruang' ? `<details class="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-2"><summary class="cursor-pointer select-none text-sm font-semibold text-slate-700">Denah sekolah dan ruang per gedung</summary><div class="mt-2">${denahHtml(p.master.ruang)}</div></details>` : ''}
     <div class="space-y-2 pb-1 sm:space-y-1.5 sm:overflow-x-auto">
       <div class="hidden gap-2 text-[11px] font-medium text-slate-500 sm:flex">${kol.map((c) => `<div class="${c.lebar}">${c.judul}</div>`).join('')}<div class="w-8"></div></div>
-      ${rows.map((b) => `<div class="grid grid-cols-2 gap-x-2 gap-y-1.5 rounded-lg border border-slate-200 p-2 sm:flex sm:items-center sm:gap-2 sm:rounded-none sm:border-0 sm:p-0">${kol.map((c) => `<div class="min-w-0 ${spanHp(c.lebar)} ${c.lebar}"><div class="mb-0.5 text-[10px] font-medium text-slate-500 sm:hidden">${c.judul}</div>${sel(p, t, b, c)}</div>`).join('')}<button class="col-span-2 justify-self-end rounded px-2 py-0.5 text-xs text-red-600 sm:w-8 sm:p-0 sm:text-base" data-aksi="mhapus" data-t="${t}" data-id="${esc(b.id)}" title="Hapus"><span class="sm:hidden">✕ Hapus</span><span class="hidden sm:inline">✕</span></button></div>`).join('')}
+      ${rows.map((b) => `<div class="flex flex-wrap items-end gap-x-1.5 gap-y-1 rounded-lg border border-slate-200 p-1.5 sm:flex-nowrap sm:items-center sm:gap-2 sm:rounded-none sm:border-0 sm:p-0">${kol.map((c, i) => `<div class="min-w-0 ${lebarHp(c, i)} ${i < 2 ? 'order-1' : 'order-3'} sm:order-none ${c.lebar}"><div class="mb-0.5 text-[9px] font-medium leading-none text-slate-500 sm:hidden">${c.judul}</div>${sel(p, t, b, c)}</div>`).join('')}<button class="order-2 ml-auto grid h-8 w-8 shrink-0 place-items-center rounded text-base text-red-600 hover:bg-red-50 sm:order-none sm:ml-0" data-aksi="mhapus" data-t="${t}" data-id="${esc(b.id)}" title="Hapus" aria-label="Hapus"><span>✕</span></button></div>`).join('')}
     </div>
     <button class="tombol mt-3" data-aksi="mtambah" data-t="${t}">+ Tambah</button></div>`;
 }
@@ -151,7 +160,7 @@ export function renderMaster(k: Konteks): string {
   const t = k.ui.masterTab;
   const isi = t === 'penugasan' ? renderPenugasan(k) : t === 'akses' ? renderPetaRuang(k, true, { lanjutan: kartuInventaris(k.p, undefined, undefined) }) : t === 'aturan' ? kartuAturan(k) : t === 'data' ? renderDataTab(k) : t === 'identitas' ? renderIdentitas(k) : kartuTabel(k, t);
   return `<div class="mb-3 text-lg font-semibold">Master Data</div>
-    <div class="mb-3 flex flex-wrap gap-1 border-b border-slate-200">${SUB.map((s) => {
+    <div class="mb-3 flex gap-1 overflow-x-auto border-b border-slate-200 sm:flex-wrap [&>*]:shrink-0 [&>*]:whitespace-nowrap">${SUB.map((s) => {
       const n = s.id === 'aturan' ? k.p.aturan.length : s.id === 'penugasan' ? '' : s.id === 'akses' ? (k.p.akses?.length ?? 0) : s.id === 'data' || s.id === 'identitas' ? '' : daftar(k.p, s.id).length;
       return `<button data-aksi="subMaster" data-sub="${s.id}" class="-mb-px border-b-2 px-3 py-1.5 text-sm font-medium ${s.id === t ? 'border-navy-600 text-navy-600' : 'border-transparent text-slate-500 hover:text-slate-800'}">${s.label}${n === '' ? '' : ` <span class="text-xs text-slate-400">${n}</span>`}</button>`;
     }).join('')}</div>${isi}`;
