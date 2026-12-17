@@ -3,6 +3,7 @@ import { NAMA_HARI } from '../model/tipe';
 import { hariPekan } from '../model/kalender';
 import { daftarSemester, ikutInduk, jadikanTerdampak, modelWarisan, semesterPada } from '../model/simpul';
 import type { HasilTerapkan } from './instruksi';
+import { salinKegiatan } from '../model/salinKegiatan';
 
 /**
  * Operasi kalender untuk asisten AI: menambah, mengubah, menggeser, dan menghapus kegiatan atau agenda.
@@ -23,9 +24,10 @@ export type OpKalender =
   | { op: 'tambahKegiatan'; nama: string; jenis: JenisKegiatan; mulai: string; selesai?: string; agenda?: boolean; untuk?: string; hari?: string[]; catatan?: string; tidakAktif?: KelasTidakAktif; terlibat?: KelasTidakAktif }
   | { op: 'ubahKegiatan'; kegiatan: string; nama?: string; jenis?: JenisKegiatan; mulai?: string; selesai?: string; untuk?: string; hari?: string[]; catatan?: string; tidakAktif?: KelasTidakAktif; terlibat?: KelasTidakAktif; tetapMasuk?: boolean }
   | { op: 'geserKegiatan'; kegiatan: string; hari?: number; mulai?: string; selesai?: string }
-  | { op: 'hapusKegiatan'; kegiatan: string };
+  | { op: 'hapusKegiatan'; kegiatan: string }
+  | { op: 'salinKegiatan'; kegiatan: string; mulai: string; selesai?: string; nama?: string };
 
-export const DAFTAR_OP_KALENDER = ['tambahKegiatan', 'ubahKegiatan', 'geserKegiatan', 'hapusKegiatan'] as const;
+export const DAFTAR_OP_KALENDER = ['tambahKegiatan', 'ubahKegiatan', 'geserKegiatan', 'hapusKegiatan', 'salinKegiatan'] as const;
 
 // ------------------------------------------------------------------------------------------------------ tanggal
 
@@ -185,6 +187,15 @@ export function uraiKalender(x: Record<string, unknown>, t: string, galat: strin
       if ((n === undefined) === (mulai === undefined)) galat.push(`${t} (${op}): isi tepat satu dari hari (jumlah hari) atau mulai (tanggal mulai baru).`);
       if (selesai !== undefined && mulai === undefined) galat.push(`${t} (${op}): selesai hanya boleh bersama mulai.`);
       if (kegiatan && galat.length === awal) hasil = { op, kegiatan, ...(typeof n === 'number' ? { hari: n } : {}), ...(mulai ? { mulai } : {}), ...(selesai ? { selesai } : {}) };
+      break;
+    }
+    case 'salinKegiatan': {
+      tolak(['kegiatan', 'mulai', 'selesai', 'nama']);
+      const kegiatan = teks('kegiatan', true);
+      const mulai = tgl('mulai', true);
+      const selesai = tgl('selesai', false);
+      const nama = teks('nama', false);
+      if (kegiatan && mulai && galat.length === awal) hasil = { op, kegiatan, mulai, ...(selesai ? { selesai } : {}), ...(nama ? { nama } : {}) };
       break;
     }
     case 'hapusKegiatan': {
@@ -429,6 +440,18 @@ export function terapkanKalender(p: Proyek, ins: OpKalender, t: string, hasil: H
       g.mulai = mulai;
       g.selesai = selesai;
       hasil.perubahan.push({ teks: `${lama} → ${labelRentang(mulai, selesai)} (${selisih > 0 ? '+' : ''}${selisih} hari${catatan.length ? `; ${catatan.join('; ')}` : ''})` });
+      return;
+    }
+    case 'salinKegiatan': {
+      const g = cariKegiatan(p, ins.kegiatan, hasil.galat);
+      if (!g) return;
+      try {
+        const h = salinKegiatan(p, g.id, { mulai: ins.mulai, ...(ins.selesai ? { selesai: ins.selesai } : {}), ...(ins.nama ? { nama: ins.nama } : {}) });
+        hasil.peringatan.push(...h.peringatan.map((x) => `${t}: ${x}`));
+        hasil.perubahan.push({ teks: `Kegiatan disalin: ${ringkasKegiatan(g)} → ${ringkasKegiatan(h.kegiatan)} (jadwal khusus, status kelas, ruang, aturan, dan pengawas ikut)` });
+      } catch (e) {
+        hasil.galat.push(`${t}: ${e instanceof Error ? e.message : String(e)}`);
+      }
       return;
     }
     case 'hapusKegiatan': {

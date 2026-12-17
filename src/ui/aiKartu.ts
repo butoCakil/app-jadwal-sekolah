@@ -64,6 +64,7 @@ export function namaOp(ins: Instruksi): string {
     case 'ubahKegiatan': return 'Ubah kegiatan';
     case 'geserKegiatan': return 'Geser kegiatan';
     case 'hapusKegiatan': return 'Hapus kegiatan';
+    case 'salinKegiatan': return 'Salin kegiatan ke tanggal lain';
   }
 }
 

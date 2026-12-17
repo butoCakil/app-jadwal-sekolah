@@ -108,9 +108,17 @@ Ikon **bintang** (di bilah tab, sebelah kanan; tab Semua, Kelas, Guru, Ruang) me
 3. Siapkan **brankas PIN** di [[Terapkan]] (bagian Akses ke repo): masukkan token GitHub dan buat PIN. PIN hanya untuk token. Kunci Gemini untuk Asisten AI dimasukkan terpisah di jendela Asisten dan tidak memerlukan PIN.
 4. Sebelum mulai bekerja di perangkat lain, tekan **⇅ Sinkron** agar draf di perangkat itu sama dengan GitHub.
 
-Draf tersimpan otomatis di peramban ini (IndexedDB) setiap kali ada perubahan. Draf **tidak** otomatis pindah ke perangkat atau peramban lain: gunakan Sinkron atau Ekspor/Impor JSON.
+Draf tersimpan otomatis di peramban ini (IndexedDB) setiap kali ada perubahan. Draf **tidak** otomatis pindah ke perangkat atau peramban lain: gunakan Sinkron atau tombol Ekspor/Impor (pilih JSON).
 
-Kepala halaman admin berisi: lencana jumlah bentrok, Halaman publik, Urungkan (Ctrl+Z), Ulangi (Ctrl+Y), Sinkron, Ekspor Excel, Ekspor JSON, Impor JSON. Urungkan menyimpan sampai 100 langkah terakhir pada sesi ini.`,
+Kepala halaman admin berisi:
+
+- **Lampu bentrok** di samping judul: titik hijau = 0 bentrok; titik merah berkedip + angka = ada bentrok. Klik untuk membuka Conflict Inspector.
+- Tombol ikon: **mata** = Halaman publik, **panah melengkung kiri** = Urungkan (Ctrl+Z), **panah melengkung kanan** = Ulangi (Ctrl+Y). Arahkan tetikus ke tombol untuk melihat namanya.
+- **Sinkron** dengan penanda keadaan: **LOKAL** (titik abu-abu, tanpa token GitHub: draf hanya di peramban ini), **TERKUNCI** (titik kuning, token tersimpan tetapi PIN belum dimasukkan), **REPO** (titik hijau, token terbuka, bisa mengirim ke GitHub). Klik tetap membuka jendela Sinkron seperti biasa dalam ketiga keadaan; mengambil data dari GitHub tidak memerlukan token.
+- **Impor** (pilih **JSON** untuk cadangan/berkas admin, atau **Excel** untuk Pembagian Tugas) dan **Ekspor** (pilih **Excel** untuk jadwal pekan acuan, atau **JSON** untuk cadangan lengkap).
+- Bilah tab memakai ikon; **Panduan** cukup ikon tanda tanya di ujung kanan. Halaman Impor Excel dibuka dari tombol Impor › Excel (tidak lagi menjadi tab).
+
+Di HP, label tombol disembunyikan dan hanya ikon yang tampil. Urungkan menyimpan sampai 100 langkah terakhir pada sesi ini.`,
   },
   {
     id: 'semester-baru',
@@ -121,7 +129,7 @@ Kepala halaman admin berisi: lencana jumlah bentrok, Halaman publik, Urungkan (C
 
 1. **Simpan dulu** keadaan sekarang: [[Master Data › Data]] › Simpan draf ini sebagai dataset, atau Ekspor JSON.
 2. **Semester**: di [[Periode & Jadwal]] tambahkan atau ubah semester (nama, tanggal mulai-selesai, skema mingguan, kelas yang tidak aktif sepanjang semester, mis. XII PKL).
-3. **Master Data**: periksa Guru, Mapel & elemen, Rombel, dan Ruang. Atau impor dari Excel PEMBAGIAN TUGAS di [[Impor Excel]].
+3. **Master Data**: periksa Guru, Mapel & elemen, Rombel, dan Ruang. Atau impor dari Excel PEMBAGIAN TUGAS lewat tombol [[Impor › Excel]] di kepala admin.
 4. **Beban**: periksa JP per kelas di [[Periode & Jadwal › Beban]] atau matriks [[Master Data › Penugasan guru]]. Bila semester baru belum punya beban, tombol **Salin bebannya** menyalin beban semester lain.
 5. **Skema jam**: pastikan template skema jam dan skema mingguan di [[Skema & Kalender]].
 6. **Akses ruang**: atur ruang Utama kelas, ruang yang boleh/tidak boleh per angkatan, jurusan, mapel, atau guru di [[Master Data › Akses ruang]].
@@ -158,7 +166,9 @@ Hal yang perlu diingat:
 
 - Mengubah jadwal kelas berstatus Jadwal reguler dari dalam kegiatan otomatis menyalin jadwal induk kelas itu ke kegiatan (menjadi Jadwal sendiri). Induk tidak berubah.
 - Susun Otomatis pada kegiatan hanya menyusun kelas berstatus Jadwal sendiri. Bila belum ada, muncul peringatan kuning.
-- Selesai tanggal kegiatan, jadwal kembali ke induk dengan sendirinya.`,
+- Selesai tanggal kegiatan, jadwal kembali ke induk dengan sendirinya.
+
+**Menyalin kegiatan ke tanggal lain** (mis. penerimaan rapor Kamis disalin ke Jumat): di tab **Info** kegiatan tekan **Salin ke tanggal lain…**, isi nama salinan dan tanggal mulai (tanggal selesai ikut bergeser, lama kegiatan tetap; bisa diubah), lalu **Salin**. Yang ikut tersalin: kelas yang ikut, status tiap kelas (jadwal sendiri, Kegiatan, tidak di sekolah beserta alasannya), jadwal dan beban khusus, isi kantong sementara, skema mingguan, pengaturan ruang (akses, kunci ruang, ruang tetap), aturan khusus, dan tugas mengawas. Bila nama hari berubah (Kamis → Jumat), hari berlaku, slot jadwal khusus, kunci ruang per hari, dan aturan "guru tidak tersedia" ikut pindah ke hari baru; yang jatuh di luar hari kerja tidak disalin dan dilaporkan. Kegiatan asal tidak berubah, dan salinan langsung terbuka untuk diubah. Bisa diurungkan dengan Urungkan. Asisten AI juga bisa melakukannya: "salin rapor Kamis ke Jumat 18 Desember".`,
   },
   {
     id: 'skema',
@@ -310,6 +320,8 @@ Bentrok yang belum diputuskan menahan tombol Terapkan (kecuali Anda sengaja menc
 4. Isi catatan perubahan (opsional, masuk ke pesan commit), lalu tekan **Terapkan ke halaman publik**.
 5. Setelah 1 sampai 2 menit, halaman publik memuat versi baru. Tombol **Lihat commit** menunjukkan catatannya di GitHub.
 
+**Pintasan dari Jadwal Berlangsung.** Selama draf belum sama dengan yang tayang, bilah [[Jadwal Berlangsung]] menampilkan tombol hijau **Terapkan** di samping lencana "Belum diterapkan". Tombol ini membuka jendela kecil berisi pemeriksaan bentrok (pekan dari hari ini), kotak PIN bila brankas terkunci, dan catatan perubahan untuk pesan commit. Prosesnya sama persis dengan tab Terapkan. Setelah berhasil, lencana menjadi "Menunggu tayang…" sampai situs selesai diperbarui (tekan ⟳ untuk memeriksa lagi). Token baru tetap disiapkan di tab Terapkan.
+
 Membuat token GitHub (sekali saja):
 
 1. Buka github.com › Settings › Developer settings › Personal access tokens › **Fine-grained tokens** › Generate new token.
@@ -339,8 +351,8 @@ Bila admin lain menyimpan di antaranya, GitHub menolak dan perbandingan dimuat u
 
 Cadangan:
 
-- **Ekspor JSON** mengunduh paket lengkap: draf, semua dataset tersimpan, pengaturan dan riwayat Asisten AI. Brankas token hanya ikut bila dicentang (tetap terenkripsi PIN). Kunci API Gemini tidak ikut: masukkan lagi di perangkat baru.
-- **Impor JSON** memulihkan paket itu (juga menerima berkas admin dari GitHub dan ekspor lama) setelah konfirmasi.
+- **Ekspor › JSON** mengunduh paket lengkap: draf, semua dataset tersimpan, pengaturan dan riwayat Asisten AI. Brankas token hanya ikut bila dicentang (tetap terenkripsi PIN). Kunci API Gemini tidak ikut: masukkan lagi di perangkat baru.
+- **Impor › JSON** memulihkan paket itu (juga menerima berkas admin dari GitHub dan ekspor lama) setelah konfirmasi.
 - [[Master Data › Data]]: dataset tersimpan di peramban, buat semester baru, dan **Kembali ke bawaan** (per bagian atau semuanya).
 
 Ingat: repo ini publik. Berkas admin (\`data/admin/proyek.json\`) dan riwayat Asisten AI (\`data/admin/ai.json\`) dapat dibaca siapa pun yang tahu alamatnya.`,
@@ -363,7 +375,7 @@ Cara memakai:
 3. Asisten menjawab dari data, atau menampilkan **kartu usulan** berisi daftar perubahan. Centang yang ingin dipakai, lalu **Terapkan** atau **Tolak**.
 4. Setelah diterapkan, **Urungkan** tersedia selama data belum berubah lagi.
 
-Asisten bisa: mengubah, menambah, menghapus, menyamakan beban (termasuk lintas periode), mengatur akses ruang (kelas, angkatan, jurusan, mapel, guru), ruang Utama kelas, kunci ruang kegiatan, guru tidak tersedia, menambah/mengubah/menggeser/menghapus kegiatan, memindah slot atau ruang, mengatur preferensi penyusun dan jenis ruang mapel, serta menjalankan Susun Otomatis di dalam chat.
+Asisten bisa: mengubah, menambah, menghapus, menyamakan beban (termasuk lintas periode), menyalin kegiatan ke tanggal lain beserta seluruh isinya, mengatur akses ruang (kelas, angkatan, jurusan, mapel, guru), ruang Utama kelas, kunci ruang kegiatan, guru tidak tersedia, menambah/mengubah/menggeser/menghapus kegiatan, memindah slot atau ruang, mengatur preferensi penyusun dan jenis ruang mapel, serta menjalankan Susun Otomatis di dalam chat.
 
 Pengaturan ruang lewat asisten sama dengan yang di matriks: sel kelas, guru, dan mapel × ruang yang ditulis asisten langsung tampil di matriks (dan sebaliknya). Asisten juga bisa menghapus pengaturan satu sel (kembali ke induk), menyimpan/memakai/menyalin profil ruang, dan membagi ruang Utama yang berebut. Permintaan yang belum bisa dipenuhi dicatat otomatis: buka **Riwayat** di jendela Asisten lalu "Catatan: belum bisa" (ikut tersinkron, jadi bisa dibahas bersama).
 
@@ -395,11 +407,11 @@ Asisten tidak pernah menulis jadwal langsung: usulannya diperiksa kode dulu, lal
     judul: 'Impor Excel dan ekspor',
     ringkas: 'Membaca PEMBAGIAN TUGAS, mengekspor Excel jadwal, dan PDF.',
     pembaca: 'admin',
-    isi: `**Impor Excel** ([[Impor Excel]]): membaca sheet berformat PEMBAGIAN TUGAS. Baris judul dicari lewat tulisan "MATA PELAJARAN"; sel nama yang kosong = guru di baris atasnya; hanya baris pertama sel nama yang dibaca, jadi NIP dan tanggal lahir tidak ikut. Di pratinjau, kode mapel dan guru bisa diubah; kode kosong atau kembar ditandai merah. Menerapkan impor mengganti guru, mapel, rombel, dan beban, serta mengosongkan jadwal. Ruang, skema, dan kalender dipertahankan.
+    isi: `**Impor Excel** (tombol [[Impor › Excel]] di kepala admin): membaca sheet berformat PEMBAGIAN TUGAS. Baris judul dicari lewat tulisan "MATA PELAJARAN"; sel nama yang kosong = guru di baris atasnya; hanya baris pertama sel nama yang dibaca, jadi NIP dan tanggal lahir tidak ikut. Di pratinjau, kode mapel dan guru bisa diubah; kode kosong atau kembar ditandai merah. Menerapkan impor mengganti guru, mapel, rombel, dan beban, serta mengosongkan jadwal. Ruang, skema, dan kalender dipertahankan.
 
 Aturan impor: PKL = beban non-tatap-muka (masuk beban guru, tidak menempati jam). PABP yang diajar beberapa guru di satu kelas = kelompok paralel "PA".
 
-**Ekspor Excel** (kepala admin): jadwal pekan acuan dengan lembar Kelas, Guru, Ruang, Daftar, Beban guru, dan Kode.
+**Ekspor Excel** (tombol Ekspor › Excel di kepala admin): jadwal pekan acuan dengan lembar Kelas, Guru, Ruang, Daftar, Beban guru, dan Kode.
 
 **PDF** dibuat dari halaman publik (ikon printer), sehingga yang dicetak selalu versi terbit.`,
   },
@@ -532,6 +544,9 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Apa beda Jadwal reguler, Jadwal sendiri, dan Tidak di sekolah?', j: 'Jadwal reguler = kelas mengikuti jadwal induk selama kegiatan. Jadwal sendiri = kelas punya jadwal khusus kegiatan. Tidak di sekolah = kelas tidak belajar di sekolah (PKL, PJJ, ujian di tempat lain). Diatur di tab Kelas kegiatan.' },
       { t: 'Saya mengubah jadwal satu kelas di kegiatan, kenapa statusnya berubah?', j: 'Kelas yang tadinya Jadwal reguler otomatis disalin menjadi Jadwal sendiri agar induk tidak ikut berubah. Pesan di bawah layar memberi tahu. Kembalikan lewat tab Kelas bila tidak sengaja.' },
       { t: 'Apa yang terjadi setelah kegiatan selesai?', j: 'Jadwal kembali ke induk dengan sendirinya mulai hari setelah tanggal selesai.' },
+      { t: 'Bagaimana menyalin kegiatan ke hari lain, mis. rapor Kamis dibuat juga hari Jumat?', j: 'Pilih kegiatan di pohon [[Periode & Jadwal]], tab Info › **Salin ke tanggal lain…**, isi tanggal baru (dan nama bila perlu), lalu Salin. Seluruh isi ikut (status kelas, jadwal khusus, ruang, aturan, pengawas) dan karena Kamis → Jumat, jadwal khususnya ikut dipindah ke hari Jumat. Lalu ubah salinannya seperlunya. Atau minta Asisten AI: "salin rapor Kamis ke Jumat 18 Desember".' },
+      { t: 'Apa beda Salin kegiatan dengan geser kegiatan?', j: 'Geser memindahkan kegiatan yang sama ke tanggal lain (tanggal lama kosong). Salin membuat kegiatan kedua dengan isi yang sama, kegiatan asal tetap ada.' },
+      { t: 'Kenapa sebagian jadwal hilang setelah disalin?', j: 'Yang dibuang hanya yang jatuh di luar hari kerja (mis. Jumat disalin ke Sabtu) dan pesannya tampil setelah menyalin. Bila skema jam hari baru lebih pendek (Jumat 8 JP), jam yang melebihi skema perlu dipindah di grid kegiatan itu.' },
       { t: 'Bagaimana memindah kegiatan satu pekan?', j: 'Ubah tanggal di Ubah info kegiatan, atau minta Asisten AI "geser UKK satu pekan". Asisten ikut menggeser tugas mengawas; jadwal khusus kegiatan ikut karena terikat pada kegiatannya.' },
       { t: 'Agenda libur, tetapi siswa tetap masuk (mis. upacara 17 Agustus).', j: 'Pada agenda berjenis libur ada tombol cepat "Libur, tanpa KBM" / "KBM tetap berjalan" di daftar kegiatan dan kartu tanggal kalender. Pilih KBM tetap berjalan agar jadwal tampil.' },
       { t: 'Apa beda "Keterangan untuk publik" dan "Catatan khusus admin"?', j: 'Keterangan publik tampil di halaman publik (spanduk hari kegiatan dan kalender). Catatan admin tidak pernah diterbitkan.' },
@@ -702,6 +717,8 @@ export const KATEGORI: KategoriTanya[] = [
     pembaca: 'admin',
     butir: [
       { t: 'Apa beda Terapkan dan Sinkron?', j: 'Terapkan menerbitkan versi publik yang tersaring (data/terbit/jadwal.json). Sinkron menyimpan seluruh data kerja admin (data/admin/proyek.json) agar bisa dipakai di perangkat lain. Keduanya ke repo GitHub yang sama, tetapi berkas berbeda.' },
+      { t: 'Bisakah menerapkan tanpa membuka tab Terapkan?', j: 'Bisa. Di [[Jadwal Berlangsung]], tombol hijau **Terapkan** muncul di samping lencana "Belum diterapkan". Jendela kecilnya berisi pemeriksaan bentrok, PIN bila brankas terkunci, dan catatan perubahan untuk pesan commit. Tombol itu tidak muncul bila draf sudah sama dengan yang tayang.' },
+      { t: 'Arti LOKAL, TERKUNCI, dan REPO di tombol Sinkron?', j: 'LOKAL (abu-abu): perangkat ini tidak punya token GitHub; draf hanya di peramban ini, tetapi Sinkron tetap bisa mengambil data dari GitHub. TERKUNCI (kuning): token tersimpan tetapi PIN belum dimasukkan pada sesi ini. REPO (hijau): token terbuka, Sinkron bisa mengirim ke GitHub. Fungsi klik sama dalam ketiga keadaan.' },
       { t: 'Apakah Terapkan juga menyimpan draf saya ke GitHub?', j: 'Tidak. Lakukan Sinkron terpisah agar data kerja tersimpan.' },
       { t: 'Apa saja yang tidak ikut terbit?', j: 'Aturan dan akses ruang, catatan admin kegiatan, pelanggaran yang diterima, ruang terkunci, tugas mengawas, kelas tanpa ruang, kantong sementara, preferensi penyusun, dan pengaturan Asisten.' },
       { t: 'Terapkan berhasil tetapi tidak ada commit baru.', j: 'Isi versi terbit sama dengan yang sudah ada di repo, jadi tidak perlu commit.' },
@@ -754,7 +771,8 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Format Excel apa yang bisa diimpor?', j: 'Sheet PEMBAGIAN TUGAS: baris judul berisi "MATA PELAJARAN", kolom tingkat/jurusan/nomor rombel, isi sel = JP. Satu guru boleh beberapa baris mapel (sel nama digabung).' },
       { t: 'Apa yang diganti saat menerapkan impor Excel?', j: 'Guru, mapel, rombel, dan beban diganti; jadwal dikosongkan. Ruang, skema, dan kalender dipertahankan. Simpan dataset atau Ekspor JSON dulu.' },
       { t: 'Bagaimana mengubah kode guru/mapel hasil impor?', j: 'Di pratinjau impor, sebelum Terapkan. Setelahnya di Master Data.' },
-      { t: 'Bagaimana mengekspor jadwal ke Excel?', j: 'Tombol Ekspor Excel di kepala admin: lembar Kelas, Guru, Ruang, Daftar, Beban guru, Kode untuk pekan acuan.' },
+      { t: 'Bagaimana mengekspor jadwal ke Excel?', j: 'Tombol Ekspor di kepala admin, pilih Excel: lembar Kelas, Guru, Ruang, Daftar, Beban guru, Kode untuk pekan acuan.' },
+      { t: 'Di mana tab Impor Excel?', j: 'Sekarang lewat tombol [[Impor › Excel]] di kepala admin. Tombol Impor › JSON untuk memulihkan cadangan atau berkas admin dari GitHub.' },
       { t: 'Apa isi Ekspor JSON?', j: 'Paket cadangan lengkap: draf, dataset tersimpan, pengaturan dan riwayat Asisten, penanda sinkron, dan (bila dicentang) brankas terenkripsi.' },
       { t: 'Bagaimana memindah semua data ke perangkat baru?', j: 'Ekspor JSON di perangkat lama (centang brankas bila ingin membawa token GitHub), lalu Impor JSON di perangkat baru. Kunci API Gemini dimasukkan lagi di perangkat baru. Atau cukup Sinkron bila hanya draf.' },
     ],

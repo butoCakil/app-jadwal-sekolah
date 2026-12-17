@@ -309,6 +309,7 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
       case 'tambahKegiatan':
       case 'ubahKegiatan':
       case 'geserKegiatan':
+      case 'salinKegiatan':
       case 'hapusKegiatan': {
         const k = uraiKalender(x, t, galat);
         if (k) hasil.push(k);
@@ -478,6 +479,7 @@ const JENIS_OP: Partial<Record<Instruksi['op'], JenisPerubahan>> = {
   tambahKegiatan: 'tambah',
   ubahKegiatan: 'ubah',
   geserKegiatan: 'geser',
+  salinKegiatan: 'tambah',
   hapusKegiatan: 'hapus',
   pindahRuang: 'ubah',
   pindahSlot: 'geser',
@@ -853,6 +855,7 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
       case 'tambahKegiatan':
       case 'ubahKegiatan':
       case 'geserKegiatan':
+      case 'salinKegiatan':
       case 'hapusKegiatan':
         terapkanKalender(p, ins, t, hasil);
         break;

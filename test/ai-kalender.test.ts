@@ -349,3 +349,29 @@ describe('agenda libur: tetapMasuk (KBM tetap berjalan pada tanggal merah)', () 
     expect(INSTRUKSI_SISTEM).toContain('tetapMasuk');
   });
 });
+
+describe('AI kalender: salinKegiatan', () => {
+  it('menyalin kegiatan ke tanggal lain; asal tetap; bidang salah ditolak', () => {
+    const p = baru();
+    const asas = kegiatan(p, 'k-asas');
+    expect(asas).toBeDefined();
+    const jumlah = p.kalender.length;
+    const slotAsal = p.versi.find((v) => v.id === asas?.versiId)?.slots.length ?? 0;
+    const r = terapkanInstruksi(p, {}, [{ op: 'salinKegiatan', kegiatan: 'k-asas', mulai: '2026-12-07', nama: 'ASAS susulan' }]);
+    expect(r.galat).toEqual([]);
+    expect(r.ok).toBe(true);
+    expect(p.kalender).toHaveLength(jumlah + 1);
+    expect(asas?.mulai).toBe('2026-11-30');
+    const salinan = p.kalender.find((k) => k.nama === 'ASAS susulan');
+    expect(salinan?.mulai).toBe('2026-12-07');
+    expect(salinan?.selesai).toBe('2026-12-11');
+    expect(salinan?.versiId).not.toBe(asas?.versiId);
+    expect(p.versi.find((v) => v.id === salinan?.versiId)?.slots.length).toBe(slotAsal);
+    expect(r.perubahan[0]?.teks).toMatch(/Kegiatan disalin/);
+    const s = uraiInstruksi([{ op: 'salinKegiatan', kegiatan: 'k-asas' }, { op: 'salinKegiatan', kegiatan: 'k-asas', mulai: '2026-12-07', hari: 3 }]);
+    expect(s.instruksi).toEqual([]);
+    expect(s.galat.join('\n')).toMatch(/mulai/);
+    expect(s.galat.join('\n')).toMatch(/bidang tidak dikenal "hari"/);
+    expect(INSTRUKSI_SISTEM).toContain('salinKegiatan');
+  });
+});

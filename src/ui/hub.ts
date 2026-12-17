@@ -8,6 +8,7 @@ import { NAMA_HARI } from '../model/tipe';
 import { berlakuPada, daftarPola, dalamRentang, hariPekan, jumlahHariKerja, periodeUntukTanggal } from '../model/kalender';
 import { bebanInduk, bebanRombel, daftarSemester, pastikanSemester, fokusInduk, fokusSemester, ikutInduk, jadikanTerdampak, jadikanWarisan, kegiatanFokus, modelWarisan, semesterFokus, semesterKegiatan, semesterPada, terdampak, versiDari, versiSemester, type Fokus } from '../model/simpul';
 import { jpRombel } from '../model/jp';
+import { salinKegiatan } from '../model/salinKegiatan';
 import type { Konteks, Tab } from './konteks';
 import { TAB_HUB } from './konteks';
 import { renderGrid, renderModal } from './grid';
@@ -218,6 +219,22 @@ function caraKerja(): string {
       <li>Pemeriksa bentrok menggabungkan kelas berjadwal sendiri dan kelas berjadwal reguler, jadi guru atau ruang yang dipakai di keduanya tetap ketahuan.</li></ol></div>`;
 }
 
+/** Isian "Salin ke tanggal lain" yang sedang terbuka (satu per halaman). */
+let salinKeg: { id: string; mulai: string; selesai: string; nama: string; galat: string } | null = null;
+
+function panelSalin(g: Kegiatan): string {
+  if (!salinKeg || salinKeg.id !== g.id) return '';
+  const s = salinKeg;
+  return `<div class="mt-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm">
+      <div class="mb-2 font-semibold text-sky-900">Salin “${esc(g.nama)}” ke tanggal lain</div>
+      <div class="grid gap-2 sm:grid-cols-[1fr_auto_auto]"><label class="text-xs text-slate-600">Nama salinan<input class="isian mt-0.5 w-full" data-aksi="hubSalinIsi" data-f="nama" value="${esc(s.nama)}"></label>
+        <label class="text-xs text-slate-600">Mulai<input type="date" class="isian mt-0.5 w-full" data-aksi="hubSalinIsi" data-f="mulai" value="${esc(s.mulai)}"></label>
+        <label class="text-xs text-slate-600">Selesai<input type="date" class="isian mt-0.5 w-full" data-aksi="hubSalinIsi" data-f="selesai" value="${esc(s.selesai)}"></label></div>
+      <p class="mt-2 text-xs text-slate-600">Semua isi ikut tersalin: kelas yang ikut, status tiap kelas, jadwal dan beban khusus, pengaturan ruang, aturan khusus, dan tugas mengawas. Bila nama harinya berbeda (mis. Kamis ke Jumat), jadwal khusus dan hari berlaku ikut pindah ke hari baru. Kegiatan asal tidak berubah.</p>
+      ${s.galat ? `<div class="mt-2 rounded bg-red-50 p-2 text-xs text-red-800">${esc(s.galat)}</div>` : ''}
+      <div class="mt-2 flex gap-2"><button class="tombol-utama !py-1 !text-xs" data-aksi="hubSalin">Salin</button><button class="tombol !py-1 !text-xs" data-aksi="hubSalinTutup">Batal</button></div></div>`;
+}
+
 function infoKegiatan(k: Konteks, g: Kegiatan): string {
   const p = k.p;
   const pola = g.polaId ? daftarPola(p).find((x) => x.id === g.polaId)?.nama : undefined;
@@ -237,8 +254,9 @@ function infoKegiatan(k: Konteks, g: Kegiatan): string {
         <dt class="text-slate-500">Skema mingguan</dt><dd>${esc(pola ?? 'ikut induk')}</dd>
         ${g.catatan ? `<dt class="text-slate-500">Catatan</dt><dd>${esc(g.catatan)}</dd>` : ''}</dl>
       <div class="mt-3 flex flex-wrap gap-2"><button class="tombol" data-aksi="kegBuka" data-id="${esc(g.id)}" data-modal="1">Ubah info…</button>
+        <button class="tombol" data-aksi="hubSalinBuka" title="Buat salinan kegiatan ini di tanggal lain beserta seluruh isinya">Salin ke tanggal lain…</button>
         <button class="tombol !text-red-600" data-aksi="hubHapus">Hapus kegiatan</button></div>
-      ${lama}
+      ${panelSalin(g)}${lama}
       <div class="mt-4 grid gap-2 text-sm sm:grid-cols-3">
         <button class="rounded-lg bg-amber-50 p-2 text-left hover:bg-amber-100" data-tab="kelas"><div class="text-xs text-amber-800">Jadwal sendiri</div><b>${khusus}</b></button>
         <button class="rounded-lg bg-slate-50 p-2 text-left hover:bg-slate-100" data-tab="kelas"><div class="text-xs text-slate-500">Jadwal reguler</div><b>${aktif.length - khusus}</b></button>
@@ -657,6 +675,40 @@ export function klikHub(k: Konteks, el: HTMLElement): boolean {
       k.ui.skemaSub = 'pola';
       k.ke('skema');
       return true;
+    case 'hubSalinBuka': {
+      if (!g) return true;
+      const lama = Math.round((Date.parse(g.selesai) - Date.parse(g.mulai)) / 86_400_000);
+      const mulai = tambahHari(g.mulai, 1);
+      salinKeg = { id: g.id, mulai, selesai: tambahHari(mulai, lama), nama: g.nama, galat: '' };
+      k.gambar();
+      return true;
+    }
+    case 'hubSalinTutup':
+      salinKeg = null;
+      k.gambar();
+      return true;
+    case 'hubSalin': {
+      if (!g || !salinKeg) return true;
+      const isi = salinKeg;
+      let hasil: ReturnType<typeof salinKegiatan> | undefined;
+      try {
+        // diuji dulu pada salinan agar galat tidak meninggalkan langkah kosong di riwayat Urungkan
+        salinKegiatan(structuredClone(p), g.id, { mulai: isi.mulai, selesai: isi.selesai, nama: isi.nama });
+      } catch (e) {
+        isi.galat = e instanceof Error ? e.message : String(e);
+        k.gambar();
+        return true;
+      }
+      k.ubah((x) => {
+        hasil = salinKegiatan(x, g.id, { mulai: isi.mulai, selesai: isi.selesai, nama: isi.nama });
+      });
+      salinKeg = null;
+      if (hasil) {
+        bukaSimpul(k, hasil.kegiatan.id, 'info');
+        k.lapor(`Kegiatan disalin ke ${hasil.kegiatan.mulai}${hasil.peringatan.length ? `. ${hasil.peringatan.join(' ')}` : '.'}`);
+      }
+      return true;
+    }
     case 'hubHapus':
       if (!g || !confirm(`Hapus kegiatan “${g.nama}” beserta jadwal dan beban khususnya?`)) return true;
       k.ui.fokus = fokusBawaan(p);
@@ -733,6 +785,21 @@ export function klikHub(k: Konteks, el: HTMLElement): boolean {
 
 export function ubahHub(k: Konteks, el: HTMLInputElement): boolean {
   if (ubahRuang(k, el) || ubahAmpuan(k, el)) return true;
+  if (el.dataset.aksi === 'hubSalinIsi' && salinKeg) {
+    const f = el.dataset.f as 'nama' | 'mulai' | 'selesai';
+    if (f === 'mulai' && salinKeg.mulai && salinKeg.selesai) {
+      // mengubah tanggal mulai ikut menggeser tanggal selesai (lama kegiatan tetap)
+      const lama = Math.round((Date.parse(salinKeg.selesai) - Date.parse(salinKeg.mulai)) / 86_400_000);
+      if (el.value) salinKeg.selesai = tambahHari(el.value, lama);
+    }
+    salinKeg[f] = el.value;
+    // nama: tanpa gambar ulang, supaya klik Salin yang memicu blur/change tidak hilang karena tombolnya diganti
+    if (f !== 'nama' || salinKeg.galat) {
+      salinKeg.galat = '';
+      k.gambar();
+    }
+    return true;
+  }
   if (el.dataset.aksi === 'aturanAbaikan') {
     const idKeg = el.dataset.keg;
     const idAturan = el.dataset.id ?? '';
