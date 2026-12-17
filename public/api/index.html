@@ -203,10 +203,11 @@
     <tr><td><code>skema</code></td><td><code>{ nama, warna }</code> skema jam hari itu</td></tr>
     <tr><td><code>jam[]</code></td><td>Urutan jam: <code>{ ke, tipe (nonKbm|kbm|istirahat), nama, kode?, kbm, mulai, selesai }</code></td></tr>
     <tr><td><code>kelasTidakAktif[]</code></td><td><code>{ kelas, alasan: { kode, nama } }</code>, mis. PKL</td></tr>
+    <tr><td><code>kelasDiSekolah[]</code></td><td>Hanya pada hari kegiatan di sekolah tanpa pelajaran (classmeet, rapor): <code>{ kelas, ruang: { kode, nama } | null }</code></td></tr>
     <tr><td><code>sesi[]</code></td><td>Semua sesi semua kelas hari itu</td></tr>
   </tbody></table></div>
   <h3>Berkas satu kelas, guru, atau ruang</h3>
-  <p>Objek entitas (<code>kelas</code>, <code>guru</code>, atau <code>ruang</code>, berisi <code>kode</code>, <code>slug</code>, dan nama) lalu <code>hari[]</code> ringkas: <code>tanggal</code>, <code>hari</code>, <code>status</code>, <code>keterangan?</code>, <code>alasan?</code> (kelas tidak belajar di sekolah, status <code>tidakAktif</code>), <code>kegiatan?</code> (nama), <code>skema?</code> (nama), dan <code>sesi[]</code> milik entitas itu.</p>
+  <p>Objek entitas (<code>kelas</code>, <code>guru</code>, atau <code>ruang</code>, berisi <code>kode</code>, <code>slug</code>, dan nama) lalu <code>hari[]</code> ringkas: <code>tanggal</code>, <code>hari</code>, <code>status</code>, <code>keterangan?</code>, <code>alasan?</code> (kelas tidak belajar di sekolah, status <code>tidakAktif</code>), status <code>diSekolah</code> untuk kegiatan di sekolah tanpa pelajaran dengan <code>ruang?</code> (berkas kelas) atau <code>kelas[]</code> (berkas ruang), <code>kegiatan?</code> (nama), <code>skema?</code> (nama), dan <code>sesi[]</code> milik entitas itu.</p>
   <p>Spesifikasi lengkap: <a href="https://github.com/butoCakil/app-jadwal-sekolah/blob/main/docs/API.md" target="_blank">docs/API.md</a>.</p>
 </section>
 
@@ -417,6 +418,8 @@ function gambarTabel() {
       if (h.status !== 'normal') return `<td class="redup">${esc(h.keterangan)}</td>`;
       const ta = h.kelasTidakAktif.find((x) => x.kelas === k.kode);
       if (ta) return `<td class="redup">${esc(ta.alasan.nama)}</td>`;
+      const ds = (h.kelasDiSekolah ?? []).find((x) => x.kelas === k.kode);
+      if (ds) return `<td class="redup">${esc(h.kegiatan?.nama ?? '')}${ds.ruang ? ' · ' + esc(ds.ruang.kode) : ''}</td>`;
       const sesi = h.sesi.filter((s) => s.kelas === k.kode);
       return sesi.length ? '<td>' + sesi.map((s) => sel(s, false)).join('') + '</td>' : '<td class="redup">—</td>';
     }).join('') + '</tr>').join('');

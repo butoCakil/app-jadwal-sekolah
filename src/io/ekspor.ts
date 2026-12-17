@@ -1,5 +1,5 @@
 import type { Proyek } from '../model/tipe';
-import { barisKotak } from '../publik/kotak';
+import { barHari, barisKotak } from '../publik/kotak';
 import { matriksP, type HariP, type ItemP, type KolomP, type MatriksP, type ModeP } from '../publik/tampil';
 import { warnaMapel } from '../ui/util';
 import { GAYA, type LembarTulis, type SelTulis } from './tulisXlsx';
@@ -68,7 +68,7 @@ function lembarMatriks(p: Proyek, m: MatriksP, mode: ModeP, pekan: string): Lemb
       const n = jumlahKolom(m.hari[hi] as HariP);
       if (h.status !== 'normal' || n === 1) {
         const dari = sel.length;
-        sel.push(h.status === 'tidakAktif' ? { v: h.alasan?.kode ?? 'TA', s: GAYA.abu } : { v: null, s: GAYA.abu });
+        sel.push(h.status === 'tidakAktif' ? { v: h.alasan?.kode ?? 'TA', s: GAYA.abu } : h.status === 'diSekolah' ? { v: barHari(h)?.teks ?? h.keterangan, s: GAYA.abu } : { v: null, s: GAYA.abu });
         for (let i = 1; i < n; i++) sel.push({ v: null, s: GAYA.abu });
         if (n > 1) gabung.push([r, dari, r, dari + n - 1]);
         return;
