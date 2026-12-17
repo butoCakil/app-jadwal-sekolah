@@ -11,7 +11,7 @@ import { identitasEfektif } from '../model/identitas';
 import { daftarSemester } from '../model/simpul';
 import { seninPekan, tambahHari } from '../ui/util';
 
-export const VERSI_API = '1.1';
+export const VERSI_API = '1.2';
 export const NAMA_API = 'jadwal-smknbansari/v1';
 export const AKAR_API = 'api/v1';
 export const ZONA_WAKTU = 'Asia/Jakarta';
@@ -57,7 +57,7 @@ export interface JamApi {
   selesai: string;
 }
 
-type Status = 'normal' | 'libur' | 'akhirPekan' | 'diluarSemester' | 'tidakAktif';
+type Status = 'normal' | 'libur' | 'akhirPekan' | 'diluarSemester' | 'tidakAktif' | 'diSekolah';
 
 interface DasarHari {
   tanggal: string;
@@ -194,6 +194,9 @@ export function bangunApi(t: Terbit, idTerbit: string): Map<string, unknown> {
     status: h.status,
     ...(h.status === 'normal' ? {} : { keterangan: h.keterangan }),
     ...(alasan ? { alasan } : {}),
+    // kegiatan di sekolah tanpa pelajaran: ruang kelas (berkas kelas) atau kelas yang menempati (berkas ruang)
+    ...(h.status === 'diSekolah' && h.ruang ? { ruang: { kode: h.ruang, nama: h.ruangNama || ruangNama.get(h.ruang) || '' } } : {}),
+    ...(h.status === 'diSekolah' && h.kelas ? { kelas: h.kelas } : {}),
     ...(h.kegiatan ? { kegiatan: h.kegiatan.nama } : {}),
     ...(h.skema ? { skema: h.skema } : {}),
     sesi,
@@ -207,8 +210,9 @@ export function bangunApi(t: Terbit, idTerbit: string): Map<string, unknown> {
   const tanggal: string[] = [];
 
   const isiHari = new Map<string, object>();
-  const taruhHari = (tgl: string, umum: HariP, tidakAktif: { kelas: string; alasan: { kode: string; nama: string } }[] = [], sesi: SesiApi[] = []) => {
-    const isi = { ...dasar(umum), jam: jamDari(umum.kolom), kelasTidakAktif: tidakAktif, sesi };
+  type KelasDiSekolah = { kelas: string; ruang: { kode: string; nama: string } | null };
+  const taruhHari = (tgl: string, umum: HariP, tidakAktif: { kelas: string; alasan: { kode: string; nama: string } }[] = [], sesi: SesiApi[] = [], diSekolah: KelasDiSekolah[] = []) => {
+    const isi = { ...dasar(umum), jam: jamDari(umum.kolom), kelasTidakAktif: tidakAktif, ...(diSekolah.length ? { kelasDiSekolah: diSekolah } : {}), sesi };
     isiHari.set(tgl, isi);
     taruh(`hari/${tgl}.json`, isi);
   };
@@ -220,12 +224,18 @@ export function bangunApi(t: Terbit, idTerbit: string): Map<string, unknown> {
       if (umum.status === 'akhirPekan') continue;
       const sesi: SesiApi[] = [];
       const tidakAktif: { kelas: string; alasan: { kode: string; nama: string } }[] = [];
+      const diSekolah: KelasDiSekolah[] = [];
       for (const k of kelas) {
         const h = jadwalHariP(p, tgl, 'rombel', k.id);
         if (h.status === 'tidakAktif') {
           const alasan = h.alasan ?? { kode: 'Lain', nama: h.keterangan };
           tidakAktif.push({ kelas: k.kode, alasan });
           hariKelas.get(k.id)!.push(ringkas(h, [], alasan));
+          continue;
+        }
+        if (h.status === 'diSekolah') {
+          diSekolah.push({ kelas: k.kode, ruang: h.ruang ? { kode: h.ruang, nama: h.ruangNama || ruangNama.get(h.ruang) || '' } : null });
+          hariKelas.get(k.id)!.push(ringkas(h, []));
           continue;
         }
         const s = sesiHari(h);
@@ -240,7 +250,7 @@ export function bangunApi(t: Terbit, idTerbit: string): Map<string, unknown> {
         const h = jadwalHariP(p, tgl, 'ruang', r.id);
         hariRuang.get(r.id)!.push(ringkas(h, sesiHari(h)));
       }
-      taruhHari(tgl, umum, tidakAktif, sesi);
+      taruhHari(tgl, umum, tidakAktif, sesi, diSekolah);
     }
   }
   // ------------------------------------------------------------------ per pekan (satu permintaan untuk satu pekan)

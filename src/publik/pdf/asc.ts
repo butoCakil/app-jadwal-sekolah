@@ -4,7 +4,7 @@
 import type { Proyek } from '../../model/tipe';
 import { susunLembar } from '../lembar';
 import { daftarEntitasP, type ItemP, type ModeP } from '../tampil';
-import { warnaAlasan } from '../kotak';
+import { WARNA_DI_SEKOLAH, warnaAlasan } from '../kotak';
 import { PenulisPdf, lebarTeks } from './penulis';
 import { JUDUL_MODE, bungkus, gambarLegenda, kodeHalaman, muat, rentangPekan, tulisDi, type Kotak } from './umum';
 
@@ -93,11 +93,11 @@ export function halamanAsc(pen: PenulisPdf, p: Proyek, mode: ModeP, id: string, 
     }
     if (h.status !== 'normal') {
       const a = h.status === 'tidakAktif' ? h.alasan : undefined;
-      const w = a ? warnaAlasan(a.kode) : { bg: '#f1f5f9', fg: '#475569' };
+      const w = a ? warnaAlasan(a.kode) : h.status === 'diSekolah' ? WARNA_DI_SEKOLAH : { bg: '#f1f5f9', fg: '#475569' };
       const lebar = lebarTabel - wLabel;
       pen.persegi(m + wLabel, y, lebar, tRow, { isi: w.bg, garis: '#000000', tebal: 0.8 });
       const ket = h.keterangan || (h.status === 'akhirPekan' ? 'Akhir pekan' : '');
-      tulisDi(pen, a && !h.diSekolah ? `${a.kode} · ${ket}` : ket, { x: m + wLabel, y, w: lebar, h: tRow }, 'tengah', 13 * s, { tebal: true, warna: w.fg });
+      tulisDi(pen, a ? `${a.kode} · ${ket}` : ket, { x: m + wLabel, y, w: lebar, h: tRow }, 'tengah', 13 * s, { tebal: true, warna: w.fg });
       return;
     }
     // kotak kosong per kolom

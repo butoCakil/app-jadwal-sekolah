@@ -2,7 +2,7 @@
 
 import type { Proyek, Ruang } from '../../model/tipe';
 import { warnaMapel } from '../../ui/util';
-import { barisKotak, warnaAlasan } from '../kotak';
+import { barHari, barisKotak } from '../kotak';
 import { matriksP, type HariP, type ItemP, type ModeP } from '../tampil';
 import { RASIO_DENAH } from '../../model/denah';
 import { PenulisPdf, lebarTeks } from './penulis';
@@ -85,10 +85,10 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
       b.hari.forEach((h, hi) => {
         const xx = hx[hi] as number;
         const w = bobot(mt.hari[hi] as HariP) * unit;
-        if (h.status === 'tidakAktif' && h.alasan) {
-          const wa = warnaAlasan(h.alasan.kode);
-          pen.persegi(xx, y, w, tBaris, { isi: wa.bg, garis: '#ffffff', tebal: 0.4 });
-          tulisDi(pen, h.ruang ? `${h.alasan.kode} · ${h.ruang}` : h.alasan.kode, { x: xx, y, w, h: tBaris }, 'tengah', 6.5, { tebal: true, warna: wa.fg });
+        const bar = barHari(h);
+        if (bar) {
+          pen.persegi(xx, y, w, tBaris, { isi: bar.bg, garis: '#ffffff', tebal: 0.4 });
+          tulisDi(pen, bar.teks, { x: xx, y, w, h: tBaris }, 'tengah', 6.5, { tebal: true, warna: bar.fg });
           return;
         }
         if (h.status !== 'normal') {

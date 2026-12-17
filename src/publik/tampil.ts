@@ -42,7 +42,11 @@ export type ElemenHari =
   | { jenis: 'istirahat'; nama: string; label: string; mulai: string; selesai: string; setelah: number }
   | { jenis: 'nonKbm'; nama: string; kode: string; label: string; mulai: string; selesai: string };
 
-export type StatusHari = 'normal' | 'akhirPekan' | 'libur' | 'diluarSemester' | 'tidakAktif';
+/**
+ * `diSekolah` = siswa berada di sekolah mengikuti kegiatan tanpa pelajaran (classmeet, rapor, PJJ di sekolah):
+ * berbeda dari `tidakAktif` (kelas tidak belajar di sekolah: PKL, ujian di tempat lain).
+ */
+export type StatusHari = 'normal' | 'akhirPekan' | 'libur' | 'diluarSemester' | 'tidakAktif' | 'diSekolah';
 
 export interface HariP {
   tanggal: string;
@@ -52,9 +56,11 @@ export interface HariP {
   keterangan: string;
   /** alasan kelas tidak belajar di sekolah (hanya status tidakAktif): singkatan dan nama lengkap */
   alasan?: { kode: string; nama: string };
-  /** true = siswa di sekolah mengikuti kegiatan (bukan tidak hadir); `ruang` = kode ruang utama kelas */
-  diSekolah?: boolean;
+  /** status diSekolah, tampilan kelas: kode dan nama ruang kelas itu selama kegiatan (Utama di Akses ruang) */
   ruang?: string;
+  ruangNama?: string;
+  /** status diSekolah, tampilan ruang: kelas yang menempati ruang itu selama kegiatan (kosong = ruang tidak dipakai) */
+  kelas?: string[];
   /** kegiatan yang mengatur hari itu (TKA, ASAS, ...), bila ada */
   kegiatan?: { nama: string; jenis: string; keteranganPublik?: string };
   agenda: { nama: string; jenis: string; untuk?: string }[];
@@ -207,13 +213,21 @@ export function jadwalHariP(p: Proyek, tanggal: string, mode: ModeP, id: string)
     return { ...dasar, status: 'tidakAktif', alasan, keterangan: `${alasan.nama}${info.kegiatan && info.kegiatan.nama !== alasan.nama ? ` (${info.kegiatan.nama})` : ''}` };
   }
   const kg = info.kegiatan?.diSekolah ? info.kegiatan : undefined;
-  if (kg && mode === 'rombel') {
-    const idRuang = ruangKegiatan(p, kg, semesterKegiatan(p, kg))[id];
-    const ruang = idRuang ? c.ruang.get(idRuang)?.kode : undefined;
-    return { ...dasar, status: 'tidakAktif', diSekolah: true, ...(ruang ? { ruang } : {}), alasan: { kode: kg.nama, nama: kg.nama }, keterangan: ruang ? `${kg.nama} · Ruang ${ruang}` : kg.nama };
+  if (kg) {
+    // kegiatan di sekolah tanpa pelajaran: kelas aktif menempati ruangnya (Utama), guru tanpa jam mengajar
+    const ruangKelas = ruangKegiatan(p, kg, semesterKegiatan(p, kg));
+    if (mode === 'rombel') {
+      const r = ruangKelas[id] ? c.ruang.get(ruangKelas[id]) : undefined;
+      return { ...dasar, status: 'diSekolah', ...(r ? { ruang: r.kode, ruangNama: r.nama } : {}), keterangan: r ? `${kg.nama} · Ruang ${r.kode}` : kg.nama };
+    }
+    if (mode === 'ruang') {
+      const kelas = [...c.rombel].filter(([r]) => ruangKelas[r] === id && !info.tdk.has(r)).map(([, kode]) => kode);
+      return { ...dasar, status: 'diSekolah', kelas, keterangan: kelas.length ? `${kg.nama} · ${kelas.join(', ')}` : `${kg.nama} · ruang tidak dipakai` };
+    }
+    return { ...dasar, status: 'diSekolah', keterangan: `${kg.nama} · tanpa jam pelajaran` };
   }
   const h = hariPekan(tanggal);
-  const milik = (kg ? [] : info.jp.slots).filter((s) => {
+  const milik = info.jp.slots.filter((s) => {
     if (s.hari !== h) return false;
     const b = c.beban.get(s.bebanId);
     if (!b) return false;
@@ -306,12 +320,12 @@ export function matriksP(p: Proyek, tanggal: string, mode: ModeP): MatriksP {
   const hari = tgl.map((t) => infoHariP(p, t).dasar);
   const baris: BarisMatriks[] = daftarEntitasP(p, mode)
     .map((e) => ({ id: e.id, label: mode === 'guru' ? (/\(([^)]+)\)$/.exec(e.label)?.[1] ?? e.label) : e.label, grup: e.grup, hari: tgl.map((t) => jadwalHariP(p, t, mode, e.id)) }))
-    .filter((b) => mode === 'rombel' || b.hari.some((h) => h.totalJp > 0));
+    .filter((b) => mode === 'rombel' || b.hari.some((h) => h.totalJp > 0 || !!h.kelas?.length));
   return { senin, hari, baris };
 }
 
 /** Kelas yang sepanjang pekan itu tidak belajar di sekolah (setiap hari berstatus tidak aktif: PKL, PJJ, ujian di tempat lain). */
 export function rombelTidakAktifPekan(p: Proyek, tanggal: string): Set<string> {
   const mt = matriksP(p, tanggal, 'rombel');
-  return new Set(mt.baris.filter((b) => b.hari.length > 0 && b.hari.every((h) => h.status === 'tidakAktif' && !h.diSekolah)).map((b) => b.id));
+  return new Set(mt.baris.filter((b) => b.hari.length > 0 && b.hari.every((h) => h.status === 'tidakAktif')).map((b) => b.id));
 }

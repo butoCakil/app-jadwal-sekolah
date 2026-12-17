@@ -9,7 +9,7 @@ import { IKON_CETAK, htmlDialogCetak, keadaanCetakAwal, namaBerkas, rencanaCetak
 import { buatPdf, type Gaya } from './pdf/buat';
 import type { UkuranKertas } from './pdf/umum';
 import { gambarKalender } from './kalender';
-import { barisKotak, warnaAlasan } from './kotak';
+import { barHari, barisKotak, warnaAlasan } from './kotak';
 import { daftarEntitasP, jadwalHariP, jadwalPekanP, matriksP, type ElemenHari, type HariP, type ItemP, type ModeP } from './tampil';
 import { esc, isoLokal, seninPekan, tambahHari, warnaMapel } from '../ui/util';
 import { denahHtml, denahSemat } from '../ui/denahHtml';
@@ -136,6 +136,7 @@ const WARNA_STATUS: Record<string, string> = {
   akhirPekan: 'bg-slate-100 text-slate-600 border-slate-200',
   diluarSemester: 'bg-slate-100 text-slate-600 border-slate-200',
   tidakAktif: 'bg-amber-50 text-amber-900 border-amber-200',
+  diSekolah: 'bg-teal-50 text-teal-900 border-teal-200',
 };
 
 /** Hari kerja terdekat (hari ini bila hari kerja; selain itu berikutnya). */
@@ -669,12 +670,10 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
     grupLalu = b.grup || grupLalu;
     const sel = grupHari.map((g) => {
       const h = b.hari[g.i] as HariP;
-      if (h.status === 'tidakAktif') {
-        const a = h.alasan as { kode: string; nama: string };
-        const wa = warnaAlasan(a.kode);
-        return `<td colspan="${g.jumlah}" class="border-b border-r border-white text-center font-bold" style="height:${tinggi}px;background:${wa.bg};color:${wa.fg};font-size:${Math.min(huruf, 10)}px" title="${esc(h.keterangan)}">${bacaTeks ? esc(h.ruang ? `${a.kode} · ${h.ruang}` : a.kode) : ''}</td>`;
-      }
-      if (h.status !== 'normal') return `<td class="border-b border-r border-slate-200 bg-slate-100" style="height:${tinggi}px"></td>`;
+      const bar = barHari(h);
+      if (bar) return `<td colspan="${g.jumlah}" class="overflow-hidden whitespace-nowrap border-b border-r border-white text-center font-bold" style="height:${tinggi}px;background:${bar.bg};color:${bar.fg};font-size:${Math.min(huruf, 10)}px" title="${esc(h.keterangan)}">${bacaTeks ? esc(bar.teks) : ''}</td>`;
+      // hari umum normal tetapi baris ini tidak (mis. ruang yang tidak dipakai saat kegiatan di sekolah): satu sel selebar hari
+      if (h.status !== 'normal') return `<td colspan="${g.jumlah}" class="border-b border-r border-slate-200 bg-slate-100" style="height:${tinggi}px" title="${esc(h.keterangan)}"></td>`;
       return h.elemen.map((e) => {
         if (e.jenis === 'istirahat') return '';
         if (e.jenis === 'nonKbm') return `<td class="border-b border-r border-slate-200 bg-slate-200 text-center text-slate-600" style="height:${tinggi}px;font-size:${huruf - 1}px" title="${esc(e.nama)}">${bacaTeks ? esc(e.kode) : ''}</td>`;
