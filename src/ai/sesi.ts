@@ -56,6 +56,24 @@ export function tanggalLokal(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/**
+ * Model kecil cenderung meniru jawaban lamanya sendiri. Jawaban lama yang hanya berisi penolakan ("tidakBisa", tanpa instruksi)
+ * diganti ringkasan netral supaya fitur yang baru ditambahkan tidak ikut ditolak. Riwayat tersimpan tidak diubah.
+ */
+export function bersihkanPenolakan(riwayat: PesanAi[]): { riwayat: PesanAi[]; ditolakLama: boolean } {
+  let ada = false;
+  const hasil = riwayat.map((m) => {
+    if (m.peran !== 'model') return m;
+    const b = uraiBalasan(m.teks);
+    if (b.instruksi.length === 0 && b.tidakBisa.length > 0) {
+      ada = true;
+      return { ...m, teks: JSON.stringify({ jawaban: '(jawaban lama dihapus dari ingatan: permintaan itu pernah belum didukung)', instruksi: [] }) };
+    }
+    return m;
+  });
+  return { riwayat: hasil, ditolakLama: ada };
+}
+
 export class SesiAi {
   readonly riwayat: PesanAi[] = [];
   readonly tampil: Giliran[] = [];
@@ -159,9 +177,10 @@ export class SesiAi {
       if (beda.length) this.catatan.push(`[Catatan sistem] Admin mengubah data di luar percakapan: ${beda.slice(0, 30).join(' | ')}${beda.length > 30 ? ` | …dan ${beda.length - 30} perubahan lain` : ''}`);
     }
     const pengantar = this.catatan.length ? `${this.catatan.join('\n')}\n\n` : '';
+    const { riwayat: dasar, ditolakLama } = bersihkanPenolakan(this.riwayat);
+    const catatanLama = ditolakLama ? '[Catatan sistem] Kemampuan asisten sudah diperbarui sejak penolakan di riwayat ini. Abaikan penolakan lama: periksa ulang daftar OPERASI dan kerjakan permintaan bila ada operasi yang cocok.\n\n' : '';
     const pesanAdmin = `${pengantar}${teks}`;
-    const dasar: PesanAi[] = [...this.riwayat];
-    let kirimKe: PesanAi[] = [...dasar, { peran: 'user', teks: `${pesanAdmin}\n\nDATA (terbaru):\n${ringkasData(p, ktx, this.hariIni())}` }];
+    let kirimKe: PesanAi[] = [...dasar, { peran: 'user', teks: `${catatanLama}${pesanAdmin}\n\nDATA (terbaru):\n${ringkasData(p, ktx, this.hariIni())}` }];
 
     let balasan: BalasanAi | null = null;
     let hasil: (HasilTerapkan & { proyek?: Proyek }) | null = null;
