@@ -216,4 +216,8 @@ describe('AI gelombang B dan C: prompt dan label', () => {
       expect(namaOp({ op } as never)).toBeTruthy();
     }
   });
+
+  it('prompt meminta model memeriksa ulang penolakan lama di riwayat', () => {
+    expect(INSTRUKSI_SISTEM).toContain('periksa ulang daftar ini sebelum menjawab hal yang sama lagi');
+  });
 });
