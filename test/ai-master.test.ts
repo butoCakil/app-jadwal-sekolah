@@ -68,3 +68,20 @@ describe('AI: data master (wali kelas, guru wali, dll.)', () => {
     expect(uraiInstruksi([{ op: 'ubahRuang', ruang: ['B3'], jenis: 'gudang' }]).galat.join()).toMatch(/jenis harus/);
   });
 });
+
+import { bersihkanPenolakan } from '../src/ai/sesi';
+describe('AI: riwayat berisi penolakan lama', () => {
+  it('penolakan tanpa instruksi diganti ringkasan netral, jawaban berinstruksi tetap', () => {
+    const r = bersihkanPenolakan([
+      { peran: 'user', teks: 'tambah wali kelas' },
+      { peran: 'model', teks: '{"jawaban":"belum didukung","instruksi":[],"tidakBisa":["wali kelas belum didukung"]}' },
+      { peran: 'user', teks: 'ubah jp' },
+      { peran: 'model', teks: '{"jawaban":"ok","instruksi":[{"op":"hapusBeban","sasaran":{"mapel":["PRE"]}}]}' },
+    ]);
+    expect(r.ditolakLama).toBe(true);
+    expect(r.riwayat[1]?.teks).not.toContain('belum didukung"');
+    expect(r.riwayat[1]?.teks).toContain('instruksi');
+    expect(r.riwayat[3]?.teks).toContain('hapusBeban');
+    expect(bersihkanPenolakan([{ peran: 'user', teks: 'a' }]).ditolakLama).toBe(false);
+  });
+});
