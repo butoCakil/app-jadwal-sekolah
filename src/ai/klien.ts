@@ -22,9 +22,18 @@ export type HasilPanggilAi =
   | { ok: false; jenis: GalatAi; status: number; pesan: string; batas?: BatasTerdeteksi[]; tungguDetik?: number };
 
 /** Satu giliran percakapan. */
+/** Berkas yang dikirim bersama pesan (gambar atau PDF). Tidak pernah disimpan di riwayat percakapan. */
+export interface Lampiran {
+  nama: string;
+  mime: string;
+  /** isi berkas, base64 */
+  data: string;
+}
+
 export interface PesanAi {
   peran: 'user' | 'model';
   teks: string;
+  lampiran?: Lampiran[];
 }
 
 export interface PermintaanAi {
@@ -105,7 +114,7 @@ export function klienGemini(ambil: Ambil = (u, i) => fetch(u, i), suhu = 0.2): K
           headers: { 'content-type': 'application/json', 'x-goog-api-key': kunci },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: req.sistem }] },
-            contents: req.pesan.map((m) => ({ role: m.peran, parts: [{ text: m.teks }] })),
+            contents: req.pesan.map((m) => ({ role: m.peran, parts: [...(m.lampiran ?? []).map((l) => ({ inlineData: { mimeType: l.mime, data: l.data } })), { text: m.teks }] })),
             generationConfig: { temperature: suhu, responseMimeType: 'application/json' },
           }),
           signal: AbortSignal.timeout(90_000),

@@ -124,7 +124,7 @@ export function dariIcs(teks: string): HasilKalender {
 }
 
 // ------------------------------------------------------------------ tabel (CSV / XLSX)
-function pecahCsv(teks: string): string[][] {
+export function pecahCsv(teks: string): string[][] {
   const bersih = teks.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
   const pertama = bersih.split('\n', 1)[0] ?? '';
   const pemisah = [';', '\t', ','].map((c) => [c, pertama.split(c).length] as const).sort((a, b) => b[1] - a[1])[0]?.[0] ?? ',';

@@ -1,7 +1,8 @@
 import { bacaAi, tulisAi } from '../io/simpan';
 import { PIN_MINIMAL, samarkan } from '../ai/brankas';
 import { aturIngat, brankasSesi, bukaDenganPin, buatBrankas, gantiPin, hapusBrankasSesi, hapusKunciPerangkat, kunciSesi, muatBrankas, PILIHAN_INGAT_HARI, simpanBrankas, simpanKunci } from './brankasSesi';
-import { klienGemini } from '../ai/klien';
+import { klienGemini, type Lampiran } from '../ai/klien';
+import { MAKS_LAMPIRAN, siapkanBerkas, type TabelLampiran } from '../ai/lampiran';
 import { MODEL_REKOMENDASI, PENGATURAN_BAWAAN, PengaturRotasi, statusKosong, type PengaturanAi, type StatusRotasi } from '../ai/rotasi';
 import { SesiAi, type Giliran } from '../ai/sesi';
 import { ringkasSelisihUntukAi, ringkasSisaSusun } from '../ai/prompt';
@@ -51,6 +52,11 @@ interface StatusAi {
   daftar: Percakapan[];
   aktifId: string;
   teks: string;
+  /** lampiran yang menunggu dikirim (berkas gambar/PDF) dan tabel hasil baca Excel/CSV; tidak disimpan */
+  lampiran: Lampiran[];
+  tabel: TabelLampiran[];
+  berkasTerakhir: { lampiran: Lampiran[]; tabel: TabelLampiran[] } | null;
+  membacaBerkas: boolean;
   kirim: boolean;
   galat: string;
   info: string;
@@ -87,6 +93,10 @@ const st: StatusAi = {
   dikecualikan: new Map(),
   terakhir: null,
   sinkron: { fase: 'diam', otomatis: true },
+  lampiran: [],
+  tabel: [],
+  berkasTerakhir: null,
+  membacaBerkas: false,
   gulirBawah: true,
 };
 st.aktifId = st.daftar[0]?.id ?? '';
@@ -513,7 +523,7 @@ export function teksUntukSalin(g: Giliran): string {
 
 function giliranHtml(g: Giliran, terakhir: boolean): string {
   const waktu = g.waktu ? `<div class="mt-0.5 text-[10px] text-slate-400">${jam(g.waktu)}</div>` : '';
-  if (g.peran === 'admin') return `<div class="flex flex-col items-end"><div class="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-navy-600 px-3 py-2 text-sm text-white">${esc(g.teks)}</div><div class="flex items-center gap-1">${waktu}${tombolSalin(g)}</div></div>`;
+  if (g.peran === 'admin') return `<div class="flex flex-col items-end"><div class="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-navy-600 px-3 py-2 text-sm text-white">${g.lampiran?.length ? `<div class="mb-1 text-[11px] opacity-80">📎 ${esc(g.lampiran.join(', '))}</div>` : ''}${esc(g.teks)}</div><div class="flex items-center gap-1">${waktu}${tombolSalin(g)}</div></div>`;
   if (g.peran === 'sistem')
     return `<div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"><div class="font-semibold">Pesan belum terkirim</div><div class="mt-0.5">${formatTeks(g.teks)}</div><div class="mt-1">${tombolSalin(g, 'text-red-700 hover:text-red-900')}</div>${terakhir ? '<div class="mt-2"><button class="rounded-lg border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-800 hover:bg-red-100" data-aksi="aiUlang">Coba lagi</button></div>' : ''}</div>`;
   const galat = g.galat.length ? `<div class="mt-2 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-800"><div class="font-semibold">Usulan belum bisa dipakai</div>${g.galat.map((x) => `<div>${esc(x)}</div>`).join('')}</div>` : '';
@@ -524,6 +534,16 @@ function giliranHtml(g: Giliran, terakhir: boolean): string {
     : '';
   const susun = kRef ? panelSusun(kRef, g) : '';
   return `<div class="flex items-start gap-2">${logoAi(24, 'mt-1 shrink-0')}<div class="min-w-0 max-w-[92%]"><div class="rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm"><div class="break-words">${formatTeks(g.teks)}</div>${tanya}${tb}${kartu}${susun}${galat}</div><div class="mt-0.5 flex items-center gap-1 text-[10px] text-slate-400"><span>${g.waktu ? `${jam(g.waktu)} · ` : ''}${esc(g.sumber ?? '')}</span>${tombolSalin(g)}</div></div></div>${waktu ? '' : ''}`;
+}
+
+const IKON_KLIP = '<svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 9.5l-6 6a4 4 0 0 1-5.7-5.7l6.4-6.4a2.7 2.7 0 0 1 3.8 3.8l-6.4 6.4a1.3 1.3 0 0 1-1.9-1.9l5.7-5.7"/></svg>';
+
+/** Lampiran yang menunggu dikirim, sebagai pil yang bisa dilepas. */
+function chipLampiran(): string {
+  const item = [...st.lampiran.map((l, i) => ({ nama: l.nama, jenis: 'l', i })), ...st.tabel.map((t, i) => ({ nama: t.nama + (t.terpotong ? ' (dipotong)' : ''), jenis: 't', i }))];
+  const baca = st.membacaBerkas ? '<span class="text-xs text-slate-500">Membaca berkas…</span>' : '';
+  if (!item.length && !baca) return '';
+  return `<div class="mb-1.5 flex flex-wrap items-center gap-1.5">${item.map((x) => `<span class="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-2 pr-0.5 text-xs"><span class="truncate">${esc(x.nama)}</span><button type="button" class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-red-600 hover:bg-red-50" data-aksi="aiLampirHapus" data-j="${x.jenis}" data-i="${x.i}" aria-label="Lepas ${esc(x.nama)}">✕</button></span>`).join('')}${baca}</div>`;
 }
 
 function renderChat(k: Konteks): string {
@@ -540,9 +560,9 @@ function renderChat(k: Konteks): string {
       <div class="mt-1 text-[11px] leading-snug text-slate-500">Beban dan aturan diterapkan pada <b>${esc(labelKtx(k, ktx))}</b>; kalender berlaku untuk seluruh tahun. Perintah boleh menyebut periode lain atau semua semester dan kegiatan (mis. "di semua periode").${c.sasaran.mode === 'tetap' ? '' : ' Sasaran mengikuti tampilan di belakang.'}</div></div>
     <div id="aiRiwayat" class="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-100/70 p-3" aria-live="polite">${riwayat}${berpikir}</div>
     ${st.galat ? `<div class="shrink-0 bg-red-50 px-3 py-1.5 text-xs text-red-800">${esc(st.galat)}</div>` : ''}
-    <div class="shrink-0 border-t border-slate-200 bg-white p-2"><div class="flex items-end gap-2"><textarea id="aiTeks" rows="2" class="isian max-h-40 min-h-[44px] w-full resize-none" placeholder="Tulis permintaan atau pertanyaan…" ${st.kirim ? 'disabled' : ''}>${esc(st.teks)}</textarea>
+    <div class="shrink-0 border-t border-slate-200 bg-white p-2">${chipLampiran()}<div class="flex items-end gap-2"><button class="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40" data-aksi="aiLampir" ${st.kirim || st.membacaBerkas || st.lampiran.length + st.tabel.length >= MAKS_LAMPIRAN ? 'disabled' : ''} title="Lampirkan foto, PDF, Excel, CSV, atau teks" aria-label="Lampirkan berkas">${IKON_KLIP}</button><textarea id="aiTeks" rows="2" class="isian max-h-40 min-h-[44px] w-full resize-none" placeholder="${st.lampiran.length + st.tabel.length ? 'Tulis perintah untuk lampiran (boleh kosong: hanya dibaca)…' : 'Tulis permintaan atau pertanyaan…'}" ${st.kirim ? 'disabled' : ''}>${esc(st.teks)}</textarea>
       <button class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-navy-600 text-white shadow-sm hover:bg-[#1c3a98] disabled:opacity-40" data-aksi="aiKirim" ${st.kirim ? 'disabled' : ''} title="Kirim (Ctrl+Enter)" aria-label="Kirim">${IKON.kirim}</button></div>
-      <div class="mt-1 text-[10px] leading-snug text-slate-400">Yang dikirim ke Google hanya kode guru, mapel, kelas, ruang, beban, aturan, dan kalender; nama lengkap, NIP, dan tanggal lahir tidak ikut.</div></div>`;
+      ${st.lampiran.length + st.tabel.length ? '<div class="mt-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] leading-snug text-amber-900"><b>Lampiran dikirim ke Google dengan seluruh isinya</b> (nama, NIP, atau data pribadi yang tampak di gambar atau dokumen ikut terkirim). Pastikan aman. Berkas tidak disimpan di riwayat; asisten membacanya dulu sebagai tabel untuk Anda periksa.</div>' : '<div class="mt-1 text-[10px] leading-snug text-slate-400">Yang dikirim ke Google hanya kode guru, mapel, kelas, ruang, beban, aturan, dan kalender; nama lengkap, NIP, dan tanggal lahir tidak ikut. Lampiran (foto, PDF, Excel) dikirim utuh bila Anda menambahkannya.</div>'}</div>`;
 }
 
 interface EntriCatatan {
@@ -782,20 +802,54 @@ async function bukaDengan(k: Konteks, pin: string): Promise<void> {
   void k;
 }
 
-async function kirim(k: Konteks, teksUlang?: string): Promise<void> {
-  const teks = (teksUlang ?? st.teks).trim();
+/** Membaca berkas pilihan admin di perangkat (gambar diperkecil, Excel/CSV menjadi tabel) lalu menaruhnya sebagai lampiran. */
+async function tambahBerkas(berkas: File[]): Promise<void> {
+  if (!berkas.length) return;
+  st.membacaBerkas = true;
+  st.galat = '';
+  gambarAi();
+  for (const b of berkas) {
+    if (st.lampiran.length + st.tabel.length >= MAKS_LAMPIRAN) {
+      st.galat = `Paling banyak ${MAKS_LAMPIRAN} lampiran sekali kirim.`;
+      break;
+    }
+    const h = await siapkanBerkas(b);
+    if (!h.ok) st.galat = h.galat;
+    else {
+      if (h.lampiran) st.lampiran.push(h.lampiran);
+      if (h.tabel) st.tabel.push(h.tabel);
+    }
+  }
+  st.membacaBerkas = false;
+  gambarAi();
+}
+
+async function kirim(k: Konteks, teksUlang?: string, ulang?: { lampiran: Lampiran[]; tabel: TabelLampiran[] }): Promise<void> {
+  const lampiran = ulang?.lampiran ?? st.lampiran;
+  const tabel = ulang?.tabel ?? st.tabel;
+  const adaLampiran = lampiran.length + tabel.length > 0;
+  const teks = (teksUlang ?? st.teks).trim() || (adaLampiran ? 'Baca lampiran ini dan tulis isinya sebagai tabel.' : '');
   if (!teks || st.kirim) return;
+  st.berkasTerakhir = adaLampiran ? { lampiran, tabel } : null;
+  if (!ulang) {
+    st.lampiran = [];
+    st.tabel = [];
+  }
   st.teks = '';
   st.kirim = true;
   st.galat = '';
   st.gulirBawah = true;
-  const janji = st.sesi.kirim(teks, k.p, ktxAktif(k));
+  const janji = st.sesi.kirim(teks, k.p, ktxAktif(k), lampiran, tabel);
   gambarAi();
   try {
     await janji;
   } catch (e) {
     st.galat = `Gagal: ${e instanceof Error ? e.message : String(e)}`;
     st.teks = teks;
+    if (!ulang) {
+      st.lampiran = lampiran;
+      st.tabel = tabel;
+    }
   }
   st.kirim = false;
   st.gulirBawah = true;
@@ -1066,6 +1120,9 @@ function panelSusun(k: Konteks, g: Giliran): string {
 }
 
 function bukaPercakapan(id: string): void {
+  st.lampiran = [];
+  st.tabel = [];
+  st.berkasTerakhir = null;
   if (st.kirim) return;
   tandaiUbah();
   const c = st.daftar.find((x) => x.id === id && x.dihapus === undefined);
@@ -1082,6 +1139,9 @@ function bukaPercakapan(id: string): void {
 }
 
 function percakapanBaruAktif(): void {
+  st.lampiran = [];
+  st.tabel = [];
+  st.berkasTerakhir = null;
   if (st.kirim) return;
   tandaiUbah();
   const kosong = st.daftar.find((c) => c.dihapus === undefined && c.tampil.length === 0);
@@ -1202,7 +1262,24 @@ export function klikAi(k: Konteks, el: HTMLElement): boolean {
       return true;
     case 'aiUlang': {
       const teks = st.sesi.batalkanGagal();
-      if (teks) void kirim(k, teks);
+      if (teks) void kirim(k, teks, st.berkasTerakhir ?? undefined);
+      return true;
+    }
+    case 'aiLampir': {
+      st.teks = nilai('aiTeks') || st.teks;
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.multiple = true;
+      input.accept = 'image/*,.pdf,.xlsx,.csv,.tsv,.txt';
+      input.addEventListener('change', () => void tambahBerkas(Array.from(input.files ?? [])));
+      input.click();
+      return true;
+    }
+    case 'aiLampirHapus': {
+      const i = Number(el.dataset.i);
+      if (el.dataset.j === 'l') st.lampiran.splice(i, 1);
+      else st.tabel.splice(i, 1);
+      gambarAi();
       return true;
     }
     case 'aiPilih': {

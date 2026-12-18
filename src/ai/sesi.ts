@@ -1,5 +1,6 @@
 import type { Proyek } from '../model/tipe';
-import type { PermintaanAi, PesanAi } from './klien';
+import type { Lampiran, PermintaanAi, PesanAi } from './klien';
+import { blokTabel, type TabelLampiran } from './lampiran';
 import type { HasilRotasi } from './rotasi';
 import { rencanakan, uraiBalasan, type BalasanAi, type HasilTerapkan, type KonteksInstruksi } from './instruksi';
 import { ambilPotret, bandingkanPotret, INSTRUKSI_SISTEM, ringkasData, type Potret } from './prompt';
@@ -41,6 +42,8 @@ export interface Giliran {
   sumber?: string;
   /** waktu giliran dibuat (ms) */
   waktu?: number;
+  /** nama berkas yang dilampirkan admin (isinya tidak disimpan) */
+  lampiran?: string[];
 }
 
 export interface PemanggilAi {
@@ -169,8 +172,9 @@ export class SesiAi {
   }
 
   /** Mengirim pesan admin; mengembalikan giliran jawaban AI (atau giliran sistem bila gagal). */
-  async kirim(teks: string, p: Proyek, ktx: KonteksInstruksi): Promise<Giliran> {
-    this.tambah({ peran: 'admin', teks, galat: [] });
+  async kirim(teks: string, p: Proyek, ktx: KonteksInstruksi, lampiran: Lampiran[] = [], tabel: TabelLampiran[] = []): Promise<Giliran> {
+    const namaLampiran = [...lampiran.map((l) => l.nama), ...tabel.map((t) => t.nama)];
+    this.tambah({ peran: 'admin', teks, galat: [], ...(namaLampiran.length ? { lampiran: namaLampiran } : {}) });
     const kini = ambilPotret(p, ktx);
     if (this.potret) {
       const beda = bandingkanPotret(this.potret, kini);
@@ -180,7 +184,7 @@ export class SesiAi {
     const { riwayat: dasar, ditolakLama } = bersihkanPenolakan(this.riwayat);
     const catatanLama = ditolakLama ? '[Catatan sistem] Kemampuan asisten sudah diperbarui sejak penolakan di riwayat ini. Abaikan penolakan lama: periksa ulang daftar OPERASI dan kerjakan permintaan bila ada operasi yang cocok.\n\n' : '';
     const pesanAdmin = `${pengantar}${teks}`;
-    let kirimKe: PesanAi[] = [...dasar, { peran: 'user', teks: `${catatanLama}${pesanAdmin}\n\nDATA (terbaru):\n${ringkasData(p, ktx, this.hariIni())}` }];
+    let kirimKe: PesanAi[] = [...dasar, { peran: 'user', ...(lampiran.length ? { lampiran } : {}), teks: `${catatanLama}${pesanAdmin}${blokTabel(tabel)}\n\nDATA (terbaru):\n${ringkasData(p, ktx, this.hariIni())}` }];
 
     let balasan: BalasanAi | null = null;
     let hasil: (HasilTerapkan & { proyek?: Proyek }) | null = null;
@@ -199,7 +203,7 @@ export class SesiAi {
       kirimKe = [...kirimKe, { peran: 'model', teks: r.teks }, { peran: 'user', teks: `[Catatan sistem] Validator menolak usulan Anda:\n- ${alasan}\nPerbaiki dan kirim ulang JSON lengkap. Bila tidak bisa dipenuhi, kosongkan "instruksi" dan jelaskan di "jawaban" atau "tidakBisa".` }];
     }
     // memori sesi: hanya teks admin dan jawaban akhir AI (data tidak ikut)
-    this.riwayat.push({ peran: 'user', teks: pesanAdmin }, { peran: 'model', teks: mentah });
+    this.riwayat.push({ peran: 'user', teks: namaLampiran.length ? `${pesanAdmin}\n[Lampiran: ${namaLampiran.join(', ')}; isinya dibaca pada giliran ini dan tidak disimpan, pakai tabel yang Anda tulis di jawaban]` : pesanAdmin }, { peran: 'model', teks: mentah });
     this.catatan = [];
     this.potret = kini;
     const b = balasan as BalasanAi;
