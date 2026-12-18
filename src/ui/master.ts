@@ -1,4 +1,4 @@
-import { rombelAturan } from '../model/aturanKegiatan';
+import { hapusMaster, pemakaiMaster } from '../model/pemakaiMaster';
 import { terapkanRuangSekolah } from '../model/ruangSekolah';
 import { KATEGORI_BAWAAN, kategoriRuang } from '../model/ruang';
 import { denahHtml } from './denahHtml';
@@ -169,30 +169,6 @@ export function renderMaster(k: Konteks): string {
 }
 
 
-function pemakai(p: Proyek, t: Tabel, id: string): string[] {
-  const ket: string[] = [];
-  const hitung = (n: number, label: string) => n > 0 && ket.push(`${n} ${label}`);
-  if (t === 'guru') {
-    hitung(p.beban.filter((b) => b.guruId === id || b.timGuruIds.includes(id)).length, 'beban');
-    hitung(p.aturan.filter((a) => (a.jenis === 'guruTidakTersedia' || a.jenis === 'guruRuang') && a.guruId === id).length, 'aturan');
-    hitung(p.master.rombel.filter((r) => r.waliKelasId === id || r.guruWaliIds?.includes(id)).length, 'peran wali kelas / guru wali');
-  } else if (t === 'mapel') {
-    hitung(p.beban.filter((b) => b.mapelId === id).length, 'beban');
-    hitung(p.master.mapel.filter((m) => m.induk === id).length, 'elemen turunan');
-  } else if (t === 'rombel') {
-    hitung(p.beban.filter((b) => b.rombelId === id).length, 'beban');
-    hitung(p.kalender.filter((x) => x.rombelTidakAktif.includes(id)).length, 'kegiatan kalender');
-    hitung(p.aturan.filter((a) => a.jenis === 'ruangTerlarang' && rombelAturan(a).includes(id)).length, 'aturan');
-  } else {
-    hitung(p.versi.reduce((n, v) => n + v.slots.filter((s) => s.ruangId === id).length, 0), 'slot jadwal');
-    hitung(p.beban.filter((b) => b.ruangPrioritas.includes(id) || b.ruangTerlarang.includes(id)).length, 'beban');
-    hitung(p.aturan.filter((a) => (a.jenis === 'ruangTerlarang' || a.jenis === 'guruRuang') && a.ruangIds.includes(id)).length, 'aturan');
-    hitung(p.master.mapel.filter((m) => m.ruangIds?.includes(id)).length, 'mapel');
-    hitung(p.master.rombel.filter((r) => r.ruangIds?.includes(id)).length, 'rombel');
-  }
-  return ket;
-}
-
 export function klikMaster(k: Konteks, el: HTMLElement): boolean {
   const d = el.dataset;
   const t = d.t as Tabel;
@@ -225,16 +201,12 @@ export function klikMaster(k: Konteks, el: HTMLElement): boolean {
     return true;
   }
   if (d.aksi === 'mhapus') {
-    const pakai = pemakai(k.p, t, d.id ?? '');
+    const pakai = pemakaiMaster(k.p, t, d.id ?? '');
     if (pakai.length) {
       k.lapor(`Tidak bisa dihapus: masih dipakai oleh ${pakai.join(', ')}. Lepas dulu pemakainya.`);
       return true;
     }
-    k.ubah((p) => {
-      (p.master[t] as { id: string }[]) = (p.master[t] as { id: string }[]).filter((x) => x.id !== d.id);
-      // bersihkan rujukan daftar centang yang tidak memblokir penghapusan
-      if (t === 'mapel') for (const g of p.master.guru) if (g.mapelIds) g.mapelIds = g.mapelIds.filter((i) => i !== d.id);
-    });
+    k.ubah((p) => hapusMaster(p, t, d.id ?? ''));
     return true;
   }
   if (d.aksi === 'waliLepas') return klikWali(k, el);

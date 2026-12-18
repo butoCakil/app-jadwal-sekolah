@@ -1,22 +1,43 @@
-import { usulKodeGuru } from '../model/kode';
-import type { Guru, Proyek, Ruang } from '../model/tipe';
+import { usulKodeGuru, usulKodeMapel } from '../model/kode';
+import { hapusMaster, pemakaiMaster, type TabelMaster } from '../model/pemakaiMaster';
+import type { Guru, Mapel, Proyek, Rombel, Ruang } from '../model/tipe';
 import { idBaru } from '../ui/util';
 
 /**
- * Data master yang boleh diubah asisten: wali kelas, guru wali, mapel yang diampu guru, kategori mapel, jenis/status ruang, serta
- * guru baru dan nama guru. Berlaku global (bukan per periode). Guru boleh disebut dengan KODE atau NAMA (nama dicocokkan di
+ * Data master yang boleh diubah asisten: wali kelas, guru wali, mapel yang diampu guru, menambah, mengubah, dan menghapus guru,
+ * mapel, rombel, dan ruang. Berlaku global (bukan per periode). Penghapusan memakai pemeriksaan yang sama dengan layar Master
+ * Data: data yang masih dipakai (beban, slot, aturan, wali, elemen) ditolak. Guru boleh disebut dengan KODE atau NAMA (nama dicocokkan di
  * perangkat ini, jadi daftar nama tidak pernah dikirim ke Google; hanya yang diketik admin di chat yang ikut terkirim).
  */
 export type OpMaster =
   | { op: 'waliKelas'; pasangan?: Record<string, string | null>; rombel?: string[]; guru?: string | null }
   | { op: 'guruWali'; pasangan?: Record<string, string[]>; rombel?: string[]; tambah?: string[]; hapus?: string[]; ganti?: string[] }
   | { op: 'mapelDiampu'; guru: string; tambah?: string[]; hapus?: string[]; ganti?: string[] }
-  | { op: 'ubahMapel'; mapel: string[]; kategori?: string | null }
-  | { op: 'ubahRuang'; ruang: string[]; jenis?: Ruang['jenis']; dijadwalkan?: boolean; bersama?: boolean; kategori?: string | null }
+  /** kode, nama, dan induk hanya bila `mapel` berisi satu kode */
+  | { op: 'ubahMapel'; mapel: string[]; kategori?: string | null; kode?: string; nama?: string; induk?: string | null }
+  /** kode dan nama hanya bila `ruang` berisi satu kode */
+  | { op: 'ubahRuang'; ruang: string[]; jenis?: Ruang['jenis']; dijadwalkan?: boolean; bersama?: boolean; kategori?: string | null; kode?: string; nama?: string }
   | { op: 'tambahGuru'; nama: string; kode?: string; mapel?: string[] }
-  | { op: 'ubahGuru'; guru: string; nama: string };
+  | { op: 'ubahGuru'; guru: string; nama?: string; kode?: string }
+  | { op: 'hapusGuru'; guru: string[] }
+  | { op: 'tambahMapel'; nama: string; kode?: string; induk?: string; kategori?: string }
+  | { op: 'hapusMapel'; mapel: string[] }
+  /** kelas berbentuk "X TE 5" (tingkat, jurusan, nomor) */
+  | { op: 'tambahRombel'; kelas: string[]; jpButuh?: number }
+  | { op: 'ubahRombel'; rombel: string; kode?: string; tingkat?: Rombel['tingkat']; jurusan?: string; nomor?: number; jpButuh?: number | null }
+  | { op: 'hapusRombel'; rombel: string[] }
+  | { op: 'tambahRuang'; nama: string; kode?: string; jenis?: Ruang['jenis']; kategori?: string; dijadwalkan?: boolean; bersama?: boolean }
+  | { op: 'hapusRuang'; ruang: string[] };
 
-export const DAFTAR_OP_MASTER = ['waliKelas', 'guruWali', 'mapelDiampu', 'ubahMapel', 'ubahRuang', 'tambahGuru', 'ubahGuru'] as const;
+export const DAFTAR_OP_MASTER = ['waliKelas', 'guruWali', 'mapelDiampu', 'ubahMapel', 'ubahRuang', 'tambahGuru', 'ubahGuru', 'hapusGuru', 'tambahMapel', 'hapusMapel', 'tambahRombel', 'ubahRombel', 'hapusRombel', 'tambahRuang', 'hapusRuang'] as const;
+const TINGKAT: Rombel['tingkat'][] = ['X', 'XI', 'XII'];
+
+/** "X TE 5" → tingkat X, jurusan TE, nomor 5. */
+export function uraiKodeRombel(kode: string): { tingkat: Rombel['tingkat']; jurusan: string; nomor: number } | null {
+  const m = /^(XII|XI|X)\s+(\S(?:.*\S)?)\s+(\d+)$/i.exec(kode.trim());
+  if (!m) return null;
+  return { tingkat: (m[1] as string).toUpperCase() as Rombel['tingkat'], jurusan: (m[2] as string).trim(), nomor: Number(m[3]) };
+}
 const JENIS: Ruang['jenis'][] = ['teori', 'praktik', 'lab', 'lapangan', 'nonbelajar'];
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -130,17 +151,31 @@ export function uraiMaster(x: Record<string, unknown>, t: string, galat: string[
     return galat.length > n ? null : hasil;
   }
   if (op === 'ubahMapel') {
-    tolak(['mapel', 'kategori']);
+    tolak(['mapel', 'kategori', 'kode', 'nama', 'induk']);
     const m = daftar(x.mapel);
     if (!m?.length) kosong('mapel harus daftar kode mapel.');
     const hasil: Extract<OpMaster, { op: 'ubahMapel' }> = { op, mapel: m ?? [] };
-    if (x.kategori === null || x.kategori === '') hasil.kategori = null;
-    else if (teks(x.kategori)) hasil.kategori = x.kategori.trim();
-    else kosong('kategori wajib (teks, atau null = otomatis).');
+    if (x.kategori !== undefined) {
+      if (x.kategori === null || x.kategori === '') hasil.kategori = null;
+      else if (teks(x.kategori)) hasil.kategori = x.kategori.trim();
+      else kosong('kategori harus teks, atau null = otomatis.');
+    }
+    for (const k of ['kode', 'nama'] as const) {
+      if (x[k] === undefined) continue;
+      if (teks(x[k])) hasil[k] = (x[k] as string).trim();
+      else kosong(`${k} harus teks.`);
+    }
+    if (x.induk !== undefined) {
+      if (x.induk === null || x.induk === '') hasil.induk = null;
+      else if (teks(x.induk)) hasil.induk = x.induk.trim();
+      else kosong('induk harus kode mapel induk, atau null = bukan elemen.');
+    }
+    if ((hasil.kode || hasil.nama || hasil.induk !== undefined) && (m?.length ?? 0) > 1) kosong('kode, nama, dan induk hanya untuk satu mapel per instruksi.');
+    if (hasil.kategori === undefined && !hasil.kode && !hasil.nama && hasil.induk === undefined) kosong('isi minimal satu: kategori, kode, nama, induk.');
     return galat.length > n ? null : hasil;
   }
   if (op === 'ubahRuang') {
-    tolak(['ruang', 'jenis', 'dijadwalkan', 'bersama', 'kategori']);
+    tolak(['ruang', 'jenis', 'dijadwalkan', 'bersama', 'kategori', 'kode', 'nama']);
     const r = daftar(x.ruang);
     if (!r?.length) kosong('ruang harus daftar kode ruang.');
     const hasil: Extract<OpMaster, { op: 'ubahRuang' }> = { op, ruang: r ?? [] };
@@ -158,7 +193,13 @@ export function uraiMaster(x: Record<string, unknown>, t: string, galat: string[
       else if (teks(x.kategori)) hasil.kategori = x.kategori.trim();
       else kosong('kategori harus teks atau null (otomatis).');
     }
-    if (hasil.jenis === undefined && hasil.dijadwalkan === undefined && hasil.bersama === undefined && hasil.kategori === undefined) kosong('isi minimal satu: jenis, dijadwalkan, bersama, kategori.');
+    for (const k of ['kode', 'nama'] as const) {
+      if (x[k] === undefined) continue;
+      if (teks(x[k])) hasil[k] = (x[k] as string).trim();
+      else kosong(`${k} harus teks.`);
+    }
+    if ((hasil.kode || hasil.nama) && (r?.length ?? 0) > 1) kosong('kode dan nama hanya untuk satu ruang per instruksi.');
+    if (hasil.jenis === undefined && hasil.dijadwalkan === undefined && hasil.bersama === undefined && hasil.kategori === undefined && !hasil.kode && !hasil.nama) kosong('isi minimal satu: jenis, dijadwalkan, bersama, kategori, kode, nama.');
     return galat.length > n ? null : hasil;
   }
   if (op === 'tambahGuru') {
@@ -176,10 +217,93 @@ export function uraiMaster(x: Record<string, unknown>, t: string, galat: string[
     }
     return galat.length > n ? null : hasil;
   }
-  tolak(['guru', 'nama']);
-  if (!teks(x.guru)) kosong('guru wajib (kode atau nama lama).');
-  if (!teks(x.nama)) kosong('nama baru wajib.');
-  return galat.length > n ? null : { op: 'ubahGuru', guru: String(x.guru).trim(), nama: String(x.nama).trim() };
+  if (op === 'ubahGuru') {
+    tolak(['guru', 'nama', 'kode']);
+    if (!teks(x.guru)) kosong('guru wajib (kode atau nama lama).');
+    const hasil: Extract<OpMaster, { op: 'ubahGuru' }> = { op, guru: teks(x.guru) ? x.guru.trim() : '' };
+    for (const k of ['nama', 'kode'] as const) {
+      if (x[k] === undefined) continue;
+      if (teks(x[k])) hasil[k] = (x[k] as string).trim();
+      else kosong(`${k} baru harus teks.`);
+    }
+    if (!hasil.nama && !hasil.kode) kosong('isi nama baru dan/atau kode baru.');
+    return galat.length > n ? null : hasil;
+  }
+  if (op === 'hapusGuru' || op === 'hapusMapel' || op === 'hapusRombel' || op === 'hapusRuang') {
+    const bidang = op === 'hapusGuru' ? 'guru' : op === 'hapusMapel' ? 'mapel' : op === 'hapusRombel' ? 'rombel' : 'ruang';
+    tolak([bidang]);
+    const d = typeof x[bidang] === 'string' && teks(x[bidang]) ? [(x[bidang] as string).trim()] : daftar(x[bidang]);
+    if (!d?.length) kosong(`${bidang} harus daftar kode${bidang === 'guru' ? ' atau nama guru' : ''}, minimal satu.`);
+    return galat.length > n ? null : ({ op, [bidang]: d } as unknown as OpMaster);
+  }
+  if (op === 'tambahMapel') {
+    tolak(['nama', 'kode', 'induk', 'kategori']);
+    if (!teks(x.nama)) kosong('nama wajib.');
+    const hasil: Extract<OpMaster, { op: 'tambahMapel' }> = { op, nama: teks(x.nama) ? x.nama.trim() : '' };
+    for (const k of ['kode', 'induk', 'kategori'] as const) {
+      if (x[k] === undefined || x[k] === null || x[k] === '') continue;
+      if (teks(x[k])) hasil[k] = (x[k] as string).trim();
+      else kosong(`${k} harus teks.`);
+    }
+    return galat.length > n ? null : hasil;
+  }
+  if (op === 'tambahRombel') {
+    tolak(['kelas', 'jpButuh']);
+    const d = typeof x.kelas === 'string' && teks(x.kelas) ? [x.kelas.trim()] : daftar(x.kelas);
+    if (!d?.length) kosong('kelas harus daftar kode kelas berbentuk "X TE 5", minimal satu.');
+    else for (const k of d) if (!uraiKodeRombel(k)) kosong(`kode kelas "${k}" harus berbentuk tingkat jurusan nomor, mis. "X TE 5".`);
+    const hasil: Extract<OpMaster, { op: 'tambahRombel' }> = { op, kelas: d ?? [] };
+    if (x.jpButuh !== undefined) {
+      if (typeof x.jpButuh === 'number' && Number.isInteger(x.jpButuh) && x.jpButuh >= 0) hasil.jpButuh = x.jpButuh;
+      else kosong('jpButuh harus bilangan bulat 0 atau lebih.');
+    }
+    return galat.length > n ? null : hasil;
+  }
+  if (op === 'ubahRombel') {
+    tolak(['rombel', 'kode', 'tingkat', 'jurusan', 'nomor', 'jpButuh']);
+    if (!teks(x.rombel)) kosong('rombel wajib (satu kode kelas).');
+    const hasil: Extract<OpMaster, { op: 'ubahRombel' }> = { op, rombel: teks(x.rombel) ? x.rombel.trim() : '' };
+    for (const k of ['kode', 'jurusan'] as const) {
+      if (x[k] === undefined) continue;
+      if (teks(x[k])) hasil[k] = (x[k] as string).trim();
+      else kosong(`${k} harus teks.`);
+    }
+    if (x.tingkat !== undefined) {
+      const tg = typeof x.tingkat === 'string' ? x.tingkat.trim().toUpperCase() : '';
+      if (TINGKAT.includes(tg as Rombel['tingkat'])) hasil.tingkat = tg as Rombel['tingkat'];
+      else kosong('tingkat harus X, XI, atau XII.');
+    }
+    if (x.nomor !== undefined) {
+      if (typeof x.nomor === 'number' && Number.isInteger(x.nomor) && x.nomor >= 1) hasil.nomor = x.nomor;
+      else kosong('nomor harus bilangan bulat 1 atau lebih.');
+    }
+    if (x.jpButuh !== undefined) {
+      if (x.jpButuh === null) hasil.jpButuh = null;
+      else if (typeof x.jpButuh === 'number' && Number.isInteger(x.jpButuh) && x.jpButuh >= 0) hasil.jpButuh = x.jpButuh;
+      else kosong('jpButuh harus bilangan bulat 0 atau lebih, atau null untuk mengosongkan.');
+    }
+    if (!hasil.kode && !hasil.tingkat && !hasil.jurusan && hasil.nomor === undefined && hasil.jpButuh === undefined) kosong('isi minimal satu: kode, tingkat, jurusan, nomor, jpButuh.');
+    return galat.length > n ? null : hasil;
+  }
+  // tambahRuang
+  tolak(['nama', 'kode', 'jenis', 'kategori', 'dijadwalkan', 'bersama']);
+  if (!teks(x.nama)) kosong('nama wajib.');
+  const hasil: Extract<OpMaster, { op: 'tambahRuang' }> = { op: 'tambahRuang', nama: teks(x.nama) ? x.nama.trim() : '' };
+  for (const k of ['kode', 'kategori'] as const) {
+    if (x[k] === undefined || x[k] === null || x[k] === '') continue;
+    if (teks(x[k])) hasil[k] = (x[k] as string).trim();
+    else kosong(`${k} harus teks.`);
+  }
+  if (x.jenis !== undefined) {
+    if (JENIS.includes(x.jenis as Ruang['jenis'])) hasil.jenis = x.jenis as Ruang['jenis'];
+    else kosong(`jenis harus salah satu dari ${JENIS.join(', ')}.`);
+  }
+  for (const k of ['dijadwalkan', 'bersama'] as const) {
+    if (x[k] === undefined) continue;
+    if (typeof x[k] === 'boolean') hasil[k] = x[k] as boolean;
+    else kosong(`${k} harus true atau false.`);
+  }
+  return galat.length > n ? null : hasil;
 }
 
 type Baris = { teks: string; jenis: 'ubah' | 'tambah' | 'hapus' };
@@ -255,10 +379,49 @@ export function terapkanMaster(p: Proyek, ins: OpMaster, t: string, galat: strin
         galat.push(`${t}: mapel "${k}" tidak ada.`);
         continue;
       }
-      const lama = m.kategori;
-      if (ins.kategori) m.kategori = ins.kategori;
-      else delete m.kategori;
-      if (lama !== m.kategori) baris.push({ teks: `Kategori ${m.kode}: ${lama ?? 'otomatis'} → ${m.kategori ?? 'otomatis'}`, jenis: 'ubah' });
+      const ubah: string[] = [];
+      if (ins.kode !== undefined) {
+        const kode = ins.kode.toUpperCase();
+        if (p.master.mapel.some((x) => x.id !== m.id && norm(x.kode) === norm(kode))) {
+          galat.push(`${t}: kode mapel "${kode}" sudah dipakai.`);
+          continue;
+        }
+        if (kode !== m.kode) ubah.push(`kode ${m.kode} → ${kode}`);
+      }
+      let induk: Mapel | null | undefined;
+      if (ins.induk !== undefined && ins.induk !== null) {
+        induk = cariMapel(p, ins.induk);
+        if (!induk) {
+          galat.push(`${t}: mapel induk "${ins.induk}" tidak ada.`);
+          continue;
+        }
+        if (induk.id === m.id || induk.induk) {
+          galat.push(`${t}: ${induk.kode} tidak bisa menjadi induk (${induk.id === m.id ? 'mapel itu sendiri' : `${induk.kode} sendiri elemen`}).`);
+          continue;
+        }
+        if (p.master.mapel.some((x) => x.induk === m.id)) {
+          galat.push(`${t}: ${m.kode} punya elemen sendiri, jadi tidak bisa dijadikan elemen mapel lain.`);
+          continue;
+        }
+      } else if (ins.induk === null) induk = null;
+      if (ins.kode !== undefined) m.kode = ins.kode.toUpperCase();
+      if (ins.nama !== undefined && ins.nama !== m.nama) {
+        ubah.push(`nama ${m.nama} → ${ins.nama}`);
+        m.nama = ins.nama;
+      }
+      if (induk !== undefined && (induk?.id ?? undefined) !== m.induk) {
+        const kodeLama = p.master.mapel.find((x) => x.id === m.induk)?.kode;
+        ubah.push(`induk ${kodeLama ?? 'bukan elemen'} → ${induk?.kode ?? 'bukan elemen'}`);
+        if (induk) m.induk = induk.id;
+        else delete m.induk;
+      }
+      if (ins.kategori !== undefined) {
+        const lama = m.kategori;
+        if (ins.kategori) m.kategori = ins.kategori;
+        else delete m.kategori;
+        if (lama !== m.kategori) ubah.push(`kategori ${lama ?? 'otomatis'} → ${m.kategori ?? 'otomatis'}`);
+      }
+      if (ubah.length) baris.push({ teks: `Mapel ${m.kode}: ${ubah.join('; ')}`, jenis: 'ubah' });
     }
     return baris;
   }
@@ -270,6 +433,21 @@ export function terapkanMaster(p: Proyek, ins: OpMaster, t: string, galat: strin
         continue;
       }
       const ubah: string[] = [];
+      if (ins.kode !== undefined) {
+        const kode = ins.kode.toUpperCase();
+        if (p.master.ruang.some((x) => x.id !== r.id && norm(x.kode) === norm(kode))) {
+          galat.push(`${t}: kode ruang "${kode}" sudah dipakai.`);
+          continue;
+        }
+        if (kode !== r.kode) {
+          ubah.push(`kode ${r.kode} → ${kode}`);
+          r.kode = kode;
+        }
+      }
+      if (ins.nama !== undefined && ins.nama !== r.nama) {
+        ubah.push(`nama ${r.nama} → ${ins.nama}`);
+        r.nama = ins.nama;
+      }
       if (ins.jenis && ins.jenis !== r.jenis) {
         ubah.push(`jenis ${r.jenis} → ${ins.jenis}`);
         r.jenis = ins.jenis;
@@ -308,11 +486,134 @@ export function terapkanMaster(p: Proyek, ins: OpMaster, t: string, galat: strin
     p.master.guru.push({ id: idBaru('g'), nama: ins.nama, kode, ...(mapelIds.length ? { mapelIds: mapelIds as string[] } : {}) });
     return [{ teks: `Guru baru ${kode} · ${ins.nama}`, jenis: 'tambah' }];
   }
-  const g = guruDari(ins.guru);
-  if (!g) return [];
-  const lama = g.nama;
-  g.nama = ins.nama;
-  return lama === ins.nama ? [] : [{ teks: `Nama guru ${g.kode}: ${lama} → ${ins.nama}`, jenis: 'ubah' }];
+  if (ins.op === 'ubahGuru') {
+    const g = guruDari(ins.guru);
+    if (!g) return [];
+    const ubah: string[] = [];
+    if (ins.kode !== undefined) {
+      const kode = ins.kode.toUpperCase();
+      if (!/^[A-Z]{1,3}$/.test(kode)) {
+        galat.push(`${t}: kode guru berupa 1–3 huruf (A–Z), bukan "${ins.kode}".`);
+        return [];
+      }
+      if (p.master.guru.some((x) => x.id !== g.id && x.kode.toUpperCase() === kode)) {
+        galat.push(`${t}: kode guru "${kode}" sudah dipakai.`);
+        return [];
+      }
+      if (kode !== g.kode) ubah.push(`kode ${g.kode} → ${kode}`);
+      g.kode = kode;
+    }
+    if (ins.nama !== undefined && ins.nama !== g.nama) {
+      ubah.push(`nama ${g.nama} → ${ins.nama}`);
+      g.nama = ins.nama;
+    }
+    return ubah.length ? [{ teks: `Guru ${g.kode}: ${ubah.join('; ')}`, jenis: 'ubah' }] : [];
+  }
+  if (ins.op === 'hapusGuru' || ins.op === 'hapusMapel' || ins.op === 'hapusRombel' || ins.op === 'hapusRuang') {
+    const tabel: TabelMaster = ins.op === 'hapusGuru' ? 'guru' : ins.op === 'hapusMapel' ? 'mapel' : ins.op === 'hapusRombel' ? 'rombel' : 'ruang';
+    const label = { guru: 'Guru', mapel: 'Mapel', rombel: 'Kelas', ruang: 'Ruang' }[tabel];
+    const acuan: string[] = ins.op === 'hapusGuru' ? ins.guru : ins.op === 'hapusMapel' ? ins.mapel : ins.op === 'hapusRombel' ? ins.rombel : ins.ruang;
+    for (const a of acuan) {
+      let item: { id: string; kode: string; nama?: string } | undefined;
+      if (tabel === 'guru') item = guruDari(a);
+      else {
+        item = (p.master[tabel] as { id: string; kode: string; nama?: string }[]).find((x) => norm(x.kode) === norm(a));
+        if (!item) galat.push(`${t}: ${label.toLowerCase()} "${a}" tidak ada.`);
+      }
+      if (!item) continue;
+      const pakai = pemakaiMaster(p, tabel, item.id);
+      if (pakai.length) {
+        galat.push(`${t}: ${label} ${item.kode} masih dipakai (${pakai.join('; ')}), jadi tidak dihapus. Lepaskan pemakaiannya dulu.`);
+        continue;
+      }
+      hapusMaster(p, tabel, item.id);
+      baris.push({ teks: `${label} ${item.kode}${item.nama ? ` · ${item.nama}` : ''} dihapus`, jenis: 'hapus' });
+    }
+    return baris;
+  }
+  if (ins.op === 'tambahMapel') {
+    const kode = (ins.kode ?? usulKodeMapel(ins.nama, p.master.mapel.map((m) => m.kode))).toUpperCase();
+    if (p.master.mapel.some((m) => norm(m.kode) === norm(kode))) {
+      galat.push(`${t}: kode mapel "${kode}" sudah dipakai.`);
+      return [];
+    }
+    let induk: Mapel | undefined;
+    if (ins.induk) {
+      induk = cariMapel(p, ins.induk);
+      if (!induk) {
+        galat.push(`${t}: mapel induk "${ins.induk}" tidak ada.`);
+        return [];
+      }
+      if (induk.induk) {
+        galat.push(`${t}: ${induk.kode} sendiri elemen, jadi tidak bisa menjadi induk.`);
+        return [];
+      }
+    }
+    p.master.mapel.push({ id: idBaru('m'), nama: ins.nama, kode, ...(induk ? { induk: induk.id } : {}), ...(ins.kategori ? { kategori: ins.kategori } : {}) });
+    return [{ teks: `Mapel baru ${kode} · ${ins.nama}${induk ? ` (elemen ${induk.kode})` : ''}`, jenis: 'tambah' }];
+  }
+  if (ins.op === 'tambahRombel') {
+    for (const k of ins.kelas) {
+      const u = uraiKodeRombel(k);
+      if (!u) continue;
+      const kode = `${u.tingkat} ${u.jurusan.toUpperCase()} ${u.nomor}`;
+      if (p.master.rombel.some((r) => norm(r.kode) === norm(kode))) {
+        galat.push(`${t}: kelas "${kode}" sudah ada.`);
+        continue;
+      }
+      p.master.rombel.push({ id: idBaru('r'), tingkat: u.tingkat, jurusan: u.jurusan.toUpperCase(), nomor: u.nomor, kode, ...(ins.jpButuh !== undefined ? { jpButuh: ins.jpButuh } : {}) });
+      baris.push({ teks: `Kelas baru ${kode}`, jenis: 'tambah' });
+    }
+    return baris;
+  }
+  if (ins.op === 'ubahRombel') {
+    const r = rombelDari(ins.rombel);
+    if (!r) return [];
+    const ubah: string[] = [];
+    const kodeLamaPola = norm(r.kode) === norm(`${r.tingkat} ${r.jurusan} ${r.nomor}`);
+    if (ins.tingkat && ins.tingkat !== r.tingkat) {
+      ubah.push(`tingkat ${r.tingkat} → ${ins.tingkat}`);
+      r.tingkat = ins.tingkat;
+    }
+    if (ins.jurusan && ins.jurusan.toUpperCase() !== r.jurusan) {
+      ubah.push(`jurusan ${r.jurusan} → ${ins.jurusan.toUpperCase()}`);
+      r.jurusan = ins.jurusan.toUpperCase();
+    }
+    if (ins.nomor !== undefined && ins.nomor !== r.nomor) {
+      ubah.push(`nomor ${r.nomor} → ${ins.nomor}`);
+      r.nomor = ins.nomor;
+    }
+    // Kode ikut berubah bila sebelumnya mengikuti pola "tingkat jurusan nomor" dan tidak diberi kode baru.
+    const kode = ins.kode !== undefined ? ins.kode.toUpperCase() : ubah.length && kodeLamaPola ? `${r.tingkat} ${r.jurusan} ${r.nomor}` : r.kode;
+    if (p.master.rombel.some((x) => x.id !== r.id && norm(x.kode) === norm(kode))) {
+      galat.push(`${t}: kode kelas "${kode}" sudah dipakai.`);
+      return [];
+    }
+    if (kode !== r.kode) {
+      ubah.push(`kode ${r.kode} → ${kode}`);
+      r.kode = kode;
+    }
+    if (ins.jpButuh !== undefined && (ins.jpButuh ?? undefined) !== r.jpButuh) {
+      ubah.push(`JP data sumber ${r.jpButuh ?? 'kosong'} → ${ins.jpButuh ?? 'kosong'}`);
+      if (ins.jpButuh === null) delete r.jpButuh;
+      else r.jpButuh = ins.jpButuh;
+    }
+    return ubah.length ? [{ teks: `Kelas ${r.kode}: ${ubah.join('; ')}`, jenis: 'ubah' }] : [];
+  }
+  // tambahRuang
+  const n = p.master.ruang.length + 1;
+  let kodeRuang = (ins.kode ?? `R${n}`).toUpperCase();
+  if (!ins.kode) for (let i = n; p.master.ruang.some((r) => norm(r.kode) === norm(kodeRuang)); i++) kodeRuang = `R${i + 1}`;
+  if (p.master.ruang.some((r) => norm(r.kode) === norm(kodeRuang))) {
+    galat.push(`${t}: kode ruang "${kodeRuang}" sudah dipakai.`);
+    return [];
+  }
+  const ruang: Ruang = { id: idBaru('u'), kode: kodeRuang, nama: ins.nama, jenis: ins.jenis ?? 'teori' };
+  if (ins.kategori) ruang.kategori = ins.kategori;
+  if (ins.bersama) ruang.bersama = true;
+  if (ins.dijadwalkan === false) ruang.dijadwalkan = false;
+  p.master.ruang.push(ruang);
+  return [{ teks: `Ruang baru ${kodeRuang} · ${ins.nama} (${ruang.jenis})`, jenis: 'tambah' }];
 }
 
 /** Keadaan wali dan mapel diampu untuk AI (hanya kode). */

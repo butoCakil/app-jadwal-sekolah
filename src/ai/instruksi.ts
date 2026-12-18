@@ -49,7 +49,14 @@ export type Instruksi =
   | ({ op: 'samakanBeban'; dari: string; sasaran?: Sasaran } & DenganPeriode)
   | ({ op: 'tambahBeban'; rombel: string[]; mapel: string; guru: string; jp: number } & DenganPeriode)
   | ({ op: 'ruangBeban'; sasaran: Sasaran; prioritas?: string[]; terlarang?: string[] } & DenganPeriode)
+  /**
+   * Mengubah beban yang sudah ada: ganti guru utama, tim teaching (tambah/hapus/ganti), kelompok paralel (null = lepas), atau pola
+   * pertemuan (jumlahnya harus sama dengan JP; null = bebas).
+   */
+  | ({ op: 'ubahBeban'; sasaran: Sasaran; guru?: string; timTambah?: string[]; timHapus?: string[]; timGanti?: string[]; paralel?: string | null; pola?: number[] | null } & DenganPeriode)
   | { op: 'guruTidakTersedia'; guru: string; hari: string[]; jam?: number[] }
+  /** Menghapus aturan guru tidak tersedia: tanpa hari = semua hari guru itu; dengan jam = hanya jam itu pada hari itu. */
+  | { op: 'hapusGuruTidakTersedia'; guru: string; hari?: string[]; jam?: number[] }
   /** Aturan akses ruang berlapis (Utama/Boleh/Cadangan/Tidak) pada semester atau kegiatan sasaran; `hapusSemua` mengosongkan aturan akses periode itu. `mapel` = aturan mapel (Boleh = ruang prioritas berurutan, Tidak = ruang terlarang mapel itu). */
   | { op: 'aksesRuang'; mapel?: string[]; guru?: string[]; rombel?: string[]; tingkat?: string[]; jurusan?: string[]; ruang?: string[]; status?: StatusAkses; lainnya?: 'tidak' | 'cadangan'; hapusSemua?: boolean }
   | ({ op: 'kunciRuang'; ruang: string[]; hari?: string[]; mulai?: string; selesai?: string } & DenganPeriode)
@@ -61,7 +68,7 @@ export type Instruksi =
   | OpPengaturan
   | OpMaster;
 
-export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'guruTidakTersedia', 'aksesRuang', 'kunciRuang', 'susun', 'ruangKelas', ...DAFTAR_OP_SLOT, ...DAFTAR_OP_RUANG, ...DAFTAR_OP_PENGATURAN, ...DAFTAR_OP_MASTER, ...DAFTAR_OP_KALENDER] as const;
+export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'ubahBeban', 'guruTidakTersedia', 'hapusGuruTidakTersedia', 'aksesRuang', 'kunciRuang', 'susun', 'ruangKelas', ...DAFTAR_OP_SLOT, ...DAFTAR_OP_RUANG, ...DAFTAR_OP_PENGATURAN, ...DAFTAR_OP_MASTER, ...DAFTAR_OP_KALENDER] as const;
 
 /** Di mana instruksi diterapkan: kegiatan (bila diisi) atau induk semester. */
 export interface KonteksInstruksi {
@@ -150,7 +157,7 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
       galat.push(`${t}: bentuk tidak sah (wajib objek dengan "op").`);
       return;
     }
-    const kanPeriode = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'kunciRuang'].includes(x.op);
+    const kanPeriode = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'ubahBeban', 'kunciRuang'].includes(x.op);
     const tolakBidang = (boleh: string[]) => {
       for (const k of Object.keys(x)) if (k !== 'op' && k !== 'alasan' && !(kanPeriode && k === 'periode') && !boleh.includes(k)) galat.push(`${t} (${x.op}): bidang tidak dikenal "${k}".`);
     };
@@ -206,6 +213,50 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         if (terlarang === null) galat.push(`${t} (ruangBeban): terlarang harus daftar kode ruang.`);
         if (x.prioritas === undefined && x.terlarang === undefined) galat.push(`${t} (ruangBeban): isi prioritas dan/atau terlarang.`);
         if (s && prioritas !== null && terlarang !== null && (prioritas || terlarang)) hasil.push({ op: 'ruangBeban', sasaran: s, ...(prioritas ? { prioritas } : {}), ...(terlarang ? { terlarang } : {}) });
+        break;
+      }
+      case 'ubahBeban': {
+        tolakBidang(['sasaran', 'guru', 'timTambah', 'timHapus', 'timGanti', 'paralel', 'pola']);
+        const s = uraiSasaran(x.sasaran, `${t} (ubahBeban)`, galat);
+        const n = galat.length;
+        const hasilUb: Extract<Instruksi, { op: 'ubahBeban' }> = { op: 'ubahBeban', sasaran: s ?? {} };
+        if (x.guru !== undefined) {
+          if (typeof x.guru === 'string' && x.guru.trim()) hasilUb.guru = x.guru.trim();
+          else galat.push(`${t} (ubahBeban): guru harus kode guru.`);
+        }
+        for (const k of ['timTambah', 'timHapus', 'timGanti'] as const) {
+          if (x[k] === undefined) continue;
+          const d = daftarTeks(x[k]);
+          if (d === null || (k !== 'timGanti' && !d.length)) galat.push(`${t} (ubahBeban): ${k} harus daftar kode guru${k === 'timGanti' ? ' (daftar kosong = tanpa tim)' : ', minimal satu'}.`);
+          else hasilUb[k] = d;
+        }
+        if (hasilUb.timGanti && (hasilUb.timTambah || hasilUb.timHapus)) galat.push(`${t} (ubahBeban): timGanti tidak bisa digabung dengan timTambah atau timHapus.`);
+        if (x.paralel !== undefined) {
+          if (x.paralel === null || x.paralel === '') hasilUb.paralel = null;
+          else if (typeof x.paralel === 'string' && x.paralel.trim()) hasilUb.paralel = x.paralel.trim();
+          else galat.push(`${t} (ubahBeban): paralel harus nama kelompok (teks), atau null untuk melepas.`);
+        }
+        if (x.pola !== undefined) {
+          const po = x.pola === null ? null : daftarAngka(x.pola);
+          if (x.pola === null || (Array.isArray(x.pola) && x.pola.length === 0)) hasilUb.pola = null;
+          else if (po && po.every((v) => v >= 1)) hasilUb.pola = po;
+          else galat.push(`${t} (ubahBeban): pola harus daftar bilangan bulat 1 atau lebih, mis. [5,5,7], atau null = bebas.`);
+        }
+        if (hasilUb.guru === undefined && !hasilUb.timTambah && !hasilUb.timHapus && !hasilUb.timGanti && hasilUb.paralel === undefined && hasilUb.pola === undefined)
+          galat.push(`${t} (ubahBeban): isi minimal satu: guru, timTambah, timHapus, timGanti, paralel, pola.`);
+        if (s && galat.length === n) hasil.push(hasilUb);
+        break;
+      }
+      case 'hapusGuruTidakTersedia': {
+        tolakBidang(['guru', 'hari', 'jam']);
+        const hari = x.hari === undefined ? undefined : daftarTeks(x.hari);
+        const jam = x.jam === undefined ? undefined : daftarAngka(x.jam);
+        if (typeof x.guru !== 'string' || !x.guru.trim()) galat.push(`${t} (hapusGuruTidakTersedia): guru wajib (kode).`);
+        if (hari === null || (hari && !hari.length)) galat.push(`${t} (hapusGuruTidakTersedia): hari harus daftar nama hari (tanpa hari = semua hari).`);
+        if (jam === null) galat.push(`${t} (hapusGuruTidakTersedia): jam harus daftar bilangan bulat (nomor jam pelajaran).`);
+        if (jam?.length && !hari?.length) galat.push(`${t} (hapusGuruTidakTersedia): jam hanya bisa dipakai bersama hari.`);
+        if (typeof x.guru === 'string' && x.guru.trim() && hari !== null && !(hari && !hari.length) && jam !== null && !(jam?.length && !hari?.length))
+          hasil.push({ op: 'hapusGuruTidakTersedia', guru: x.guru.trim(), ...(hari?.length ? { hari } : {}), ...(jam?.length ? { jam } : {}) });
         break;
       }
       case 'guruTidakTersedia': {
@@ -308,7 +359,15 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
       case 'ubahMapel':
       case 'ubahRuang':
       case 'tambahGuru':
-      case 'ubahGuru': {
+      case 'ubahGuru':
+      case 'hapusGuru':
+      case 'tambahMapel':
+      case 'hapusMapel':
+      case 'tambahRombel':
+      case 'ubahRombel':
+      case 'hapusRombel':
+      case 'tambahRuang':
+      case 'hapusRuang': {
         const ms = uraiMaster(x, t, galat);
         if (ms) hasil.push(ms);
         break;
@@ -482,7 +541,9 @@ const JENIS_OP: Partial<Record<Instruksi['op'], JenisPerubahan>> = {
   samakanBeban: 'ubah',
   tambahBeban: 'tambah',
   ruangBeban: 'ubah',
+  ubahBeban: 'ubah',
   guruTidakTersedia: 'tambah',
+  hapusGuruTidakTersedia: 'hapus',
   aksesRuang: 'tambah',
   hapusAkses: 'hapus',
   profilRuang: 'ubah',
@@ -555,7 +616,8 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
     return saring ? { ...c, beban: c.beban.filter(saring) } : c;
   };
   const hariKerja = p.polaReguler.length;
-  const peta = petaKode(p);
+  // diperbarui setelah op master yang menambah, mengubah kode, atau menghapus data master
+  let peta = petaKode(p);
   const slotLama = new Set<string>();
   let adaUbahJp = false;
 
@@ -806,6 +868,93 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         }
         break;
       }
+      case 'hapusGuruTidakTersedia': {
+        const gl: string[] = [];
+        const guruId = idDari(peta.guru, ins.guru, 'guru', gl);
+        const hari = ins.hari?.map((h) => {
+          const i = hariKeIndeks(h, hariKerja);
+          if (i < 0) gl.push(`Hari tidak dikenal atau di luar hari kerja: "${h}".`);
+          return i;
+        });
+        if (gl.length || !guruId) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
+        const tempat = g ? g.aturan ?? [] : p.aturan;
+        const tujuan = g ? ` (hanya kegiatan ${g.nama})` : '';
+        const kena = tempat.filter((a): a is Extract<Aturan, { jenis: 'guruTidakTersedia' }> => a.jenis === 'guruTidakTersedia' && a.guruId === guruId && (!hari || hari.includes(a.hari)));
+        if (!kena.length) return void hasil.galat.push(`${t}: tidak ada aturan guru ${ins.guru} tidak tersedia${hari ? ` pada ${ins.hari?.join(', ')}` : ''}${g ? ` di kegiatan ${g.nama}` : ' di jadwal induk'}.`);
+        const buang = new Set<string>();
+        const awal = hasil.perubahan.length;
+        for (const a of kena) {
+          if (!ins.jam?.length) {
+            buang.add(a.id);
+            hasil.perubahan.push({ teks: `Guru ${ins.guru} tersedia lagi ${NAMA_HARI[a.hari]}${a.jam.length ? ` jam ${a.jam.join(', ')}` : ' sehari penuh'}${tujuan}` });
+            continue;
+          }
+          if (!a.jam.length) return void hasil.galat.push(`${t}: guru ${ins.guru} tidak tersedia sehari penuh pada ${NAMA_HARI[a.hari]}. Hapus hari itu seluruhnya, lalu tambahkan lagi jam yang tetap tidak tersedia dengan guruTidakTersedia.`);
+          const sisa = a.jam.filter((j) => !ins.jam?.includes(j));
+          const lepas = a.jam.filter((j) => ins.jam?.includes(j));
+          if (!lepas.length) continue;
+          if (sisa.length) a.jam = sisa;
+          else buang.add(a.id);
+          hasil.perubahan.push({ teks: `Guru ${ins.guru} tersedia lagi ${NAMA_HARI[a.hari]} jam ${lepas.join(', ')}${sisa.length ? ` (masih tidak tersedia jam ${sisa.join(', ')})` : ''}${tujuan}` });
+        }
+        if (g && g.aturan) g.aturan = g.aturan.filter((a) => !buang.has(a.id));
+        else if (!g) p.aturan = p.aturan.filter((a) => !buang.has(a.id));
+        if (hasil.perubahan.length === awal) hasil.galat.push(`${t}: guru ${ins.guru} memang tidak punya aturan tidak tersedia pada jam ${ins.jam?.join(', ')} hari itu.`);
+        break;
+      }
+      case 'ubahBeban': {
+        const c = cocok(ins.sasaran);
+        const gl: string[] = [...c.galat];
+        const guruId = ins.guru ? idDari(peta.guru, ins.guru, 'guru', gl) : undefined;
+        const timId = (l?: string[]) => l?.map((k) => idDari(peta.guru, k, 'guru', gl)).filter((x): x is string => !!x);
+        const tambahTim = timId(ins.timTambah), hapusTim = timId(ins.timHapus), gantiTim = timId(ins.timGanti);
+        if (gl.length) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
+        const kodeG = (id: string) => p.master.guru.find((x) => x.id === id)?.kode ?? '?';
+        const guruBaru = guruId ? p.master.guru.find((x) => x.id === guruId) : undefined;
+        for (const b of c.beban) {
+          const label = kodeBeban(p, b);
+          const bagian: string[] = [];
+          if (ins.pola && ins.pola.reduce((a, n) => a + n, 0) !== b.jp) {
+            hasil.galat.push(`${t}: pola ${ins.pola.join('+')} berjumlah ${ins.pola.reduce((a, n) => a + n, 0)} JP, tidak sama dengan ${label} (${b.jp} JP).`);
+            continue;
+          }
+          const utama = guruId ?? b.guruId;
+          let tim = gantiTim ? [...new Set(gantiTim)] : [...new Set([...b.timGuruIds, ...(tambahTim ?? [])])].filter((i) => !(hapusTim ?? []).includes(i));
+          if (tim.includes(utama)) {
+            tim = tim.filter((i) => i !== utama);
+            if (guruId && b.timGuruIds.includes(guruId)) hasil.peringatan.push(`${label}: ${kodeG(guruId)} dilepas dari tim karena menjadi guru utama.`);
+            else if (tambahTim?.includes(utama) || gantiTim?.includes(utama)) hasil.peringatan.push(`${label}: ${kodeG(utama)} adalah guru utama, jadi tidak dimasukkan ke tim.`);
+          }
+          const gantiGuru = !!guruId && guruId !== b.guruId;
+          const gantiTimnya = tim.join() !== b.timGuruIds.join();
+          const gantiParalel = ins.paralel !== undefined && (ins.paralel ?? undefined) !== b.paralel;
+          const gantiPola = ins.pola !== undefined && (ins.pola ?? []).join() !== (b.pola ?? []).join();
+          if (gantiGuru) bagian.push(`guru ${kodeG(b.guruId)} → ${kodeG(guruId as string)}`);
+          if (gantiTimnya) bagian.push(`tim ${b.timGuruIds.map(kodeG).join('+') || 'kosong'} → ${tim.map(kodeG).join('+') || 'kosong'}`);
+          if (gantiParalel) bagian.push(`paralel ${b.paralel ?? 'tidak'} → ${ins.paralel ?? 'tidak'}`);
+          if (gantiPola) bagian.push(`pola ${b.pola?.join('+') ?? 'bebas'} → ${ins.pola?.join('+') ?? 'bebas'}`);
+          if (!bagian.length) continue;
+          const nid = ubahSatu(b.id, (x) => {
+            if (gantiGuru) x.guruId = guruId as string;
+            if (gantiTimnya) x.timGuruIds = [...tim];
+            if (gantiParalel) {
+              if (ins.paralel) x.paralel = ins.paralel;
+              else delete x.paralel;
+            }
+            if (gantiPola) {
+              if (ins.pola) x.pola = [...ins.pola];
+              else delete x.pola;
+            }
+          });
+          hasil.perubahan.push({ teks: `${label}: ${bagian.join('; ')}${g ? ` (hanya kegiatan ${g.nama})` : ''}` });
+          if (guruBaru?.mapelIds?.length && !guruBaru.mapelIds.includes(b.mapelId)) hasil.peringatan.push(`${label}: mapel ini tidak ada di daftar "mapel yang diampu" ${guruBaru.kode}.`);
+          const ber = p.versi.some((v) => v.slots.some((sl) => sl.bebanId === b.id || sl.bebanId === nid));
+          if (ber && (guruId || tambahTim?.length || gantiTim?.length)) hasil.peringatan.push(`${label}: jadwal yang sudah tersusun ikut memakai guru baru dan bisa bentrok. Periksa Conflict Inspector, atau jalankan Susun dengan cara Pertahankan.`);
+          if (ins.pola && (ins.paralel ?? b.paralel)) hasil.peringatan.push(`${label}: beban kelompok paralel, jadi pola pertemuan diabaikan penyusun.`);
+          if (ins.pola && ber) hasil.peringatan.push(`${label}: pola dipakai saat Susun dari nol; blok yang sudah ada di grid tidak berubah.`);
+        }
+        break;
+      }
       case 'aksesRuang': {
         const t2 = g ?? sem;
         if (!t2) return void hasil.galat.push(`${t}: tidak ada semester atau kegiatan sasaran.`);
@@ -865,8 +1014,17 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
       case 'ubahMapel':
       case 'ubahRuang':
       case 'tambahGuru':
-      case 'ubahGuru': {
+      case 'ubahGuru':
+      case 'hapusGuru':
+      case 'tambahMapel':
+      case 'hapusMapel':
+      case 'tambahRombel':
+      case 'ubahRombel':
+      case 'hapusRombel':
+      case 'tambahRuang':
+      case 'hapusRuang': {
         hasil.perubahan.push(...terapkanMaster(p, ins, t, hasil.galat));
+        peta = petaKode(p);
         break;
       }
       case 'aturPreferensi':
