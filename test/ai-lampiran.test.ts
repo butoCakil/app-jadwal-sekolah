@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zipSync, strToU8 } from 'fflate';
 import { MAKS_BARIS_TABEL, blokTabel, tabelDariBerkas, tabelKeTeks } from '../src/ai/lampiran';
-import { klienGemini } from '../src/ai/klien';
+import { klienGemini, type PermintaanAi } from '../src/ai/klien';
 import { SesiAi } from '../src/ai/sesi';
 import { proyekSekolah } from '../src/model/sekolahData';
 
@@ -38,7 +38,7 @@ describe('Asisten: lampiran', () => {
       badan = JSON.parse(String(i?.body));
       return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"jawaban":"| 1 | A | X AT 1 |","instruksi":[]}' }] } }], usageMetadata: {} }), { status: 200 });
     });
-    const sesi = new SesiAi({ panggil: async (req) => { const r = await klien.hasilkan('k', 'm', req); return r.ok ? { ok: true as const, teks: r.teks, model: 'm', kunciLabel: 'k', token: r.token } : { ok: false as const, alasan: 'lain' as never, pesan: r.pesan }; } } as never);
+    const sesi = new SesiAi({ panggil: async (req: PermintaanAi) => { const r = await klien.hasilkan('k', 'm', req); return r.ok ? { ok: true as const, teks: r.teks, model: 'm', kunciLabel: 'k', token: r.token } : { ok: false as const, alasan: 'lain' as never, pesan: r.pesan }; } } as never);
     const p = proyekSekolah('tahun');
     const g = await sesi.kirim('Baca tabel ini', p, {}, [{ nama: 'wali.jpg', mime: 'image/jpeg', data: 'QUJD' }], [{ nama: 'x.csv', teks: 'a | b', terpotong: false }]);
     const bagian = badan?.contents.at(-1)?.parts ?? [];
