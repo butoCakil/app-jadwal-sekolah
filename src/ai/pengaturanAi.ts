@@ -1,4 +1,5 @@
 import type { Proyek, Ruang } from '../model/tipe';
+import { APLIKASI_BAWAAN, SEKOLAH_BAWAAN, identitasEfektif, periksaNama, simpanIdentitas } from '../model/identitas';
 import { KUNCI_BOBOT, NAMA_TINGKAT, PREFERENSI_BAWAAN, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot, type PreferensiSusun } from '../mesin/preferensi';
 
 /**
@@ -7,12 +8,14 @@ import { KUNCI_BOBOT, NAMA_TINGKAT, PREFERENSI_BAWAAN, TINGKAT_BOBOT, preferensi
  */
 export type OpPengaturan =
   | { op: 'aturPreferensi'; bawaan?: boolean; lubangGuru?: Tingkat; lubangRombel?: Tingkat; gantiRuang?: Tingkat; ruangTetap?: Tingkat; mapelSamaSehari?: Tingkat; mapelPagi?: Tingkat; kelasMulaiAwal?: Tingkat; potongIstirahat?: Tingkat; guruPenuh?: Tingkat; hariKejuruan?: Tingkat; batasJpGuru?: number; batasPagi?: string; kodeMapelPagi?: string[]; kategoriKejuruan?: string[] }
-  | { op: 'jenisRuangMapel'; mapel: string[]; jenis: Ruang['jenis'][] };
+  | { op: 'jenisRuangMapel'; mapel: string[]; jenis: Ruang['jenis'][] }
+  /** Nama sekolah dan nama aplikasi (judul halaman publik dan aplikasi); "" atau null = kembali ke bawaan. Logo dan favicon diunggah di layar. */
+  | { op: 'identitas'; sekolah?: string | null; aplikasi?: string | null };
 
 /** Tingkat: nama (abaikan, rendah, sedang, tinggi) atau nomor 0..3. */
 export type Tingkat = string | number;
 
-export const DAFTAR_OP_PENGATURAN = ['aturPreferensi', 'jenisRuangMapel'] as const;
+export const DAFTAR_OP_PENGATURAN = ['aturPreferensi', 'jenisRuangMapel', 'identitas'] as const;
 const JENIS_RUANG: Ruang['jenis'][] = ['teori', 'praktik', 'lab', 'lapangan'];
 const KUNCI: KunciBobot[] = KUNCI_BOBOT;
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -59,6 +62,28 @@ export function uraiPengaturan(x: Record<string, unknown>, t: string, galat: str
     if (Object.keys(hasil).length === 1) galat.push(`${t} (aturPreferensi): isi minimal satu pengaturan.`);
     return galat.length > n ? null : hasil;
   }
+  if (x.op === 'identitas') {
+    tolak(['sekolah', 'aplikasi']);
+    const hasil: Extract<OpPengaturan, { op: 'identitas' }> = { op: 'identitas' };
+    for (const f of ['sekolah', 'aplikasi'] as const) {
+      const v = x[f];
+      if (v === undefined) continue;
+      if (v === null || (typeof v === 'string' && !v.trim())) {
+        hasil[f] = null;
+        continue;
+      }
+      if (typeof v !== 'string') {
+        galat.push(`${t} (identitas): ${f} harus teks ("" atau null = kembali ke bawaan).`);
+        continue;
+      }
+      const nilai = v.replace(/\s+/g, ' ').trim();
+      const salah = periksaNama(nilai);
+      if (salah) galat.push(`${t} (identitas): ${f}: ${salah}`);
+      else hasil[f] = nilai;
+    }
+    if (hasil.sekolah === undefined && hasil.aplikasi === undefined && galat.length === n) galat.push(`${t} (identitas): isi sekolah dan/atau aplikasi. Logo dan favicon diunggah di layar Master Data › Identitas.`);
+    return galat.length > n ? null : hasil;
+  }
   tolak(['mapel', 'jenis']);
   const mapel = Array.isArray(x.mapel) && x.mapel.length > 0 && x.mapel.every((v) => typeof v === 'string' && v.trim() !== '') ? (x.mapel as string[]).map((v) => v.trim()) : null;
   const jenis = Array.isArray(x.jenis) && x.jenis.every((v) => JENIS_RUANG.includes(v as Ruang['jenis'])) ? (x.jenis as Ruang['jenis'][]) : null;
@@ -69,6 +94,18 @@ export function uraiPengaturan(x: Record<string, unknown>, t: string, galat: str
 
 /** Menerapkan pengaturan pada `p` (diubah di tempat). Mengembalikan baris perubahan; galat ditambahkan ke `galat`. */
 export function terapkanPengaturan(p: Proyek, ins: OpPengaturan, t: string, galat: string[]): { teks: string; jenis: 'ubah' }[] {
+  if (ins.op === 'identitas') {
+    const sebelum = identitasEfektif(p);
+    simpanIdentitas(p, (i) => {
+      if (ins.sekolah !== undefined) i.sekolah = ins.sekolah ?? undefined;
+      if (ins.aplikasi !== undefined) i.aplikasi = ins.aplikasi ?? undefined;
+    });
+    const sesudah = identitasEfektif(p);
+    const baris: { teks: string; jenis: 'ubah' }[] = [];
+    if (sesudah.sekolah !== sebelum.sekolah) baris.push({ teks: `Nama sekolah: ${sebelum.sekolah} → ${sesudah.sekolah}${sesudah.sekolah === SEKOLAH_BAWAAN && !p.identitas?.sekolah ? ' (bawaan)' : ''}`, jenis: 'ubah' });
+    if (sesudah.aplikasi !== sebelum.aplikasi) baris.push({ teks: `Nama aplikasi: ${sebelum.aplikasi} → ${sesudah.aplikasi}${sesudah.aplikasi === APLIKASI_BAWAAN && !p.identitas?.aplikasi ? ' (bawaan)' : ''}`, jenis: 'ubah' });
+    return baris;
+  }
   if (ins.op === 'aturPreferensi') {
     const sebelum = preferensiEfektif(p.preferensiSusun);
     const sesudah: PreferensiSusun = ins.bawaan ? { ...PREFERENSI_BAWAAN } : { ...sebelum };

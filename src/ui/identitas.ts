@@ -1,6 +1,6 @@
 // Master Data > Identitas: nama sekolah, nama aplikasi, logo, dan favicon. Tersimpan di `Proyek.identitas` (ikut Terapkan dan Sinkron).
 
-import { APLIKASI_BAWAAN, SEKOLAH_BAWAAN, identitasEfektif, periksaNama, type Identitas } from '../model/identitas';
+import { APLIKASI_BAWAAN, SEKOLAH_BAWAAN, identitasEfektif, periksaNama, simpanIdentitas } from '../model/identitas';
 import type { Konteks } from './konteks';
 import { logoHtml, namaSekolahKapital } from './identitasHtml';
 import { siapkanGambar } from './unggahGambar';
@@ -8,13 +8,6 @@ import { esc } from './util';
 
 type Bidang = 'sekolah' | 'aplikasi' | 'logo' | 'favicon';
 
-const simpanIdentitas = (p: { identitas?: Identitas }, ubah: (i: Identitas) => void) => {
-  const i: Identitas = { ...(p.identitas ?? {}) };
-  ubah(i);
-  for (const kunci of Object.keys(i) as Bidang[]) if (!i[kunci]) delete i[kunci];
-  if (Object.keys(i).length) p.identitas = i;
-  else delete p.identitas;
-};
 
 export function renderIdentitas(k: Konteks): string {
   const i = identitasEfektif(k.p);

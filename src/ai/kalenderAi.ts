@@ -1,9 +1,11 @@
 import type { JenisKegiatan, Kegiatan, Proyek } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
-import { hariPekan } from '../model/kalender';
+import { daftarPola, hariPekan } from '../model/kalender';
 import { daftarSemester, ikutInduk, jadikanTerdampak, modelWarisan, semesterPada } from '../model/simpul';
 import type { HasilTerapkan } from './instruksi';
 import { salinKegiatan } from '../model/salinKegiatan';
+import { gabungAlasan, teksAlasan, uraiAlasan, type IsiAlasan } from './alasanAi';
+import { cariSkemaMingguan } from './skemaAi';
 
 /**
  * Operasi kalender untuk asisten AI: menambah, mengubah, menggeser, dan menghapus kegiatan atau agenda.
@@ -22,7 +24,7 @@ export interface KelasTidakAktif {
 
 export type OpKalender =
   | { op: 'tambahKegiatan'; nama: string; jenis: JenisKegiatan; mulai: string; selesai?: string; agenda?: boolean; untuk?: string; hari?: string[]; catatan?: string; tidakAktif?: KelasTidakAktif; terlibat?: KelasTidakAktif }
-  | { op: 'ubahKegiatan'; kegiatan: string; nama?: string; jenis?: JenisKegiatan; mulai?: string; selesai?: string; untuk?: string; hari?: string[]; catatan?: string; tidakAktif?: KelasTidakAktif; terlibat?: KelasTidakAktif; tetapMasuk?: boolean }
+  | { op: 'ubahKegiatan'; kegiatan: string; nama?: string; jenis?: JenisKegiatan; mulai?: string; selesai?: string; untuk?: string; hari?: string[]; catatan?: string; tidakAktif?: KelasTidakAktif; terlibat?: KelasTidakAktif; tetapMasuk?: boolean; skemaMingguan?: string | null; keteranganPublik?: string; alasanTingkat?: IsiAlasan }
   | { op: 'geserKegiatan'; kegiatan: string; hari?: number; mulai?: string; selesai?: string }
   | { op: 'hapusKegiatan'; kegiatan: string }
   | { op: 'salinKegiatan'; kegiatan: string; mulai: string; selesai?: string; nama?: string };
@@ -158,7 +160,7 @@ export function uraiKalender(x: Record<string, unknown>, t: string, galat: strin
       break;
     }
     case 'ubahKegiatan': {
-      tolak(['kegiatan', 'nama', 'jenis', 'mulai', 'selesai', 'untuk', 'hari', 'catatan', 'tidakAktif', 'terlibat', 'tetapMasuk']);
+      tolak(['kegiatan', 'nama', 'jenis', 'mulai', 'selesai', 'untuk', 'hari', 'catatan', 'tidakAktif', 'terlibat', 'tetapMasuk', 'skemaMingguan', 'keteranganPublik', 'alasanTingkat']);
       const kegiatan = teks('kegiatan', true);
       const nama = teks('nama', false);
       const j = jenis(false);
@@ -171,10 +173,16 @@ export function uraiKalender(x: Record<string, unknown>, t: string, galat: strin
       const h = hari();
       const kelas = tdk();
       const ikut = tdk('terlibat');
-      const ada = [nama, j, mulai, selesai, untuk, catatan, h, kelas, ikut, masuk].some((v) => v !== undefined);
-      if (!ada && galat.length === awal) galat.push(`${t} (${op}): tidak ada yang diubah (isi minimal satu dari nama, jenis, mulai, selesai, untuk, hari, catatan, tidakAktif, terlibat, tetapMasuk).`);
+      // skemaMingguan: nama/id skema mingguan; "" atau null = kembali ke skema mingguan default
+      const sm = x.skemaMingguan === null ? null : typeof x.skemaMingguan === 'string' ? x.skemaMingguan.trim() : undefined;
+      if (x.skemaMingguan !== undefined && sm === undefined) galat.push(`${t} (${op}): skemaMingguan harus nama skema mingguan, atau "" / null untuk kembali ke default.`);
+      const publik = typeof x.keteranganPublik === 'string' ? x.keteranganPublik.trim() : undefined;
+      if (x.keteranganPublik !== undefined && publik === undefined) galat.push(`${t} (${op}): keteranganPublik harus teks ("" = hapus).`);
+      const alasan = uraiAlasan(x.alasanTingkat, `${t} (${op})`, galat);
+      const ada = [nama, j, mulai, selesai, untuk, catatan, h, kelas, ikut, masuk, sm, publik, alasan].some((v) => v !== undefined);
+      if (!ada && galat.length === awal) galat.push(`${t} (${op}): tidak ada yang diubah (isi minimal satu dari nama, jenis, mulai, selesai, untuk, hari, catatan, tidakAktif, terlibat, tetapMasuk, skemaMingguan, keteranganPublik, alasanTingkat).`);
       if (kegiatan && ada && galat.length === awal)
-        hasil = { op, kegiatan, ...(nama ? { nama } : {}), ...(j ? { jenis: j } : {}), ...(mulai ? { mulai } : {}), ...(selesai ? { selesai } : {}), ...(untuk ? { untuk } : {}), ...(h ? { hari: h } : {}), ...(catatan ? { catatan } : {}), ...(kelas ? { tidakAktif: kelas } : {}), ...(ikut ? { terlibat: ikut } : {}), ...(masuk !== undefined ? { tetapMasuk: masuk } : {}) };
+        hasil = { op, kegiatan, ...(nama ? { nama } : {}), ...(j ? { jenis: j } : {}), ...(mulai ? { mulai } : {}), ...(selesai ? { selesai } : {}), ...(untuk ? { untuk } : {}), ...(h ? { hari: h } : {}), ...(catatan ? { catatan } : {}), ...(kelas ? { tidakAktif: kelas } : {}), ...(ikut ? { terlibat: ikut } : {}), ...(masuk !== undefined ? { tetapMasuk: masuk } : {}), ...(sm !== undefined ? { skemaMingguan: sm } : {}), ...(publik !== undefined ? { keteranganPublik: publik } : {}), ...(alasan ? { alasanTingkat: alasan } : {}) };
       break;
     }
     case 'geserKegiatan': {
@@ -249,7 +257,7 @@ function hariKeIndeks(nama: string, jumlah: number): number {
 }
 
 /** Kode kelas dan tingkat menjadi id rombel (tanpa duplikat). */
-function rombelDari(p: Proyek, s: KelasTidakAktif, t: string, galat: string[]): string[] {
+export function rombelDari(p: Proyek, s: KelasTidakAktif, t: string, galat: string[]): string[] {
   const ids = new Set<string>();
   for (const k of s.rombel ?? []) {
     const r = p.master.rombel.find((x) => norm(x.kode) === norm(k));
@@ -265,7 +273,7 @@ function rombelDari(p: Proyek, s: KelasTidakAktif, t: string, galat: string[]): 
   return [...ids];
 }
 
-const kodeKelas = (p: Proyek, ids: string[]) => ids.map((i) => p.master.rombel.find((r) => r.id === i)?.kode ?? '?').join(', ') || '—';
+export const kodeKelas = (p: Proyek, ids: string[]) => ids.map((i) => p.master.rombel.find((r) => r.id === i)?.kode ?? '?').join(', ') || '—';
 
 /** Menerapkan satu instruksi kalender pada `p` (diubah di tempat). Galat dan peringatan dikumpulkan di `hasil`. */
 export function terapkanKalender(p: Proyek, ins: OpKalender, t: string, hasil: HasilTerapkan): void {
@@ -342,6 +350,10 @@ export function terapkanKalender(p: Proyek, ins: OpKalender, t: string, hasil: H
       const ikutBaru = ins.terlibat ? rombelDari(p, ins.terlibat, t, hasil.galat) : undefined;
       if (ikutBaru && libur) hasil.galat.push(`${t}: "terlibat" tidak berlaku untuk agenda atau libur.`);
       if (ikutBaru && !libur && !modelWarisan(g)) hasil.galat.push(`${t}: kegiatan ini memakai data lama; atur kelas yang ikut dari tab Periode & Jadwal.`);
+      if (libur && ins.skemaMingguan !== undefined) hasil.galat.push(`${t}: "skemaMingguan" tidak berlaku untuk agenda atau libur (tidak ada jam pelajaran).`);
+      if (libur && ins.alasanTingkat) hasil.galat.push(`${t}: "alasanTingkat" tidak berlaku untuk agenda atau libur.`);
+      // skema mingguan default = kembali ke induk (polaId dihapus), sama seperti pilihan "Ikut induk" di dialog kegiatan
+      const pola = ins.skemaMingguan ? cariSkemaMingguan(p, ins.skemaMingguan, hasil.galat) : undefined;
       if (hasil.galat.length > awalGalat) return;
       const bagian: string[] = [];
       if (ins.nama && ins.nama !== g.nama) {
@@ -397,6 +409,27 @@ export function terapkanKalender(p: Proyek, ins: OpKalender, t: string, hasil: H
         for (const r of keluar) ikutInduk(p, g, r);
         for (const r of masuk) jadikanTerdampak(p, g, r, false);
         bagian.push(`kelas yang ikut (pelajarannya diganti kegiatan): ${kodeKelas(p, sekarang.size ? [...sekarang] : [])} → ${kodeKelas(p, sasaran)}`);
+      }
+      if (ins.skemaMingguan !== undefined) {
+        const baru = pola && !pola.default ? pola.id : undefined;
+        if (baru !== g.polaId) {
+          const nm = (id: string | undefined) => (id ? daftarPolaNama(p, id) : `ikut default (${daftarPolaNama(p, '')})`);
+          bagian.push(`skema mingguan ${nm(g.polaId)} → ${nm(baru)}`);
+          if (baru) g.polaId = baru;
+          else delete g.polaId;
+        }
+      }
+      if (ins.keteranganPublik !== undefined && ins.keteranganPublik !== (g.keteranganPublik ?? '')) {
+        bagian.push(ins.keteranganPublik ? `keterangan publik: “${ins.keteranganPublik}”` : 'keterangan publik dihapus');
+        if (ins.keteranganPublik) g.keteranganPublik = ins.keteranganPublik;
+        else delete g.keteranganPublik;
+      }
+      if (ins.alasanTingkat) {
+        const baru = gabungAlasan(g.keteranganTingkat, ins.alasanTingkat, { kode: g.jenis.slice(0, 6), nama: g.nama });
+        if (teksAlasan(baru) !== teksAlasan(g.keteranganTingkat)) {
+          bagian.push(`alasan tidak di sekolah ${teksAlasan(g.keteranganTingkat)} → ${teksAlasan(baru)}`);
+          g.keteranganTingkat = baru;
+        }
       }
       if (bagian.length === 0) {
         hasil.peringatan.push(`${t}: ${lama} sudah sesuai, tidak ada yang berubah.`);
@@ -466,4 +499,10 @@ export function terapkanKalender(p: Proyek, ins: OpKalender, t: string, hasil: H
       return;
     }
   }
+}
+
+/** Nama skema mingguan menurut id; '' = skema mingguan default. */
+function daftarPolaNama(p: Proyek, id: string): string {
+  const d = daftarPola(p);
+  return (id ? d.find((x) => x.id === id) : d.find((x) => x.default))?.nama ?? id;
 }

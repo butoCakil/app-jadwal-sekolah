@@ -9,6 +9,7 @@ import { berlakuPada, daftarPola, dalamRentang, hariPekan, jumlahHariKerja, peri
 import { bebanInduk, bebanRombel, daftarSemester, pastikanSemester, fokusInduk, fokusSemester, ikutInduk, jadikanTerdampak, jadikanWarisan, kegiatanFokus, modelWarisan, semesterFokus, semesterKegiatan, semesterPada, terdampak, versiDari, versiSemester, type Fokus } from '../model/simpul';
 import { jpRombel } from '../model/jp';
 import { salinKegiatan } from '../model/salinKegiatan';
+import { hapusSemester, salinBebanSemester, tambahSemester } from '../model/semester';
 import type { Konteks, Tab } from './konteks';
 import { TAB_HUB } from './konteks';
 import { renderGrid, renderModal } from './grid';
@@ -603,16 +604,8 @@ export function klikHub(k: Konteks, el: HTMLElement): boolean {
       k.gambar();
       return true;
     case 'semBaru': {
-      const id = `sem${Date.now().toString(36)}`;
-      k.ubah((x) => {
-        const ada = daftarSemester(x);
-        // semester lama tanpa versiId dipasangi versi reguler pertamanya agar bebannya terpisah dari semester baru
-        for (const s of ada) if (!s.versiId) s.versiId = versiSemester(x, s)?.id;
-        for (const b of x.beban) if (!b.versiId && ada[0]?.versiId) b.versiId = ada[0].versiId;
-        const vid = `v-${id}`;
-        x.versi.push({ id: vid, nama: 'Jadwal reguler semester baru', jenis: 'reguler', slots: [] });
-        x.semesters = [...ada, { id, nama: 'Semester baru', mulai: '', selesai: '', rombelTidakAktif: [], versiId: vid }];
-      });
+      let id = '';
+      k.ubah((x) => void (id = tambahSemester(x).id));
       bukaSimpul(k, fokusSemester(id), 'info');
       k.lapor('Semester baru dibuat. Isi nama dan tanggalnya, lalu salin beban dari semester lain bila perlu.');
       return true;
@@ -621,14 +614,7 @@ export function klikHub(k: Konteks, el: HTMLElement): boolean {
       const s = daftarSemester(p).find((x) => x.id === d.sem);
       if (!s || daftarSemester(p).length < 2) return true;
       if (!confirm(`Hapus semester “${s.nama}” beserta jadwal reguler dan bebannya? Kegiatan di dalamnya pindah ke semester lain menurut tanggalnya.`)) return true;
-      k.ubah((x) => {
-        x.semesters = daftarSemester(x).filter((y) => y.id !== s.id);
-        if (s.versiId) {
-          x.versi = x.versi.filter((v) => v.id !== s.versiId);
-          x.beban = x.beban.filter((b) => b.versiId !== s.versiId);
-        }
-        for (const g of x.kalender) if (g.semesterId === s.id) delete g.semesterId;
-      });
+      k.ubah((x) => void hapusSemester(x, s.id));
       bukaSimpul(k, fokusBawaan(k.p), 'info');
       return true;
     }
@@ -636,13 +622,7 @@ export function klikHub(k: Konteks, el: HTMLElement): boolean {
       const tujuan = daftarSemester(p).find((x) => x.id === d.sem);
       const dari = daftarSemester(p).find((x) => x.id === (document.getElementById('semSalinDari') as HTMLSelectElement | null)?.value);
       if (!tujuan || !dari) return true;
-      k.ubah((x) => {
-        const t = daftarSemester(x).find((y) => y.id === tujuan.id);
-        const sumber = daftarSemester(x).find((y) => y.id === dari.id);
-        const vid = versiSemester(x, t)?.id;
-        if (!t || !sumber || !vid) return;
-        for (const b of bebanInduk(x, sumber)) x.beban.push({ ...structuredClone(b), id: `${b.id}~${t.id}`, versiId: vid });
-      });
+      k.ubah((x) => void salinBebanSemester(x, dari.id, tujuan.id));
       k.lapor(`Beban disalin dari ${dari.nama}.`);
       return true;
     }

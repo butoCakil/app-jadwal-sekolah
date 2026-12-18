@@ -65,6 +65,15 @@ export function pemakaiPola(p: DataPola, id: string): string[] {
   return hasil;
 }
 
+/** Tempat template skema jam dipakai (skema mingguan, penggantian manual, kegiatan format lama); skema yang dipakai tidak boleh dihapus. */
+export function pemakaiSkema(p: DataPola, id: string): string[] {
+  const ket: string[] = [];
+  for (const x of daftarPola(p)) if (x.pola.includes(id)) ket.push(x.default ? `skema mingguan default “${x.nama}”` : `skema mingguan “${x.nama}”`);
+  if (p.penggantiManual?.pola.includes(id)) ket.push('penggantian manual');
+  for (const g of p.kalender) if (g.pola?.includes(id)) ket.push(g.nama);
+  return ket;
+}
+
 const idBaru = (p: Pick<Proyek, 'polaLain' | 'polaRegulerId'>): string => {
   const ada = new Set([p.polaRegulerId ?? ID_POLA_DEFAULT, ...(p.polaLain ?? []).map((x) => x.id)]);
   let n = (p.polaLain?.length ?? 0) + 1;

@@ -75,6 +75,16 @@ export function cekSkema(skema: Skema): string[] {
   return galat;
 }
 
+/** Warna bergilir untuk template skema baru. */
+export const WARNA_SKEMA_BARU = ['#b45309', '#0e7490', '#6d28d9', '#be123c', '#4d7c0f', '#0f766e'] as const;
+
+/** Id template skema baru yang belum dipakai (`skema_<n>`). */
+export function idSkemaBaru(p: { skema: Skema[] }): string {
+  let n = p.skema.length + 1;
+  while (p.skema.some((s) => s.id === `skema_${n}`)) n++;
+  return `skema_${n}`;
+}
+
 const kbm = (id: string, durasi: number): BarisSkema => ({ id, tipe: 'kbm', kegiatan: 'Pelajaran', durasi });
 const ist = (id: string, nama: string, durasi: number): BarisSkema => ({ id, tipe: 'istirahat', kegiatan: nama, durasi });
 

@@ -128,6 +128,15 @@ export function base64Teks(teks: string): string {
 
 export const dataUrlSvg = (svg: string): string => `data:image/svg+xml;base64,${base64Teks(svg)}`;
 
+/** Mengubah identitas tersimpan; bidang kosong dibuang (kembali bawaan), dan identitas tanpa isi dihapus. */
+export function simpanIdentitas(p: { identitas?: Identitas }, ubah: (i: Identitas) => void): void {
+  const i: Identitas = { ...(p.identitas ?? {}) };
+  ubah(i);
+  for (const kunci of Object.keys(i) as (keyof Identitas)[]) if (!i[kunci]) delete i[kunci];
+  if (Object.keys(i).length) p.identitas = i;
+  else delete p.identitas;
+}
+
 /** Memeriksa bentuk nama yang diketik admin. */
 export function periksaNama(s: string): string | null {
   const t = s.trim();

@@ -49,7 +49,7 @@ export function namaOp(ins: Instruksi): string {
     case 'tambahBeban': return 'Tambah beban';
     case 'ruangBeban': return 'Atur ruang mapel (beban)';
     case 'guruTidakTersedia': return 'Guru tidak tersedia';
-    case 'aksesRuang': return ins.hapusSemua ? 'Hapus aturan akses ruang' : ins.mapel?.length ? 'Aturan ruang mapel' : 'Akses ruang kelas';
+    case 'aksesRuang': return ins.hapusSemua ? 'Hapus aturan akses ruang' : ins.mapel?.length || ins.kategori?.length ? 'Aturan ruang mapel' : 'Akses ruang kelas';
     case 'hapusAkses': return 'Hapus pengaturan sel ruang (ikut induk)';
     case 'profilRuang': return ins.aksi === 'simpan' ? 'Simpan profil ruang' : ins.aksi === 'pakai' ? 'Pakai profil ruang' : ins.aksi === 'salin' ? 'Salin pengaturan ruang' : 'Kembalikan ruang ke induk';
     case 'bagiUtama': return 'Bagi ruang Utama tanpa berebut';
@@ -82,6 +82,19 @@ export function namaOp(ins: Instruksi): string {
     case 'hapusRuang': return 'Hapus ruang';
     case 'ubahBeban': return ins.guru ? 'Ganti guru beban' : 'Ubah beban (tim, paralel, pola)';
     case 'hapusGuruTidakTersedia': return 'Hapus aturan guru tidak tersedia';
+    case 'kosongkanJadwal': return 'Kosongkan jadwal';
+    case 'identitas': return 'Ubah nama sekolah atau aplikasi';
+    case 'tambahSemester': return 'Tambah semester';
+    case 'ubahSemester': return 'Ubah semester';
+    case 'hapusSemester': return 'Hapus semester';
+    case 'salinBebanSemester': return 'Salin beban ke semester lain';
+    case 'tambahSkemaJam': return 'Tambah template skema jam';
+    case 'ubahSkemaJam': return 'Ubah template skema jam';
+    case 'hapusSkemaJam': return 'Hapus template skema jam';
+    case 'tambahSkemaMingguan': return 'Tambah skema mingguan';
+    case 'ubahSkemaMingguan': return ins.jadikanDefault && !ins.nama && !ins.hari ? 'Jadikan skema mingguan default' : 'Ubah skema mingguan';
+    case 'hapusSkemaMingguan': return 'Hapus skema mingguan';
+    case 'hariKerja': return 'Ubah jumlah hari kerja';
   }
 }
 

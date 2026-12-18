@@ -11,6 +11,9 @@ import { DAFTAR_OP_PENGATURAN, terapkanPengaturan, uraiPengaturan, type OpPengat
 import { DAFTAR_OP_SLOT, terapkanSlot, uraiSlot, type OpSlot } from './slotAi';
 import { DAFTAR_OP_RUANG, terapkanRuang, tulisAksesSederhana, uraiRuang, type OpRuang } from './ruangAi';
 import { DAFTAR_OP_KALENDER, terapkanKalender, uraiKalender, type OpKalender } from './kalenderAi';
+import { DAFTAR_OP_SEMESTER, terapkanSemester, uraiSemester, type OpSemester } from './periodeAi';
+import { DAFTAR_OP_SKEMA, terapkanSkema, uraiSkema, type OpSkema } from './skemaAi';
+import { kosongkanJadwal, rencanaKosongkan } from '../model/kosongkan';
 import { ubahBebanWaris, bebanInduk, bebanKegiatan, bebanUntukDiubah, hapusBebanKegiatan, jadikanTerdampak, modelWarisan, semesterKegiatan, tandaBebanInduk, daftarSemester, tanpaPelajaranPada } from '../model/simpul';
 
 /**
@@ -58,17 +61,21 @@ export type Instruksi =
   /** Menghapus aturan guru tidak tersedia: tanpa hari = semua hari guru itu; dengan jam = hanya jam itu pada hari itu. */
   | { op: 'hapusGuruTidakTersedia'; guru: string; hari?: string[]; jam?: number[] }
   /** Aturan akses ruang berlapis (Utama/Boleh/Cadangan/Tidak) pada semester atau kegiatan sasaran; `hapusSemua` mengosongkan aturan akses periode itu. `mapel` = aturan mapel (Boleh = ruang prioritas berurutan, Tidak = ruang terlarang mapel itu). */
-  | { op: 'aksesRuang'; mapel?: string[]; guru?: string[]; rombel?: string[]; tingkat?: string[]; jurusan?: string[]; ruang?: string[]; status?: StatusAkses; lainnya?: 'tidak' | 'cadangan'; hapusSemua?: boolean }
+  | { op: 'aksesRuang'; mapel?: string[]; kategori?: string[]; guru?: string[]; rombel?: string[]; tingkat?: string[]; jurusan?: string[]; ruang?: string[]; status?: StatusAkses; lainnya?: 'tidak' | 'cadangan'; hapusSemua?: boolean }
   | ({ op: 'kunciRuang'; ruang: string[]; hari?: string[]; mulai?: string; selesai?: string } & DenganPeriode)
   | { op: 'susun'; cara?: 'nol' | 'lengkapi' | 'induk' | 'pertahankan'; detik?: number; lunak?: boolean; berani?: number }
   | { op: 'ruangKelas'; kelas?: Record<string, string>; mutlak?: boolean; abaikanPrioritas?: boolean }
+  /** Mengosongkan jadwal (semua pertemuan di grid) semester atau kegiatan sasaran; beban, aturan, dan periode lain tetap. */
+  | { op: 'kosongkanJadwal' }
   | OpKalender
+  | OpSemester
+  | OpSkema
   | OpSlot
   | OpRuang
   | OpPengaturan
   | OpMaster;
 
-export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'ubahBeban', 'guruTidakTersedia', 'hapusGuruTidakTersedia', 'aksesRuang', 'kunciRuang', 'susun', 'ruangKelas', ...DAFTAR_OP_SLOT, ...DAFTAR_OP_RUANG, ...DAFTAR_OP_PENGATURAN, ...DAFTAR_OP_MASTER, ...DAFTAR_OP_KALENDER] as const;
+export const DAFTAR_OP = ['ubahJp', 'hapusBeban', 'kurangiKelebihan', 'samakanBeban', 'tambahBeban', 'ruangBeban', 'ubahBeban', 'guruTidakTersedia', 'hapusGuruTidakTersedia', 'aksesRuang', 'kunciRuang', 'susun', 'ruangKelas', 'kosongkanJadwal', ...DAFTAR_OP_SLOT, ...DAFTAR_OP_RUANG, ...DAFTAR_OP_PENGATURAN, ...DAFTAR_OP_MASTER, ...DAFTAR_OP_KALENDER, ...DAFTAR_OP_SEMESTER, ...DAFTAR_OP_SKEMA] as const;
 
 /** Di mana instruksi diterapkan: kegiatan (bila diisi) atau induk semester. */
 export interface KonteksInstruksi {
@@ -162,6 +169,7 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
       for (const k of Object.keys(x)) if (k !== 'op' && k !== 'alasan' && !(kanPeriode && k === 'periode') && !boleh.includes(k)) galat.push(`${t} (${x.op}): bidang tidak dikenal "${k}".`);
     };
     const sebelum = hasil.length;
+    const awalGalatX = galat.length;
     const periode = kanPeriode && x.periode !== undefined ? uraiPeriode(x.periode, `${t} (${x.op})`, galat) : undefined;
     switch (x.op) {
       case 'ubahJp': {
@@ -281,20 +289,23 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         break;
       }
       case 'aksesRuang': {
-        tolakBidang(['mapel', 'guru', 'rombel', 'tingkat', 'jurusan', 'ruang', 'status', 'lainnya', 'hapusSemua']);
+        tolakBidang(['mapel', 'kategori', 'guru', 'rombel', 'tingkat', 'jurusan', 'ruang', 'status', 'lainnya', 'hapusSemua']);
         if (x.hapusSemua !== undefined) {
           if (x.hapusSemua !== true || Object.keys(x).some((k) => !['op', 'alasan', 'hapusSemua'].includes(k))) galat.push(`${t} (aksesRuang): hapusSemua:true tidak boleh digabung dengan bidang lain.`);
           else hasil.push({ op: 'aksesRuang', hapusSemua: true });
           break;
         }
         const satu = (v: unknown): string[] | null | undefined => (v === undefined ? undefined : typeof v === 'string' && v.trim() ? [v.trim()] : daftarTeks(v) && (v as unknown[]).length ? daftarTeks(v) : null);
-        const mp = satu(x.mapel);
+        const mp0 = satu(x.mapel);
+        const kt = satu(x.kategori);
+        // kategori = semua mapel berkategori itu, diperlakukan seperti aturan mapel
+        const mp = mp0 === null || kt === null ? null : mp0 || kt ? [...(mp0 ?? [])] : undefined;
         const gr = satu(x.guru);
         const rb = satu(x.rombel);
         const tg = satu(x.tingkat);
         const jr = satu(x.jurusan);
         const rg = x.ruang === undefined ? [] : daftarTeks(x.ruang);
-        if (mp === null || gr === null || rb === null || tg === null || jr === null) galat.push(`${t} (aksesRuang): mapel, guru, rombel, tingkat, jurusan harus kode atau daftar kode, tidak kosong.`);
+        if (mp === null || gr === null || rb === null || tg === null || jr === null) galat.push(`${t} (aksesRuang): mapel, kategori, guru, rombel, tingkat, jurusan harus kode atau daftar kode, tidak kosong.`);
         else if (rb && (tg || jr)) galat.push(`${t} (aksesRuang): rombel tidak boleh digabung dengan tingkat atau jurusan.`);
         else if (rg === null) galat.push(`${t} (aksesRuang): ruang harus daftar kode.`);
         else if (!['utama', 'boleh', 'cadangan', 'tidak'].includes(x.status as string)) galat.push(`${t} (aksesRuang): status harus utama, boleh, cadangan, atau tidak.`);
@@ -306,7 +317,7 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         else if (!mp && !rg.length && x.lainnya === undefined) galat.push(`${t} (aksesRuang): isi ruang, atau lainnya.`);
         else if (!mp && gr && (x.status === 'utama' || x.lainnya === 'cadangan' || (x.status === 'cadangan' && x.lainnya))) galat.push(`${t} (aksesRuang): aturan guru hanya mengenal status boleh, cadangan, atau tidak (dan lainnya "tidak" bersama boleh).`);
         else if (x.status === 'utama' && rg.length > 1) galat.push(`${t} (aksesRuang): status utama hanya satu ruang per kelas.`);
-        else hasil.push({ op: 'aksesRuang', ...(mp ? { mapel: mp } : {}), ...(gr ? { guru: gr } : {}), ...(rb ? { rombel: rb } : {}), ...(tg ? { tingkat: tg } : {}), ...(jr ? { jurusan: jr } : {}), ruang: rg, status: x.status as StatusAkses, ...(x.lainnya ? { lainnya: x.lainnya as 'tidak' | 'cadangan' } : {}) });
+        else hasil.push({ op: 'aksesRuang', ...(mp?.length ? { mapel: mp } : {}), ...(kt ? { kategori: kt } : {}), ...(gr ? { guru: gr } : {}), ...(rb ? { rombel: rb } : {}), ...(tg ? { tingkat: tg } : {}), ...(jr ? { jurusan: jr } : {}), ruang: rg, status: x.status as StatusAkses, ...(x.lainnya ? { lainnya: x.lainnya as 'tidak' | 'cadangan' } : {}) });
         break;
       }
       case 'kunciRuang': {
@@ -373,7 +384,8 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         break;
       }
       case 'aturPreferensi':
-      case 'jenisRuangMapel': {
+      case 'jenisRuangMapel':
+      case 'identitas': {
         const pg = uraiPengaturan(x, t, galat);
         if (pg) hasil.push(pg);
         break;
@@ -387,6 +399,29 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
         if (k) hasil.push(k);
         break;
       }
+      case 'tambahSemester':
+      case 'ubahSemester':
+      case 'hapusSemester':
+      case 'salinBebanSemester': {
+        const sm = uraiSemester(x, t, galat);
+        if (sm) hasil.push(sm);
+        break;
+      }
+      case 'tambahSkemaJam':
+      case 'ubahSkemaJam':
+      case 'hapusSkemaJam':
+      case 'tambahSkemaMingguan':
+      case 'ubahSkemaMingguan':
+      case 'hapusSkemaMingguan':
+      case 'hariKerja': {
+        const sk = uraiSkema(x, t, galat);
+        if (sk) hasil.push(sk);
+        break;
+      }
+      case 'kosongkanJadwal':
+        tolakBidang([]);
+        if (galat.length === awalGalatX) hasil.push({ op: 'kosongkanJadwal' });
+        break;
       default:
         galat.push(`${t}: op tidak dikenal "${x.op}" (yang ada: ${DAFTAR_OP.join(', ')}).`);
     }
@@ -559,6 +594,19 @@ const JENIS_OP: Partial<Record<Instruksi['op'], JenisPerubahan>> = {
   pindahSlot: 'geser',
   aturPreferensi: 'ubah',
   jenisRuangMapel: 'ubah',
+  identitas: 'ubah',
+  kosongkanJadwal: 'hapus',
+  tambahSemester: 'tambah',
+  ubahSemester: 'ubah',
+  hapusSemester: 'hapus',
+  salinBebanSemester: 'tambah',
+  tambahSkemaJam: 'tambah',
+  ubahSkemaJam: 'ubah',
+  hapusSkemaJam: 'hapus',
+  tambahSkemaMingguan: 'tambah',
+  ubahSkemaMingguan: 'ubah',
+  hapusSkemaMingguan: 'hapus',
+  hariKerja: 'ubah',
 };
 
 export interface HasilTerapkan {
@@ -969,6 +1017,19 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         const rombelIds = (ins.rombel ?? []).map((k) => idDari(peta.rombel, k, 'rombel', gl)).filter((x): x is string => !!x);
         const guruIds = (ins.guru ?? []).map((k) => idDari(peta.guru, k, 'guru', gl)).filter((x): x is string => !!x);
         const mapelIds = (ins.mapel ?? []).map((k) => idDari(peta.mapel, k, 'mapel', gl)).filter((x): x is string => !!x);
+        // kategori diuraikan menjadi mapel berkategori itu yang punya beban (mapel tanpa beban tidak dijadwalkan); mapel baru kelak tidak ikut otomatis
+        const dariKategori: string[] = [];
+        for (const k of ins.kategori ?? []) {
+          const semua = p.master.mapel.filter((m) => norm(kategoriMapel(m, p.master.mapel)) === norm(k));
+          if (!semua.length) {
+            const ada = [...new Set(p.master.mapel.map((m) => kategoriMapel(m, p.master.mapel)))];
+            gl.push(`Kategori mapel tidak dikenal: "${k}" (yang ada: ${ada.join(', ')}).`);
+            continue;
+          }
+          const dipakai = semua.filter((m) => p.beban.some((b) => b.mapelId === m.id));
+          if (!dipakai.length) gl.push(`Kategori "${k}" tidak punya mapel yang dijadwalkan (belum ada beban).`);
+          for (const m of dipakai) if (!mapelIds.includes(m.id)) (mapelIds.push(m.id), dariKategori.push(m.kode));
+        }
         const tingkat = (ins.tingkat ?? []).map((v) => p.master.rombel.find((r) => norm(r.tingkat) === norm(v))?.tingkat ?? (gl.push(`Angkatan tidak dikenal: "${v}".`), ''));
         const jurusan = (ins.jurusan ?? []).map((v) => p.master.rombel.find((r) => norm(r.jurusan) === norm(v))?.jurusan ?? (gl.push(`Jurusan tidak dikenal: "${v}".`), ''));
         if (gl.length) return void hasil.galat.push(...gl.map((x) => `${t}: ${x}`));
@@ -980,8 +1041,9 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         }
         const siapaKelas = ins.rombel?.length ? ins.rombel.join(', ') : `${ins.tingkat?.length ? `kelas ${ins.tingkat.join('+')}` : 'semua kelas'}${ins.jurusan?.length ? ` jurusan ${ins.jurusan.join('+')}` : ''}`;
         const siapaGuru = ins.guru?.length ? `guru ${ins.guru.join(', ')} di ${ins.rombel?.length || ins.tingkat?.length || ins.jurusan?.length ? siapaKelas : 'semua kelas yang diajarnya'}` : siapaKelas;
-        const siapa = ins.mapel?.length ? `mapel ${ins.mapel.join(', ')}${ins.guru?.length ? ` (guru ${ins.guru.join(', ')})` : ''} di ${siapaKelas}` : siapaGuru;
-        const statusTeks = ins.mapel?.length ? (ins.status === 'tidak' ? 'ruang terlarang' : ins.status === 'cadangan' ? 'ruang cadangan (dipakai hanya bila ruang lain penuh)' : ins.ruang?.length ? 'ruang prioritas' : 'tanpa ruang prioritas') : ins.status;
+        const namaMapel = [...(ins.mapel ?? []), ...(ins.kategori?.length ? [`kategori ${ins.kategori.join(', ')} (${dariKategori.join(', ') || '—'})`] : [])];
+        const siapa = namaMapel.length ? `mapel ${namaMapel.join(', ')}${ins.guru?.length ? ` (guru ${ins.guru.join(', ')})` : ''} di ${siapaKelas}` : siapaGuru;
+        const statusTeks = namaMapel.length ? (ins.status === 'tidak' ? 'ruang terlarang' : ins.status === 'cadangan' ? 'ruang cadangan (dipakai hanya bila ruang lain penuh)' : ins.ruang?.length ? 'ruang prioritas' : 'tanpa ruang prioritas') : ins.status;
         hasil.perubahan.push({ teks: `Akses ruang ${siapa}: ${statusTeks}${ins.ruang?.length ? ` ${ins.ruang.join(', ')}` : ''}${ins.lainnya ? `; ruang lain ${ins.lainnya === 'tidak' ? 'tidak boleh' : 'hanya cadangan'}` : ''} (${tujuan})` });
         break;
       }
@@ -1028,7 +1090,8 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
         break;
       }
       case 'aturPreferensi':
-      case 'jenisRuangMapel': {
+      case 'jenisRuangMapel':
+      case 'identitas': {
         const baris = terapkanPengaturan(p, ins, t, hasil.galat);
         hasil.perubahan.push(...baris);
         break;
@@ -1040,6 +1103,30 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
       case 'hapusKegiatan':
         terapkanKalender(p, ins, t, hasil);
         break;
+      case 'tambahSemester':
+      case 'ubahSemester':
+      case 'hapusSemester':
+      case 'salinBebanSemester':
+        terapkanSemester(p, ins, t, hasil, ktxKini);
+        break;
+      case 'tambahSkemaJam':
+      case 'ubahSkemaJam':
+      case 'hapusSkemaJam':
+      case 'tambahSkemaMingguan':
+      case 'ubahSkemaMingguan':
+      case 'hapusSkemaMingguan':
+      case 'hariKerja':
+        terapkanSkema(p, ins, t, hasil);
+        break;
+      case 'kosongkanJadwal': {
+        const fokus = g ? g.id : sem ? `sem:${sem.id}` : '';
+        const r = fokus ? rencanaKosongkan(p, fokus) : null;
+        if (!r) return void hasil.galat.push(`${t}: tidak ada semester atau kegiatan sasaran yang punya jadwal untuk dikosongkan.`);
+        if (!r.hapus) return void hasil.peringatan.push(`${t}: jadwal ${r.nama} sudah kosong, tidak ada yang dihapus.`);
+        const n = kosongkanJadwal(p, fokus);
+        hasil.perubahan.push({ teks: `Jadwal ${r.nama} dikosongkan: ${n} pertemuan dihapus dari grid (beban, aturan, dan periode lain tetap)${g && modelWarisan(g) ? '; kelas yang ikut jadwal induk tidak berubah' : ''}` });
+        break;
+      }
       case 'susun':
         if (ins.cara === 'induk' && !(g && warisan)) return void hasil.galat.push(`${t}: cara "induk" (mulai dari jadwal induk) hanya untuk kegiatan; pada jadwal induk pakai "nol" atau "lengkapi".`);
         hasil.susun = { ...(ins.cara ? { cara: ins.cara } : {}), ...(ins.detik ? { detik: ins.detik } : {}), ...(ins.lunak !== undefined ? { lunak: ins.lunak } : {}), ...(ins.berani !== undefined ? { berani: ins.berani } : {}) };

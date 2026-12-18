@@ -1,6 +1,6 @@
 import type { BarisSkema, JenisBaris, PolaMinggu, Proyek, Skema } from '../model/tipe';
-import { hitungSkema, jumlahJamTampil, kapasitasKbm, keMenit } from '../model/skema';
-import { daftarPola, jadikanDefault, jumlahHariKerja, kapasitasPola, pemakaiPola, polaDariId, selisihKapasitas, tambahPola, ubahJumlahHari } from '../model/kalender';
+import { hitungSkema, idSkemaBaru, jumlahJamTampil, kapasitasKbm, keMenit, WARNA_SKEMA_BARU } from '../model/skema';
+import { daftarPola, jadikanDefault, jumlahHariKerja, kapasitasPola, pemakaiPola, pemakaiSkema, polaDariId, selisihKapasitas, tambahPola, ubahJumlahHari } from '../model/kalender';
 import { NAMA_HARI } from '../model/tipe';
 import { esc } from './util';
 import type { Konteks } from './konteks';
@@ -15,7 +15,6 @@ const SUB = [
   { id: 'skema', label: ISTILAH.templateSkema },
 ] as const;
 
-const WARNA_BARU = ['#b45309', '#0e7490', '#6d28d9', '#be123c', '#4d7c0f', '#0f766e'];
 
 function bagianPola(p: Proyek): string {
   const n = jumlahHariKerja(p);
@@ -73,14 +72,6 @@ function kartuSkema(p: Proyek, s: Skema): string {
         ${dipakai.length ? `<div class="mt-1 text-[11px] text-slate-500">Dipakai: ${esc(dipakai.join(', '))}</div>` : ''}</div></div>`;
 }
 
-/** Tempat skema dipakai (pola reguler, manual, kegiatan); skema yang dipakai tidak boleh dihapus. */
-function pemakaiSkema(p: Proyek, id: string): string[] {
-  const ket: string[] = [];
-  for (const x of daftarPola(p)) if (x.pola.includes(id)) ket.push(x.default ? `skema mingguan default “${x.nama}”` : `skema mingguan “${x.nama}”`);
-  if (p.penggantiManual?.pola.includes(id)) ket.push('penggantian manual');
-  for (const g of p.kalender) if (g.pola?.includes(id)) ket.push(g.nama);
-  return ket;
-}
 
 function bagianSkema(p: Proyek): string {
   const baris = p.skema
@@ -153,11 +144,6 @@ export function renderSkemaTab(k: Konteks): string {
 
 const polaDari = (p: Proyek, kunci: string): PolaMinggu | undefined => (kunci === 'manual' ? p.penggantiManual?.pola : kunci.startsWith('p:') ? polaDariId(p, kunci.slice(2)) : undefined);
 
-const idSkemaBaru = (p: Proyek): string => {
-  let n = p.skema.length + 1;
-  while (p.skema.some((s) => s.id === `skema_${n}`)) n++;
-  return `skema_${n}`;
-};
 
 export function klikSkema(k: Konteks, el: HTMLElement): boolean {
   if (klikKalender(k, el)) return true;
@@ -201,7 +187,7 @@ export function klikSkema(k: Konteks, el: HTMLElement): boolean {
           id,
           nama: `${sumber.nama.replace(/ \(salinan.*\)$/, '')} (salinan)`,
           jamMulai: sumber.jamMulai,
-          warna: WARNA_BARU[x.skema.length % WARNA_BARU.length] as string,
+          warna: WARNA_SKEMA_BARU[x.skema.length % WARNA_SKEMA_BARU.length] as string,
           baris: sumber.baris.map((b, i) => ({ ...b, id: `${id}_${i}` })),
         });
       });
