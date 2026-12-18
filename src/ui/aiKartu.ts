@@ -68,10 +68,20 @@ export function namaOp(ins: Instruksi): string {
     case 'waliKelas': return 'Atur wali kelas';
     case 'guruWali': return 'Atur guru wali';
     case 'mapelDiampu': return 'Atur mapel yang diampu guru';
-    case 'ubahMapel': return 'Ubah kategori mapel';
+    case 'ubahMapel': return 'Ubah data mapel';
     case 'ubahRuang': return 'Ubah data ruang';
     case 'tambahGuru': return 'Tambah guru';
-    case 'ubahGuru': return 'Ubah nama guru';
+    case 'ubahGuru': return 'Ubah data guru';
+    case 'hapusGuru': return 'Hapus guru';
+    case 'tambahMapel': return 'Tambah mapel';
+    case 'hapusMapel': return 'Hapus mapel';
+    case 'tambahRombel': return 'Tambah kelas';
+    case 'ubahRombel': return 'Ubah data kelas';
+    case 'hapusRombel': return 'Hapus kelas';
+    case 'tambahRuang': return 'Tambah ruang';
+    case 'hapusRuang': return 'Hapus ruang';
+    case 'ubahBeban': return ins.guru ? 'Ganti guru beban' : 'Ubah beban (tim, paralel, pola)';
+    case 'hapusGuruTidakTersedia': return 'Hapus aturan guru tidak tersedia';
   }
 }
 
