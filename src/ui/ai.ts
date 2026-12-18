@@ -503,11 +503,19 @@ function keadaanKosong(): string {
     <div class="mt-3 space-y-3 text-left">${CONTOH.map((c) => `<div><div class="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">${c.judul}</div><div class="flex flex-wrap gap-1.5">${c.daftar.map((t) => `<button class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-left text-xs text-slate-700 shadow-sm hover:border-navy-600 hover:text-navy-600" data-aksi="aiContoh" data-teks="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`).join('')}</div></div>`;
 }
 
+const IKON_SALIN = '<svg viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="9" height="10" rx="2"/><path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg>';
+const tombolSalin = (g: Giliran, kelas = 'text-slate-400 hover:text-slate-700') => `<button type="button" class="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[10px] ${kelas}" data-aksi="aiSalin" data-id="${g.id}" title="Salin pesan ini" aria-label="Salin pesan ini">${IKON_SALIN}<span>Salin</span></button>`;
+
+/** Teks polos satu pesan untuk disalin: isi pesan ditambah pertanyaan dan catatan "belum bisa" bila ada. */
+export function teksUntukSalin(g: Giliran): string {
+  return [g.teks, g.pertanyaan ? `Asisten bertanya: ${g.pertanyaan}` : '', ...(g.tidakBisa?.length ? ['Belum bisa:', ...g.tidakBisa.map((x) => `- ${x}`)] : [])].filter(Boolean).join('\n');
+}
+
 function giliranHtml(g: Giliran, terakhir: boolean): string {
   const waktu = g.waktu ? `<div class="mt-0.5 text-[10px] text-slate-400">${jam(g.waktu)}</div>` : '';
-  if (g.peran === 'admin') return `<div class="flex flex-col items-end"><div class="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-navy-600 px-3 py-2 text-sm text-white">${esc(g.teks)}</div>${waktu}</div>`;
+  if (g.peran === 'admin') return `<div class="flex flex-col items-end"><div class="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-navy-600 px-3 py-2 text-sm text-white">${esc(g.teks)}</div><div class="flex items-center gap-1">${waktu}${tombolSalin(g)}</div></div>`;
   if (g.peran === 'sistem')
-    return `<div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"><div class="font-semibold">Pesan belum terkirim</div><div class="mt-0.5">${formatTeks(g.teks)}</div>${terakhir ? '<div class="mt-2"><button class="rounded-lg border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-800 hover:bg-red-100" data-aksi="aiUlang">Coba lagi</button></div>' : ''}</div>`;
+    return `<div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"><div class="font-semibold">Pesan belum terkirim</div><div class="mt-0.5">${formatTeks(g.teks)}</div><div class="mt-1">${tombolSalin(g, 'text-red-700 hover:text-red-900')}</div>${terakhir ? '<div class="mt-2"><button class="rounded-lg border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-800 hover:bg-red-100" data-aksi="aiUlang">Coba lagi</button></div>' : ''}</div>`;
   const galat = g.galat.length ? `<div class="mt-2 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-800"><div class="font-semibold">Usulan belum bisa dipakai</div>${g.galat.map((x) => `<div>${esc(x)}</div>`).join('')}</div>` : '';
   const tanya = g.pertanyaan ? `<div class="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900"><span class="font-semibold">Asisten bertanya:</span> ${esc(g.pertanyaan)}</div>` : '';
   const tb = g.tidakBisa?.length ? `<div class="mt-2 rounded-lg bg-slate-100 p-2 text-xs text-slate-700"><div class="font-semibold">Belum bisa, dicatat untuk dibahas:</div>${g.tidakBisa.map((x) => `<div>• ${esc(x)}</div>`).join('')}</div>` : '';
@@ -515,7 +523,7 @@ function giliranHtml(g: Giliran, terakhir: boolean): string {
     ? kartuUsulan(g, { dikecualikan: st.dikecualikan.get(g.id) ?? new Set(), bisaUrungkan: st.terakhir?.id === g.id && !!kRef && JSON.stringify(kRef.p) === st.terakhir.snap, waktu: jam })
     : '';
   const susun = kRef ? panelSusun(kRef, g) : '';
-  return `<div class="flex items-start gap-2">${logoAi(24, 'mt-1 shrink-0')}<div class="min-w-0 max-w-[92%]"><div class="rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm"><div class="break-words">${formatTeks(g.teks)}</div>${tanya}${tb}${kartu}${susun}${galat}</div><div class="mt-0.5 text-[10px] text-slate-400">${g.waktu ? `${jam(g.waktu)} · ` : ''}${esc(g.sumber ?? '')}</div></div></div>${waktu ? '' : ''}`;
+  return `<div class="flex items-start gap-2">${logoAi(24, 'mt-1 shrink-0')}<div class="min-w-0 max-w-[92%]"><div class="rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm"><div class="break-words">${formatTeks(g.teks)}</div>${tanya}${tb}${kartu}${susun}${galat}</div><div class="mt-0.5 flex items-center gap-1 text-[10px] text-slate-400"><span>${g.waktu ? `${jam(g.waktu)} · ` : ''}${esc(g.sumber ?? '')}</span>${tombolSalin(g)}</div></div></div>${waktu ? '' : ''}`;
 }
 
 function renderChat(k: Konteks): string {
@@ -1205,6 +1213,29 @@ export function klikAi(k: Konteks, el: HTMLElement): boolean {
       else dik.add(i);
       st.dikecualikan.set(id, dik);
       gambarAi();
+      return true;
+    }
+    case 'aiSalin': {
+      const g = st.sesi.tampil.find((x) => x.id === Number(el.dataset.id));
+      if (!g) return true;
+      const teks = teksUntukSalin(g);
+      const label = el.querySelector('span');
+      const tandai = (t: string) => {
+        if (label) label.textContent = t;
+        setTimeout(() => { if (label) label.textContent = 'Salin'; }, 1800);
+      };
+      const cadangan = () => {
+        const ta = document.createElement('textarea');
+        ta.value = teks;
+        ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = (() => { try { return document.execCommand('copy'); } catch { return false; } })();
+        ta.remove();
+        tandai(ok ? 'Tersalin' : 'Gagal menyalin');
+      };
+      if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(teks).then(() => tandai('Tersalin'), cadangan);
+      else cadangan();
       return true;
     }
     case 'aiTerapkan':

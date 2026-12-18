@@ -85,3 +85,12 @@ describe('AI: riwayat berisi penolakan lama', () => {
     expect(bersihkanPenolakan([{ peran: 'user', teks: 'a' }]).ditolakLama).toBe(false);
   });
 });
+
+import { teksUntukSalin } from '../src/ui/ai';
+describe('Asisten: teks untuk tombol salin', () => {
+  it('memuat jawaban, pertanyaan, dan catatan belum bisa', () => {
+    const t = teksUntukSalin({ id: 1, peran: 'ai', teks: 'Jawaban', galat: [], pertanyaan: 'Kelas mana?', tidakBisa: ['A', 'B'] } as never);
+    expect(t).toBe('Jawaban\nAsisten bertanya: Kelas mana?\nBelum bisa:\n- A\n- B');
+    expect(teksUntukSalin({ id: 2, peran: 'admin', teks: 'Halo', galat: [] } as never)).toBe('Halo');
+  });
+});
