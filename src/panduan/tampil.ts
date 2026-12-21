@@ -4,6 +4,8 @@
 import { BAB, KATEGORI, type BabPanduan, type KategoriTanya, type Pembaca, type Tanya } from './isi';
 import { PERILAKU_TETAP_PENYUSUN } from '../mesin/preferensi';
 import { PERILAKU_BAWAAN_RUANG } from '../model/perilakuTetap';
+import { bukaPenampil } from '../publik/penampilGambar';
+import { pasangRiwayatLapis } from '../publik/riwayatLapis';
 
 export type TabPanduan = 'panduan' | 'tanya';
 export type SaringPembaca = 'semua' | Pembaca;
@@ -34,7 +36,17 @@ function sebaris(s: string): string {
     .replace(/\[\[(.+?)\]\]/g, '<span class="whitespace-nowrap rounded-md border border-navy-600/20 bg-navy-600/5 px-1.5 py-px text-[0.85em] font-semibold text-navy-700">$1</span>');
 }
 
-/** Teks format ringan menjadi HTML aman (paragraf, butir, langkah bernomor). */
+/** Baris gambar: `![keterangan](berkas)`; berkas ada di public/panduan/. */
+export const BARIS_GAMBAR = /^!\[([^\]]*)\]\(([\w-]+\.(?:jpg|png|svg))\)$/;
+
+/** Satu gambar berketerangan; tangkapan layar PC (admin-*) selebar isi, yang lain selebar layar ponsel. */
+function gambarHtml(baris: string): string {
+  const [, ket = '', berkas = ''] = BARIS_GAMBAR.exec(baris) ?? [];
+  const lebar = berkas.startsWith('admin-') ? 'w-full max-w-2xl' : berkas.endsWith('.svg') ? 'w-full max-w-xs' : 'w-[calc(50%-0.375rem)] max-w-[13rem]';
+  return `<figure class="${lebar}"><button type="button" data-pd-gambar="./panduan/${berkas}" data-pd-ket="${esc(ket)}" class="block w-full cursor-zoom-in overflow-hidden rounded-lg border border-garis bg-white" aria-label="Perbesar gambar: ${esc(ket)}"><img src="./panduan/${berkas}" alt="${esc(ket)}" loading="lazy" class="block h-auto w-full"></button><figcaption class="mt-1 text-xs text-abu">${esc(ket)}</figcaption></figure>`;
+}
+
+/** Teks format ringan menjadi HTML aman (paragraf, butir, langkah bernomor, gambar). */
 export function formatTeks(teks: string): string {
   const keluar: string[] = [];
   for (const blok of teks.trim().split(/\n\s*\n/)) {
@@ -42,7 +54,11 @@ export function formatTeks(teks: string): string {
     let i = 0;
     while (i < baris.length) {
       const b = baris[i] as string;
-      if (b.startsWith('- ')) {
+      if (BARIS_GAMBAR.test(b)) {
+        const item: string[] = [];
+        while (i < baris.length && BARIS_GAMBAR.test(baris[i] as string)) item.push(gambarHtml(baris[i++] as string));
+        keluar.push(`<div class="my-3 flex flex-wrap items-start gap-3">${item.join('')}</div>`);
+      } else if (b.startsWith('- ')) {
         const item: string[] = [];
         while (i < baris.length && (baris[i] as string).startsWith('- ')) item.push((baris[i++] as string).slice(2));
         keluar.push(`<ul class="my-2 list-disc space-y-1 pl-5">${item.map((x) => `<li>${sebaris(esc(x))}</li>`).join('')}</ul>`);
@@ -52,7 +68,7 @@ export function formatTeks(teks: string): string {
         keluar.push(`<ol class="my-2 list-decimal space-y-1 pl-5">${item.map((x) => `<li>${sebaris(esc(x))}</li>`).join('')}</ol>`);
       } else {
         const para: string[] = [];
-        while (i < baris.length && !(baris[i] as string).startsWith('- ') && !/^\d+\. /.test(baris[i] as string)) para.push(baris[i++] as string);
+        while (i < baris.length && !(baris[i] as string).startsWith('- ') && !/^\d+\. /.test(baris[i] as string) && !BARIS_GAMBAR.test(baris[i] as string)) para.push(baris[i++] as string);
         keluar.push(`<p class="my-2">${sebaris(esc(para.join(' ')))}</p>`);
       }
     }
@@ -62,7 +78,7 @@ export function formatTeks(teks: string): string {
 
 /** Huruf kecil tanpa tanda, untuk pencarian. */
 export function normal(s: string): string {
-  return s.toLocaleLowerCase('id-ID').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[*`[\]]/g, '');
+  return s.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[*`[\]]/g, '');
 }
 
 const cocok = (teks: string, kata: string[]): boolean => {
@@ -164,6 +180,22 @@ function segarkan(akar: HTMLElement, st: KeadaanPanduan): void {
   akar.querySelectorAll<HTMLElement>('[data-pd-pembaca]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pdPembaca === st.pembaca)));
 }
 
+/** Gambar diperbesar layar penuh; tombol/gestur Kembali di HP menutup gambar, bukan meninggalkan Panduan. */
+function perbesarGambar(sumber: string, judul: string): void {
+  const ada = (): boolean => !!document.getElementById('penampilGambar');
+  bukaPenampil(sumber, judul);
+  let pantau: ReturnType<typeof setInterval> | undefined;
+  const selesai = (): void => {
+    if (ada()) return;
+    clearInterval(pantau);
+    penjaga.selaras(); // ditutup lewat ✕ atau Esc: entri penjaga dibuang
+    setTimeout(penjaga.lepas, 500);
+  };
+  const penjaga = pasangRiwayatLapis(ada, () => document.querySelector<HTMLElement>('#penampilGambar [data-pg="tutup"]')?.click(), selesai);
+  penjaga.selaras();
+  pantau = setInterval(selesai, 150);
+}
+
 /** Memasang pendengar sekali pada akar halaman (delegasi), sehingga tetap bekerja setelah admin menggambar ulang. */
 export function pasangPanduan(akar: HTMLElement, st: KeadaanPanduan = keadaanPanduan, saatBerubah?: () => void): void {
   akar.addEventListener('input', (e) => {
@@ -175,6 +207,11 @@ export function pasangPanduan(akar: HTMLElement, st: KeadaanPanduan = keadaanPan
     saatBerubah?.();
   });
   akar.addEventListener('click', (e) => {
+    const gambar = (e.target as HTMLElement).closest<HTMLElement>('[data-pd-gambar]');
+    if (gambar) {
+      perbesarGambar(gambar.dataset.pdGambar as string, gambar.dataset.pdKet ?? '');
+      return;
+    }
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-pd-tab],[data-pd-pembaca],[data-pd-loncat]');
     const wadah = el?.closest<HTMLElement>('[data-pd-akar]');
     if (!el || !wadah) return;

@@ -2,6 +2,7 @@
 //   - paragraf dipisah baris kosong
 //   - baris berawalan "- " = butir, "1. " = langkah bernomor
 //   - **tebal**, dan [[Menu › Sub]] = penunjuk letak menu
+//   - ![keterangan](berkas) sebaris sendiri = gambar dari public/panduan/; baris berurutan berjajar. Perbarui gambar bila tampilan berubah.
 // Isi ditulis dari perilaku aplikasi yang sebenarnya; bila fitur berubah, ubah juga teks di sini (dijaga tes panduan).
 
 export type Pembaca = 'umum' | 'admin';
@@ -35,7 +36,9 @@ export const BAB: BabPanduan[] = [
     judul: 'Mengenal aplikasi',
     ringkas: 'Dua halaman (publik dan admin), alur data, dan istilah yang dipakai di mana-mana.',
     pembaca: 'umum',
-    isi: `Aplikasi ini punya dua halaman:
+    isi: `![Alur dari draf admin sampai halaman publik](alur.svg)
+
+Aplikasi ini punya dua halaman:
 
 - **Halaman publik** (alamat utama): untuk siswa, guru, dan siapa pun. Hanya menampilkan jadwal yang sudah **diterapkan** admin. Tidak perlu masuk.
 - **Halaman admin** (alamat yang sama ditambah \`#/admin\`): tempat menyusun dan mengubah jadwal. Halaman ini terbuka tanpa kata sandi, tetapi tindakan yang menulis ke GitHub (Terapkan, Sinkron, sinkron riwayat Asisten AI) dikunci dengan **token GitHub + PIN**. Asisten AI sendiri cukup dengan kunci API Gemini pribadi, tanpa PIN.
@@ -64,11 +67,18 @@ Istilah penting:
     judul: 'Membaca jadwal di halaman publik',
     ringkas: 'Tab Semua, Kelas, Guru, Ruang, Kalender; tanya jadwal; cetak; pasang di ponsel.',
     pembaca: 'umum',
-    isi: `Tab di halaman publik:
+    isi: `![Pertama kali dibuka: pilih peran](hp-peran.jpg)
+![Tab Semua: semua kelas sepekan](hp-semua.jpg)
+
+Tab di halaman publik:
 
 - **Semua**: tabel semua kelas × semua hari pada pekan berjalan, dengan poster mini skema jam di atasnya. Sentuh kotak tabel untuk rincian (waktu, jam ke-, mapel, guru, ruang). Tampilan semua guru dan semua ruang ada di tab Guru dan tab Ruang (pilihan **Semua guru** / **Semua ruang** di jendela pilih).
 - **Kelas / Guru / Ruang**: jadwal satu kelas, guru, atau ruang. Begitu tab disentuh, langsung muncul jendela pilihan berupa kartu (Kelas, Guru, dan Ruang punya kartu **Semua kelas** / **Semua guru** / **Semua ruang**: tabel semua × semua hari pekan ini, dan itulah pilihan awal yang menyala begitu tab dibuka, jadi modal pertama langsung menawarkan semuanya; di jendela guru kartunya jadi kartu pertama tepat di bawah kolom cari, sebelum daftar guru; di jendela ruang kartunya di bagian atas; kelas dikelompokkan per tingkat dengan satu baris per jurusan; ruang per jenis dengan penanda K/P/L/Lp, lalu per kategori bila ada, dengan satu baris per gedung; guru bisa disaring dengan huruf awal atau dicari dengan nama/kode). Jendela ini hanya ditutup dengan tombol ✕ (atau setelah memilih), bukan dengan menyentuh di luar jendela. Nama pilihan di atas tabel (bertanda Ganti ▾) membuka jendela yang sama; tombol ‹ › di kiri-kanannya pindah ke yang sebelumnya atau berikutnya. Tampilan awalnya tabel "Semua hari" (baris = hari, kolom = jam). Tombol Hari ini kembali ke hari kerja terdekat; chip Sen–Jum menampilkan satu hari; tombol Per pekan menampilkan tabel pekan. Halaman selalu menampilkan pekan yang sedang berlangsung; ikon kalender membuka pemilih tanggal bila perlu melihat pekan lain, dan tombol "kembali ke pekan ini" muncul saat Anda berada di pekan lain.
 - **Kalender**: kalender akademik per bulan atau setahun, dengan titik warna per jenis kegiatan. Sentuh tanggal untuk rincian hari itu. Menjelajah bulan atau tahun di sini tidak mengubah pekan yang tampil di tab lain; pekan jadwal hanya diubah lewat ikon kalender kecil di bilah tab.
+
+![Jendela pilih kelas](hp-pilih-kelas.jpg)
+![Jadwal satu kelas](hp-kelas.jpg)
+![Tab Kalender](hp-kalender.jpg)
 
 Cara membaca kotak:
 
@@ -88,6 +98,9 @@ Alat lain di kepala halaman:
 - **Pasang**: memasang aplikasi di layar utama ponsel (muncul bila peramban mendukung dan aplikasi belum terpasang).
 - **Skema jam** di atas tabel: poster mini satu baris Senin sampai Jumat seperti halaman poster di PDF, memakai skema yang sedang berlaku pada pekan itu (skema reguler; bila pekan itu punya kegiatan dengan skema khusus, skema itu yang tampil dan diberi tanda). Di layar PC poster tampil sebagai jendela intip selebar halaman (bagian atasnya saja); di HP tampil utuh. Sentuh poster atau tombol **Perbesar** (ikon kaca pembesar) untuk membuka tampilan layar penuh yang bisa digeser ke segala arah dan di-zoom, seperti denah; tutup dengan ✕.
 
+![Tanya jadwal (kaca pembesar)](hp-tanya.jpg)
+![Jendela Cetak](hp-cetak.jpg)
+
 **Pilih peran (sambutan).** Saat pertama kali membuka halaman di suatu perangkat, muncul jendela *Selamat datang* untuk memilih peran:
 
 - **Siswa**: pilih jurusan, tingkat, lalu kelas.
@@ -103,7 +116,9 @@ Ikon **bintang** (di bilah tab, sebelah kanan; tab Semua, Kelas, Guru, Ruang) me
     judul: 'Memulai sebagai admin',
     ringkas: 'Membuka admin, menyiapkan brankas PIN, dan memastikan draf Anda sama dengan GitHub.',
     pembaca: 'admin',
-    isi: `1. Buka alamat aplikasi lalu tambahkan \`#/admin\` (atau tekan tautan **Admin** di kaki halaman publik).
+    isi: `![Kepala halaman admin dan bilah tab](admin-kepala.jpg)
+
+1. Buka alamat aplikasi lalu tambahkan \`#/admin\` (atau tekan tautan **Admin** di kaki halaman publik).
 2. Bila muncul spanduk **Belum ada draf**, pilih **Muat dari GitHub** agar Anda bekerja dari data admin terakhir. **Pakai data bawaan** hanya untuk mulai dari data awal aplikasi.
 3. Siapkan **brankas PIN** di [[Terapkan]] (bagian Akses ke repo): masukkan token GitHub dan buat PIN. PIN hanya untuk token. Kunci Gemini untuk Asisten AI dimasukkan terpisah di jendela Asisten dan tidak memerlukan PIN.
 4. Sebelum mulai bekerja di perangkat lain, tekan **⇅ Sinkron** agar draf di perangkat itu sama dengan GitHub.
@@ -126,7 +141,10 @@ Di HP, label tombol disembunyikan dan hanya ikon yang tampil. Urungkan menyimpan
     judul: 'Menyiapkan semester baru',
     ringkas: 'Urutan kerja dari data guru sampai jadwal reguler yang siap diterapkan.',
     pembaca: 'admin',
-    isi: `Urutan yang disarankan:
+    isi: `![Periode & Jadwal, tab Info semester](admin-info.jpg)
+![Tab Beban: JP tiap mapel per kelas](admin-beban.jpg)
+
+Urutan yang disarankan:
 
 1. **Simpan dulu** keadaan sekarang: [[Master Data › Data]] › Simpan draf ini sebagai dataset, atau Ekspor JSON.
 2. **Semester**: di [[Periode & Jadwal]] tambahkan atau ubah semester (nama, tanggal mulai-selesai, skema mingguan, kelas yang tidak aktif sepanjang semester, mis. XII PKL).
@@ -146,7 +164,10 @@ Cara cepat: [[Master Data › Data]] › **Buat semester baru dari draf ini** me
     judul: 'Mengatur kegiatan (TKA, ASAS, UKK, PKL, Remedial, dll.)',
     ringkas: 'Kegiatan punya jadwal, skema jam, ruang, dan aturan sendiri tanpa mengubah induk.',
     pembaca: 'admin',
-    isi: `Membuat kegiatan:
+    isi: `![Daftar kegiatan di bawah semester induk](admin-periode.jpg)
+![Skema & Kalender: kalender akademik](admin-kalender.jpg)
+
+Membuat kegiatan:
 
 1. Buka [[Skema & Kalender › Kalender akademik & periode]] lalu tambah kegiatan, atau dari [[Periode & Jadwal]] pada pohon semester.
 2. Isi nama, jenis, tanggal mulai-selesai, hari berlaku (kosong = setiap hari kerja), skema mingguan, keterangan untuk publik, dan catatan khusus admin.
@@ -176,7 +197,9 @@ Hal yang perlu diingat:
     judul: 'Skema jam dan skema mingguan',
     ringkas: 'Mengatur jam masuk, durasi, istirahat, pembiasaan, dan skema tiap hari.',
     pembaca: 'admin',
-    isi: `Semua ada di [[Skema & Kalender]]:
+    isi: `![Daftar template skema jam](admin-skema.jpg)
+
+Semua ada di [[Skema & Kalender]]:
 
 - **Template skema jam**: satu baris = satu skema (mis. 11, 10, 9, 8). Klik untuk membuka: jam mulai, warna, dan daftar baris. Tiap baris bertipe **non-KBM** (pembiasaan, upacara), **pelajaran**, atau **istirahat**, dengan durasi dalam menit.
 - **Skema mingguan**: skema jam untuk tiap hari kerja (mis. Senin 11, Selasa 10, ..., Jumat 9). Satu ditandai **Default** dan dipakai semester; yang lain dipasang pada kegiatan lewat Ubah info › Skema mingguan.
@@ -193,7 +216,9 @@ Jumlah hari kerja (5 atau 6) dipilih lewat "Hari kerja per pekan" di sub-tab Ske
     judul: 'Mengatur ruang: Akses ruang',
     ringkas: 'Satu tempat untuk semua aturan ruang: kelas, angkatan, jurusan, mapel, dan guru.',
     pembaca: 'admin',
-    isi: `Semua aturan ruang dibuat di **Akses ruang**. Tempatnya berlapis:
+    isi: `![Master Data, tab Akses ruang](admin-akses-ruang.jpg)
+
+Semua aturan ruang dibuat di **Akses ruang**. Tempatnya berlapis:
 
 - [[Master Data › Akses ruang]]: berlaku sepanjang tahun.
 - [[Periode & Jadwal › Ruang]] pada semester: menimpa Master untuk semester itu.
@@ -259,7 +284,9 @@ Alat bantu lain: tombol **Isi dari jadwal yang tampil** (Master: **Isi dari riwa
     judul: 'Mengubah jadwal secara manual (Grid)',
     ringkas: 'Seret-lepas, dialog slot, kantong sementara, tempel paksa.',
     pembaca: 'admin',
-    isi: `Buka [[Periode & Jadwal › Grid jadwal]] dengan semester atau kegiatan yang dituju dipilih di pohon.
+    isi: `![Grid jadwal semua rombel](admin-grid.jpg)
+
+Buka [[Periode & Jadwal › Grid jadwal]] dengan semester atau kegiatan yang dituju dipilih di pohon.
 
 - Pilih tampilan per **kelas/guru/ruang** atau **Semua** (matriks semua baris).
 - **Seret** kartu dari daftar "Belum terjadwal" ke sel. Sel hijau = boleh, merah = bentrok (alasannya tampil di bawah layar).
@@ -279,7 +306,9 @@ Semua perubahan bisa diurungkan (Ctrl+Z).`,
     judul: 'Menyusun otomatis',
     ringkas: 'Empat cara menyusun, waktu, keberanian menggeser, dan kerapian yang diutamakan.',
     pembaca: 'admin',
-    isi: `Buka [[Susun Otomatis]], atau tekan tombol **Susun otomatis** di [[Periode & Jadwal › Info]] semester induk (sasarannya langsung semester itu). Sasaran (semester/kegiatan) tampil di atas; ganti di Periode & Jadwal.
+    isi: `![Halaman Susun Otomatis](admin-susun.jpg)
+
+Buka [[Susun Otomatis]], atau tekan tombol **Susun otomatis** di [[Periode & Jadwal › Info]] semester induk (sasarannya langsung semester itu). Sasaran (semester/kegiatan) tampil di atas; ganti di Periode & Jadwal.
 
 Halamannya terdiri dari tiga kartu bernomor: **1 Mode** (pilih satu kartu), **2 Waktu** (batas waktu dan ruang prioritas), dan **3 Kerapian yang diutamakan** (empat pilihan utama; sisanya di lipatan "Pengaturan kerapian lainnya", penjelasan lengkap di lipatan di bawahnya). Isian yang berpotensi salah ketik (**Mapel pagi** dan **Kategori mapel kejuruan**) dipilih lewat jendela centang dari data master, bukan diketik; batas jam dan batas JP guru berupa daftar pilihan. Tombol **Mulai menyusun** menempel di bagian bawah layar dan merangkum pilihan Anda.
 
@@ -306,7 +335,9 @@ Setelah selesai, hasil tampil dengan ringkasan (JP tertempatkan, sisa beserta al
     judul: 'Memeriksa bentrok (Conflict Inspector)',
     ringkas: 'Membaca daftar masalah dan memutuskannya.',
     pembaca: 'admin',
-    isi: `Lencana merah "⚠ N Bentrok" di kepala halaman membuka [[Conflict Inspector]]. Isinya dikelompokkan per kategori: bentrok guru/kelas/ruang, pelanggaran aturan (ruang terlarang, guru tidak tersedia, ruang terkunci, tugas mengawas), JP kurang atau lebih, slot tanpa ruang, dan slot yang tidak muat di skema pekan.
+    isi: `![Conflict Inspector saat tidak ada masalah](admin-inspektur.jpg)
+
+Lencana merah "⚠ N Bentrok" di kepala halaman membuka [[Conflict Inspector]]. Isinya dikelompokkan per kategori: bentrok guru/kelas/ruang, pelanggaran aturan (ruang terlarang, guru tidak tersedia, ruang terkunci, tugas mengawas), JP kurang atau lebih, slot tanpa ruang, dan slot yang tidak muat di skema pekan.
 
 - **Lihat di grid** membuka tempat masalahnya.
 - **Terima…** menandai masalah sebagai keputusan lapangan dengan catatan (mis. "EDW memberi tugas ke siswa saat mengawas"). Masalah yang diterima tidak dihitung bentrok tetapi tetap terlihat. Bila jadwalnya berubah, penerimaan itu gugur sendiri.
@@ -318,7 +349,9 @@ Bentrok yang belum diputuskan menahan tombol Terapkan (kecuali Anda sengaja menc
     judul: 'Menerbitkan ke halaman publik (Terapkan)',
     ringkas: 'Langkah, pemeriksaan, dan cara membuat token GitHub.',
     pembaca: 'admin',
-    isi: `1. Buka [[Terapkan]]. Ringkasan menampilkan jumlah kelas, guru, ruang, semester, kegiatan, dan versi yang sedang tayang.
+    isi: `![Halaman Terapkan: ringkasan yang akan terbit](admin-terapkan.jpg)
+
+1. Buka [[Terapkan]]. Ringkasan menampilkan jumlah kelas, guru, ruang, semester, kegiatan, dan versi yang sedang tayang.
 2. Pemeriksaan memakai validator yang sama dengan Conflict Inspector untuk semua pekan yang belum berakhir (centang untuk ikut memeriksa pekan lampau).
 3. Buka brankas dengan PIN (token GitHub harus sudah tersimpan).
 4. Isi catatan perubahan (opsional, masuk ke pesan commit), lalu tekan **Terapkan ke halaman publik**.
@@ -342,7 +375,9 @@ Yang **tidak** ikut terbit: NIP dan tanggal lahir (tidak pernah disimpan), atura
     judul: 'Bekerja di beberapa perangkat (Sinkron, cadangan)',
     ringkas: 'Menyamakan draf dengan GitHub, mengamankan data, dan kembali ke bawaan.',
     pembaca: 'admin',
-    isi: `**⇅ Sinkron** membandingkan draf di peramban ini dengan berkas admin di GitHub per bagian (Skema jam, Skema mingguan, Kalender, Semester, Guru, Mapel, Kelas, Ruang, Beban, Aturan, Jadwal, Lainnya). Pilih satu cara lalu tekan **Terapkan pilihan**:
+    isi: `![Tombol Sinkron, Impor, dan Ekspor di kepala halaman](admin-kepala.jpg)
+
+**⇅ Sinkron** membandingkan draf di peramban ini dengan berkas admin di GitHub per bagian (Skema jam, Skema mingguan, Kalender, Semester, Guru, Mapel, Kelas, Ruang, Beban, Aturan, Jadwal, Lainnya). Pilih satu cara lalu tekan **Terapkan pilihan**:
 
 - **Ambil semua dari GitHub**
 - **Kirim semua dari sini**
@@ -366,7 +401,9 @@ Ingat: repo ini publik. Berkas admin (\`data/admin/proyek.json\`) dan riwayat As
     judul: 'Asisten AI',
     ringkas: 'Bertanya dan mengubah data dengan bahasa sehari-hari; tidak ada yang berubah tanpa persetujuan.',
     pembaca: 'admin',
-    isi: `Balon bulat berlogo di pojok kanan bawah halaman admin membuka jendela Asisten. Jendela ditutup dengan tombol ✕, tombol Kembali di HP, atau klik di luar jendela di PC.
+    isi: `![Jendela Asisten Jadwal saat pertama disiapkan](admin-ai.jpg)
+
+Balon bulat berlogo di pojok kanan bawah halaman admin membuka jendela Asisten. Jendela ditutup dengan tombol ✕, tombol Kembali di HP, atau klik di luar jendela di PC.
 
 Persiapan (sekali per perangkat): buat kunci API Gemini di Google AI Studio, lalu masukkan di jendela Asisten. Cukup itu, tanpa PIN, sehingga guru lain juga bisa memakai Asisten dengan kunci pribadinya. Kunci hanya tersimpan di peramban itu; siapa pun yang memakai peramban yang sama bisa memakainya, jadi di komputer bersama pakai **Hapus semua kunci dari perangkat ini** di Pengaturan Asisten setelah selesai.
 
@@ -398,7 +435,9 @@ Asisten tidak pernah menulis jadwal langsung: usulannya diperiksa kode dulu, lal
     judul: 'Master Data',
     ringkas: 'Guru, mapel, rombel, ruang, akses, penugasan, aturan, identitas, data.',
     pembaca: 'admin',
-    isi: `Sub-tab di [[Master Data]]:
+    isi: `![Master Data, tab Mapel & elemen](admin-master.jpg)
+
+Sub-tab di [[Master Data]]:
 
 - **Guru**: kode (tampil di jadwal), nama, mapel yang diampu.
 - **Mapel & elemen**: kode (≤ 3 huruf disarankan), nama, induk (untuk elemen, mis. DLE di bawah DTE), kategori, dan **jenis ruang (berurutan)**, mis. "teori, praktik". Kosong = teori, praktik, lab. Lapangan hanya dipakai bila disebut.
@@ -416,7 +455,9 @@ Asisten tidak pernah menulis jadwal langsung: usulannya diperiksa kode dulu, lal
     judul: 'Impor Excel dan ekspor',
     ringkas: 'Membaca PEMBAGIAN TUGAS, mengekspor Excel jadwal, dan PDF.',
     pembaca: 'admin',
-    isi: `**Impor Excel** (tombol [[Impor › Excel]] di kepala admin): membaca sheet berformat PEMBAGIAN TUGAS. Baris judul dicari lewat tulisan "MATA PELAJARAN"; sel nama yang kosong = guru di baris atasnya; hanya baris pertama sel nama yang dibaca, jadi NIP dan tanggal lahir tidak ikut. Di pratinjau, kode mapel dan guru bisa diubah; kode kosong atau kembar ditandai merah. Menerapkan impor mengganti guru, mapel, rombel, dan beban, serta mengosongkan jadwal. Ruang, skema, dan kalender dipertahankan.
+    isi: `![Pilihan pada tombol Impor](admin-impor.jpg)
+
+**Impor Excel** (tombol [[Impor › Excel]] di kepala admin): membaca sheet berformat PEMBAGIAN TUGAS. Baris judul dicari lewat tulisan "MATA PELAJARAN"; sel nama yang kosong = guru di baris atasnya; hanya baris pertama sel nama yang dibaca, jadi NIP dan tanggal lahir tidak ikut. Di pratinjau, kode mapel dan guru bisa diubah; kode kosong atau kembar ditandai merah. Menerapkan impor mengganti guru, mapel, rombel, dan beban, serta mengosongkan jadwal. Ruang, skema, dan kalender dipertahankan.
 
 Aturan impor: PKL = beban non-tatap-muka (masuk beban guru, tidak menempati jam). PABP yang diajar beberapa guru di satu kelas = kelompok paralel "PA".
 

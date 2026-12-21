@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { BAB, KATEGORI } from '../src/panduan/isi';
-import { cariPanduan, formatTeks, hasilPanduanHtml, jumlahPertanyaan, panduanHtml } from '../src/panduan/tampil';
+import { BARIS_GAMBAR, cariPanduan, formatTeks, hasilPanduanHtml, jumlahPertanyaan, panduanHtml } from '../src/panduan/tampil';
 import { PERILAKU_TETAP_PENYUSUN } from '../src/mesin/preferensi';
 import { PERILAKU_BAWAAN_RUANG } from '../src/model/perilakuTetap';
 
@@ -36,6 +36,15 @@ describe('Panduan dan Tanya-jawab', () => {
     expect(h).toContain('Master Data › Ruang</span>');
     expect(h).toMatch(/<ul[^>]*><li>satu<\/li><li>dua<\/li><\/ul>/);
     expect(h).toMatch(/<ol[^>]*><li>a<\/li><li>b<\/li><\/ol>/);
+  });
+
+  it('tiap bab bergambar dan berkas gambarnya ada', () => {
+    for (const b of BAB) {
+      const berkas = b.isi.split('\n').map((x) => BARIS_GAMBAR.exec(x.trim())?.[2]).filter((x): x is string => !!x);
+      expect(berkas.length, b.id).toBeGreaterThan(0);
+      for (const f of berkas) expect(existsSync(`public/panduan/${f}`), f).toBe(true);
+    }
+    expect(formatTeks('![Ket](a.jpg)')).toContain('<img src="./panduan/a.jpg" alt="Ket"');
   });
 
   it('ketentuan tetap diambil dari kode, bukan disalin', () => {

@@ -662,7 +662,16 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
     const kj = kolomJam(h);
     return { i, h, lebar: kj.map(() => w), jumlah: kj.length };
   });
-  const total = lebarLabel + grupHari.reduce((a, g) => a + g.lebar.reduce((x, y) => x + y, 0), 0);
+  let total = lebarLabel + grupHari.reduce((a, g) => a + g.lebar.reduce((x, y) => x + y, 0), 0);
+  // pekan libur/kosong hanya punya sedikit kolom: lebarkan kolom hari agar tabel tetap penuh sampai tepi kanan
+  const penuh = grupHari.length > 0 && total < lebarIsi;
+  if (penuh) {
+    const skala = (lebarIsi - lebarLabel) / (total - lebarLabel);
+    for (const g of grupHari) g.lebar = g.lebar.map((x) => x * skala);
+    total = lebarIsi;
+  }
+  // tabel penuh memakai persen agar pas dengan wadahnya (mis. saat ada bilah gulir); tabel yang melebihi layar memakai px
+  const ukur = (x: number): string => (penuh ? `${((x / total) * 100).toFixed(3)}%` : `${x.toFixed(1)}px`);
   // garis padat tegas di batas antar hari (awal tiap hari, termasuk sisi kanan terakhir)
   const batasHari: number[] = [];
   let xAwal = lebarLabel;
@@ -670,8 +679,8 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
     batasHari.push(xAwal);
     xAwal += g.lebar.reduce((a, b) => a + b, 0);
   }
-  const hurufBatas = [...batasHari, total].map((x) => `<div class="pointer-events-none absolute bottom-0 top-0 border-l-2 border-solid" style="left:${(x - 1).toFixed(1)}px;z-index:6;border-color:rgb(51,65,85)"></div>`).join('');
-  const cols = `<col style="width:${lebarLabel}px">${grupHari.flatMap((g) => g.lebar.map((x) => `<col style="width:${x.toFixed(1)}px">`)).join('')}`;
+  const hurufBatas = [...batasHari, total].map((x) => `<div class="pointer-events-none absolute bottom-0 top-0 border-l-2 border-solid" style="left:calc(${ukur(x)} - 1px);z-index:6;border-color:rgb(51,65,85)"></div>`).join('');
+  const cols = `<col style="width:${lebarLabel}px">${grupHari.flatMap((g) => g.lebar.map((x) => `<col style="width:${ukur(x)}">`)).join('')}`;
 
   const kepala1 = grupHari.map((g) => `<th colspan="${g.jumlah}" class="sticky top-0 z-20 border-r border-white px-0.5 text-center text-white ${g.h.tanggal === hariIni ? 'outline outline-2 -outline-offset-2 outline-amber-300' : ''}" style="height:20px;background:${esc(g.h.warna ?? '#64748b')}"><span class="text-[10px] font-bold">${esc(g.h.hari.slice(0, 3))} ${Number(g.h.tanggal.slice(8))}</span>${g.h.status === 'normal' && w * g.jumlah > 90 ? `<span class="ml-1 text-[9px] opacity-80">${esc(skemaPendek(g.h.skema))}</span>` : ''}</th>`).join('');
   const kepala2 = grupHari.flatMap((g) => (g.h.status === 'normal'
@@ -714,7 +723,8 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
   // hari ini terbuka lebih dulu: tabel digulir agar kolom hari ini tepat di sebelah kolom nama (bila pekan yang tampil memuat hari ini)
   const iHariIni = grupHari.findIndex((g) => g.h.tanggal === hariIni);
   const awalHariIni = iHariIni >= 0 ? Math.max(0, Math.round((batasHari[iHariIni] ?? lebarLabel) - lebarLabel)) : 0;
-  return `<div id="matriks" data-awal="${awalHariIni}" data-kunci="${esc(`${k.tab}|${k.id}|${k.baris}|${k.tanggal}|${k.zoom}`)}" class="pk-matriks overflow-auto rounded-xl border border-slate-200 bg-white"><div class="relative" style="width:${total.toFixed(0)}px"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${total.toFixed(0)}px"><colgroup>${cols}</colgroup>
+  const lebarTabel = penuh ? '100%' : `${total.toFixed(0)}px`;
+  return `<div id="matriks" data-awal="${awalHariIni}" data-kunci="${esc(`${k.tab}|${k.id}|${k.baris}|${k.tanggal}|${k.zoom}`)}" class="pk-matriks overflow-auto rounded-xl border border-slate-200 bg-white"><div class="relative" style="width:${lebarTabel}"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${lebarTabel}"><colgroup>${cols}</colgroup>
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 border-b border-r border-slate-200 bg-slate-100 text-[9px] font-semibold text-slate-500" style="height:35px">${NAMA_MODE[mode]}</th>${kepala1}</tr><tr>${kepala2}</tr></thead><tbody>${isi}</tbody></table>${hurufBatas}</div></div>
     ${catatan}
     <div class="mt-2 lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:items-start lg:gap-4"><div class="sticky top-0 z-20 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-2 lg:mx-0 lg:rounded-xl lg:border lg:px-2 lg:py-2">${denahSemat(p.master.ruang)}</div><div class="min-w-0">${legenda}${mode === 'rombel' ? blokWaliSemua(p, !!k.ketWali) : ''}</div></div>

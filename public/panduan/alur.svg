@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 360" width="320" height="360" font-family="Inter,system-ui,sans-serif" text-anchor="middle">
+<defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#475569"/></marker></defs>
+<rect width="320" height="360" rx="12" fill="#f8fafc"/>
+<g stroke="#475569" stroke-width="2" marker-end="url(#p)"><path d="M160 74V100"/><path d="M160 160V186"/><path d="M160 246V272"/></g>
+<g stroke-width="1.5"><rect x="30" y="14" width="260" height="60" rx="10" fill="#fff" stroke="#94a3b8"/><rect x="30" y="100" width="260" height="60" rx="10" fill="#fff" stroke="#94a3b8"/><rect x="30" y="186" width="260" height="60" rx="10" fill="#0b2a55" stroke="#0b2a55"/><rect x="30" y="272" width="260" height="60" rx="10" fill="#ecfdf5" stroke="#10b981"/></g>
+<g font-size="15" font-weight="700" fill="#0f172a"><text x="160" y="40">1. Ubah draf</text><text x="160" y="126">2. Periksa bentrok</text><text x="160" y="212" fill="#fff">3. Terapkan</text><text x="160" y="298">4. Halaman publik</text></g>
+<g font-size="12" fill="#475569"><text x="160" y="60">di peramban perangkat admin</text><text x="160" y="146">di Conflict Inspector</text><text x="160" y="232" fill="#cbd5e1">disimpan ke repo GitHub</text><text x="160" y="318">tampil sekitar 1–2 menit kemudian</text></g>
+<text x="160" y="351" font-size="11" fill="#64748b">Pengunjung hanya melihat versi yang diterapkan.</text>
+</svg>
