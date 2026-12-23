@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-18T03:28:23.029Z",
+ "disimpan": "2026-12-23T11:54:10.802Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmxsfftj96nu",
    "judul": "",
    "dibuat": 1797564412485,
-   "diubah": 1797564456526,
+   "diubah": 1798026788504,
    "sasaran": {
     "mode": "ikut"
    },
@@ -249,7 +249,8 @@
         }
        ]
       },
-      "status": "menunggu"
+      "status": "diterapkan",
+      "diputuskan": 1798026780967
      },
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 142,
@@ -257,7 +258,9 @@
     }
    ],
    "urut": 142,
-   "catatan": []
+   "catatan": [
+    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: Wali kelas X AT 1: — → NUR | Wali kelas X AT 2: — → APR | Wali kelas X AT 3: — → TOM | Wali kelas X DKV 1: — → GAL | Wali kelas X DKV 2: — → KHA | Wali kelas X DKV 3: — → SOF | Wali kelas X DKV 4: — → OKN | Wali kelas X TE 1: — → ARF | Wali kelas X TE 2: — → TET | Wali kelas X TE 3: — → AFN | Wali kelas XI AT 1: — → YNH | Wali kelas XI AT 2: — → OKN | Wali kelas XI AT 3: — → CHN | Wali kelas XI AT 4: — → MUC | Wali kelas XI DKV 1: — → STY | Wali kelas XI DKV 2: — → TFK | Wali kelas XI DKV 3: — → EFR | Wali kelas XI TE 1: — → DNI | Wali kelas XI TE 2: — → BEN | Wali kelas XI TE 3: — → WID | Wali kelas XII AT 1: — → BEL | Wali kelas XII AT 2: — → WIW | Wali kelas XII AT 3: — → DRY | Wali kelas XII DKV 1: — → BWJ | Wali kelas XII DKV 2: — → DSN | Wali kelas XII DKV 3: — → MAP | Wali kelas XII TE 1: — → AZZ | Wali kelas XII TE 2: — → DRJ | Wali kelas XII TE 3: — → EDW | Wali kelas XII TE 4: — → EFI"
+   ]
   },
   {
    "id": "pmxrpgpavb09",
