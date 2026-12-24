@@ -46,18 +46,24 @@ export function liburTingkat(p: Proyek, dari: string, sampai: string, tingkat?: 
 
 const IKON_LIBUR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 13l5 5M14.5 13l-5 5"/></svg>';
 
-const kartu = (label: string, judul: string, keterangan: string): string =>
-  `<section class="mb-3 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-900" role="note">
-    <span class="mt-0.5 shrink-0 text-red-600">${IKON_LIBUR}</span>
-    <div class="min-w-0 flex-1"><div class="text-[11px] font-bold uppercase tracking-wide text-red-700">${esc(label)}</div>
-      <div class="text-base font-bold leading-snug">${esc(judul)}</div><div class="mt-0.5 text-xs text-red-800">${esc(keterangan)}</div></div></section>`;
+// Warna: dasar putih dan navy mengikuti tema; merah hanya penanda libur, kuning penanda libur per tingkat.
+const RAGAM = {
+  umum: { garis: 'border-l-red-600', ikon: 'bg-red-600 text-white', label: 'text-red-700' },
+  tingkat: { garis: 'border-l-kuning', ikon: 'bg-navy-900 text-kuning', label: 'text-navy-600' },
+};
+
+const kartu = (ragam: keyof typeof RAGAM, label: string, judul: string, keterangan: string): string =>
+  `<section class="mb-3 flex items-start gap-3 rounded-xl border border-garis border-l-4 ${RAGAM[ragam].garis} bg-white px-3 py-3 shadow-sm" role="note">
+    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${RAGAM[ragam].ikon}">${IKON_LIBUR}</span>
+    <div class="min-w-0 flex-1"><div class="text-[11px] font-bold uppercase tracking-wide ${RAGAM[ragam].label}">${esc(label)}</div>
+      <div class="text-base font-bold leading-snug text-navy-900">${esc(judul)}</div><div class="mt-0.5 text-xs text-abu">${esc(keterangan)}</div></div></section>`;
 
 /** Kartu libur hari ini untuk semua siswa dan guru; kosong bila hari ini bukan libur umum. */
 export function kartuLiburSemua(p: Proyek, hariIni: string): string {
   const l = liburSemua(p, hariIni);
   if (!l) return '';
   const waktu = l.mulai === l.selesai ? hariTgl(l.mulai) : `${hariTgl(l.mulai)} sampai ${hariTgl(l.selesai)}`;
-  return kartu('Hari ini libur', l.nama.join(' · '), `${waktu} · siswa dan guru libur`);
+  return kartu('umum', 'Hari ini libur', l.nama.join(' · '), `${waktu} · siswa dan guru libur`);
 }
 
 /** Kartu libur khusus tingkat untuk halaman satu kelas, pada pekan yang sedang tampil. */
@@ -65,13 +71,13 @@ export function kartuLiburKelas(p: Proyek, rombelId: string, dari: string, sampa
   const r = p.master.rombel.find((x) => x.id === rombelId);
   if (!r) return '';
   return liburTingkat(p, dari, sampai, r.tingkat)
-    .map((k) => kartu(dalamRentang(hariIni, k.mulai, k.selesai) ? `Kelas ${r.kode} sedang libur` : `Libur kelas ${r.kode}`, k.nama, `${rentang(k.mulai, k.selesai)} · kelas ${k.tingkat.join(' dan ')}`))
+    .map((k) => kartu('tingkat', dalamRentang(hariIni, k.mulai, k.selesai) ? `Kelas ${r.kode} sedang libur` : `Libur kelas ${r.kode}`, k.nama, `${rentang(k.mulai, k.selesai)} · kelas ${k.tingkat.join(' dan ')}`))
     .join('');
 }
 
 /** Satu baris kecil di tabel semua kelas: tingkat mana yang sedang libur (mis. libur semester). */
 export function infoLiburTingkat(p: Proyek, dari: string, sampai: string, hariIni: string): string {
   return liburTingkat(p, dari, sampai)
-    .map((k) => `<p class="mb-2 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-800" role="note"><i class="inline-block h-2 w-2 shrink-0 rounded-full bg-red-600"></i><span>Kelas ${esc(k.tingkat.join(' dan '))} ${dalamRentang(hariIni, k.mulai, k.selesai) ? 'sedang libur' : 'libur'}: <b>${esc(k.nama)}</b>, ${esc(rentang(k.mulai, k.selesai))}</span></p>`)
+    .map((k) => `<p class="mb-2 flex items-center gap-2 rounded-lg border border-garis border-l-4 border-l-kuning bg-white px-3 py-1.5 text-xs text-navy-900" role="note"><i class="inline-block h-2 w-2 shrink-0 rounded-full bg-red-600"></i><span>Kelas ${esc(k.tingkat.join(' dan '))} ${dalamRentang(hariIni, k.mulai, k.selesai) ? 'sedang libur' : 'libur'}: <b>${esc(k.nama)}</b>, ${esc(rentang(k.mulai, k.selesai))}</span></p>`)
     .join('');
 }
