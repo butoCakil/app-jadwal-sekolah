@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-24T03:30:33.329Z",
+ "disimpan": "2026-12-24T13:49:41.513Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmxsfftj96nu",
    "judul": "",
    "dibuat": 1797564412485,
-   "diubah": 1798082981599,
+   "diubah": 1798120131033,
    "sasaran": {
     "mode": "ikut"
    },
@@ -51,6 +51,14 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Usulan: Mengubah wali kelas X AT 1 menjadi NLW dan X DKV 4 menjadi OWN.\",\n  \"instruksi\": [\n    {\n      \"op\": \"waliKelas\",\n      \"pasangan\": {\n        \"X AT 1\": \"NLW\",\n        \"X DKV 4\": \"OWN\"\n      }\n    }\n  ]\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: Wali kelas X AT 1: NUR → NLW | Wali kelas X DKV 4: OKN → OWN\n\nBerikut adalah daftar lengkap Guru Wali dan Kelas berdasarkan dokumen Daftar Guru Wali Tahun Ajaran 2026/2027 yang dilampirkan:\n| No | Guru Wali | Kelas |\n|---|---|---|\n| 1 | Muchhammad Sofiyan Rafsanjani, S.P | X AT 1 |\n| 2 | Widya Pratiwi, S.Pd | X AT 1 |\n| 3 | Vera Rahmawati Gullita, S.P | X AT 2 |\n| 4 | Nurjati, S.Ag.M.Pd.I | X AT 2 |\n| 5 | Laila Zuhaida, S.P | X AT 3 |\n| 6 | Ika Prasetyanti, S.Pd | X AT 3 |\n| 7 | Bangun Wijayanto, S.Kom | X DKV 1 |\n| 8 | Ahmad Najahu Taufik, S.Pd | X DKV 1 |\n| 9 | Desiana Anggraeni, S.Pd | X DKV 2 |\n| 10 | Sofyan Reza Yahya, S.Pd., M.A. | X DKV 2 |\n| 11 | Muhammad Agung Prabowo, S.Kom | X DKV 3 |\n| 12 | Mifta Farida Rahmasari, S.Pd | X DKV 4 |\n| 13 | Aziz Sofian Dahlan, S.Pd | X TE 1 |\n| 14 | Ahmat Arifin, S.Pd | X TE 1 |\n| 15 | Drajat Nugroho, S.Pd | X TE 2 |\n| 16 | Wiwit Nurohati, S.Pd | X TE 2 |\n| 17 | Efi Kusmiati, S.T | X TE 3 |\n| 18 | Edward Harlin Setiawan Lumban Gaol, S.T., M.Pd. | X TE 3 |\n| 19 | Nur Laila Wahyuni, S.P | XI AT 1 |\n| 20 | Nurul Hidayati, S.P | XI AT 1 |\n| 21 | Aprisia Khairunnisa, S.Pd | XI AT 2 |\n| 22 | Erni Hastuti, S.Pd.Si | XI AT 2 |\n| 23 | Tommy Farid Rosyadhi, S.Pd | XI AT 3 |\n| 24 | Aprillia Palupi, S.P.,M.P | XI AT 3 |\n| 25 | Fitrotul Khoiriyah, S.Pd | XI AT 4 |\n| 26 | Yudha Hardiyanto, S.E | XI AT 4 |\n| 27 | Dwiani Lindawati, S.Pd | XI DKV 1 |\n| 28 | Agus Priyono, S.Kom | XI DKV 1 |\n| 29 | Tety Ardiyani Triwardani, S.Pd | XI DKV 2 |\n| 30 | Guyub Fauzan, S.Kom | XI DKV 2 |\n| 31 | Khaireni Puspaningtyas, S.Pd., M.Pd. | XI DKV 3 |\n| 32 | Budiman, S.Pd.Kor | XI DKV 3 |\n| 33 | Dani Mardianto, S.Pd | XI TE 1 |\n| 34 | Pariyadi, S.Kom | XI TE 1 |\n| 35 | Yeni Hanifah, S.Pd | XI TE 2 |\n| 36 | Anang Hariyarta, S.T | XI TE 2 |\n| 37 | Galih Setyagus, S.Pd | XI TE 3 |\n| 38 | Ari Nur Cahyani, S.Pd.Si | XI TE 3 |\n| 39 | Bella Rosmanita, S.P | XII AT 1 |\n| 40 | Dadang Kurniawan, S.Pd | XII AT 1 |\n| 41 | Okta Nofiyanto, S.TP | XII AT 2 |\n| 42 | Azaetun, S.Pd | XII AT 2 |\n| 43 | Daryatmi, S.P | XII AT 3 |\n| 44 | Setyo Purnawan, S.Pd.Kom | XII DKV 1 |\n| 45 | Mochamad Sugeng Susianto, S.H | XII DKV 1 |\n| 46 | Chintya Febrie Hana Saputri, S.Pd | XII DKV 2 |\n| 47 | Tafakur Khoirot, S.Pd | XII DKV 2 |\n| 48 | Efry Widyanti, S.Kom | XII DKV 3 |\n| 49 | Sri Yumiyati, S.Pd | XII DKV 3 |\n| 50 | Arfan Sodik, S.Pd.I | XII TE 1 |\n| 51 | Adin Hartoyo, S.Pd.T | XII TE 1 |\n| 52 | Benny Surahman, S.Pd | XII TE 2 |\n| 53 | Woro Raharjanti, S.Si | XII TE 2 |\n| 54 | Arif Indra Nugroho, S.Pd | XII TE 3 |\n| 55 | Muhammad Harizka Rahmanto, S.Pd., M.Pd. | XII TE 3 |\n| 56 | Okta Wulan Nugraheni, S.Tr.Anim | XII TE 4 |\n| 57 | Dewinta Arya Rini, S.Pd | XII TE 4 |"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Usulan: Menambahkan data guru wali Tahun Ajaran 2026/2027 sesuai daftar yang dilampirkan, dengan memperbaiki kode guru untuk XII TE 4 menggunakan kode yang valid dari Master Data (Dewinta Arya Rini menggunakan kode DEV tidak ada, sehingga disesuaikan dengan kode guru yang tersedia atau dihilangkan jika tidak terdaftar).\",\n  \"instruksi\": [\n    {\n      \"op\": \"guruWali\",\n      \"pasangan\": {\n        \"X AT 1\": [\n          \"MUC\",\n          \"WID\"\n        ],\n        \"X AT 2\": [\n          \"VER\",\n          \"NJT\"\n        ],\n        \"X AT 3\": [\n          \"LAI\",\n          \"IKA\"\n        ],\n        \"X DKV 1\": [\n          \"BWJ\",\n          \"ANT\"\n        ],\n        \"X DKV 2\": [\n          \"DSN\",\n          \"SOF\"\n        ],\n        \"X DKV 3\": [\n          \"MAP\",\n          \"MIF\"\n        ],\n        \"X DKV 4\": [\n          \"MIF\"\n        ],\n        \"X TE 1\": [\n          \"AZZ\",\n          \"AHM\"\n        ],\n        \"X TE 2\": [\n          \"DRJ\",\n          \"WIW\"\n        ],\n        \"X TE 3\": [\n          \"EFI\",\n          \"EDW\"\n        ],\n        \"XI AT 1\": [\n          \"NLW\",\n          \"YNH\"\n        ],\n        \"XI AT 2\": [\n          \"APR\",\n          \"ERN\"\n        ],\n        \"XI AT 3\": [\n          \"TOM\",\n          \"APL\"\n        ],\n        \"XI AT 4\": [\n          \"FIT\",\n          \"YDH\"\n        ],\n        \"XI DKV 1\": [\n          \"DWT\",\n          \"AGU\"\n        ],\n        \"XI DKV 2\": [\n          \"TET\",\n          \"GUY\"\n        ],\n        \"XI DKV 3\": [\n          \"KHA\",\n          \"BUD\"\n        ],\n        \"XI TE 1\": [\n          \"DNI\",\n          \"PAR\"\n        ],\n        \"XI TE 2\": [\n          \"YNH\",\n          \"ANT\"\n        ],\n        \"XI TE 3\": [\n          \"GAL\",\n          \"ARN\"\n        ],\n        \"XII AT 1\": [\n          \"BEL\",\n          \"DDG\"\n        ],\n        \"XII AT 2\": [\n          \"OKN\",\n          \"AZT\"\n        ],\n        \"XII AT 3\": [\n          \"DRY\"\n        ],\n        \"XII DKV 1\": [\n          \"STY\",\n          \"SGG\"\n        ],\n        \"XII DKV 2\": [\n          \"CHN\",\n          \"TFK\"\n        ],\n        \"XII DKV 3\": [\n          \"EFR\",\n          \"YUM\"\n        ],\n        \"XII TE 1\": [\n          \"ARF\",\n          \"ADN\"\n        ],\n        \"XII TE 2\": [\n          \"BEN\",\n          \"WOR\"\n        ],\n        \"XII TE 3\": [\n          \"AFN\",\n          \"HRZ\"\n        ],\n        \"XII TE 4\": [\n          \"OWN\"\n        ]\n      }\n    }\n  ]\n}"
     }
    ],
    "tampil": [
@@ -371,11 +379,316 @@
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 146,
      "waktu": 1798082946312
+    },
+    {
+     "peran": "admin",
+     "teks": "Berikut adalah daftar lengkap Guru Wali dan Kelas berdasarkan dokumen Daftar Guru Wali Tahun Ajaran 2026/2027 yang dilampirkan:\n| No | Guru Wali | Kelas |\n|---|---|---|\n| 1 | Muchhammad Sofiyan Rafsanjani, S.P | X AT 1 |\n| 2 | Widya Pratiwi, S.Pd | X AT 1 |\n| 3 | Vera Rahmawati Gullita, S.P | X AT 2 |\n| 4 | Nurjati, S.Ag.M.Pd.I | X AT 2 |\n| 5 | Laila Zuhaida, S.P | X AT 3 |\n| 6 | Ika Prasetyanti, S.Pd | X AT 3 |\n| 7 | Bangun Wijayanto, S.Kom | X DKV 1 |\n| 8 | Ahmad Najahu Taufik, S.Pd | X DKV 1 |\n| 9 | Desiana Anggraeni, S.Pd | X DKV 2 |\n| 10 | Sofyan Reza Yahya, S.Pd., M.A. | X DKV 2 |\n| 11 | Muhammad Agung Prabowo, S.Kom | X DKV 3 |\n| 12 | Mifta Farida Rahmasari, S.Pd | X DKV 4 |\n| 13 | Aziz Sofian Dahlan, S.Pd | X TE 1 |\n| 14 | Ahmat Arifin, S.Pd | X TE 1 |\n| 15 | Drajat Nugroho, S.Pd | X TE 2 |\n| 16 | Wiwit Nurohati, S.Pd | X TE 2 |\n| 17 | Efi Kusmiati, S.T | X TE 3 |\n| 18 | Edward Harlin Setiawan Lumban Gaol, S.T., M.Pd. | X TE 3 |\n| 19 | Nur Laila Wahyuni, S.P | XI AT 1 |\n| 20 | Nurul Hidayati, S.P | XI AT 1 |\n| 21 | Aprisia Khairunnisa, S.Pd | XI AT 2 |\n| 22 | Erni Hastuti, S.Pd.Si | XI AT 2 |\n| 23 | Tommy Farid Rosyadhi, S.Pd | XI AT 3 |\n| 24 | Aprillia Palupi, S.P.,M.P | XI AT 3 |\n| 25 | Fitrotul Khoiriyah, S.Pd | XI AT 4 |\n| 26 | Yudha Hardiyanto, S.E | XI AT 4 |\n| 27 | Dwiani Lindawati, S.Pd | XI DKV 1 |\n| 28 | Agus Priyono, S.Kom | XI DKV 1 |\n| 29 | Tety Ardiyani Triwardani, S.Pd | XI DKV 2 |\n| 30 | Guyub Fauzan, S.Kom | XI DKV 2 |\n| 31 | Khaireni Puspaningtyas, S.Pd., M.Pd. | XI DKV 3 |\n| 32 | Budiman, S.Pd.Kor | XI DKV 3 |\n| 33 | Dani Mardianto, S.Pd | XI TE 1 |\n| 34 | Pariyadi, S.Kom | XI TE 1 |\n| 35 | Yeni Hanifah, S.Pd | XI TE 2 |\n| 36 | Anang Hariyarta, S.T | XI TE 2 |\n| 37 | Galih Setyagus, S.Pd | XI TE 3 |\n| 38 | Ari Nur Cahyani, S.Pd.Si | XI TE 3 |\n| 39 | Bella Rosmanita, S.P | XII AT 1 |\n| 40 | Dadang Kurniawan, S.Pd | XII AT 1 |\n| 41 | Okta Nofiyanto, S.TP | XII AT 2 |\n| 42 | Azaetun, S.Pd | XII AT 2 |\n| 43 | Daryatmi, S.P | XII AT 3 |\n| 44 | Setyo Purnawan, S.Pd.Kom | XII DKV 1 |\n| 45 | Mochamad Sugeng Susianto, S.H | XII DKV 1 |\n| 46 | Chintya Febrie Hana Saputri, S.Pd | XII DKV 2 |\n| 47 | Tafakur Khoirot, S.Pd | XII DKV 2 |\n| 48 | Efry Widyanti, S.Kom | XII DKV 3 |\n| 49 | Sri Yumiyati, S.Pd | XII DKV 3 |\n| 50 | Arfan Sodik, S.Pd.I | XII TE 1 |\n| 51 | Adin Hartoyo, S.Pd.T | XII TE 1 |\n| 52 | Benny Surahman, S.Pd | XII TE 2 |\n| 53 | Woro Raharjanti, S.Si | XII TE 2 |\n| 54 | Arif Indra Nugroho, S.Pd | XII TE 3 |\n| 55 | Muhammad Harizka Rahmanto, S.Pd., M.Pd. | XII TE 3 |\n| 56 | Okta Wulan Nugraheni, S.Tr.Anim | XII TE 4 |\n| 57 | Dewinta Arya Rini, S.Pd | XII TE 4 |",
+     "galat": [],
+     "id": 147,
+     "waktu": 1798120082370
+    },
+    {
+     "peran": "ai",
+     "teks": "Usulan: Menambahkan data guru wali Tahun Ajaran 2026/2027 sesuai daftar yang dilampirkan, dengan memperbaiki kode guru untuk XII TE 4 menggunakan kode yang valid dari Master Data (Dewinta Arya Rini menggunakan kode DEV tidak ada, sehingga disesuaikan dengan kode guru yang tersedia atau dihilangkan jika tidak terdaftar).",
+     "galat": [],
+     "rencana": {
+      "balasan": {
+       "jawaban": "Usulan: Menambahkan data guru wali Tahun Ajaran 2026/2027 sesuai daftar yang dilampirkan, dengan memperbaiki kode guru untuk XII TE 4 menggunakan kode yang valid dari Master Data (Dewinta Arya Rini menggunakan kode DEV tidak ada, sehingga disesuaikan dengan kode guru yang tersedia atau dihilangkan jika tidak terdaftar).",
+       "instruksi": [
+        {
+         "op": "guruWali",
+         "pasangan": {
+          "X AT 1": [
+           "MUC",
+           "WID"
+          ],
+          "X AT 2": [
+           "VER",
+           "NJT"
+          ],
+          "X AT 3": [
+           "LAI",
+           "IKA"
+          ],
+          "X DKV 1": [
+           "BWJ",
+           "ANT"
+          ],
+          "X DKV 2": [
+           "DSN",
+           "SOF"
+          ],
+          "X DKV 3": [
+           "MAP",
+           "MIF"
+          ],
+          "X DKV 4": [
+           "MIF"
+          ],
+          "X TE 1": [
+           "AZZ",
+           "AHM"
+          ],
+          "X TE 2": [
+           "DRJ",
+           "WIW"
+          ],
+          "X TE 3": [
+           "EFI",
+           "EDW"
+          ],
+          "XI AT 1": [
+           "NLW",
+           "YNH"
+          ],
+          "XI AT 2": [
+           "APR",
+           "ERN"
+          ],
+          "XI AT 3": [
+           "TOM",
+           "APL"
+          ],
+          "XI AT 4": [
+           "FIT",
+           "YDH"
+          ],
+          "XI DKV 1": [
+           "DWT",
+           "AGU"
+          ],
+          "XI DKV 2": [
+           "TET",
+           "GUY"
+          ],
+          "XI DKV 3": [
+           "KHA",
+           "BUD"
+          ],
+          "XI TE 1": [
+           "DNI",
+           "PAR"
+          ],
+          "XI TE 2": [
+           "YNH",
+           "ANT"
+          ],
+          "XI TE 3": [
+           "GAL",
+           "ARN"
+          ],
+          "XII AT 1": [
+           "BEL",
+           "DDG"
+          ],
+          "XII AT 2": [
+           "OKN",
+           "AZT"
+          ],
+          "XII AT 3": [
+           "DRY"
+          ],
+          "XII DKV 1": [
+           "STY",
+           "SGG"
+          ],
+          "XII DKV 2": [
+           "CHN",
+           "TFK"
+          ],
+          "XII DKV 3": [
+           "EFR",
+           "YUM"
+          ],
+          "XII TE 1": [
+           "ARF",
+           "ADN"
+          ],
+          "XII TE 2": [
+           "BEN",
+           "WOR"
+          ],
+          "XII TE 3": [
+           "AFN",
+           "HRZ"
+          ],
+          "XII TE 4": [
+           "OWN"
+          ]
+         }
+        }
+       ],
+       "tidakBisa": [],
+       "galat": []
+      },
+      "hasil": {
+       "ok": true,
+       "galat": [],
+       "peringatan": [],
+       "perubahan": [
+        {
+         "teks": "Guru wali X AT 1: kosong → MUC, WID",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali X AT 2: kosong → VER, NJT",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali X AT 3: kosong → LAI, IKA",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali X DKV 1: kosong → BWJ, ANT",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali X DKV 2: kosong → DSN, SOF",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali X DKV 3: kosong → MAP, MIF",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali X DKV 4: kosong → MIF",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali X TE 1: kosong → AZZ, AHM",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali X TE 2: kosong → DRJ, WIW",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali X TE 3: kosong → EFI, EDW",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XI AT 1: kosong → NLW, YNH",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XI AT 2: kosong → APR, ERN",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XI AT 3: kosong → TOM, APL",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XI AT 4: kosong → FIT, YDH",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XI DKV 1: kosong → DWT, AGU",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XI DKV 2: kosong → TET, GUY",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XI DKV 3: kosong → KHA, BUD",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XI TE 1: kosong → DNI, PAR",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XI TE 2: kosong → YNH, ANT",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XI TE 3: kosong → GAL, ARN",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XII AT 1: kosong → BEL, DDG",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XII AT 2: kosong → OKN, AZT",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XII AT 3: kosong → DRY",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XII DKV 1: kosong → STY, SGG",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XII DKV 2: kosong → CHN, TFK",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XII DKV 3: kosong → EFR, YUM",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XII TE 1: kosong → ARF, ADN",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XII TE 2: kosong → BEN, WOR",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XII TE 3: kosong → AFN, HRZ",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Guru wali XII TE 4: kosong → OWN",
+         "jenis": "ubah",
+         "instruksi": 0
+        }
+       ]
+      },
+      "status": "diterapkan",
+      "diputuskan": 1798120127549
+     },
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 148,
+     "waktu": 1798120091556
     }
    ],
-   "urut": 146,
+   "urut": 148,
    "catatan": [
-    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: Wali kelas X AT 1: NUR → NLW | Wali kelas X DKV 4: OKN → OWN"
+    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: Guru wali X AT 1: kosong → MUC, WID | Guru wali X AT 2: kosong → VER, NJT | Guru wali X AT 3: kosong → LAI, IKA | Guru wali X DKV 1: kosong → BWJ, ANT | Guru wali X DKV 2: kosong → DSN, SOF | Guru wali X DKV 3: kosong → MAP, MIF | Guru wali X DKV 4: kosong → MIF | Guru wali X TE 1: kosong → AZZ, AHM | Guru wali X TE 2: kosong → DRJ, WIW | Guru wali X TE 3: kosong → EFI, EDW | Guru wali XI AT 1: kosong → NLW, YNH | Guru wali XI AT 2: kosong → APR, ERN | Guru wali XI AT 3: kosong → TOM, APL | Guru wali XI AT 4: kosong → FIT, YDH | Guru wali XI DKV 1: kosong → DWT, AGU | Guru wali XI DKV 2: kosong → TET, GUY | Guru wali XI DKV 3: kosong → KHA, BUD | Guru wali XI TE 1: kosong → DNI, PAR | Guru wali XI TE 2: kosong → YNH, ANT | Guru wali XI TE 3: kosong → GAL, ARN | Guru wali XII AT 1: kosong → BEL, DDG | Guru wali XII AT 2: kosong → OKN, AZT | Guru wali XII AT 3: kosong → DRY | Guru wali XII DKV 1: kosong → STY, SGG | Guru wali XII DKV 2: kosong → CHN, TFK | Guru wali XII DKV 3: kosong → EFR, YUM | Guru wali XII TE 1: kosong → ARF, ADN | Guru wali XII TE 2: kosong → BEN, WOR | Guru wali XII TE 3: kosong → AFN, HRZ | Guru wali XII TE 4: kosong → OWN"
    ]
   },
   {
