@@ -8,6 +8,11 @@ import type { Proyek } from '../src/model/tipe';
 const t = bacaTerbit(readFileSync('data/terbit/jadwal.json', 'utf8'));
 if (!t.ok) throw new Error(t.galat);
 const dasar = structuredClone(t.terbit.proyek) as Proyek;
+// Data terbit adalah data sekolah yang terus berubah: kosongkan isian wali agar tes mulai dari keadaan yang pasti.
+for (const r of dasar.master.rombel) {
+  delete r.waliKelasId;
+  delete r.guruWaliIds;
+}
 
 function dengan(): Proyek {
   const p = structuredClone(dasar) as Proyek;
