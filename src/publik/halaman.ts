@@ -19,6 +19,7 @@ import { bukaPenampil } from './penampilGambar';
 import { posterSkemaUrl, skemaBarHtml } from './skemaJam';
 import { panahBuka } from './panah';
 import { blokWaliGuru, blokWaliKelas, blokWaliSemua } from './wali';
+import { infoLiburTingkat, kartuLiburKelas, kartuLiburSemua } from './libur';
 import { CONTOH_TANYA, kiniJakarta, tanya, type HasilTanya, type Jawaban } from './tanya';
 import { caraPasang, jalankanPasang, saatPasangBerubah } from './pasang';
 import { logoUntukPdf } from './logoPdf';
@@ -831,6 +832,13 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
   const blokDenah = !kalender && !semua
     ? `${legendaEntitas(p, k, mode, n)}<section class="mt-5"><button data-aksi="denahTukar" class="pk-btn w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung${panahBuka(!!k.denah)}</button>${k.denah ? `<div class="mt-2">${denahHtml(p.master.ruang, kodeRuangDipilih, true)}</div>` : ''}</section>`
     : '';
+  // kartu libur: libur umum hari ini; libur khusus tingkat (mis. semester) mengikuti pekan yang tampil
+  const akhirPekanTampil = tambahHari(senin, 6);
+  const infoLibur = kalender
+    ? ''
+    : kartuLiburSemua(p, hariIni) + (semua
+      ? (mode === 'rombel' ? infoLiburTingkat(p, senin, akhirPekanTampil, hariIni) : '')
+      : mode === 'rombel' ? kartuLiburKelas(p, k.id, senin, akhirPekanTampil, hariIni) : '');
   const ident = identitasEfektif(p);
   const petunjukIos = `<div class="mb-3 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm text-blue-900" role="note"><div class="flex-1"><b>Pasang di iPhone/iPad:</b> buka halaman ini di Safari, ketuk ikon <b>Bagikan</b> (kotak dengan panah ke atas), lalu pilih <b>Tambahkan ke Layar Utama</b>.</div><button data-aksi="pasangTutup" class="pk-btn !h-8 !px-2.5 text-xs">Tutup</button></div>`;
   const tombolKepala = 'inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/30 bg-white/5 px-3 text-[13px] font-semibold text-white hover:bg-white/15';
@@ -844,7 +852,7 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
         ${kalender ? '' : `<button data-aksi="cetakBuka" class="${tombolKepala} w-10 justify-center !px-0" aria-label="Cetak jadwal" title="Cetak jadwal">${IKON_CETAK}</button>`}</div></header>
     ${navTab}
     ${kontrol ? `<div class="border-b border-garis bg-white"><div class="mx-auto ${LEBAR_ISI} space-y-2 px-4 py-3 sm:px-6">${kontrol}</div></div>` : ''}
-    <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${kalender ? '' : skemaBarHtml(p, k.tanggal)}${isi}${blokDenah}</main>
+    <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${infoLibur}${kalender ? '' : skemaBarHtml(p, k.tanggal)}${isi}${blokDenah}</main>
     <footer class="mx-auto ${LEBAR_ISI} px-4 pb-8 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `Jadwal diperbarui ${esc(diperbarui)} WIB · ` : ''}<a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a><div class="mt-1 text-[10px]">TIM Kurikulum SMK Negeri Bansari</div></footer>
     <div id="rincian"></div><div id="dialogCetak"></div>`;
 }
