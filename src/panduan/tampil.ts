@@ -17,7 +17,9 @@ export interface KeadaanPanduan {
 }
 
 /** Keadaan bersama (satu per halaman); bertahan saat admin menggambar ulang. */
-export const keadaanPanduan: KeadaanPanduan = { tab: 'panduan', cari: '', pembaca: 'semua' };
+export const keadaanPanduan: KeadaanPanduan = { tab: 'panduan', cari: '', pembaca: 'umum' };
+/** Tab Panduan di admin punya keadaan sendiri agar halaman publik tetap terbuka sebagai pengunjung. */
+export const keadaanPanduanAdmin: KeadaanPanduan = { tab: 'panduan', cari: '', pembaca: 'admin' };
 
 const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
@@ -42,7 +44,7 @@ export const BARIS_GAMBAR = /^!\[([^\]]*)\]\(([\w-]+\.(?:jpg|png|svg))\)$/;
 /** Satu gambar berketerangan; tangkapan layar PC (admin-*) selebar isi, yang lain selebar layar ponsel. */
 function gambarHtml(baris: string): string {
   const [, ket = '', berkas = ''] = BARIS_GAMBAR.exec(baris) ?? [];
-  const lebar = berkas.startsWith('admin-') ? 'w-full max-w-2xl' : berkas.endsWith('.svg') ? 'w-full max-w-xs' : 'w-[calc(50%-0.375rem)] max-w-[13rem]';
+  const lebar = berkas.startsWith('pg-') ? 'w-full max-w-[19rem]' : berkas.startsWith('admin-') ? 'w-full max-w-2xl' : berkas.endsWith('.svg') ? 'w-full max-w-xs' : 'w-[calc(50%-0.375rem)] max-w-[13rem]';
   return `<figure class="${lebar}"><button type="button" data-pd-gambar="./panduan/${berkas}" data-pd-ket="${esc(ket)}" class="block w-full cursor-zoom-in overflow-hidden rounded-lg border border-garis bg-white" aria-label="Perbesar gambar: ${esc(ket)}"><img src="./panduan/${berkas}" alt="${esc(ket)}" loading="lazy" class="block h-auto w-full"></button><figcaption class="mt-1 text-xs text-abu">${esc(ket)}</figcaption></figure>`;
 }
 
@@ -135,6 +137,22 @@ function kategoriHtml(k: KategoriTanya, butir: Tanya[], buka: boolean, kata: str
   return `<section class="pd-kartu" id="pdk-${k.id}"><div class="flex items-center gap-2 border-b border-garis px-4 py-2.5"><h3 class="flex-1 text-sm font-bold text-navy-800">${esc(k.judul)} <span class="font-normal text-abu">(${butir.length})</span></h3>${LENCANA[k.pembaca]}</div>${butir.map((t) => tanyaHtml(t, buka, kata)).join('')}</section>`;
 }
 
+/** Kartu pengunjung: selalu terbuka, gambar dulu lalu butir singkat, supaya terbaca sekilas. */
+function kartuUmumHtml(b: BabPanduan, n: number): string {
+  const baris = b.isi.split('\n');
+  const gambar = baris.filter((x) => BARIS_GAMBAR.test(x.trim())).join('\n');
+  const teks = baris.filter((x) => !BARIS_GAMBAR.test(x.trim())).join('\n');
+  return `<section class="pd-kartu p-4" id="pd-${b.id}">
+    <div class="flex items-start gap-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-navy-800 text-[13px] font-bold text-white">${n}</span><div class="min-w-0"><h2 class="font-bold leading-snug text-tinta">${esc(b.judul)}</h2><p class="text-sm text-abu">${esc(b.ringkas)}</p></div></div>
+    <div class="text-sm leading-relaxed text-slate-700 sm:flex sm:items-start sm:gap-5"><div class="shrink-0 sm:w-[19rem] [&_figure]:mx-auto [&_figcaption]:sr-only">${formatTeks(gambar)}</div><div class="min-w-0 flex-1">${formatTeks(teks)}</div></div></section>`;
+}
+
+/** Daftar isi sekilas untuk pengunjung. */
+function panduanUmumHtml(bab: BabPanduan[]): string {
+  const daftar = `<nav class="mb-3 flex flex-wrap gap-1.5" aria-label="Daftar isi">${bab.map((b, i) => `<button type="button" data-pd-loncat="pd-${b.id}" class="rounded-full border border-garis bg-white px-2.5 py-1 text-xs font-semibold text-tinta hover:bg-kertas"><span class="text-navy-600">${i + 1}</span> ${esc(b.judul)}</button>`).join('')}</nav>`;
+  return `${daftar}<div class="space-y-3">${bab.map((b, i) => kartuUmumHtml(b, i + 1)).join('')}</div>`;
+}
+
 /** Bagian hasil (berubah saat mengetik atau memilih tab). */
 export function hasilPanduanHtml(st: KeadaanPanduan): string {
   const kata = kataCari(st.cari);
@@ -146,6 +164,7 @@ export function hasilPanduanHtml(st: KeadaanPanduan): string {
     return `${h.tanya.length ? `<h2 class="mb-2 text-xs font-bold uppercase tracking-wider text-abu">Tanya-jawab (${h.tanya.length})</h2><div class="space-y-3">${[...perKat].map(([k, b]) => kategoriHtml(k, b, h.tanya.length <= 6, kata)).join('')}</div>` : ''}
       ${h.bab.length ? `<h2 class="mb-2 mt-5 text-xs font-bold uppercase tracking-wider text-abu">Panduan (${h.bab.length})</h2><div class="space-y-3">${h.bab.map((b) => babHtml(b, false, kata)).join('')}</div>` : ''}`;
   }
+  if (st.tab === 'panduan' && st.pembaca === 'umum') return panduanUmumHtml(h.bab);
   if (st.tab === 'panduan') return `<div class="space-y-3">${h.bab.map((b, i) => babHtml(b, i === 0, [])).join('')}</div>`;
   const kat = KATEGORI.filter((k) => bolehPembaca(k.pembaca, st.pembaca));
   const daftarIsi = `<nav class="mb-4 flex flex-wrap gap-1.5" aria-label="Kategori">${kat.map((k) => `<button type="button" data-pd-loncat="pdk-${k.id}" class="rounded-full border border-garis bg-white px-2.5 py-1 text-xs font-semibold text-tinta hover:bg-kertas">${esc(k.judul)} <span class="text-abu">${k.butir.length}</span></button>`).join('')}</nav>`;
@@ -158,17 +177,19 @@ const tombolSeg = (aktif: boolean, attr: string, label: string): string => `<but
 function bilahHtml(st: KeadaanPanduan): string {
   return `<div class="flex flex-wrap items-center gap-2">
     <label class="relative min-w-0 flex-1 basis-64"><span class="sr-only">Cari di panduan</span>
-      <input type="search" data-pd-cari value="${esc(st.cari)}" placeholder="Cari: mis. ruang utama, lupa PIN, cetak PDF…" class="pk-isian w-full !pl-9 !font-normal" autocomplete="off">
+      <input type="search" data-pd-cari value="${esc(st.cari)}" placeholder="${st.pembaca === 'admin' ? 'Cari: mis. ruang utama, lupa PIN, Terapkan…' : 'Cari: mis. kelas, guru, cetak PDF…'}" class="pk-isian w-full !pl-9 !font-normal" autocomplete="off">
       <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-abu" aria-hidden="true">⌕</span></label>
-    <div class="pk-seg" data-pd-seg="tab">${tombolSeg(st.tab === 'panduan', 'data-pd-tab="panduan"', `Panduan <span class="opacity-70">${BAB.length}</span>`)}${tombolSeg(st.tab === 'tanya', 'data-pd-tab="tanya"', `Tanya-jawab <span class="opacity-70">${jumlahPertanyaan()}</span>`)}</div>
-    <div class="pk-seg" data-pd-seg="pembaca">${tombolSeg(st.pembaca === 'semua', 'data-pd-pembaca="semua"', 'Semua')}${tombolSeg(st.pembaca === 'umum', 'data-pd-pembaca="umum"', 'Pengunjung')}${tombolSeg(st.pembaca === 'admin', 'data-pd-pembaca="admin"', 'Admin')}</div>
+    <div class="pk-seg" data-pd-seg="tab">${tombolSeg(st.tab === 'panduan', 'data-pd-tab="panduan"', `Panduan <span class="opacity-70">${cariPanduan('', st.pembaca).bab.length}</span>`)}${tombolSeg(st.tab === 'tanya', 'data-pd-tab="tanya"', `Tanya-jawab <span class="opacity-70">${cariPanduan('', st.pembaca).tanya.length}</span>`)}</div>
+    <div class="pk-seg" data-pd-seg="pembaca">${tombolSeg(st.pembaca === 'umum', 'data-pd-pembaca="umum"', 'Pengunjung')}${tombolSeg(st.pembaca === 'admin', 'data-pd-pembaca="admin"', 'Admin')}</div>
   </div>`;
 }
+
+const pengantar = (p: SaringPembaca): string => (p === 'admin' ? 'Cara mengatur dan menerbitkan jadwal.' : 'Lihat gambarnya, ikuti nomornya.');
 
 /** Seluruh isi Panduan (tanpa kepala halaman). */
 export function panduanHtml(st: KeadaanPanduan = keadaanPanduan): string {
   return `<div data-pd-akar class="space-y-4">
-    <div><h1 class="text-xl font-bold text-tinta">Panduan &amp; Tanya-jawab</h1><p class="mt-1 text-sm text-abu">Cara memakai, mengatur, dan menjalankan aplikasi jadwal. Ketik di kolom cari untuk menelusuri semua panduan dan ${jumlahPertanyaan()} pertanyaan sekaligus.</p></div>
+    <div><h1 class="text-xl font-bold text-tinta">Panduan &amp; Tanya-jawab</h1><p class="mt-1 text-sm text-abu" data-pd-pengantar>${pengantar(st.pembaca)}</p></div>
     ${bilahHtml(st)}
     <div id="pdHasil">${hasilPanduanHtml(st)}</div></div>`;
 }
@@ -176,6 +197,13 @@ export function panduanHtml(st: KeadaanPanduan = keadaanPanduan): string {
 function segarkan(akar: HTMLElement, st: KeadaanPanduan): void {
   const hasil = akar.querySelector<HTMLElement>('#pdHasil');
   if (hasil) hasil.innerHTML = hasilPanduanHtml(st);
+  const jumlah = cariPanduan('', st.pembaca);
+  for (const [tab, n] of [['panduan', jumlah.bab.length], ['tanya', jumlah.tanya.length]] as const) {
+    const el = akar.querySelector(`[data-pd-tab="${tab}"] span`);
+    if (el) el.textContent = String(n);
+  }
+  const kalimat = akar.querySelector('[data-pd-pengantar]');
+  if (kalimat) kalimat.textContent = pengantar(st.pembaca);
   akar.querySelectorAll<HTMLElement>('[data-pd-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pdTab === st.tab && !st.cari.trim())));
   akar.querySelectorAll<HTMLElement>('[data-pd-pembaca]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pdPembaca === st.pembaca)));
 }

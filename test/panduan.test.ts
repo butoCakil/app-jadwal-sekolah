@@ -28,6 +28,11 @@ describe('Panduan dan Tanya-jawab', () => {
     expect([...tidakAda]).toEqual([]);
   });
 
+  it('sisi pengunjung tidak memuat langkah admin', () => {
+    const umum = [...BAB.filter((b) => b.pembaca === 'umum').map((b) => `${b.judul} ${b.ringkas} ${b.isi}`), ...KATEGORI.filter((k) => k.pembaca === 'umum').flatMap((k) => k.butir.map((t) => `${t.t} ${t.j}`))];
+    for (const x of umum) expect(x).not.toMatch(/\badmin\b|Terapkan|Sinkron|Master Data|token|\bPIN\b|\[\[/i);
+  });
+
   it('format teks aman dan mengenali butir, langkah, tebal, letak menu', () => {
     const h = formatTeks('Halo <script>x</script> **tebal** [[Master Data › Ruang]]\n\n- satu\n- dua\n\n1. a\n2. b');
     expect(h).not.toContain('<script>');

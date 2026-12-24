@@ -32,10 +32,143 @@ export interface KategoriTanya {
 
 export const BAB: BabPanduan[] = [
   {
+    id: 'peran',
+    judul: 'Pilih peran Anda',
+    ringkas: 'Cukup sekali; jadwal Anda langsung tampil.',
+    pembaca: 'umum',
+    isi: `![Jendela saat pertama dibuka](pg-peran.jpg)
+
+1. **Siswa**: jurusan, tingkat, lalu kelas.
+2. **Guru**: ketik nama atau kode Anda.
+3. **Lainnya**: semua kelas, semua guru, semua ruang, atau satu ruang.`,
+  },
+  {
+    id: 'tombol',
+    judul: 'Kenali tombolnya',
+    ringkas: 'Semua ada di bagian atas layar.',
+    pembaca: 'umum',
+    isi: `![Bagian atas halaman](pg-menu.jpg)
+
+1. **Tab**: Semua, Kelas, Guru, Ruang, Kalender.
+2. **Kaca pembesar**: tanya jadwal.
+3. **Tanda tanya**: panduan ini.
+4. **Printer**: cetak atau simpan PDF.
+5. **Kalender kecil**: lihat pekan lain.
+6. **Bintang**: ganti tampilan awal.`,
+  },
+  {
+    id: 'kelas',
+    judul: 'Jadwal satu kelas',
+    ringkas: 'Tab Kelas, lalu pilih.',
+    pembaca: 'umum',
+    isi: `![Pilihan di tab Kelas](pg-kelas.jpg)
+![Tabel sepekan satu kelas](pg-tabel.jpg)
+
+1. Sentuh **nama kelas** untuk ganti; panah ‹ › ke kelas sebelah.
+2. **Per hari** atau **Per pekan**.
+3. Pilih hari, atau **Semua hari**.`,
+  },
+  {
+    id: 'rincian',
+    judul: 'Sentuh kotak untuk rincian',
+    ringkas: 'Jam, mapel, guru, dan ruang.',
+    pembaca: 'umum',
+    isi: `![Rincian satu kotak jadwal](pg-rincian.jpg)
+
+- Muncul **jam mulai dan selesai**, nama **mapel**, **guru**, dan **ruang**.
+- Tutup dengan tombol ✕.`,
+  },
+  {
+    id: 'pilih',
+    judul: 'Jadwal guru atau ruang',
+    ringkas: 'Tab Guru atau Ruang.',
+    pembaca: 'umum',
+    isi: `![Jendela pilih guru](pg-guru.jpg)
+
+1. Ketik **nama atau kode**, atau saring dengan huruf awal.
+2. Sentuh namanya. Jadwalnya langsung tampil.
+- Kartu **Semua guru** / **Semua ruang** menampilkan semuanya sekaligus.`,
+  },
+  {
+    id: 'semua',
+    judul: 'Semua kelas sekaligus',
+    ringkas: 'Tab Semua.',
+    pembaca: 'umum',
+    isi: `![Tabel semua kelas sepekan](pg-semua.jpg)
+
+- Isi kotak dari atas: **mapel, guru, ruang**.
+- **Geser** ke samping untuk hari lain.
+- Arti kode ada **di bawah tabel**, bersama denah dan daftar wali kelas.`,
+  },
+  {
+    id: 'kalender',
+    judul: 'Libur dan kegiatan',
+    ringkas: 'Tab Kalender.',
+    pembaca: 'umum',
+    isi: `![Tab Kalender](pg-kalender.jpg)
+
+- **Titik warna** = ada kegiatan; merah = libur.
+- **Sentuh tanggal** untuk rinciannya.
+- Untuk jadwal pekan lain, pakai **kalender kecil** di samping bintang.`,
+  },
+  {
+    id: 'tanya',
+    judul: 'Tanya langsung',
+    ringkas: 'Ketuk kaca pembesar, tulis pertanyaan.',
+    pembaca: 'umum',
+    isi: `![Tanya jadwal](pg-tanya.jpg)
+
+- Contoh: **Jadwal XI TE 2 besok**.
+- Contoh: **Guru yang kosong jam ke-3**.
+- Contoh: **Kapan UKK?**`,
+  },
+  {
+    id: 'denah',
+    judul: 'Cari letak ruang',
+    ringkas: 'Denah sekolah ada di bawah jadwal.',
+    pembaca: 'umum',
+    isi: `![Denah sekolah](pg-denah.jpg)
+
+- **Sentuh denah** atau **Perbesar**, lalu cubit untuk memperbesar.
+- Di tab Kelas, Guru, Ruang: buka **Denah sekolah dan ruang per gedung**.`,
+  },
+  {
+    id: 'jam-masuk',
+    judul: 'Jam masuk dan istirahat',
+    ringkas: 'Poster skema jam di atas jadwal.',
+    pembaca: 'umum',
+    isi: `![Skema jam pekan ini](pg-skema.jpg)
+
+- Sentuh **Perbesar** untuk membaca jam ke- dan waktunya.
+- **P1** = pembiasaan pagi.`,
+  },
+  {
+    id: 'cetak',
+    judul: 'Cetak atau simpan PDF',
+    ringkas: 'Ketuk ikon printer.',
+    pembaca: 'umum',
+    isi: `![Jendela Cetak](pg-cetak.jpg)
+
+1. Pilih **Semua, Kelas, Guru,** atau **Ruang**.
+2. Pilih tampilan dan kertas.
+3. Tekan **Buat PDF**, lalu buka atau unduh.`,
+  },
+  {
+    id: 'pasang',
+    judul: 'Pasang di HP',
+    ringkas: 'Jadi ikon di layar utama, seperti aplikasi.',
+    pembaca: 'umum',
+    isi: `![Tombol Pasang](pg-pasang.jpg)
+
+- **Android**: ketuk tombol **Pasang** di atas.
+- **iPhone/iPad**: buka di Safari, **Bagikan**, lalu **Tambahkan ke Layar Utama**.
+- Jadwal yang pernah dibuka tetap tampil **tanpa sinyal**.`,
+  },
+  {
     id: 'mengenal',
     judul: 'Mengenal aplikasi',
     ringkas: 'Dua halaman (publik dan admin), alur data, dan istilah yang dipakai di mana-mana.',
-    pembaca: 'umum',
+    pembaca: 'admin',
     isi: `![Alur dari draf admin sampai halaman publik](alur.svg)
 
 Aplikasi ini punya dua halaman:
@@ -63,55 +196,6 @@ Istilah penting:
 - **JP**: jam pelajaran.`,
   },
   {
-    id: 'publik',
-    judul: 'Membaca jadwal di halaman publik',
-    ringkas: 'Tab Semua, Kelas, Guru, Ruang, Kalender; tanya jadwal; cetak; pasang di ponsel.',
-    pembaca: 'umum',
-    isi: `![Pertama kali dibuka: pilih peran](hp-peran.jpg)
-![Tab Semua: semua kelas sepekan](hp-semua.jpg)
-
-Tab di halaman publik:
-
-- **Semua**: tabel semua kelas × semua hari pada pekan berjalan, dengan poster mini skema jam di atasnya. Sentuh kotak tabel untuk rincian (waktu, jam ke-, mapel, guru, ruang). Tampilan semua guru dan semua ruang ada di tab Guru dan tab Ruang (pilihan **Semua guru** / **Semua ruang** di jendela pilih).
-- **Kelas / Guru / Ruang**: jadwal satu kelas, guru, atau ruang. Begitu tab disentuh, langsung muncul jendela pilihan berupa kartu (Kelas, Guru, dan Ruang punya kartu **Semua kelas** / **Semua guru** / **Semua ruang**: tabel semua × semua hari pekan ini, dan itulah pilihan awal yang menyala begitu tab dibuka, jadi modal pertama langsung menawarkan semuanya; di jendela guru kartunya jadi kartu pertama tepat di bawah kolom cari, sebelum daftar guru; di jendela ruang kartunya di bagian atas; kelas dikelompokkan per tingkat dengan satu baris per jurusan; ruang per jenis dengan penanda K/P/L/Lp, lalu per kategori bila ada, dengan satu baris per gedung; guru bisa disaring dengan huruf awal atau dicari dengan nama/kode). Jendela ini hanya ditutup dengan tombol ✕ (atau setelah memilih), bukan dengan menyentuh di luar jendela. Nama pilihan di atas tabel (bertanda Ganti ▾) membuka jendela yang sama; tombol ‹ › di kiri-kanannya pindah ke yang sebelumnya atau berikutnya. Tampilan awalnya tabel "Semua hari" (baris = hari, kolom = jam). Tombol Hari ini kembali ke hari kerja terdekat; chip Sen–Jum menampilkan satu hari; tombol Per pekan menampilkan tabel pekan. Halaman selalu menampilkan pekan yang sedang berlangsung; ikon kalender membuka pemilih tanggal bila perlu melihat pekan lain, dan tombol "kembali ke pekan ini" muncul saat Anda berada di pekan lain.
-- **Kalender**: kalender akademik per bulan atau setahun, dengan titik warna per jenis kegiatan. Sentuh tanggal untuk rincian hari itu. Menjelajah bulan atau tahun di sini tidak mengubah pekan yang tampil di tab lain; pekan jadwal hanya diubah lewat ikon kalender kecil di bilah tab.
-
-![Jendela pilih kelas](hp-pilih-kelas.jpg)
-![Jadwal satu kelas](hp-kelas.jpg)
-![Tab Kalender](hp-kalender.jpg)
-
-Cara membaca kotak:
-
-- Di baris kelas: kode mapel, kode guru, kode ruang.
-- Di baris guru: kelas, mapel, ruang. Di baris ruang: kelas, mapel, guru.
-- Kode berwarna seperti PKL, UKK, ASAS, TKA berarti kelas itu tidak belajar di sekolah pada hari itu.
-- **P1** = pembiasaan pagi (jam ke-1 pada skema 11 dan 9). Pada skema tanpa pembiasaan, pelajaran pertama tampil sebagai jam 1.
-- Penjelasan kode ada di bawah tabel dan hanya memuat yang tampil di layar: kelas yang tidak belajar di sekolah (mis. PKL), kegiatan di luar jam pelajaran (mis. P1 = Pembiasaan), mapel, guru, dan ruang. Kalimat cara membaca di bawah tabel juga menyesuaikan, mis. tanda + (kelompok paralel) hanya disebut bila memang ada kelompok paralel pada tampilan itu.
-- Di daftar ruang, tiap kode diberi penanda jenis ruang dari Master Data: **K** ruang kelas (teori), **P** ruang praktik, **L** laboratorium, **Lp** lapangan, **U** ruang lain. Nama dan jenis ruang mengikuti Master Data versi terbit, jadi berubah setelah admin menekan Terapkan.
-- **Denah sekolah** (tab Semua) ada di atas penjelasan kode. Di HP denah menempel di atas layar saat Anda menggulir penjelasan, jadi ruang bisa dibaca sambil melihat denah; di layar lebar denah berada di kolom kiri dan ikut menempel. Sentuh denah untuk layar penuh. Di tab Kelas/Guru/Ruang denah ada di lipatan (beserta daftar ruang per gedung).
-- Daftar **Mapel** dan **Guru** di penjelasan kode tersembunyi bawaan: tekan judulnya untuk membuka. Isinya dikelompokkan menurut kategori mapel di Master Data: **Normatif**, **Adaptif**, **Produktif** (untuk semua jurusan), **Produktif AT / DKV / TE** (per jurusan), kategori lain yang diketik admin, dan terakhir **Belum dikategorikan**. Guru mengikuti kategori mapel pada "Mapel yang diampu" di Master Data (bila mengampu mapel dari beberapa kategori, guru muncul di tiap kelompoknya; tanpa mapel diampu = Belum dikategorikan). Kategori "Produktif" tanpa jurusan (mis. KIK) tidak pernah menjadi kelompok guru: guru ditentukan oleh mapelnya yang lain (guru IPAS yang juga mengampu KIK tetap guru Adaptif; guru DTE yang juga mengampu KIK = Produktif TE). Guru yang hanya mengampu mapel "Produktif" tanpa jurusan masuk Produktif jurusan kelas tempat ia mengajar mapel itu. Sentuh sebuah nama untuk membuka detail pengampunya di bawah baris itu: untuk mapel, guru-gurunya dan kelasnya; untuk guru, mapel dan kelasnya, beserta JP menurut pekan yang tampil.
-
-Alat lain di kepala halaman:
-
-- **Kaca pembesar (Tanya jadwal)**: tulis pertanyaan seperti "Jadwal XI TE 2 hari ini", "Apakah Pak Benny sekarang kosong?", "Guru yang kosong jam ke-3", "Kapan UKK?". Jawaban dihitung di perangkat, tanpa internet dan tanpa AI.
-- **Printer (Cetak)**: membuat PDF (A4 atau F4, tampilan Bawaan atau Timetable). Semua pilihan ada di jendela Cetak dan muat satu layar ponsel tanpa menggulir. **Cetak**: **Semua** (rekap pekan ini satu halaman, untuk baris Kelas, Guru, atau Ruang), **Kelas** (semua kelas, per tingkat X/XI/XII, per jurusan AT/DKV/TE, atau tiap kelas satu per satu lewat tombol Pilih), **Guru** (semua guru atau satu guru yang dipilih lewat jendela pilih), atau **Ruang** (semua atau satu). Kelas yang sepekan penuh tidak belajar dilewati kecuali kotak Sertakan dicentang. Dua kotak lampiran memilih sertakan atau tidak: rekap semua kelas (satu lembar penuh) dan denah + keterangan.
-- **Pasang**: memasang aplikasi di layar utama ponsel (muncul bila peramban mendukung dan aplikasi belum terpasang).
-- **Skema jam** di atas tabel: poster mini satu baris Senin sampai Jumat seperti halaman poster di PDF, memakai skema yang sedang berlaku pada pekan itu (skema reguler; bila pekan itu punya kegiatan dengan skema khusus, skema itu yang tampil dan diberi tanda). Di layar PC poster tampil sebagai jendela intip selebar halaman (bagian atasnya saja); di HP tampil utuh. Sentuh poster atau tombol **Perbesar** (ikon kaca pembesar) untuk membuka tampilan layar penuh yang bisa digeser ke segala arah dan di-zoom, seperti denah; tutup dengan ✕.
-
-![Tanya jadwal (kaca pembesar)](hp-tanya.jpg)
-![Jendela Cetak](hp-cetak.jpg)
-
-**Pilih peran (sambutan).** Saat pertama kali membuka halaman di suatu perangkat, muncul jendela *Selamat datang* untuk memilih peran:
-
-- **Siswa**: pilih jurusan, tingkat, lalu kelas.
-- **Guru**: ketik nama atau kode, lalu pilih nama Anda.
-- **Lainnya**: empat kartu: **Semua kelas**, **Semua guru**, **Semua ruang** (tabel pekan ini), atau **Pilih satu ruang** yang membuka daftar ruang per jenis dan gedung (mis. satu lab atau bengkel).
-
-Pilihan itu langsung menjadi tampilan awal (bintang ★). **Nanti saja** menutup jendela; jendela muncul lagi besok (hari berikutnya) sampai Anda memilih peran. Bila jendela ditutup tanpa memilih apa pun (menyentuh di luar jendela atau tombol Esc), jendela muncul lagi saat halaman dibuka berikutnya. Tidak ada pilihan untuk menyembunyikannya selamanya. Jendela bisa dibuka kapan saja dengan menyentuh ikon bintang (☆) yang sedang mati.
-
-Ikon **bintang** (di bilah tab, sebelah kanan; tab Semua, Kelas, Guru, Ruang) menandai tampilan awal: bintang menyala (★) berarti halaman langsung membuka tampilan itu setiap kali Anda datang. Sentuh bintang yang menyala untuk melepasnya; setelah dilepas, jendela pilih peran mengingatkan lagi besok. Sentuh bintang yang mati untuk membuka jendela pilih peran, dan pilihan Anda menyalakan bintangnya. Semua pengaturan ini hanya tersimpan di perangkat itu. Alamat halaman ikut berubah saat Anda memilih, jadi tautannya bisa dibagikan.`,
-  },
-  {
     id: 'mulai-admin',
     judul: 'Memulai sebagai admin',
     ringkas: 'Membuka admin, menyiapkan brankas PIN, dan memastikan draf Anda sama dengan GitHub.',
@@ -132,7 +216,7 @@ Kepala halaman admin berisi:
 - **Sinkron** dengan penanda keadaan: **LOKAL** (titik abu-abu, tanpa token GitHub: draf hanya di peramban ini), **TERKUNCI** (titik kuning, token tersimpan tetapi PIN belum dimasukkan), **TERSAMBUNG** (titik hijau, token terbuka, bisa mengirim ke GitHub). Klik tetap membuka jendela Sinkron seperti biasa dalam ketiga keadaan; mengambil data dari GitHub tidak memerlukan token.
 - **Impor** (ikon berkas dengan panah masuk; pilih **JSON** untuk cadangan/berkas admin, atau **Excel** untuk Pembagian Tugas) dan **Ekspor** (ikon bagikan; pilih **Excel** untuk jadwal pekan acuan, atau **JSON** untuk cadangan lengkap).
 - **Di HP** bilah tab pindah ke bawah layar (pola aplikasi HP): Berlangsung, Periode, Susun, Terapkan, dan **Lainnya** yang membuka lembar berisi Conflict Inspector, Skema & Kalender, Master Data, dan Panduan (Help). Di PC bilah tab tetap di atas.
-- Bilah tab memakai ikon, urutannya mengikuti alur kerja: Jadwal Berlangsung, Periode & Jadwal, Susun Otomatis, Conflict Inspector, Terapkan, Skema & Kalender, Master Data, lalu Panduan; **Panduan** cukup ikon tanda tanya di ujung kanan. Halaman Impor Excel dibuka dari tombol Impor › Excel (tidak lagi menjadi tab).
+- Bilah tab memakai ikon, urutannya mengikuti alur kerja: Jadwal Berlangsung, Periode & Jadwal, Susun Otomatis, Conflict Inspector, Terapkan, Skema & Kalender, Master Data, lalu Panduan; **Panduan** cukup ikon tanda tanya di ujung kanan. Halaman Impor Excel dibuka dari tombol Impor › Excel.
 
 Di HP, label tombol disembunyikan dan hanya ikon yang tampil. Urungkan menyimpan sampai 100 langkah terakhir pada sesi ini.`,
   },
@@ -277,7 +361,7 @@ Saringan angkatan (Semua/X/XI/XII) memperkecil tabel. Kelas yang tidak di sekola
 - **Kembalikan ke induk**: menghapus semua pengaturan khusus di lapisan ini.
 - Profil tersimpan bisa dihapus dari lipatan "Profil tersimpan" dan ikut Sinkron.
 
-Alat bantu lain: tombol **Isi dari jadwal yang tampil** (Master: **Isi dari riwayat aSc**), **Bagi ruang Utama tanpa berebut**, dan sakelar "Ruang Utama mengalahkan ruang prioritas mapel dan aturan guru".`,
+Alat bantu lain: tombol **Isi dari jadwal yang tampil** (Master: **Isi dari semua jadwal**), **Bagi ruang Utama tanpa berebut**, dan sakelar "Ruang Utama mengalahkan ruang prioritas mapel dan aturan guru".`,
   },
   {
     id: 'grid',
@@ -337,7 +421,7 @@ Setelah selesai, hasil tampil dengan ringkasan (JP tertempatkan, sisa beserta al
     pembaca: 'admin',
     isi: `![Conflict Inspector saat tidak ada masalah](admin-inspektur.jpg)
 
-Lencana merah "⚠ N Bentrok" di kepala halaman membuka [[Conflict Inspector]]. Isinya dikelompokkan per kategori: bentrok guru/kelas/ruang, pelanggaran aturan (ruang terlarang, guru tidak tersedia, ruang terkunci, tugas mengawas), JP kurang atau lebih, slot tanpa ruang, dan slot yang tidak muat di skema pekan.
+Lampu bentrok di samping judul (titik merah + angka) membuka [[Conflict Inspector]]. Isinya dikelompokkan per kategori: bentrok guru/kelas/ruang, pelanggaran aturan (ruang terlarang, guru tidak tersedia, ruang terkunci, tugas mengawas), JP kurang atau lebih, slot tanpa ruang, dan slot yang tidak muat di skema pekan.
 
 - **Lihat di grid** membuka tempat masalahnya.
 - **Terima…** menandai masalah sebagai keputusan lapangan dengan catatan (mis. "EDW memberi tugas ke siswa saat mengawas"). Masalah yang diterima tidak dihitung bentrok tetapi tetap terlihat. Bila jadwalnya berubah, penerimaan itu gugur sendiri.
@@ -475,49 +559,37 @@ export const KATEGORI: KategoriTanya[] = [
     judul: 'Umum',
     pembaca: 'umum',
     butir: [
-      { t: 'Aplikasi ini untuk apa?', j: 'Untuk menyusun, mengelola, dan menampilkan jadwal pelajaran seluruh kelas dan jurusan, termasuk perubahan jadwal saat ada kegiatan (TKA, ASAS, UKK, PKL, dll.).' },
-      { t: 'Apa beda halaman publik dan halaman admin?', j: 'Halaman publik hanya menampilkan jadwal yang sudah diterapkan admin dan bisa dibuka siapa pun. Halaman admin (`#/admin`) dipakai untuk menyusun dan mengubah jadwal.' },
-      { t: 'Apakah perlu login untuk melihat jadwal?', j: 'Tidak. Halaman publik terbuka untuk siapa pun.' },
-      { t: 'Apakah data pribadi guru ikut tampil?', j: 'Tidak. Yang tampil hanya kode dan nama guru. NIP dan tanggal lahir tidak pernah disimpan di aplikasi (pembaca Excel membuangnya), dan pemeriksa privasi menolak menerbitkan angka yang mirip NIP.' },
-      { t: 'Seberapa cepat perubahan admin tampil di halaman publik?', j: 'Setelah admin menekan Terapkan, biasanya 1 sampai 2 menit. Selama admin masih mengubah draf, pengunjung tetap melihat versi terakhir yang diterapkan.' },
-      { t: 'Kenapa jadwal saya masih yang lama?', j: 'Kemungkinan admin belum menekan Terapkan, atau peramban Anda memegang versi lama. Halaman memeriksa versi baru saat dibuka dan saat kembali ke layar; bila muncul tombol Muat ulang, tekan tombol itu. Menarik layar ke bawah (memuat ulang) juga cukup.' },
-      { t: 'Apa itu P1?', j: 'Pembiasaan pagi. Pada skema berpembiasaan (mis. skema 11 dan 9) pembiasaan adalah jam 1 dan pelajaran pertama jam 2. Pada skema tanpa pembiasaan, pelajaran pertama jam 1.' },
-      { t: 'Apa arti JP?', j: 'Jam pelajaran. Durasinya mengikuti skema jam hari itu (mis. 45 menit).' },
-      { t: 'Apa beda semester, kegiatan, dan agenda?', j: 'Semester = jadwal reguler. Kegiatan = periode di dalam semester yang bisa mengubah jadwal (TKA, ASAS, UKK, PKL). Agenda = catatan kalender yang tidak mengubah jadwal, kecuali agenda libur untuk semua kelas.' },
-      { t: 'Siapa yang bisa saya hubungi bila jadwal keliru?', j: 'Admin jadwal sekolah (bagian kurikulum). Aplikasi ini tidak punya formulir pesan ke admin.' },
+      { t: 'Apakah perlu login?', j: 'Tidak. Siapa pun bisa membuka jadwal.' },
+      { t: 'Apakah data pribadi guru ikut tampil?', j: 'Tidak. Hanya nama dan kode guru. NIP dan tanggal lahir tidak disimpan.' },
+      { t: 'Kenapa jadwal yang tampil masih yang lama?', j: 'Tekan tombol **Muat ulang** bila muncul, atau tarik layar ke bawah. Bila tetap sama, hubungi bagian kurikulum.' },
+      { t: 'Jadwal keliru. Hubungi siapa?', j: 'Bagian kurikulum sekolah.' },
+      { t: 'Apa itu P1?', j: 'Pembiasaan pagi. Pada hari berpembiasaan, pelajaran pertama adalah jam ke-2.' },
+      { t: 'Apa arti JP?', j: 'Jam pelajaran.' },
     ],
   },
   {
     id: 'publik-lihat',
-    judul: 'Melihat jadwal (halaman publik)',
+    judul: 'Melihat jadwal',
     pembaca: 'umum',
     butir: [
-      { t: 'Bagaimana melihat jadwal kelas saya saja?', j: 'Buka tab Kelas, lalu pilih kelas Anda. Panah ◀ ▶ di sampingnya berpindah ke kelas sebelum/sesudahnya.' },
-      { t: 'Bagaimana memilih kelas, guru, atau ruang lain?', j: 'Sentuh tab Kelas, Guru, atau Ruang: jendela pilihan langsung muncul (kelas per tingkat dan jurusan, ruang per jenis dan gedung, guru dengan huruf awal dan pencarian). Sentuh salah satu dan jadwalnya tampil. Jendela ditutup hanya dengan tombol ✕, bukan dengan menyentuh di luar jendela. Untuk memilih ulang, sentuh nama di atas tabel (Ganti ▾) atau sentuh lagi tabnya.' },
-      { t: 'Bagaimana agar halaman langsung membuka kelas saya?', j: 'Sentuh ikon **bintang** (☆) di atas tabel, lalu pilih di jendela Pilih peran: Siswa › jurusan › tingkat › kelas. Setiap kali halaman dibuka tanpa tautan khusus, kelas itu yang tampil. Sentuh bintang yang menyala (★) untuk melepasnya. Pengaturan ini hanya di perangkat itu.' },
-      { t: 'Jendela "Selamat datang" muncul terus. Bagaimana menghentikannya?', j: 'Pilih peran (Siswa, Guru, atau Lainnya), maka jendela tidak muncul lagi selama bintang tampilan awal menyala. **Nanti saja** menunda sampai besok. Menutup jendela tanpa memilih (sentuh di luar atau Esc) tidak menunda, jadi jendela muncul lagi saat halaman dibuka berikutnya. Jendela juga bisa dibuka kapan saja dengan menyentuh bintang yang mati.' },
-      { t: 'Saya bukan siswa atau guru. Pilih apa?', j: '**Lainnya**: Semua kelas, Semua guru, Semua ruang, atau **Pilih satu ruang** (daftar ruang per gedung). Pilihan itu menjadi tampilan awal seperti bintang.' },
-      { t: 'Bagaimana melihat jadwal guru tertentu?', j: 'Tab Guru, lalu pilih nama guru. Kotak berisi kelas, mapel, dan ruang.' },
-      { t: 'Bagaimana tahu ruang mana yang kosong?', j: 'Tab Ruang untuk satu ruang, atau tab Semua dengan baris Ruang. Bisa juga bertanya lewat kaca pembesar: "ruang yang kosong jam ke-3".' },
-      { t: 'Ke mana perginya pilihan baris, zoom, dan chip hari di tab Semua?', j: 'Dihapus supaya tampilan bersih. Tab Semua kini khusus semua kelas pada pekan berjalan. Semua guru dan semua ruang pindah ke tab Guru dan Ruang (kartu Semua di jendela pilih). Untuk satu hari, pakai tab Kelas, Guru, atau Ruang yang punya chip Sen–Jum.' },
-      { t: 'Tabel tab Semua terlalu lebar di ponsel, atau hanya tampil Senin.', j: 'Tabel memuat Senin sampai Jumat; geser ke samping dengan jari, kepala tabel dan kolom nama tetap menempel. Bila dulu Anda menyimpan tautan lama yang hanya menampilkan satu hari, kini tautan itu diabaikan: semua hari tampil. Muat ulang halaman bila masih Senin saja.' },
-      { t: 'Bagaimana melihat jadwal pekan depan atau tanggal tertentu?', j: 'Halaman selalu menampilkan pekan berjalan. Untuk pekan lain, sentuh ikon **kalender** kecil di bilah tab (sebelah kanan) dan pilih tanggalnya. Akhir pekan dilewati otomatis. Tombol "kembali ke pekan ini" muncul selama Anda berada di pekan lain. Kegiatan pekan itu dilihat di tab Kalender.' },
-      { t: 'Kenapa kelas saya diarsir atau berlabel PKL/UKK/ASAS?', j: 'Pada hari itu kelas Anda tidak belajar di sekolah sesuai jadwal. Labelnya alasan yang diisi admin.' },
-      { t: 'Apa arti kartu tentang libur?', j: '**Hari ini libur** muncul saat libur nasional atau cuti bersama (libur untuk semua kelas menurut kalender akademik). Di halaman satu kelas juga muncul kartu libur khusus tingkatnya, misalnya libur semester, selama pekan yang tampil terkena libur itu. Di tab Semua keterangan yang sama tampil sebagai satu baris kecil.' },
-      { t: 'Kenapa hari tertentu tidak ada jadwal sama sekali?', j: 'Hari itu libur untuk semua kelas menurut kalender akademik, atau di luar rentang semester. Spanduk di atas tabel menjelaskan alasannya.' },
-      { t: 'Bagaimana membaca isi kotak?', j: 'Baris kelas: mapel, guru, ruang. Baris guru: kelas, mapel, ruang. Baris ruang: kelas, mapel, guru. Sentuh kotak untuk rincian lengkap (waktu, jam ke-, nama).' },
-      { t: 'Di mana arti kode guru, mapel, dan ruang?', j: 'Di bawah tabel ada penjelasan kode untuk yang tampil di layar, dan pada PDF ada halaman Penjelasan kode.' },
-      { t: 'Di mana melihat siapa yang mengajar mapel tertentu, dan di kelas apa saja?', j: 'Di tab Semua, buka daftar **Mapel** pada penjelasan kode (tekan judulnya), lalu sentuh kode mapelnya: tampil guru pengampu beserta kelas dan JP-nya. Sebaliknya, buka daftar **Guru** lalu sentuh nama gurunya untuk melihat mapel dan kelas yang diajarnya. Angka JP menurut pekan yang sedang tampil, jadi pekan yang berisi libur atau kegiatan bisa lebih sedikit.' },
-      { t: 'Kenapa daftar Mapel dan Guru tersembunyi?', j: 'Supaya halaman tidak panjang. Tekan judul **Mapel** atau **Guru** untuk membukanya; tutup lagi dengan menekan judul yang sama. Ruang tetap tampil karena dipakai bersama denah.' },
-      { t: 'Kenapa ada mapel di kelompok "Belum dikategorikan"?', j: 'Kategori mapel (Normatif, Adaptif, atau jurusan) diisi admin di [[Master Data › Mapel]] pada kolom Kategori. Mapel yang belum diisi dan tidak dikenali dari kodenya tampil di kelompok itu; setelah diisi dan Terapkan, otomatis pindah ke kelompoknya. Penting: halaman publik membaca data TERBIT, jadi kategori baru di admin baru tampil setelah Terapkan. Guru ikut kategori mapel yang diampunya (isian "Mapel yang diampu"); guru tanpa isian itu tampil di Belum dikategorikan.' },
-      { t: 'Di mana letak ruangan?', j: 'Di tab Semua, bagian "Denah sekolah" di atas penjelasan kode (di HP menempel di atas layar). Di tab Ruang, lipatan "Denah sekolah dan ruang per gedung" (gedung ruang yang dipilih disorot). Sentuh gambar untuk layar penuh; cubit atau tombol + / − untuk memperbesar.' },
-      { t: 'Apa arti huruf kecil berwarna di samping kode ruang?', j: 'Penanda jenis ruang dari Master Data: K = ruang kelas (teori), P = ruang praktik, L = laboratorium, Lp = lapangan, U = ruang lain (bukan ruang belajar). Hanya jenis yang tampil di jadwal itu yang dijelaskan di bawah daftar ruang.' },
-      { t: 'Saya sudah mengubah nama ruang di Master Data, tetapi halaman publik masih nama lama.', j: 'Halaman publik membaca data versi terbit. Nama, jenis, dan kode ruang (juga guru dan mapel) ikut berubah setelah admin menekan Terapkan; Sinkron saja tidak mengubah halaman publik.' },
-      { t: 'Kenapa keterangan di bawah tabel kadang tidak menyebut kelompok paralel?', j: 'Keterangan hanya menjelaskan yang ada di tampilan itu. Bila pada hari/pekan yang dilihat tidak ada kelompok paralel, tanda + tidak dijelaskan; begitu pula kalimat tentang jam yang digabung atau penomoran jam yang berbeda.' },
-      { t: 'Tombol Kembali di HP menutup aplikasi saat saya membuka denah atau jendela lain?', j: 'Tidak lagi: selama penampil zoom (denah/skema), jendela pilih, Cetak, Tanya, atau sambutan terbuka, tombol atau gestur Kembali hanya menutup jendela itu. Kembali sekali lagi baru meninggalkan halaman.' },
-      { t: 'Bagaimana melihat skema jam (jam masuk, istirahat)?', j: 'Di atas tabel tampil poster mini skema jam yang sedang berlaku. Sentuh posternya (atau tombol Perbesar) untuk membuka layar penuh; geser dan zoom seperti denah untuk membaca jam ke-, waktu, dan durasi. Bila pekan itu memakai skema khusus karena ada kegiatan, tampil tanda "Skema khusus pekan ini".' },
-      { t: 'Apakah tautan bisa dibagikan?', j: 'Ya. Alamat halaman ikut berubah sesuai tab, kelas/guru/ruang, tanggal, dan tampilan yang dipilih. Salin alamatnya dari peramban.' },
-      { t: 'Bagaimana melihat kalender akademik?', j: 'Tab Kalender. Pilih Per bulan atau Setahun. Sentuh tanggal untuk rincian. Menjelajah bulan atau tahun tidak mengubah pekan jadwal di tab lain. Kegiatan yang mengubah jadwal punya tombol "Lihat jadwal" yang membawa Anda ke jadwal pekan itu.' },
+      { t: 'Bagaimana melihat jadwal kelas saya?', j: 'Tab **Kelas**, lalu pilih kelas Anda.' },
+      { t: 'Bagaimana agar kelas saya langsung tampil?', j: 'Sentuh bintang **☆** di bilah tab, lalu pilih peran dan kelas. Sentuh bintang **★** untuk melepasnya. Tersimpan di perangkat itu saja.' },
+      { t: 'Jendela "Selamat datang" muncul terus.', j: 'Pilih peran Anda. **Nanti saja** hanya menunda sampai besok.' },
+      { t: 'Saya bukan siswa atau guru. Pilih apa?', j: '**Lainnya**: semua kelas, semua guru, semua ruang, atau satu ruang.' },
+      { t: 'Bagaimana melihat jadwal guru tertentu?', j: 'Tab **Guru**, ketik nama atau kodenya.' },
+      { t: 'Ruang mana yang kosong?', j: 'Ketuk kaca pembesar lalu tulis "ruang yang kosong jam ke-3", atau lihat tab **Ruang**.' },
+      { t: 'Bagaimana melihat pekan atau tanggal lain?', j: 'Sentuh **kalender kecil** di bilah tab, lalu pilih tanggal. Tombol **kembali ke pekan ini** muncul selama Anda di pekan lain.' },
+      { t: 'Kenapa kelas saya berlabel PKL, UKK, atau ASAS?', j: 'Pada hari itu kelas tersebut tidak belajar seperti biasa di sekolah.' },
+      { t: 'Apa arti kartu libur?', j: '**Hari ini libur** = semua libur. Di halaman kelas juga tampil libur khusus tingkat, misalnya libur semester.' },
+      { t: 'Kenapa suatu hari tidak ada jadwal?', j: 'Hari itu libur atau di luar semester. Keterangannya tertulis pada tabel.' },
+      { t: 'Bagaimana membaca isi kotak?', j: 'Di kelas: mapel, guru, ruang. Di guru: kelas, mapel, ruang. Di ruang: kelas, mapel, guru. Sentuh kotak untuk rincian.' },
+      { t: 'Di mana arti kode guru, mapel, dan ruang?', j: 'Di bawah tabel. Tekan judul **Mapel** atau **Guru** untuk membukanya.' },
+      { t: 'Siapa wali kelas atau guru wali?', j: 'Tab **Kelas** (di bawah jadwal), atau tab **Semua** pada bagian **Wali kelas & guru wali**.' },
+      { t: 'Apa arti huruf K, P, L, Lp, U di samping ruang?', j: 'K = ruang kelas, P = ruang praktik, L = laboratorium, Lp = lapangan, U = ruang lain.' },
+      { t: 'Di mana letak ruangan?', j: 'Lihat **denah sekolah** di bawah jadwal, lalu sentuh untuk memperbesar.' },
+      { t: 'Bagaimana melihat jam masuk dan istirahat?', j: 'Sentuh poster skema jam di atas tabel, atau tombol **Perbesar**.' },
+      { t: 'Bagaimana melihat kalender akademik?', j: 'Tab **Kalender**, per bulan atau setahun. Sentuh tanggal untuk rincian.' },
+      { t: 'Bisakah tautan jadwal dibagikan?', j: 'Bisa. Salin alamat di peramban; alamatnya mengikuti kelas, guru, atau ruang yang dibuka.' },
     ],
   },
   {
@@ -525,26 +597,22 @@ export const KATEGORI: KategoriTanya[] = [
     judul: 'Tanya jadwal (kaca pembesar)',
     pembaca: 'umum',
     butir: [
-      { t: 'Pertanyaan apa saja yang dimengerti?', j: 'Jadwal kelas/guru/ruang (hari ini, besok, nama hari, tanggal, pekan ini), apakah seseorang atau ruang sedang kosong, guru atau ruang yang kosong pada jam tertentu, guru di kelas tertentu, jam mengajar dan jumlah JP, serta kegiatan dan libur dari kalender. Contoh: "Jadwal XI TE 2 hari ini", "Apakah Pak Benny sekarang kosong?", "Guru yang kosong jam ke-3", "Ruang G3 besok jam 08.00", "Kapan UKK?", "Libur bulan Desember".' },
-      { t: 'Apakah Tanya jadwal memakai AI atau internet?', j: 'Tidak. Jawaban dihitung di perangkat dari data jadwal yang sama dengan tabel, jadi tetap bekerja saat luring (bila halaman sudah pernah dibuka).' },
-      { t: 'Bagaimana tahu pertanyaan saya dipahami dengan benar?', j: 'Setiap jawaban memuat "Dipahami sebagai ..." yang menyebut kelas/guru/ruang dan waktu yang dibaca.' },
-      { t: 'Pertanyaan saya tidak dimengerti.', j: 'Tanya jadwal mengenali pola kalimat, bukan bahasa bebas. Sebut nama kelas persis (mis. XI TE 2), kode atau nama guru, kode ruang, dan waktu. Salah ketik kecil pada kata perintah dikoreksi, tetapi nama orang dan ruang tidak.' },
-      { t: '"Minggu ini" dibaca hari Minggu?', j: 'Tidak. "Minggu ini", "pekan ini", dan "minggu depan" dibaca sebagai pekan. Hari Minggu hanya bila ditulis "hari minggu" atau "ahad".' },
+      { t: 'Apa saja yang bisa ditanyakan?', j: 'Jadwal kelas, guru, atau ruang; siapa atau ruang mana yang kosong; kegiatan dan libur. Contoh: "Jadwal XI TE 2 hari ini", "Ruang G3 besok jam 08.00", "Kapan UKK?".' },
+      { t: 'Apakah perlu internet?', j: 'Tidak, selama halaman sudah pernah dibuka. Jawaban dihitung di perangkat Anda.' },
+      { t: 'Pertanyaan saya tidak dimengerti.', j: 'Sebut nama kelas persis (mis. XI TE 2), nama atau kode guru, atau kode ruang, lalu waktunya.' },
     ],
   },
   {
     id: 'publik-cetak',
-    judul: 'Cetak, PDF, dan pasang aplikasi',
+    judul: 'Cetak dan pasang',
     pembaca: 'umum',
     butir: [
-      { t: 'Bagaimana mencetak jadwal?', j: 'Tekan ikon printer di kepala halaman. Di jendela Cetak pilih **Cetak**: Semua (rekap satu halaman), Kelas (semua, per tingkat, per jurusan, atau satu per satu), Guru, atau Ruang; lalu tampilan (Bawaan atau Timetable), kertas (A4 atau F4), dan kotak lampiran (rekap semua kelas, denah + keterangan). Tekan Buat PDF, lalu buka atau unduh hasilnya.' },
-      { t: 'Apa itu rekap satu halaman?', j: 'Semua kelas × semua hari dalam satu halaman landscape; tinggi baris direnggangkan agar tabel mengisi satu lembar penuh (guru dibagi ke beberapa halaman bila tidak muat). Halaman Penjelasan kode dan denah ikut di belakangnya bila lampiran denah + keterangan disertakan.' },
-      { t: 'Bagaimana susunan halaman Penjelasan kode di PDF?', j: 'Satu halaman penuh, dibaca dari kiri: Guru, lalu Mapel dan kegiatan (disusul kelas tidak belajar di sekolah), lalu denah sekolah sebesar mungkin dengan daftar Ruang beserta penanda jenisnya tepat di bawah denah. Tiap kelompok dipisah garis tegas. Ukuran huruf dipilih otomatis agar semua muat; bila data sangat banyak, sisanya berlanjut ke halaman berikutnya.' },
-      { t: 'Apa beda tampilan Bawaan dan Timetable?', j: 'Bawaan mengikuti tabel di layar (hari ke samping, warna per mapel). Timetable meniru tata letak aSc Timetable (hari ke bawah, kotak bergaris hitam).' },
-      { t: 'Kelas yang sedang PKL ikut tercetak?', j: 'Bawaannya dilewati. Centang "Sertakan kelas yang tidak belajar" di jendela Cetak bila ingin ikut.' },
-      { t: 'Ikon printer tidak muncul.', j: 'Ikon itu disembunyikan di tab Kalender. Pindah ke tab lain.' },
-      { t: 'Bagaimana memasang aplikasi di ponsel?', j: 'Android/Chrome: tekan tombol Pasang di kepala halaman. iPhone/iPad: buka di Safari, ketuk Bagikan, lalu Tambahkan ke Layar Utama. Tombol Pasang hilang bila aplikasi sudah terpasang.' },
-      { t: 'Apakah bisa dibuka tanpa sinyal?', j: 'Bisa, untuk jadwal terakhir yang pernah dimuat di perangkat itu. Saat daring, aplikasi selalu mengambil data terbaru lebih dulu.' },
+      { t: 'Bagaimana mencetak jadwal?', j: 'Ikon printer, pilih Semua, Kelas, Guru, atau Ruang, pilih tampilan dan kertas, lalu **Buat PDF**.' },
+      { t: 'Apa beda tampilan Bawaan dan Timetable?', j: 'Bawaan seperti di layar (hari ke samping). Timetable: hari ke bawah, kotak bergaris hitam.' },
+      { t: 'Kelas yang sedang PKL ikut tercetak?', j: 'Tidak, kecuali **Sertakan kelas yang tidak belajar** dicentang.' },
+      { t: 'Ikon printer tidak muncul.', j: 'Ikon itu tidak ada di tab Kalender. Pindah ke tab lain.' },
+      { t: 'Bagaimana memasang aplikasi di ponsel?', j: 'Android: tombol **Pasang**. iPhone/iPad: buka di Safari, **Bagikan**, lalu **Tambahkan ke Layar Utama**.' },
+      { t: 'Bisakah dibuka tanpa sinyal?', j: 'Bisa, untuk jadwal terakhir yang pernah dibuka di perangkat itu.' },
     ],
   },
   {
@@ -571,7 +639,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Apakah perubahan saya tersimpan otomatis?', j: 'Ya, di peramban perangkat ini, sesaat setelah tiap perubahan. Tidak ada tombol Simpan.' },
       { t: 'Kenapa perubahan saya tidak ada di laptop lain?', j: 'Draf hanya tersimpan di peramban tempat Anda bekerja. Tekan ⇅ Sinkron dan kirim ke GitHub, lalu di laptop lain Sinkron dan ambil dari GitHub. Atau pakai Ekspor JSON / Impor JSON.' },
       { t: 'Bagaimana membatalkan perubahan?', j: 'Tombol ↶ Urungkan atau Ctrl+Z; ↷ Ulangi atau Ctrl+Y (Ctrl+Shift+Z). Sampai 100 langkah terakhir pada sesi ini. Memuat ulang halaman menghapus riwayat urungkan, tetapi tidak menghapus draf.' },
-      { t: 'Bagaimana bila draf saya rusak atau hilang?', j: 'Aplikasi tidak lagi diam-diam memakai data bawaan. Spanduk menawarkan "Muat dari GitHub" atau "Pakai data bawaan". Draf yang rusak diamankan lebih dulu. Paket Ekspor JSON yang pernah Anda unduh juga bisa diimpor.' },
+      { t: 'Bagaimana bila draf saya rusak atau hilang?', j: 'Aplikasi tidak pernah diam-diam memakai data bawaan. Spanduk menawarkan "Muat dari GitHub" atau "Pakai data bawaan". Draf yang rusak diamankan lebih dulu. Paket Ekspor JSON yang pernah Anda unduh juga bisa diimpor.' },
       { t: 'Membersihkan data situs di peramban, apa akibatnya?', j: 'Draf, dataset tersimpan, brankas, dan riwayat Asisten di perangkat itu terhapus. Data di GitHub (yang pernah disinkron atau diterapkan) tetap ada. Biasakan Sinkron atau Ekspor JSON sebelumnya.' },
       { t: 'Apa itu dataset tersimpan?', j: 'Salinan draf bernama di peramban ini ([[Master Data › Data]]), mis. untuk menyimpan semester lama. Bisa dimuat, ditimpa, diganti nama, dan dihapus. Dataset tidak ikut Sinkron, tetapi ikut paket Ekspor JSON.' },
       { t: 'Bagaimana mengembalikan sebagian data ke bawaan?', j: '[[Master Data › Data]] › Kembali ke bawaan › pilih bagian yang dicentang (mis. hanya Skema jam). Bagian lain tidak berubah. Kombinasi yang tidak konsisten (mis. jadwal tanpa beban) ditolak dengan penjelasan. Bisa diurungkan.' },
@@ -636,7 +704,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Bagaimana memecah mapel panjang (8, 10, 17 JP) agar guru tidak seharian di satu kelas?', j: '[[Periode & Jadwal › Beban]] › klik kolom Pola pertemuan (▾) di baris mapel itu: ketik mis. 5+5+7 atau 4+4+4+5, atau tekan tombol Pecah rata (mis. 4+4+4+5 = paling banyak 5 JP per pertemuan). Baris "Sudah dipakai" menampilkan pola yang sudah Anda pakai di beban lain dengan JP yang sama (paling sering di depan, ×n = berapa beban), jadi cukup diklik. Lalu Susun dari nol. Tiap pertemuan jadi satu blok, dan dua pertemuannya di hari yang sama sangat dihindari. Pola tampil sebagai lencana di baris beban. Untuk satu hari saja, pakai Pecah kartu atau Geser per 1 JP di grid.' },
       { t: 'Pola sudah diisi tetapi hasilnya tidak berubah?', j: 'Pola dipakai saat penyusun membuat pertemuan baru: jalankan Susun dari nol. Cara Lengkapi dan Pertahankan mempertahankan blok yang sudah ada di grid. Pastikan juga jumlah pola sama dengan JP beban (pemeriksaannya hijau) dan beban bukan kelompok paralel.' },
       { t: 'Apa itu beban non-tatap-muka?', j: 'Beban yang dihitung dalam JP guru tetapi tidak menempati jam di jadwal, mis. pembimbing PKL.' },
-      { t: 'Bagaimana tampilan tab Beban sekarang?', j: 'Satu baris per mapel: Mapel, Guru, JP, Pola pertemuan, Terjadwal, Lainnya, dan ⋯. Mapel, guru, dan JP diubah langsung di baris dan tersimpan otomatis. Lencana di kolom Lainnya (👥 tim teaching, ∥ paralel, ★ ruang, NTM non-tatap-muka) membuka detail bila diklik.' },
+      { t: 'Bagaimana membaca tab Beban?', j: 'Satu baris per mapel: Mapel, Guru, JP, Pola pertemuan, Terjadwal, Lainnya, dan ⋯. Mapel, guru, dan JP diubah langsung di baris dan tersimpan otomatis. Lencana di kolom Lainnya (👥 tim teaching, ∥ paralel, ★ ruang, NTM non-tatap-muka) membuka detail bila diklik.' },
       { t: 'Di mana pengaturan tim teaching, paralel, dan ruang sebuah beban?', j: 'Menu ⋯ › Detail… di baris beban. Detail tampil di panel samping (menggantikan Rekap JP per guru sementara); tutup dengan ✕ untuk kembali ke rekap.' },
       { t: 'Bagaimana menghapus beban?', j: 'Menu ⋯ › Hapus beban… di baris beban, lalu konfirmasi. Dialog menyebut berapa jam yang sudah terjadwal (slotnya ikut terhapus). Tidak ada lagi tombol hapus langsung di baris, sehingga tidak terhapus karena salah klik. Bila terlanjur, tekan Urungkan (Ctrl+Z).' },
       { t: 'Bagaimana menyalin satu beban ke kelas lain?', j: 'Menu ⋯ › Salin ke kelas lain…, centang kelas tujuan, lalu Salin. Yang disalin: mapel, guru, JP, pola, kelompok paralel, tim teaching. Aturan ruang tidak ikut (atur di tab Ruang). Kelas yang sudah punya mapel itu tampil abu-abu dan dilewati.' },
@@ -674,10 +742,10 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Apa arti C di matriks Mapel terikat ruang dan Guru?', j: 'Cadangan: mapel (atau beban guru) itu memakai ruang tersebut hanya bila ruang pilihan utamanya penuh di jam itu. Sesudah menyusun, pertemuan di ruang Cadangan dipindah ke ruang pilihan utama yang kosong bila kelasnya tidak jadi lebih sering pindah ruang.' },
       { t: 'Apa beda Utama, Boleh, Cadangan, dan Tidak boleh?', j: 'Utama = ruang induk kelas sepanjang hari. Boleh = boleh dipakai, termasuk di luar jenis ruang mapel. Cadangan = hanya bila ruang lain penuh. Tidak boleh = dilarang.' },
       { t: 'Aturan mana yang menang bila bertentangan?', j: 'Lapisan kegiatan menimpa semester, semester menimpa Master. Dalam satu lapisan: kelas tertentu > angkatan + jurusan > angkatan saja atau jurusan saja > semua kelas. Bila aturan guru bertentangan dengan aturan kelas, muncul peringatan "Perlu diperiksa".' },
-      { t: 'Saya memindah Ruang utama kelas di kegiatan, kenapa ruang lama masih bercentang hijau?', j: 'Sejak 17 Des 2026 tidak lagi. Dulu ruang Utama warisan semester diam-diam turun menjadi Boleh (✓) dan tidak bisa dihapus. Kini ruang Utama lama kembali ke keadaannya sebelum dijadikan Utama (biasanya kosong). Bila sel masih bercentang dan berbingkai kuning, itu aturan Boleh yang memang tersimpan di lapisan ini: hapus dengan kuas Ikut induk. Memilih "—" di kolom Ruang utama sengaja menulis Boleh yang terlihat untuk menahan Utama warisan.' },
+      { t: 'Saya memindah Ruang utama kelas di kegiatan, kenapa ruang lama masih bercentang hijau?', j: 'Ruang Utama lama kembali ke keadaannya sebelum dijadikan Utama (biasanya kosong). Bila sel masih bercentang dan berbingkai kuning, itu aturan Boleh yang memang tersimpan di lapisan ini: hapus dengan kuas Ikut induk. Memilih "—" di kolom Ruang utama sengaja menulis Boleh yang terlihat untuk menahan Utama warisan.' },
       { t: 'Apa arti lencana "ruang Utama dipakai lebih dari satu kelas" dan sel merah?', j: 'Beberapa kelas punya ruang Utama yang sama sehingga berebut; selnya merah dan pilihan Ruang utama kelas itu bergaris merah. Tombol "Bagi ruang Utama tanpa berebut" di bawah peta membantu membaginya.' },
       { t: 'Apa fungsi sakelar "Ruang Utama mengalahkan ruang prioritas mapel dan aturan guru"?', j: 'Bila menyala, kelas tetap di ruang Utamanya walau mapel atau gurunya punya ruang prioritas. Matikan bila mapel praktik harus tetap ke bengkel/lab.' },
-      { t: 'Bagaimana mengisi aturan dari jadwal yang sudah ada?', j: 'Tombol "Isi dari jadwal yang tampil" di bawah peta (di Master: "Isi dari riwayat aSc"): Utama = ruang non-teori paling sering dipakai kelas, Boleh = ruang lain yang pernah dipakai. Periksa sebelum disimpan.' },
+      { t: 'Bagaimana mengisi aturan dari jadwal yang sudah ada?', j: 'Tombol "Isi dari jadwal yang tampil" di bawah peta (di Master: "Isi dari semua jadwal"): Utama = ruang non-teori paling sering dipakai kelas, Boleh = ruang lain yang pernah dipakai. Periksa sebelum disimpan.' },
       { t: 'Apa arti angka dan tanda ~ di matriks Mapel dan Guru?', j: 'Mapel × ruang: angka = urutan ruang prioritas, × = tidak boleh. Guru × ruang: ✓ = boleh, × = tidak boleh, ~ = berbeda antarkelas karena ada aturan khusus kelas (lihat jendela detail).' },
       { t: 'Apa arti sel berbingkai kuning putus-putus di matriks Mapel?', j: 'Ada aturan untuk mapel dan ruang itu pada lingkup lain dari yang sedang dipilih (satu kelas, guru tertentu, atau beberapa kelas/jurusan sekaligus). Klik sel untuk melihat aturannya; "Buka lingkup ini" memindahkan Anda ke lingkup itu (termasuk beberapa angkatan/jurusan sekaligus) agar bisa disunting. Tidak ada lagi lencana +N.' },
       { t: 'Bagaimana tahu kenapa mapel tertentu selalu di ruang tertentu?', j: '[[Periode & Jadwal › Ruang › Mapel terikat ruang]]: pilih kelasnya di Berlaku untuk, sel menampilkan hasil akhir kelas itu. Uraian lengkap semua pembatas beserta asalnya ada di [[Periode & Jadwal › Ruang › Pemeriksaan]] › Aturan ruang yang berlaku.' },
@@ -698,7 +766,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Apa fungsi "Kembalikan ke induk"?', j: 'Menghapus semua pengaturan ruang khusus di semester/kegiatan yang dibuka sehingga sepenuhnya mengikuti induk. Bisa diurungkan.' },
       { t: 'Apakah profil ruang ikut Sinkron ke GitHub?', j: 'Ya. Profil tampil sebagai butir bagian Ruang di jendela Sinkron, sama seperti Akses ruang Master.' },
       { t: 'Bagaimana melepas ruang prioritas mapel warisan hanya untuk kegiatan ini?', j: '[[Periode & Jadwal › Ruang › Mapel terikat ruang]] › klik nama mapel › "Lepas prioritas induk di sini". Mapel itu bebas memilih ruang selama kegiatan ini; induk tidak berubah.' },
-      { t: 'Muncul kartu "Masih ada pengaturan ruang lama".', j: 'Data (mis. berkas lama atau data bawaan aSc) masih membawa pengaturan ruang cara lama. Tekan "Lihat apa yang akan dipindah", lalu "Pindahkan sekarang". Bisa diurungkan.' },
+      { t: 'Muncul kartu "Masih ada pengaturan ruang lama".', j: 'Data (mis. berkas lama atau data bawaan) masih membawa pengaturan ruang cara lama. Tekan "Lihat apa yang akan dipindah", lalu "Pindahkan sekarang". Bisa diurungkan.' },
       { t: 'Apa itu kolom "Hanya ruang… (cara lama)" di Mapel/Rombel?', j: 'Pengaturan lama yang masih terbaca. Kolom itu hanya tampil bila masih ada isinya; pindahkan ke Akses ruang dengan kartu Pindahkan.' },
       { t: 'Ruang prioritas yang menempel di beban?', j: 'Ruang prioritas per beban kini disimpan sebagai aturan mapel di Akses ruang. Di detail beban tampil nilai yang berlaku; mengubahnya menulis aturan mapel pada periode itu. Sakelar "Abaikan ruang prioritas semua beban pada periode ini" ada di panel Aturan ruang yang berlaku.' },
     ],
@@ -768,6 +836,8 @@ export const KATEGORI: KategoriTanya[] = [
     judul: 'Terapkan dan Sinkron',
     pembaca: 'admin',
     butir: [
+      { t: 'Kenapa ada mapel di kelompok "Belum dikategorikan" di halaman publik?', j: 'Isi kolom Kategori di [[Master Data › Mapel]], lalu Terapkan. Guru mengikuti kategori mapel pada isian "Mapel yang diampu".' },
+      { t: 'Nama ruang sudah diubah, tetapi halaman publik masih nama lama.', j: 'Halaman publik membaca data versi terbit. Tekan Terapkan; Sinkron saja tidak mengubah halaman publik.' },
       { t: 'Apa beda Terapkan dan Sinkron?', j: 'Terapkan menerbitkan versi publik yang tersaring (data/terbit/jadwal.json). Sinkron menyimpan seluruh data kerja admin (data/admin/proyek.json) agar bisa dipakai di perangkat lain. Keduanya ke repo GitHub yang sama, tetapi berkas berbeda.' },
       { t: 'Bisakah menerapkan tanpa membuka tab Terapkan?', j: 'Bisa. Di [[Jadwal Berlangsung]], tombol hijau **Terapkan** muncul di samping lencana "Belum diterapkan". Jendela kecilnya berisi pemeriksaan bentrok, PIN bila brankas terkunci, dan catatan perubahan untuk pesan commit. Tombol itu tidak muncul bila draf sudah sama dengan yang tayang.' },
       { t: 'Arti LOKAL, TERKUNCI, dan TERSAMBUNG di tombol Sinkron?', j: 'LOKAL (abu-abu): perangkat ini tidak punya token GitHub; draf hanya di peramban ini, tetapi Sinkron tetap bisa mengambil data dari GitHub. TERKUNCI (kuning): token tersimpan tetapi PIN belum dimasukkan pada sesi ini. TERSAMBUNG (hijau): token terbuka, Sinkron bisa mengirim ke GitHub. Fungsi klik sama dalam ketiga keadaan.' },
@@ -824,7 +894,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Apa yang diganti saat menerapkan impor Excel?', j: 'Guru, mapel, rombel, dan beban diganti; jadwal dikosongkan. Ruang, skema, dan kalender dipertahankan. Simpan dataset atau Ekspor JSON dulu.' },
       { t: 'Bagaimana mengubah kode guru/mapel hasil impor?', j: 'Di pratinjau impor, sebelum Terapkan. Setelahnya di Master Data.' },
       { t: 'Bagaimana mengekspor jadwal ke Excel?', j: 'Tombol Ekspor di kepala admin, pilih Excel: lembar Kelas, Guru, Ruang, Daftar, Beban guru, Kode untuk pekan acuan.' },
-      { t: 'Di mana tab Impor Excel?', j: 'Sekarang lewat tombol [[Impor › Excel]] di kepala admin. Tombol Impor › JSON untuk memulihkan cadangan atau berkas admin dari GitHub.' },
+      { t: 'Di mana Impor Excel?', j: 'Lewat tombol [[Impor › Excel]] di kepala admin. Tombol Impor › JSON untuk memulihkan cadangan atau berkas admin dari GitHub.' },
       { t: 'Apa isi Ekspor JSON?', j: 'Paket cadangan lengkap: draf, dataset tersimpan, pengaturan dan riwayat Asisten, penanda sinkron, dan (bila dicentang) brankas terenkripsi.' },
       { t: 'Bagaimana memindah semua data ke perangkat baru?', j: 'Ekspor JSON di perangkat lama (centang brankas bila ingin membawa token GitHub), lalu Impor JSON di perangkat baru. Kunci API Gemini dimasukkan lagi di perangkat baru. Atau cukup Sinkron bila hanya draf.' },
     ],

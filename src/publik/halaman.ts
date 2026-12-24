@@ -300,7 +300,7 @@ function infoTanpaJadwal(mode: ModeP, hari: HariP[]): string {
   const penyebab = alasan.length
     ? `<p class="mt-1">Pekan ini ${alasan.map((a) => `<b>${esc(a)}</b>`).join(', ')}.</p>`
     : `<p class="mt-1">Tidak ada pelajaran yang terjadwal untuk ${subjek} pada pekan ini.</p>`;
-  return `<div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-5 text-center text-sm text-slate-600" role="status"><div class="font-semibold text-tinta">Tidak ada jadwal pekan ini</div>${penyebab}<p class="mt-2 text-xs text-abu">Pilih pekan lain lewat ikon kalender di pojok kanan atas, atau lihat tab Kalender untuk kegiatan sekolah.</p></div>`;
+  return `<div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-5 text-center text-sm text-slate-600" role="status"><div class="font-semibold text-tinta">Tidak ada jadwal pekan ini</div>${penyebab}<p class="mt-2 text-xs text-abu">Pilih pekan lain lewat ikon kalender di sebelah kanan baris tab, atau lihat tab Kalender untuk kegiatan sekolah.</p></div>`;
 }
 
 export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
@@ -539,7 +539,7 @@ function bagianKode(p: Proyek, k: Keadaan, jenis: 'm' | 'g', daftar: Map<string,
       const o = terbuka.has(id);
       return `<div class="border-t border-slate-100"><button type="button" data-aksi="ketDetail" data-v="${esc(id)}" aria-expanded="${o}" class="flex min-h-9 w-full items-center gap-2 py-0.5 text-left text-xs"><span class="inline-flex shrink-0">${panahBuka(o, false)}</span><span class="${jenis === 'm' ? 'w-14' : 'w-12'} shrink-0 whitespace-nowrap text-[13px] font-bold text-slate-800">${esc(kode)}</span><span class="min-w-0 text-[13px] text-slate-600 ${o ? 'font-semibold text-slate-800' : ''}">${esc(nama)}</span></button>${o ? `<div class="mb-1 ml-5 rounded-lg bg-slate-50 px-2 py-1 text-[11px]">${detailKode(p, pg, jenis, kode)}</div>` : ''}</div>`;
     }).join('');
-    return `<div class="mt-1.5"><div class="text-[10.5px] font-bold uppercase tracking-wide text-navy-600">${g} <span class="font-normal normal-case text-slate-400">(${xs.length})</span></div><div>${rows}</div>${g === 'Belum dikategorikan' ? `<div class="text-[10px] text-slate-400">${jenis === 'm' ? 'Kategori diisi admin di Master Data › Mapel.' : 'Guru tanpa "Mapel yang diampu" di Master Data.'}</div>` : ''}</div>`;
+    return `<div class="mt-1.5"><div class="text-[10.5px] font-bold uppercase tracking-wide text-navy-600">${g} <span class="font-normal normal-case text-slate-400">(${xs.length})</span></div><div>${rows}</div></div>`;
   }).join('');
   return `<div class="mt-2 border-t border-slate-100 pt-2">${tombol}${baris}<div class="mt-1.5 text-[10px] text-slate-400">Sentuh nama untuk melihat pengampu dan kelasnya (JP menurut pekan yang tampil).</div></div>`;
 }
@@ -718,7 +718,6 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
     ciri.gabung && 'Jam berurutan dengan guru dan mapel yang sama digabung.',
     ciri.blok && 'Sentuh kotak untuk detail.',
     total > lebar && 'Geser tabel untuk melihat bagian lain.',
-    tampil.length > 1 && (k.zoom === 'peta' ? 'Pilih satu hari untuk melihat isi kotak.' : 'Pilih satu hari atau tombol Peta untuk ringkasan.'),
   ]);
   const legenda = legendaKode(p, k, m, tampil, mode, true);
   // hari ini terbuka lebih dulu: tabel digulir agar kolom hari ini tepat di sebelah kolom nama (bila pekan yang tampil memuat hari ini)

@@ -188,7 +188,7 @@ export function renderSusun(k: Konteks): string {
       <div class="flex flex-wrap items-center gap-3"><div class="text-base font-bold">Hasil: ${h.terjadwal} dari ${h.total} JP tertempatkan</div><div class="text-xs text-slate-500">0 bentrok · ${(h.ms / 1000).toFixed(1)} dtk · biaya kerapian ${h.biaya} (makin kecil makin rapi)</div>
         <div class="ml-auto flex gap-2"><button class="tombol !bg-emerald-600 !text-white" data-aksi="susunTerapkan">Terapkan ke jadwal</button><button class="tombol" data-aksi="susunBuang">Buang</button></div></div>
       ${selisihHtml}${kapasitas}${sisa}${pindahHtml}
-      <div class="mt-2 text-xs text-slate-500">Menerapkan dapat dibatalkan dengan Urungkan. Hasil dilihat dulu di tab Grid Jadwal setelah diterapkan.</div></div>`;
+      <div class="mt-2 text-xs text-slate-500">Menerapkan dapat dibatalkan dengan Urungkan. Hasil dilihat dulu di Periode & Jadwal (Grid jadwal) setelah diterapkan.</div></div>`;
   }
   void TINGKAT_BOBOT;
   const ringkasMode = { nol: 'Susun dari nol', lengkapi: 'Lengkapi', pertahankan: 'Pertahankan jadwal', induk: 'Mulai dari jadwal induk' }[st.mode];

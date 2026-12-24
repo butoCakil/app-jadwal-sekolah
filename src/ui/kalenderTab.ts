@@ -70,7 +70,7 @@ function kotakBulan(k: Konteks, bulan: string): string {
       .map((g) => `<i class="inline-block h-2.5 w-2.5 rounded-full" style="background:${WARNA[g.jenis].titik}" title="${esc(`${g.jenis}: ${g.nama}`)}"></i>`)
       .join('');
     sel.push(`<button data-aksi="kalPilih" data-tgl="${tgl}" class="relative flex min-h-[58px] flex-col items-stretch gap-0.5 rounded-lg border p-1 text-left ${bg} ${pilih ? 'border-navy-600 ring-2 ring-navy-600/40' : 'border-slate-200 hover:border-slate-400'}">
-      <div class="flex items-center justify-between"><span class="text-xs font-semibold ${tgl === hariIni ? 'rounded-full bg-navy-600 px-1.5 text-white' : !kerja || libur ? 'text-red-600' : 'text-slate-700'}">${d}</span>${acuan ? '<span class="rounded bg-sky-100 px-1 text-[9px] font-bold text-sky-700" title="Tanggal acuan: Grid Jadwal menampilkan pekan yang memuat tanggal ini">grid</span>' : ''}</div><div class="flex flex-wrap items-center gap-1">${titik}${keg.length > 6 ? `<span class="text-[10px] text-slate-500">+${keg.length - 6}</span>` : ''}</div></button>`);
+      <div class="flex items-center justify-between"><span class="text-xs font-semibold ${tgl === hariIni ? 'rounded-full bg-navy-600 px-1.5 text-white' : !kerja || libur ? 'text-red-600' : 'text-slate-700'}">${d}</span>${acuan ? '<span class="rounded bg-sky-100 px-1 text-[9px] font-bold text-sky-700" title="Tanggal acuan: Grid jadwal menampilkan pekan yang memuat tanggal ini">grid</span>' : ''}</div><div class="flex flex-wrap items-center gap-1">${titik}${keg.length > 6 ? `<span class="text-[10px] text-slate-500">+${keg.length - 6}</span>` : ''}</div></button>`);
   }
   return `<div class="mb-2 flex items-center gap-2"><button class="tombol !px-2" data-aksi="kalBulan" data-bulan="${geserBulan(bulan, -1)}">‹</button>
       <div class="min-w-36 text-center text-base font-bold">${NAMA_BULAN_PANJANG[m - 1]} ${y}</div>
@@ -104,7 +104,7 @@ function infoTanggal(k: Konteks, tgl: string): string {
           <div class="mt-1.5 flex flex-wrap gap-1.5"><button class="tombol !px-2 !py-0.5 !text-xs" data-aksi="kegBuka" data-id="${esc(g.id)}">${g.jenis === 'libur' || g.agenda ? 'Ubah' : 'Buka jadwal kegiatan'}</button>${tombolMasuk(g)}</div></div>`).join('')
       : '<div class="text-sm text-slate-500">Tidak ada kegiatan.</div>'}</div>
     <div class="mt-3 flex flex-wrap gap-2"><button class="tombol-utama" data-aksi="kegBaru" data-tgl="${tgl}">+ Kegiatan pada tanggal ini</button>
-      <button class="tombol" data-aksi="acuanGrid" data-tgl="${tgl}">Lihat di Grid Jadwal</button></div>`;
+      <button class="tombol" data-aksi="acuanGrid" data-tgl="${tgl}">Lihat di Grid jadwal</button></div>`;
 }
 
 const tglSingkat = (iso: string): string => {
@@ -441,7 +441,7 @@ export function klikKalender(k: Konteks, el: HTMLElement): boolean {
       if (!g) return true;
       aturPeriodeAktifUI(k, g);
       k.ubah((x) => void (x.periodeAktifId = g.id));
-      k.lapor(`Periode aktif: ${g.nama}. Grid Jadwal menampilkan pekan ${k.ui.tanggal}.`);
+      k.lapor(`Periode aktif: ${g.nama}. Grid jadwal menampilkan pekan ${k.ui.tanggal}.`);
       return true;
     }
   }

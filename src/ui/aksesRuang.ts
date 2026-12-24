@@ -227,7 +227,7 @@ export function kartuAkses(k: Konteks, sem: Semester | undefined, g: Kegiatan | 
     ...(g ? (sem?.akses ?? []).map((a) => ({ a, asal: 'dari induk' })) : []),
   ]).filter((w) => aturanSisa(w.a));
   const intro = master
-    ? 'Aturan dasar untuk SEMUA periode (semester dan kegiatan). Tiap semester atau kegiatan bisa mengubahnya di tab Ruang periode itu tanpa mengubah yang di sini. Tombol "Isi dari riwayat aSc" membaca ruang yang dipakai semua jadwal yang sudah ada.'
+    ? 'Aturan dasar untuk SEMUA periode (semester dan kegiatan). Tiap semester atau kegiatan bisa mengubahnya di tab Ruang periode itu tanpa mengubah yang di sini. Tombol "Isi dari semua jadwal" membaca ruang yang dipakai semua jadwal yang sudah ada.'
     : g
     ? 'Atur kelas mana boleh memakai ruang mana selama kegiatan ini. Aturan di sini menimpa induk; yang tidak Anda ubah mengikuti induk.'
     : 'Atur kelas mana boleh memakai ruang mana pada jadwal reguler. Kegiatan di bawah semester ini mengikuti aturan ini kecuali diubah sendiri.';
@@ -390,7 +390,7 @@ export function klikAkses(k: Konteks, el: HTMLElement): boolean {
         return true;
       }
       ubahLapis(k, (daftar, simpan) => simpan([...daftar.filter((a) => a.catatan !== 'Usulan dari jadwal'), ...usul]));
-      k.lapor(`Aturan diisi untuk ${aktif.filter((id) => usul.some((u) => u.subjek.rombelIds?.[0] === id)).length} kelas ${modeMaster ? 'dari ruang yang dipakai semua jadwal yang ada (riwayat aSc)' : 'dari ruang yang dipakai jadwal yang tampil'}. Periksa, ubah, atau hapus bila perlu.`);
+      k.lapor(`Aturan diisi untuk ${aktif.filter((id) => usul.some((u) => u.subjek.rombelIds?.[0] === id)).length} kelas ${modeMaster ? 'dari ruang yang dipakai semua jadwal yang ada' : 'dari ruang yang dipakai jadwal yang tampil'}. Periksa, ubah, atau hapus bila perlu.`);
       return true;
     }
   }

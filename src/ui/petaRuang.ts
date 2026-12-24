@@ -179,7 +179,7 @@ function petaHtml(k: Konteks, l: Lapisan): string {
     <div class="overflow-auto" data-gulir="peta-ruang"><table class="border-separate" style="border-spacing:2px">${kepalaKolom}${badan}</table></div>
     ${l.master ? '' : sakelarUtama(k, l.sem, l.g)}
     ${kembar.size ? '<div class="mt-2"><button class="tombol" data-aksi="aksesBagi">Bagi ruang Utama tanpa berebut</button></div>' : ''}
-    <div class="mt-3 flex flex-wrap gap-2"><button class="tombol" data-aksi="aksesUsul" title="${l.master ? 'Mengisi Utama dan Boleh tiap kelas dari ruang yang dipakai semua jadwal yang ada' : 'Mengisi Utama dan Boleh tiap kelas dari ruang yang dipakai jadwal yang tampil'}">${l.master ? 'Isi dari riwayat aSc' : 'Isi dari jadwal yang tampil'}</button></div></div>`;
+    <div class="mt-3 flex flex-wrap gap-2"><button class="tombol" data-aksi="aksesUsul" title="${l.master ? 'Mengisi Utama dan Boleh tiap kelas dari ruang yang dipakai semua jadwal yang ada' : 'Mengisi Utama dan Boleh tiap kelas dari ruang yang dipakai jadwal yang tampil'}">${l.master ? 'Isi dari semua jadwal' : 'Isi dari jadwal yang tampil'}</button></div></div>`;
 }
 
 export interface BagianLama {
