@@ -94,6 +94,7 @@ interface Jawaban {
 /** Catatan teknis satu operasi (baca/kirim). Tidak pernah memuat token. */
 class Jejak {
   readonly baris: string[] = [];
+  sudahDiperiksa = false;
   private readonly mulai = Date.now();
   tambah(s: string): void {
     this.baris.push(`[+${((Date.now() - this.mulai) / 1000).toFixed(1)} dtk] ${s}`);
@@ -112,6 +113,36 @@ function lingkungan(): string {
   const jar = c ? `jenis=${c.type ?? '?'}, efektif=${c.effectiveType ?? '?'}, downlink=${c.downlink ?? '?'} Mbps, rtt=${c.rtt ?? '?'} ms${c.saveData ? ', hemat data AKTIF' : ''}` : 'tidak dilaporkan peramban';
   const host = (globalThis as { location?: { host?: string } }).location?.host ?? '-';
   return `Keadaan: daring=${n?.onLine ?? '?'}; jaringan: ${jar}; alamat=${host}; waktu=${new Date().toISOString()}\nPeramban: ${n?.userAgent ?? '?'}`;
+}
+
+/**
+ * Peramban hanya memberi "Failed to fetch" tanpa sebab. Setelah semua percobaan putus, beberapa alamat dicoba sekali
+ * (tanpa token) supaya Detail teknis menunjukkan bagian mana yang tidak bisa dihubungi.
+ */
+export async function periksaSambungan(ambil: typeof fetch, asal: string, batasMs = 8_000): Promise<string[]> {
+  const unik = `u=${Date.now()}`;
+  const sasaran: [string, string, RequestInit][] = [
+    ['api.github.com biasa', `https://api.github.com/rate_limit?${unik}`, {}],
+    ['api.github.com dengan header aplikasi (preflight)', `https://api.github.com/rate_limit?h&${unik}`, { headers: kepalaBaca('') }],
+    ['api.github.com tanpa CORS', `https://api.github.com/rate_limit?n&${unik}`, { mode: 'no-cors' }],
+    ['raw.githubusercontent.com', `https://raw.githubusercontent.com/${TARGET_BAWAAN.pemilik}/${TARGET_BAWAAN.repo}/${TARGET_BAWAAN.cabang}/README.md?${unik}`, {}],
+    ['situs aplikasi ini', `${asal}/api/v1/meta.json?${unik}`, {}],
+  ];
+  return Promise.all(
+    sasaran.map(async ([nama, url, init]) => {
+      const ac = new AbortController();
+      const pewaktu = setTimeout(() => ac.abort(), batasMs);
+      const t0 = Date.now();
+      try {
+        const r = await ambil(url, { ...init, cache: 'no-store', signal: ac.signal });
+        return `Periksa ${nama}: tersambung${r.type === 'opaque' ? '' : ` (HTTP ${r.status})`}, ${Date.now() - t0} ms`;
+      } catch (e) {
+        return `Periksa ${nama}: GAGAL (${namaGalat(e)}), ${Date.now() - t0} ms`;
+      } finally {
+        clearTimeout(pewaktu);
+      }
+    }),
+  );
 }
 
 const namaGalat = (e: unknown): string => (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 200);
@@ -152,6 +183,12 @@ async function minta(ambil: typeof fetch, url: string, init: RequestInit, o: { b
     } finally {
       clearTimeout(pewaktu);
     }
+  }
+  const asal = (globalThis as { location?: { origin?: string } }).location?.origin;
+  if (akhir.jenis === 'putus' && asal && !o.jejak.sudahDiperiksa) {
+    o.jejak.sudahDiperiksa = true;
+    kabar('Memeriksa sambungan…');
+    for (const b of await periksaSambungan(ambil, asal)) o.jejak.tambah(b);
   }
   throw akhir;
 }
