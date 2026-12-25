@@ -27,7 +27,7 @@ yang harus pasti dapat mencocokkan `pekan.senin`. Kode pembangun: `src/api/pekan
 
 ```js
 const data = await (await fetch('https://jadwal.smknbansari.sch.id/api/pekan-ini.json')).json();
-const guru = data.guru.find((g) => g.kode === 'NUR');
+const guru = data.guru.find((g) => g.kode === 'NRL');
 ```
 
 # Versi lanjutan: `/api/v1`
@@ -74,7 +74,7 @@ Berkas per kelas/guru/ruang tidak memuat hari akhir pekan.
 `{senin}` = tanggal Senin pekan itu (`YYYY-MM-DD`). Daftar semua Senin yang tersedia ada di `meta.pekan`. Berkas pekan hanya
 memuat hari kerja (Senin sampai Jumat bila `hariKerja` = 5) yang masuk rentang.
 
-**Slug** = kode huruf kecil, karakter selain huruf/angka menjadi `-`: `X AT 1` → `x-at-1`, `RK.P1` → `rk-p1`, `NUR` → `nur`.
+**Slug** = kode huruf kecil, karakter selain huruf/angka menjadi `-`: `X AT 1` → `x-at-1`, `P1` → `p1`, `NRL` → `nrl`.
 Ambil slug dari `kelas.json`/`guru.json`/`ruang.json`, jangan menebak. Build gagal bila dua kode menghasilkan slug sama.
 
 ## Amplop (ada di akar setiap berkas)
@@ -132,7 +132,7 @@ Contoh nyata (7 Des 2026, dipotong):
 
 ```json
 {
-  "api": "jadwal-smknbansari/v1", "versiApi": "1.1", "idTerbit": "f93c0ccb139b", "diterapkan": "2026-12-07T13:01:42.357Z",
+  "api": "jadwal-smknbansari/v1", "versiApi": "1.3", "idTerbit": "94f20570cf4e", "diterapkan": "2026-12-25T13:23:56.613Z",
   "tanggal": "2026-12-07", "hari": "Senin", "status": "normal", "keterangan": "",
   "semester": { "id": "gasal", "nama": "Gasal 2026/2027" },
   "kegiatan": { "nama": "Remidial", "jenis": "lain" },
@@ -146,7 +146,7 @@ Contoh nyata (7 Des 2026, dipotong):
     {
       "kelas": "X AT 2", "mapel": { "kode": "BI", "nama": "Bahasa Indonesia" },
       "guru": [{ "kode": "APR", "nama": "Aprisia Khairunnisa, S.Pd" }],
-      "ruang": { "kode": "RK.P1", "nama": "Ruang Kelas P1" },
+      "ruang": { "kode": "P1", "nama": "Ruang Kelas P1" },
       "jamKe": { "dari": 2, "sampai": 3 }, "kbm": { "dari": 1, "sampai": 2 }, "jp": 2, "mulai": "07:40", "selesai": "09:00"
     }
   ]
@@ -158,7 +158,7 @@ Contoh nyata (7 Des 2026, dipotong):
 ```json
 {
   "api": "…", "versiApi": "1.0", "idTerbit": "…", "diterapkan": "…",
-  "guru": { "kode": "NUR", "slug": "nur", "nama": "Nurul Hidayati, S.P" },
+  "guru": { "kode": "NRL", "slug": "nrl", "nama": "Nurul Hidayati, S.P" },
   "hari": [
     { "tanggal": "2026-12-07", "hari": "Senin", "status": "normal", "kegiatan": "Remidial", "skema": "Skema 11 Jam/Hari", "sesi": [ … ] },
     { "tanggal": "2026-12-25", "hari": "Jum'at", "status": "libur", "keterangan": "Natal", "sesi": [] }
@@ -185,7 +185,7 @@ Tanggal "hari ini" dihitung di zona `Asia/Jakarta`.
 const AKAR = 'https://jadwal.smknbansari.sch.id/api/v1/';
 const hariIni = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date()); // YYYY-MM-DD
 const hari = await (await fetch(`${AKAR}hari/${hariIni}.json`)).json();
-const milikGuru = hari.sesi.filter((s) => s.guru.some((g) => g.kode === 'NUR'));
+const milikGuru = hari.sesi.filter((s) => s.guru.some((g) => g.kode === 'NRL'));
 ```
 
 ```php
@@ -208,8 +208,8 @@ Langkahnya: hitung tanggal Senin pekan itu (zona WIB; Sabtu dan Minggu dianggap 
 | --- | --- |
 | Semua kelas pekan ini | `pekan/2026-12-07.json` |
 | Kelas X AT 1 pekan ini | `pekan/2026-12-07/kelas/x-at-1.json` |
-| Guru NUR pekan ini | `pekan/2026-12-07/guru/nur.json` |
-| Ruang RK.P1 pekan ini | `pekan/2026-12-07/ruang/rk-p1.json` |
+| Guru NRL pekan ini | `pekan/2026-12-07/guru/nrl.json` |
+| Ruang P1 pekan ini | `pekan/2026-12-07/ruang/p1.json` |
 
 **JavaScript (peramban atau Node 18+)**
 
@@ -221,7 +221,7 @@ const d = new Date(hariIni + 'T00:00:00Z');
 const h = (d.getUTCDay() + 6) % 7; // 0 = Senin; Sabtu/Minggu → pekan berikutnya
 d.setUTCDate(d.getUTCDate() + (h >= hariKerja ? 7 - h : -h));
 const senin = d.toISOString().slice(0, 10);
-const pekan = await (await fetch(`${AKAR}pekan/${senin}/guru/nur.json`)).json(); // atau pekan/${senin}.json
+const pekan = await (await fetch(`${AKAR}pekan/${senin}/guru/nrl.json`)).json(); // atau pekan/${senin}.json
 for (const hari of pekan.hari) for (const s of hari.sesi) console.log(hari.tanggal, s.mulai, s.selesai, s.kelas, s.mapel.kode);
 ```
 
@@ -247,8 +247,8 @@ for hari in pekan["hari"]:
 curl -s https://jadwal.smknbansari.sch.id/api/v1/pekan/2026-12-07/kelas/x-at-1.json
 ```
 
-Hasil nyata pekan 7 sampai 11 Desember 2026 (data terbit `f93c0ccb139b`): `pekan/2026-12-07.json` berisi 417 sesi, 1.200 JP,
-122 KB mentah (±8 KB terkompresi). `pekan/2026-12-07/guru/nur.json` berisi 6 sesi, 24 JP, 2,5 KB.
+Hasil nyata pekan 7 sampai 11 Desember 2026 (data terbit `94f20570cf4e`): `pekan/2026-12-07.json` berisi 415 sesi, 1.196 JP,
+121 KB mentah (±7 KB terkompresi). `pekan/2026-12-07/guru/nrl.json` berisi 6 sesi, 24 JP, 2,5 KB.
 
 ## Aturan versi
 

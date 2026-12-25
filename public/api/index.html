@@ -177,7 +177,7 @@
   <ol class="langkah">
     <li><b>Tentukan yang dicari.</b> Semua kelas, satu kelas, satu guru, atau satu ruang. Slug kelas/guru/ruang ada di <code>kelas.json</code>, <code>guru.json</code>, <code>ruang.json</code>.</li>
     <li><b>Hitung tanggal Senin pekan itu</b> menurut WIB. Sabtu dan Minggu dianggap pekan berikutnya.</li>
-    <li><b>Ambil satu berkas</b>, misalnya <code>pekan/2026-12-07/guru/nur.json</code>. Selesai: satu permintaan untuk satu pekan.</li>
+    <li><b>Ambil satu berkas</b>, misalnya <code>pekan/2026-12-07/guru/nrl.json</code>. Selesai: satu permintaan untuk satu pekan.</li>
     <li><b>Periksa pembaruan</b> dengan membaca <code>meta.json</code> berkala. Unduh ulang hanya bila <code>idTerbit</code> berubah.</li>
   </ol>
   <div class="kisi" style="margin-top:16px">
@@ -230,7 +230,7 @@
   <h2>Endpoint</h2>
   <p>Semua berkas di bawah akar API, metode <code>GET</code>, isi JSON UTF-8. Contoh tautan memakai pekan berjalan dan bisa langsung dibuka.</p>
   <div class="gulir"><table><thead><tr><th>Berkas</th><th>Isi</th><th>Contoh</th></tr></thead><tbody id="daftar-endpoint"></tbody></table></div>
-  <p class="status">Slug = kode huruf kecil, selain huruf/angka menjadi <code>-</code> (<code>X AT 1</code> → <code>x-at-1</code>, <code>RK.P1</code> → <code>rk-p1</code>). Ambil dari daftar, jangan menebak. Tanggal di luar rentang semester menjawab 404.</p>
+  <p class="status">Slug = kode huruf kecil, selain huruf/angka menjadi <code>-</code> (<code>X AT 1</code> → <code>x-at-1</code>, <code>P1</code> → <code>p1</code>). Ambil dari daftar, jangan menebak. Tanggal di luar rentang semester menjawab 404.</p>
 </section>
 
 <section role="tabpanel" id="tab-struktur">
@@ -292,7 +292,7 @@
 
 <script type="text/plain" id="tpl-js">// Jadwal {{LABEL}} pekan berjalan dari API Jadwal SMKN Bansari
 const AKAR = '{{AKAR}}';
-const JALUR = '{{JALUR}}'; // '' = semua kelas; contoh lain: 'kelas/x-at-1', 'guru/nur', 'ruang/rk-p1'
+const JALUR = '{{JALUR}}'; // '' = semua kelas; contoh lain: 'kelas/x-at-1', 'guru/nrl', 'ruang/p1'
 const HARI_KERJA = 5;      // sesuai meta.json (hariKerja)
 
 function seninPekanIni() {
@@ -324,7 +324,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 AKAR = "{{AKAR}}"
-JALUR = "{{JALUR}}"  # "" = semua kelas; contoh lain: "kelas/x-at-1", "guru/nur", "ruang/rk-p1"
+JALUR = "{{JALUR}}"  # "" = semua kelas; contoh lain: "kelas/x-at-1", "guru/nrl", "ruang/p1"
 HARI_KERJA = 5       # sesuai meta.json (hariKerja)
 
 hari_ini = datetime.now(timezone(timedelta(hours=7))).date()  # WIB
@@ -344,7 +344,7 @@ for hari in pekan["hari"]:
 <script type="text/plain" id="tpl-php"><?php
 // Jadwal {{LABEL}} pekan berjalan dari API Jadwal SMKN Bansari
 $akar = '{{AKAR}}';
-$jalur = '{{JALUR}}'; // '' = semua kelas; contoh lain: 'kelas/x-at-1', 'guru/nur', 'ruang/rk-p1'
+$jalur = '{{JALUR}}'; // '' = semua kelas; contoh lain: 'kelas/x-at-1', 'guru/nrl', 'ruang/p1'
 $hariKerja = 5;       // sesuai meta.json (hariKerja)
 
 $d = new DateTime('today', new DateTimeZone('Asia/Jakarta'));
@@ -369,7 +369,7 @@ foreach ($pekan['hari'] as $hari) {
 // Cara pakai: buka Google Sheet > Ekstensi > Apps Script, tempel kode ini, simpan, lalu jalankan tulisKeSheet.
 // Bisa dijadwalkan otomatis: Pemicu (ikon jam) > Tambahkan pemicu > tulisKeSheet > Berbasis waktu.
 const AKAR = '{{AKAR}}';
-const JALUR = '{{JALUR}}'; // '' = semua kelas; contoh lain: 'kelas/x-at-1', 'guru/nur', 'ruang/rk-p1'
+const JALUR = '{{JALUR}}'; // '' = semua kelas; contoh lain: 'kelas/x-at-1', 'guru/nrl', 'ruang/p1'
 const HARI_KERJA = 5;      // sesuai meta.json (hariKerja)
 
 function seninPekanIni_() {
