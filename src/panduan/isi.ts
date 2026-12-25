@@ -152,7 +152,9 @@ export const BAB: BabPanduan[] = [
 1. Pilih **Semua, Kelas, Guru,** atau **Ruang**.
 2. Pilih tampilan dan kertas.
 3. Tekan **Buat PDF**, lalu **Buka** untuk melihat pratinjau atau **Unduh**.
-4. Di pratinjau, sentuh halaman untuk memperbesar, **Bagikan** untuk mengirim (mis. ke WhatsApp), atau **Unduh**.`,
+4. Di pratinjau, sentuh halaman untuk memperbesar, **Bagikan** untuk mengirim (mis. ke WhatsApp), atau **Unduh**.
+
+Bila pekan yang dipilih tidak punya jadwal, jendela Cetak memberi tahu dan menawarkan ganti ke pekan berjadwal terdekat.`,
   },
   {
     id: 'pasang',
@@ -610,6 +612,8 @@ export const KATEGORI: KategoriTanya[] = [
     judul: 'Cetak dan pasang',
     pembaca: 'umum',
     butir: [
+      { t: 'Bagaimana mengirim jadwal satu kelas ke grup?', j: 'Buka tab Kelas, pilih kelasnya, lalu tekan **Bagikan jadwal** di bawah tabel. Penerima tautan langsung melihat jadwal kelas itu pada pekan berjalan.' },
+      { t: 'Apa arti kotak Sekarang dan Berikutnya?', j: 'Di halaman satu kelas atau guru, kotak itu menunjukkan pelajaran yang sedang berjalan dan yang sesudahnya menurut jam HP Anda.' },
       { t: 'Bagaimana mencetak jadwal?', j: 'Ikon printer, pilih Semua, Kelas, Guru, atau Ruang, pilih tampilan dan kertas, lalu **Buat PDF**.' },
       { t: 'Apa beda tampilan Bawaan dan Timetable?', j: 'Bawaan seperti di layar (hari ke samping). Timetable: hari ke bawah, kotak bergaris hitam.' },
       { t: 'Kelas yang sedang PKL ikut tercetak?', j: 'Tidak, kecuali **Sertakan kelas yang tidak belajar** dicentang.' },

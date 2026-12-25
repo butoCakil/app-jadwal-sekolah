@@ -20,6 +20,7 @@ import { posterSkemaUrl, skemaBarHtml } from './skemaJam';
 import { panahBuka } from './panah';
 import { blokWaliGuru, blokWaliKelas, blokWaliSemua } from './wali';
 import { kartuPekanKosong, pekanKosong } from './kosong';
+import { bagikanTautan, htmlSekarang, peringatanCetak, tautanKelas, tombolBagikanKelas } from './lanjutan';
 import { bukaPratinjauPdf, pratinjauPdfTerbuka, tutupPratinjauPdf } from './pratinjauPdf';
 import { infoLiburTingkat, kartuLiburKelas, kartuLiburSemua } from './libur';
 import { CONTOH_TANYA, kiniJakarta, tanya, type HasilTanya, type Jawaban } from './tanya';
@@ -836,6 +837,11 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
   const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
   // denah: selalu terlipat di bawah pada tab satu kelas/guru/ruang; tabel semua menempelkannya sendiri, kecuali saat pekan kosong
   const lipatDenah = `<section class="mt-5"><button data-aksi="denahTukar" class="pk-btn w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung${panahBuka(!!k.denah)}</button>${k.denah ? `<div class="mt-2">${denahHtml(p.master.ruang, kodeRuangDipilih, true)}</div>` : ''}</section>`;
+  // "Sekarang / Berikutnya": hanya halaman satu kelas atau guru, saat yang dilihat pekan berjalan
+  const pakaiKini = !kosong && !semua && !pekanLain && (k.tab === 'rombel' || k.tab === 'guru');
+  const jamKini = new Date();
+  const stripKini = pakaiKini ? `<div id="kini">${htmlSekarang(p, mode, k.id, hariIni, jamKini.getHours() * 60 + jamKini.getMinutes())}</div>` : '';
+  const bagikanKelas = !semua && k.tab === 'rombel' ? `<div class="mt-3">${tombolBagikanKelas(entitas.find((e) => e.id === k.id)?.label ?? '')}</div>` : '';
   const blokDenah = !kalender && !semua
     ? `${legendaEntitas(p, k, mode, n)}${lipatDenah}`
     : kosong
@@ -864,7 +870,7 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
         ${kalender ? '' : `<button data-aksi="cetakBuka" class="${tombolKepala} w-10 justify-center !px-0" aria-label="Cetak jadwal" title="Cetak jadwal">${IKON_CETAK}</button>`}</div></header>
     ${navTab}
     ${kontrol ? `<div class="border-b border-garis bg-white"><div class="mx-auto ${LEBAR_ISI} space-y-2 px-4 py-3 sm:px-6">${kontrol}</div></div>` : ''}
-    <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${infoLibur}${kalender || kosong ? '' : skemaBarHtml(p, k.tanggal)}${isi}${blokDenah}</main>
+    <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${infoLibur}${stripKini}${kalender || kosong ? '' : skemaBarHtml(p, k.tanggal)}${isi}${bagikanKelas}${blokDenah}</main>
     <footer class="mx-auto ${LEBAR_ISI} px-4 pb-8 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `Jadwal diperbarui ${esc(diperbarui)} WIB · ` : ''}<a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a><div class="mt-1 text-[10px]">TIM Kurikulum SMK Negeri Bansari</div></footer>
     <div id="rincian"></div><div id="dialogCetak"></div>`;
 }
@@ -968,7 +974,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   let cetak: KeadaanCetak | null = null;
   const gambarDialog = () => {
     const el = document.getElementById('dialogCetak');
-    if (el && cetak) el.innerHTML = htmlDialogCetak(cetak, { p });
+    if (el && cetak) el.innerHTML = htmlDialogCetak(cetak, { p, peringatan: peringatanCetak(p, cetak, k.tanggal) });
   };
   const tutupDialog = () => {
     const el = document.getElementById('dialogCetak');
@@ -1286,6 +1292,22 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         gambarDialog();
         return;
       }
+      case 'cetakLompat':
+        if (!cetak) return;
+        k.tanggal = d.tgl as string;
+        cetak.status = 'pilih';
+        delete cetak.url;
+        gambar();
+        gambarDialog();
+        return;
+      case 'bagikanKelas': {
+        const kode = daftarEntitasP(p, 'rombel').find((e) => e.id === k.id)?.label ?? '';
+        const label = el.querySelector<HTMLElement>('[data-label]');
+        void bagikanTautan(`Jadwal kelas ${kode} · ${identitasEfektif(p).aplikasi}`, tautanKelas(location.href, k.id)).then((pesan) => {
+          if (pesan && label) label.textContent = pesan;
+        });
+        return;
+      }
       case 'cetakPratinjau':
         if (cetak?.blob && cetak.url) bukaPratinjauPdf({ blob: cetak.blob, url: cetak.url, berkas: cetak.berkas ?? 'jadwal.pdf' });
         return;
@@ -1442,6 +1464,13 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     () => simpanPilihan(k),
   );
   window.setInterval(penjaga.selaras, 150);
+  // strip "Sekarang / Berikutnya" disegarkan sendiri tanpa menggambar ulang halaman
+  window.setInterval(() => {
+    const el = document.getElementById('kini');
+    if (!el || (k.tab !== 'rombel' && k.tab !== 'guru')) return;
+    const kini = new Date();
+    el.innerHTML = htmlSekarang(p, k.tab, k.id, isoLokal(kini), kini.getHours() * 60 + kini.getMinutes());
+  }, 30_000);
   saatPasangBerubah(gambar);
   gambar();
   if (!pratinjau && perluSambutan(bacaSambutan(), !!bacaAwal(), hariIni)) bukaSambutan(true);

@@ -83,7 +83,7 @@ export function namaBerkas(lingkup: Lingkup, mode: 'rombel' | 'guru' | 'ruang', 
   return `jadwal-${lingkup === 'rekap' ? `rekap-${jenis}` : lingkup === 'semua' ? `${terpilih ? 'pilihan' : 'semua'}-${jenis}` : jenis}-${tanggal}.pdf`;
 }
 
-export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek }): string {
+export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek; peringatan?: string }): string {
   const { p } = o;
   const seg = (kunci: string, daftar: [string, string][], aktif: string, kelas = '') =>
     `<div class="flex overflow-hidden rounded-lg border border-slate-300 ${kelas}" role="group">${daftar.map(([nilai, label], i) => `<button data-aksi="cetakPilih" data-kunci="${kunci}" data-nilai="${nilai}" aria-pressed="${aktif === nilai}" class="min-h-9 flex-1 px-2 text-[13px] font-semibold ${i ? 'border-l border-slate-300' : ''} ${aktif === nilai ? 'bg-navy-800 text-white' : 'bg-white text-slate-700'}">${label}</button>`).join('')}</div>`;
@@ -126,6 +126,7 @@ export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek }): string {
       ${sub}
       <div class="mt-2.5 grid grid-cols-2 gap-x-3"><div>${judul('Tampilan')}${rekap ? '<div class="flex min-h-9 items-center text-[13px] text-slate-500">Bawaan (padat)</div>' : seg('gaya', [['bawaan', 'Bawaan'], ['asc', 'Timetable']], c.gaya)}</div><div>${judul('Kertas (mendatar)')}${seg('kertas', [['A4', 'A4'], ['F4', 'F4']], c.kertas)}</div></div>
       <div class="mt-2 space-y-0.5 border-t border-slate-100 pt-1.5">${kelasTerlibat ? cek('tidakAktif', !!c.tidakAktif, 'Sertakan kelas yang tidak belajar (PKL, PJJ, dll.)') : ''}${rekap ? '' : cek('lampiranRekap', c.lampiranRekap !== false, 'Lampiran: rekap semua kelas (1 lembar)')}${cek('lampiranKode', c.lampiranKode !== false, 'Lampiran: denah dan keterangan kode')}</div>
+      ${o.peringatan ?? ''}
       <button data-aksi="cetakBuat" ${c.status === 'membuat' ? 'disabled' : ''} class="mt-3 w-full rounded-xl bg-amber-500 px-4 py-3 text-base font-bold text-white disabled:opacity-50">${denganIkon('cetak', 'Buat PDF', 18)}</button>
       <div class="mt-2">${hasil}</div>
     </div>`;
