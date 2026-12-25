@@ -197,9 +197,10 @@ Data baru paling lambat terlihat kira-kira 15 menit setelah Terapkan.
 
 ## Contoh: jadwal satu pekan dengan satu permintaan
 
-Halaman **Dokumentasi API Developer**: `api/` (mis. https://jadwal.smknbansari.sch.id/api/; `api/demo.html` lama dialihkan ke sana).
-Isinya: mulai cepat, coba langsung (JSON asli dan tabel), kode siap tempel (JavaScript, Google Apps Script, Python, PHP, curl) dengan
-tombol Salin, daftar endpoint, struktur data, aturan dan privasi. Sumbernya `public/api/index.html`.
+Halaman `api/` (mis. https://jadwal.smknbansari.sch.id/api/; `api/demo.html` lama dialihkan ke sana) berisi **Mulai cepat**
+tiga langkah (pilih, salin, tempel) dengan kode penuh di `public/api/contoh/` (`jadwal.html`, `jadwal.gs`, `jadwal.php`,
+`jadwal.py`; bila bentuk `pekan-ini.json` bertambah, periksa keempatnya). Bagian **API lanjutan (v1)** di bawahnya berisi coba
+langsung, contoh kode, endpoint, struktur data, aturan dan privasi. Sumbernya `public/api/index.html`.
 
 Langkahnya: hitung tanggal Senin pekan itu (zona WIB; Sabtu dan Minggu dianggap pekan berikutnya), lalu satu permintaan:
 

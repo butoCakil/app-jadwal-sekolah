@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jadwal Pekan Ini</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; color: #10233e; }
+  h1 { font-size: 20px; margin: 0; }
+  .redup { color: #5d6b80; font-size: 13px; }
+  .tab button { border: 1px solid #c8d4e6; background: #fff; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  .tab button.aktif { background: #0a376d; color: #fff; }
+  select { padding: 8px; font-size: 15px; max-width: 100%; margin-top: 10px; }
+  .gulir { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 13px; }
+  th, td { border: 1px solid #dfe7f1; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #eef3fa; }
+</style>
+</head>
+<body>
+<h1 id="judul">Jadwal Pekan Ini</h1>
+<p class="redup" id="pekan">Memuat jadwal...</p>
+<div class="tab">
+  <button data-tab="kelas">Kelas</button>
+  <button data-tab="guru">Guru</button>
+  <button data-tab="ruang">Ruang</button>
+  <button data-tab="kalender">Kalender</button>
+</div>
+<select id="pilih"></select>
+<p class="redup" id="info"></p>
+<div class="gulir"><table id="tabel"></table></div>
+
+<script>
+// Sumber data: seluruh jadwal pekan ini dalam satu link
+const LINK = 'https://jadwal.smknbansari.sch.id/api/pekan-ini.json';
+
+let data;
+let tab = 'kelas';
+const el = (id) => document.getElementById(id);
+const aman = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const guru = (s) => s.guru.map((g) => g.nama).join(', ');
+const ruang = (s) => (s.ruang ? s.ruang.kode : '-');
+const STATUS = { normal: 'Masuk', libur: 'Libur', akhirPekan: 'Akhir pekan', diluarSemester: 'Di luar semester' };
+
+// Kolom tabel untuk tiap tab: [judul, cara mengambil isinya dari satu sesi]
+const KOLOM = {
+  kelas: [['Mapel', (s) => s.mapel.nama], ['Guru', guru], ['Ruang', ruang]],
+  guru: [['Kelas', (s) => s.kelas], ['Mapel', (s) => s.mapel.nama], ['Ruang', ruang]],
+  ruang: [['Kelas', (s) => s.kelas], ['Mapel', (s) => s.mapel.nama], ['Guru', guru]],
+};
+
+function tulisTabel(judul, baris) {
+  el('tabel').innerHTML = '<tr>' + judul.map((j) => '<th>' + j + '</th>').join('') + '</tr>' +
+    baris.map((b) => '<tr>' + b.map((c) => '<td>' + aman(c) + '</td>').join('') + '</tr>').join('');
+}
+
+function keterangan(item) {
+  if (tab === 'kelas') return 'Wali kelas: ' + (item.waliKelas ? item.waliKelas.nama : '-') + ' · ' + item.totalJp + ' JP pekan ini';
+  if (tab === 'guru') return 'Mapel: ' + (item.mapel.map((m) => m.nama).join(', ') || '-') + ' · Wali kelas: ' + (item.waliKelas.join(', ') || '-') + ' · ' + item.totalJp + ' JP pekan ini';
+  return item.nama + ' · ' + item.totalJp + ' JP pekan ini';
+}
+
+function tampil() {
+  const kalender = tab === 'kalender';
+  el('pilih').hidden = kalender;
+  if (kalender) {
+    el('info').textContent = '';
+    tulisTabel(['Hari', 'Tanggal', 'Status', 'Keterangan'], data.kalender.map((h) => [
+      h.hari, h.tanggal, STATUS[h.status] || h.status,
+      [h.keterangan, h.kegiatan && h.kegiatan.nama, ...h.agenda.map((a) => a.nama)].filter(Boolean).join(' · '),
+    ]));
+    return;
+  }
+  const item = data[tab][el('pilih').value];
+  el('info').textContent = keterangan(item);
+  const kolom = KOLOM[tab];
+  const baris = [];
+  for (const h of item.hari) {
+    for (const s of h.sesi) baris.push([h.hari, s.mulai + '-' + s.selesai, ...kolom.map((k) => k[1](s))]);
+    if (!h.sesi.length) baris.push([h.hari, '-', h.keterangan || 'Tidak ada jadwal', '', '']);
+  }
+  tulisTabel(['Hari', 'Jam', ...kolom.map((k) => k[0])], baris);
+}
+
+function bukaTab(nama) {
+  tab = nama;
+  document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('aktif', b.dataset.tab === tab));
+  if (tab !== 'kalender') {
+    el('pilih').innerHTML = data[tab].map((x, i) => '<option value="' + i + '">' + aman(x.kode + (x.nama ? ' - ' + x.nama : '')) + '</option>').join('');
+  }
+  tampil();
+}
+
+fetch(LINK)
+  .then((r) => r.json())
+  .then((hasil) => {
+    data = hasil;
+    el('judul').textContent = 'Jadwal ' + data.sekolah;
+    el('pekan').textContent = 'Pekan ' + data.pekan.senin + ' sampai ' + data.pekan.sampai;
+    document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => bukaTab(b.dataset.tab)));
+    el('pilih').onchange = tampil;
+    bukaTab('kelas');
+  })
+  .catch((e) => (el('pekan').textContent = 'Gagal memuat jadwal. Periksa internet Anda. (' + e.message + ')'));
+</script>
+</body>
+</html>
