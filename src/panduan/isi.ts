@@ -613,7 +613,7 @@ export const KATEGORI: KategoriTanya[] = [
     pembaca: 'umum',
     butir: [
       { t: 'Bagaimana mengirim jadwal satu kelas ke grup?', j: 'Buka tab Kelas, pilih kelasnya, lalu tekan **Bagikan jadwal** di bawah tabel. Penerima tautan langsung melihat jadwal kelas itu pada pekan berjalan.' },
-      { t: 'Apa arti kotak Sekarang dan Berikutnya?', j: 'Di halaman satu kelas atau guru, kotak itu menunjukkan pelajaran yang sedang berjalan dan yang sesudahnya menurut jam HP Anda.' },
+      { t: 'Apa arti kotak Sekarang dan Berikutnya?', j: 'Kotak itu hanya muncul di halaman yang Anda **bintangi** (satu kelas atau satu guru): pelajaran yang sedang berjalan dan yang sesudahnya, menurut jam HP Anda. Tekan bintang di kanan baris tab untuk memilihnya.' },
       { t: 'Bagaimana mencetak jadwal?', j: 'Ikon printer, pilih Semua, Kelas, Guru, atau Ruang, pilih tampilan dan kertas, lalu **Buat PDF**.' },
       { t: 'Apa beda tampilan Bawaan dan Timetable?', j: 'Bawaan seperti di layar (hari ke samping). Timetable: hari ke bawah, kotak bergaris hitam.' },
       { t: 'Kelas yang sedang PKL ikut tercetak?', j: 'Tidak, kecuali **Sertakan kelas yang tidak belajar** dicentang.' },

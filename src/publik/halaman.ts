@@ -837,8 +837,9 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
   const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
   // denah: selalu terlipat di bawah pada tab satu kelas/guru/ruang; tabel semua menempelkannya sendiri, kecuali saat pekan kosong
   const lipatDenah = `<section class="mt-5"><button data-aksi="denahTukar" class="pk-btn w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung${panahBuka(!!k.denah)}</button>${k.denah ? `<div class="mt-2">${denahHtml(p.master.ruang, kodeRuangDipilih, true)}</div>` : ''}</section>`;
-  // "Sekarang / Berikutnya": hanya halaman satu kelas atau guru, saat yang dilihat pekan berjalan
-  const pakaiKini = !kosong && !semua && !pekanLain && (k.tab === 'rombel' || k.tab === 'guru');
+  // "Sekarang / Berikutnya": hanya di halaman yang dibintangi (satu kelas atau guru), saat yang dilihat pekan berjalan.
+  // Tanpa bintang, atau bintang pada tampilan semua, halaman tetap seperti biasa.
+  const pakaiKini = jadiAwal && !kosong && !semua && !pekanLain && (k.tab === 'rombel' || k.tab === 'guru');
   const jamKini = new Date();
   const stripKini = pakaiKini ? `<div id="kini">${htmlSekarang(p, mode, k.id, hariIni, jamKini.getHours() * 60 + jamKini.getMinutes())}</div>` : '';
   const bagikanKelas = !semua && k.tab === 'rombel' ? `<div class="mt-3">${tombolBagikanKelas(entitas.find((e) => e.id === k.id)?.label ?? '')}</div>` : '';
@@ -1467,7 +1468,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   // strip "Sekarang / Berikutnya" disegarkan sendiri tanpa menggambar ulang halaman
   window.setInterval(() => {
     const el = document.getElementById('kini');
-    if (!el || (k.tab !== 'rombel' && k.tab !== 'guru')) return;
+    if (!el || (k.tab !== 'rombel' && k.tab !== 'guru')) return; // #kini hanya ada di halaman berbintang
     const kini = new Date();
     el.innerHTML = htmlSekarang(p, k.tab, k.id, isoLokal(kini), kini.getHours() * 60 + kini.getMinutes());
   }, 30_000);

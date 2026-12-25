@@ -48,32 +48,24 @@ export function sekarangBerikut(p: Proyek, mode: ModeP, id: string, hariIni: str
   return hasil;
 }
 
-function isiBlok(mode: ModeP, e: Blok): string {
-  return e.item
-    .map((it) => {
-      const judul = mode === 'rombel' ? it.mapel.nama : `${it.rombel} · ${it.mapel.nama}`;
-      const rinci = [mode === 'rombel' ? it.guru.map((g) => g.nama).join(' & ') : '', it.ruang ? `Ruang ${it.ruang}` : ''].filter(Boolean).join(' · ');
-      return `<div class="font-semibold leading-snug text-navy-900">${esc(judul)}</div>${rinci ? `<div class="text-xs text-abu">${esc(rinci)}</div>` : ''}`;
-    })
-    .join('');
-}
-
-const waktuBlok = (e: Blok): string => `jam ${e.dari === e.sampai ? e.dari : `${e.dari}–${e.sampai}`} · ${e.mulai}–${e.selesai}`;
+/** Ringkas satu baris: kelas → mapel dan ruang; guru → kelas, mapel, ruang. Rincian lain sudah ada di tabel. */
+const isiBlok = (mode: ModeP, e: Blok): string =>
+  e.item.map((it) => [mode === 'rombel' ? it.mapel.nama : `${it.rombel} · ${it.mapel.kode}`, it.ruang].filter(Boolean).join(' · ')).join(' / ');
 
 export function htmlSekarang(p: Proyek, mode: ModeP, id: string, hariIni: string, kini: number): string {
   const s = sekarangBerikut(p, mode, id, hariIni, kini);
   if (!s.sekarang && !s.berikut) return '';
-  const baris = (label: string, waktu: string, isi: string, utama: boolean) =>
-    `<div class="flex gap-3 px-3 py-2"><div class="w-[4.6rem] shrink-0 pt-0.5"><span class="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${utama ? 'bg-navy-800 text-white' : 'bg-slate-100 text-slate-600'}">${label}</span></div><div class="min-w-0 flex-1">${isi}<div class="text-[11px] tabular-nums text-abu">${esc(waktu)}</div></div></div>`;
+  const baris = (label: string, isi: string, waktu: string, utama: boolean) =>
+    `<div class="flex items-baseline gap-2 text-[13px] leading-6"><span class="w-[4.6rem] shrink-0 text-[10px] font-bold uppercase tracking-wide ${utama ? 'text-navy-800' : 'text-slate-500'}">${label}</span><span class="min-w-0 flex-1 truncate ${utama ? 'font-semibold text-navy-900' : 'text-slate-700'}">${esc(isi)}</span><span class="shrink-0 text-[11px] tabular-nums text-abu">${esc(waktu)}</span></div>`;
   const kiniHtml = !s.sekarang
     ? ''
     : 'blok' in s.sekarang
-      ? baris('Sekarang', waktuBlok(s.sekarang.blok), isiBlok(mode, s.sekarang.blok), true)
-      : baris('Sekarang', `${s.sekarang.mulai}–${s.sekarang.selesai}`, `<div class="font-semibold text-navy-900">${esc(s.sekarang.jeda)}</div>`, true);
+      ? baris('Sekarang', isiBlok(mode, s.sekarang.blok), `s.d. ${s.sekarang.blok.selesai}`, true)
+      : baris('Sekarang', s.sekarang.jeda, `s.d. ${s.sekarang.selesai}`, true);
   const b = s.berikut;
-  const kapan = b && b.tanggal !== hariIni ? `${b.tanggal === tambahHari(hariIni, 1) ? 'Besok' : `${NAMA_HARI[hariPekan(b.tanggal)] ?? ''}, ${tgl(b.tanggal)}`} · ` : '';
-  const nanti = b ? baris('Berikutnya', `${kapan}${waktuBlok(b.blok)}`, isiBlok(mode, b.blok), false) : '';
-  return `<section class="mb-3 divide-y divide-garis overflow-hidden rounded-xl border border-garis bg-white shadow-sm" aria-label="Sekarang dan berikutnya">${kiniHtml}${nanti}</section>`;
+  const kapan = b && b.tanggal !== hariIni ? `${b.tanggal === tambahHari(hariIni, 1) ? 'Besok' : (NAMA_HARI[hariPekan(b.tanggal)] ?? '').slice(0, 3)} ` : '';
+  const nanti = b ? baris('Berikutnya', isiBlok(mode, b.blok), `${kapan}${b.blok.mulai}`, false) : '';
+  return `<section class="mb-3 rounded-lg border border-garis border-l-4 border-l-navy-800 bg-white px-3 py-1" aria-label="Sekarang dan berikutnya">${kiniHtml}${nanti}</section>`;
 }
 
 /** Alamat yang membuka langsung jadwal satu kelas, tanpa tanggal agar penerima selalu melihat pekan berjalan. */
