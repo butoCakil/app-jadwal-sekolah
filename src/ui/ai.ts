@@ -21,6 +21,7 @@ import type { Instruksi } from '../ai/instruksi';
 import { esc, isoLokal } from './util';
 import { IKON, logoAi } from './aiLogo';
 import { formatTeks, kartuUsulan } from './aiKartu';
+import { beriNama } from '../ai/namaGuru';
 import type { Konteks } from './konteks';
 
 /**
@@ -530,7 +531,7 @@ function giliranHtml(g: Giliran, terakhir: boolean): string {
   const tanya = g.pertanyaan ? `<div class="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900"><span class="font-semibold">Asisten bertanya:</span> ${esc(g.pertanyaan)}</div>` : '';
   const tb = g.tidakBisa?.length ? `<div class="mt-2 rounded-lg bg-slate-100 p-2 text-xs text-slate-700"><div class="font-semibold">Belum bisa, dicatat untuk dibahas:</div>${g.tidakBisa.map((x) => `<div>• ${esc(x)}</div>`).join('')}</div>` : '';
   const kartu = g.rencana
-    ? kartuUsulan(g, { dikecualikan: st.dikecualikan.get(g.id) ?? new Set(), bisaUrungkan: st.terakhir?.id === g.id && !!kRef && JSON.stringify(kRef.p) === st.terakhir.snap, waktu: jam })
+    ? kartuUsulan(g, { dikecualikan: st.dikecualikan.get(g.id) ?? new Set(), bisaUrungkan: st.terakhir?.id === g.id && !!kRef && JSON.stringify(kRef.p) === st.terakhir.snap, waktu: jam, lengkapi: kRef ? (t) => beriNama(t, kRef!.p) : undefined })
     : '';
   const susun = kRef ? panelSusun(kRef, g) : '';
   return `<div class="flex items-start gap-2">${logoAi(24, 'mt-1 shrink-0')}<div class="min-w-0 max-w-[92%]"><div class="rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm"><div class="break-words">${formatTeks(g.teks)}</div>${tanya}${tb}${kartu}${susun}${galat}</div><div class="mt-0.5 flex items-center gap-1 text-[10px] text-slate-400"><span>${g.waktu ? `${jam(g.waktu)} · ` : ''}${esc(g.sumber ?? '')}</span>${tombolSalin(g)}</div></div></div>${waktu ? '' : ''}`;

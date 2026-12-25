@@ -512,7 +512,7 @@ Pertanyaan tentang jadwal dijawab dari ringkasan yang dihitung kode, bukan tebak
 
 Kata sehari-hari yang dipahami asisten untuk ruang: "khusus/dikhususkan untuk TE" = boleh untuk TE dan tidak boleh untuk jurusan lain; "boleh untuk TE" saja = hanya membuka ruang; "kalau terpaksa" atau "seminimal mungkin" = Cadangan; "hanya di ruang A, B" = ruang lain tertutup. "Hapus semua aturan ruang guru X" tidak perlu menyebut ruangnya.
 
-Asisten tidak pernah menulis jadwal langsung: usulannya diperiksa kode dulu, lalu Anda yang memutuskan. Yang dikirim ke Google adalah ringkasan data jadwal (kode dan nama guru, kelas, mapel, ruang, aturan), tanpa NIP atau tanggal lahir.`,
+Asisten tidak pernah menulis jadwal langsung: usulannya diperiksa kode dulu, lalu Anda yang memutuskan. Yang dikirim ke Google adalah ringkasan data jadwal (kode guru, kelas, mapel, ruang, aturan), tanpa daftar nama guru, NIP, atau tanggal lahir. Nama guru di jawaban (misalnya daftar guru atau wali kelas) diisi aplikasi di perangkat Anda langsung dari Master Data, dan nama yang Anda ketik diberi kode oleh aplikasi sebelum dikirim. Di kartu usulan wali kelas dan guru wali, nama tampil di samping kode: periksa sebelum menekan **Terapkan**.`,
   },
   {
     id: 'master',
@@ -872,7 +872,8 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Bisakah Asisten menyusun jadwal?', j: 'Bisa. Penyusunan berjalan di dalam chat dengan bilah progres; hasilnya dipakai lewat "Terapkan jadwal ini". Jendela boleh ditutup selama berjalan.' },
       { t: 'Muncul "Semua kunci sedang di batas per menit".', j: 'Batas permintaan per menit model gratis tercapai. Tunggu sebentar atau tambah kunci dari akun lain. Model cadangan dicoba berurutan otomatis.' },
       { t: 'Muncul "Tidak bisa menghubungi Google".', j: 'Koneksi internet terputus. Periksa sinyal lalu tekan Coba lagi.' },
-      { t: 'Apa yang dikirim ke Google?', j: 'Ringkasan data jadwal (kode dan nama guru, kelas, mapel, ruang, beban, aturan, kalender) dan pesan Anda. Tidak ada NIP, tanggal lahir, token, atau PIN.' },
+      { t: 'Apa yang dikirim ke Google?', j: 'Ringkasan data jadwal (kode guru, kelas, mapel, ruang, beban, aturan, kalender) dan pesan Anda, termasuk nama yang Anda ketik atau yang ada di lampiran. Daftar nama guru tidak dikirim. Tidak ada NIP, tanggal lahir, token, atau PIN.' },
+      { t: 'Dari mana nama guru di jawaban Asisten?', j: 'Dari Master Data di perangkat Anda. Model AI hanya menerima kode, jadi aplikasi yang mengisi namanya. Bila muncul peringatan nama tidak ada di Master Data, jangan dipakai.' },
       { t: 'Di mana riwayat percakapan disimpan?', j: 'Di peramban (IndexedDB), dan bila sinkron menyala, di data/admin/ai.json di GitHub (otomatis 45 detik setelah perubahan). Repo publik: isi percakapan dapat dibaca siapa pun yang tahu alamatnya.' },
       { t: 'Bagaimana mengatur model dan batas?', j: 'Pengaturan di jendela Asisten: model utama, model cadangan (satu per baris, berurutan), batas per menit dan per hari, serta catatan pemakaian hari ini.' },
       { t: 'Berapa banyak percakapan yang disimpan?', j: 'Sampai 150 percakapan; yang lebih lama dibuang otomatis.' },

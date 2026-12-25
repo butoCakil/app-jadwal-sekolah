@@ -3,6 +3,7 @@ import type { Lampiran, PermintaanAi, PesanAi } from './klien';
 import { blokTabel, type TabelLampiran } from './lampiran';
 import type { HasilRotasi } from './rotasi';
 import { rencanakan, uraiBalasan, type BalasanAi, type HasilTerapkan, type KonteksInstruksi } from './instruksi';
+import { isiNama, memuatNama, tandaiNama } from './namaGuru';
 import { ambilPotret, bandingkanPotret, INSTRUKSI_SISTEM, ringkasData, type Potret } from './prompt';
 
 /**
@@ -68,6 +69,9 @@ export function bersihkanPenolakan(riwayat: PesanAi[]): { riwayat: PesanAi[]; di
   const hasil = riwayat.map((m) => {
     if (m.peran !== 'model') return m;
     const b = uraiBalasan(m.teks);
+    if (b.instruksi.length === 0 && memuatNama(b.jawaban || m.teks)) {
+      return { ...m, teks: JSON.stringify({ jawaban: '(jawaban lama dihapus dari ingatan: nama orang tidak boleh ditulis model, pakai token)', instruksi: [] }) };
+    }
     if (b.instruksi.length === 0 && b.tidakBisa.length > 0) {
       ada = true;
       return { ...m, teks: JSON.stringify({ jawaban: '(jawaban lama dihapus dari ingatan: permintaan itu pernah belum didukung)', instruksi: [] }) };
@@ -183,8 +187,8 @@ export class SesiAi {
     const pengantar = this.catatan.length ? `${this.catatan.join('\n')}\n\n` : '';
     const { riwayat: dasar, ditolakLama } = bersihkanPenolakan(this.riwayat);
     const catatanLama = ditolakLama ? '[Catatan sistem] Kemampuan asisten sudah diperbarui sejak penolakan di riwayat ini. Abaikan penolakan lama: periksa ulang daftar OPERASI dan kerjakan permintaan bila ada operasi yang cocok.\n\n' : '';
-    const pesanAdmin = `${pengantar}${teks}`;
-    let kirimKe: PesanAi[] = [...dasar, { peran: 'user', ...(lampiran.length ? { lampiran } : {}), teks: `${catatanLama}${pesanAdmin}${blokTabel(tabel)}\n\nDATA (terbaru):\n${ringkasData(p, ktx, this.hariIni())}` }];
+    const pesanAdmin = `${pengantar}${tandaiNama(teks, p)}`;
+    let kirimKe: PesanAi[] = [...dasar, { peran: 'user', ...(lampiran.length ? { lampiran } : {}), teks: `${catatanLama}${pesanAdmin}${tandaiNama(blokTabel(tabel), p)}\n\nDATA (terbaru):\n${ringkasData(p, ktx, this.hariIni())}` }];
 
     let balasan: BalasanAi | null = null;
     let hasil: (HasilTerapkan & { proyek?: Proyek }) | null = null;
@@ -207,15 +211,18 @@ export class SesiAi {
     this.catatan = [];
     this.potret = kini;
     const b = balasan as BalasanAi;
+    // token nama diisi dan nama karangan dibetulkan di perangkat ini; riwayat untuk AI tetap berisi balasan mentah
+    const jawab = isiNama(b.jawaban, p, teks);
     const galat = [...b.galat, ...(hasil && !hasil.ok ? hasil.galat : [])];
+    const teksJawab = [jawab.teks, ...jawab.peringatan.map((x) => `⚠ ${x}`)].filter(Boolean).join('\n\n');
     // salinan proyek hasil pratinjau tidak ikut disimpan (0,7 MB per usulan); penerapan memeriksa ulang pada data terbaru
     const { proyek: _salinan, ...hasilRingan } = hasil ?? ({} as HasilTerapkan & { proyek?: Proyek });
     const rencana: Rencana | undefined = hasil?.ok ? { balasan: b, hasil: hasilRingan as HasilTerapkan, status: 'menunggu' } : undefined;
     return this.tambah({
       peran: 'ai',
-      teks: b.jawaban || (rencana ? 'Usulan perubahan siap ditinjau.' : mentah),
+      teks: teksJawab || (rencana ? 'Usulan perubahan siap ditinjau.' : mentah),
       galat,
-      ...(b.pertanyaan ? { pertanyaan: b.pertanyaan } : {}),
+      ...(b.pertanyaan ? { pertanyaan: isiNama(b.pertanyaan, p, teks).teks } : {}),
       ...(b.tidakBisa.length ? { tidakBisa: b.tidakBisa } : {}),
       ...(rencana ? { rencana } : {}),
       sumber,

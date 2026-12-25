@@ -119,6 +119,8 @@ export interface OpsiKartu {
   bisaUrungkan: boolean;
   /** pembuat teks waktu, mis. "16.52" */
   waktu: (ms: number) => string;
+  /** melengkapi baris perubahan sebelum ditampilkan (mis. nama di samping kode guru) */
+  lengkapi?: (teks: string) => string;
 }
 
 /** Jumlah instruksi yang akan diterapkan dan jumlah seluruhnya. */
@@ -156,7 +158,7 @@ export function kartuUsulan(g: Giliran, o: OpsiKartu): string {
       const isi = baris.length
         ? baris.map((b) => {
             const t = TANDA[b.jenis ?? 'ubah'];
-            return `<div class="flex items-start gap-1.5 py-0.5"><span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded text-[11px] font-bold ${t.kelas}">${t.simbol}</span><span class="min-w-0 break-words">${panah(b.teks)}</span></div>`;
+            return `<div class="flex items-start gap-1.5 py-0.5"><span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded text-[11px] font-bold ${t.kelas}">${t.simbol}</span><span class="min-w-0 break-words">${panah(o.lengkapi ? o.lengkapi(b.teks) : b.teks)}</span></div>`;
           }).join('')
         : x.op === 'susun'
           ? `<div class="py-0.5 text-slate-700">${esc(uraianSusun(x))}</div>`
