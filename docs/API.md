@@ -199,7 +199,7 @@ Data baru paling lambat terlihat kira-kira 15 menit setelah Terapkan.
 
 Halaman `api/` (mis. https://jadwal.smknbansari.sch.id/api/; `api/demo.html` lama dialihkan ke sana) berisi **Mulai cepat**
 tiga langkah (pilih, salin, tempel) dengan kode penuh di `public/api/contoh/` (`jadwal.html`, `jadwal.gs`, `jadwal.php`,
-`jadwal.py`; bila bentuk `pekan-ini.json` bertambah, periksa keempatnya). Bagian **API lanjutan (v1)** di bawahnya berisi coba
+`jadwal.py`, `jadwal.sh`; pratinjau memakai `contoh-pekan.json` dan dua gambar `pratinjau-*.png`; bila bentuk `pekan-ini.json` bertambah, periksa semuanya). Bagian **API lanjutan (v1)** di bawahnya berisi coba
 langsung, contoh kode, endpoint, struktur data, aturan dan privasi. Sumbernya `public/api/index.html`.
 
 Langkahnya: hitung tanggal Senin pekan itu (zona WIB; Sabtu dan Minggu dianggap pekan berikutnya), lalu satu permintaan:

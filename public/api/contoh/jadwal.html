@@ -15,12 +15,16 @@
   table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 13px; }
   th, td { border: 1px solid #dfe7f1; padding: 6px 8px; text-align: left; vertical-align: top; }
   th { background: #eef3fa; }
+  table.semua { width: auto; font-size: 11px; }
+  table.semua th, table.semua td { text-align: center; vertical-align: middle; padding: 3px 4px; white-space: nowrap; line-height: 1.25; }
+  table.semua th.nama, table.semua td.nama { position: sticky; left: 0; background: #eef3fa; font-weight: 700; }
 </style>
 </head>
 <body>
 <h1 id="judul">Jadwal Pekan Ini</h1>
 <p class="redup" id="pekan">Memuat jadwal...</p>
 <div class="tab">
+  <button data-tab="semua">Semua</button>
   <button data-tab="kelas">Kelas</button>
   <button data-tab="guru">Guru</button>
   <button data-tab="ruang">Ruang</button>
@@ -35,7 +39,7 @@
 const LINK = 'https://jadwal.smknbansari.sch.id/api/pekan-ini.json';
 
 let data;
-let tab = 'kelas';
+let tab = 'semua';
 const el = (id) => document.getElementById(id);
 const aman = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const guru = (s) => s.guru.map((g) => g.nama).join(', ');
@@ -60,7 +64,54 @@ function keterangan(item) {
   return item.nama + ' · ' + item.totalJp + ' JP pekan ini';
 }
 
+// Tab Semua: satu tabel berisi seluruh kelas (atau guru, atau ruang) sepekan penuh
+const ISI_KOTAK = {
+  kelas: (s) => [s.mapel.kode, s.guru.map((g) => g.kode).join('+'), ruang(s)],
+  guru: (s) => [s.kelas, s.mapel.kode, ruang(s)],
+  ruang: (s) => [s.kelas, s.mapel.kode, s.guru.map((g) => g.kode).join('+')],
+};
+const warna = (teks) => 'hsl(' + ([...teks].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360) + ',65%,88%)';
+
+function tampilSemua(jenis) {
+  // kolom tiap hari = jam pelajaran hari itu (tanpa istirahat); nomor = urutan jam pelajaran
+  const hari = data.kalender.map((h) => {
+    let nomor = 0;
+    return { nama: h.hari, kolom: h.jam.filter((j) => j.tipe !== 'istirahat').map((j) => ({ ke: j.ke, nomor: j.tipe === 'kbm' ? ++nomor : 0 })) };
+  });
+  let html = '<tr><th class="nama" rowspan="2">' + { kelas: 'Kelas', guru: 'Guru', ruang: 'Ruang' }[jenis] + '</th>' +
+    hari.map((h) => '<th colspan="' + (h.kolom.length || 1) + '">' + aman(h.nama) + '</th>').join('') + '</tr>';
+  html += '<tr>' + hari.map((h) => (h.kolom.length ? h.kolom.map((k) => '<th>' + aman(k.ke) + '</th>').join('') : '<th>-</th>')).join('') + '</tr>';
+  for (const x of data[jenis]) {
+    html += '<tr><td class="nama">' + aman(x.kode) + '</td>';
+    x.hari.forEach((h, i) => {
+      const kolom = hari[i].kolom;
+      if (!h.sesi.length) {
+        html += '<td colspan="' + (kolom.length || 1) + '" class="redup">' + aman(h.status === 'normal' ? '' : (h.alasan ? h.alasan.kode : h.keterangan)) + '</td>';
+        return;
+      }
+      // jam berurutan dengan isi yang sama digabung menjadi satu kotak
+      const kotak = [];
+      for (const k of kolom) {
+        const isi = h.sesi.filter((s) => k.nomor >= s.kbm.dari && k.nomor <= s.kbm.sampai).map((s) => ISI_KOTAK[jenis](s).join('|')).join('/');
+        const akhir = kotak[kotak.length - 1];
+        if (akhir && akhir.isi === isi) akhir.lebar++;
+        else kotak.push({ isi, lebar: 1 });
+      }
+      html += kotak.map((k) => '<td colspan="' + k.lebar + '"' + (k.isi ? ' style="background:' + warna(k.isi.split('|')[jenis === 'kelas' ? 0 : 1]) + '">' + k.isi.split('|').map(aman).join('<br>') : '>') + '</td>').join('');
+    });
+    html += '</tr>';
+  }
+  el('tabel').innerHTML = html;
+}
+
 function tampil() {
+  el('tabel').className = tab === 'semua' ? 'semua' : '';
+  if (tab === 'semua') {
+    el('pilih').hidden = false;
+    el('info').textContent = 'Geser tabel ke samping untuk melihat hari berikutnya.';
+    tampilSemua(el('pilih').value);
+    return;
+  }
   const kalender = tab === 'kalender';
   el('pilih').hidden = kalender;
   if (kalender) {
@@ -85,7 +136,9 @@ function tampil() {
 function bukaTab(nama) {
   tab = nama;
   document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('aktif', b.dataset.tab === tab));
-  if (tab !== 'kalender') {
+  if (tab === 'semua') {
+    el('pilih').innerHTML = '<option value="kelas">Semua kelas</option><option value="guru">Semua guru</option><option value="ruang">Semua ruang</option>';
+  } else if (tab !== 'kalender') {
     el('pilih').innerHTML = data[tab].map((x, i) => '<option value="' + i + '">' + aman(x.kode + (x.nama ? ' - ' + x.nama : '')) + '</option>').join('');
   }
   tampil();
@@ -99,7 +152,7 @@ fetch(LINK)
     el('pekan').textContent = 'Pekan ' + data.pekan.senin + ' sampai ' + data.pekan.sampai;
     document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => bukaTab(b.dataset.tab)));
     el('pilih').onchange = tampil;
-    bukaTab('kelas');
+    bukaTab('semua');
   })
   .catch((e) => (el('pekan').textContent = 'Gagal memuat jadwal. Periksa internet Anda. (' + e.message + ')'));
 </script>

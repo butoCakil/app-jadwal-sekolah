@@ -9,6 +9,7 @@
 <style>
   :root { --navy9: #09264c; --navy8: #0a376d; --navy5: #155bb0; --kuning: #ffbf00; --kertas: #f3f7fc; --garis: #dfe7f1; --tinta: #10233e; --abu: #5d6b80; --hijau: #11753a; --merah: #b3261e; }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; font: 14px/1.55 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--tinta); background: var(--kertas); }
   a { color: var(--navy5); }
   code, pre, .mono { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 12.5px; }
@@ -85,7 +86,12 @@
   .lipat summary { cursor: pointer; font-weight: 600; color: var(--navy5); padding: 6px 0; }
   .lipat pre { border-radius: 10px; }
   .lanjutan { margin-top: 32px; border-top: 2px solid var(--garis); padding-top: 12px; }
-  #bingkai { width: 100%; height: 520px; border: 1px solid var(--garis); border-radius: 10px; background: #fff; }
+  pre.intip { max-height: 240px; }
+  #satu-link .lencana-saran { margin-left: 4px; }
+  .jendela { border: 1px solid var(--garis); border-radius: 10px; overflow: hidden; background: #fff; }
+  .alamat { background: #eef3fa; border-bottom: 1px solid var(--garis); padding: 6px 12px; font: 12px ui-monospace, Consolas, monospace; color: var(--abu); }
+  #bingkai { display: block; width: 100%; height: 520px; border: 0; }
+  #gambar { display: block; max-width: 100%; border: 1px solid var(--garis); border-radius: 10px; }
   footer { color: var(--abu); font-size: 12px; text-align: center; padding: 10px 0 30px; }
   @media (max-width: 640px) {
     header.atas h1 { font-size: 17px; }
@@ -106,9 +112,15 @@
 </div></header>
 <main class="bungkus">
 
+<section class="kartu" id="satu-link">
+  <b>Link API (cukup satu)</b> <span class="lencana-saran">Disarankan</span>
+  <div class="url" style="margin-top:8px"><span class="metode">GET</span><a id="satu-tautan" target="_blank"></a><button class="salin" data-teks-dari="satu-tautan">Salin link</button></div>
+  <p class="status" style="margin:8px 0 0">Seluruh jadwal pekan ini dalam satu berkas JSON: kalender, kelas, guru, dan ruang. Gratis, tanpa kunci.</p>
+</section>
+
 <section id="mulai-cepat">
   <h2>Mulai cepat: tampilkan jadwal dalam 3 langkah</h2>
-  <p>Tidak perlu paham API. Ikuti urutannya, salin, tempel, jadi. Hasilnya tabel jadwal pekan ini dengan tab Kelas, Guru, Ruang, dan Kalender.</p>
+  <p>Tidak perlu paham API. Ikuti urutannya, salin, tempel, jadi. Hasilnya tabel jadwal pekan ini dengan tab Semua, Kelas, Guru, Ruang, dan Kalender.</p>
 
   <h3><span class="nomor">1</span> Pilih yang Anda pakai</h3>
   <div class="pilihan" role="group" aria-label="Bahasa">
@@ -116,27 +128,31 @@
     <button data-pakai="gs" aria-pressed="false"><b>Google Sheets</b><span>Apps Script, cukup akun Google</span></button>
     <button data-pakai="php" aria-pressed="false"><b>PHP</b><span>Untuk website atau hosting</span></button>
     <button data-pakai="py" aria-pressed="false"><b>Python</b><span>Jendela aplikasi di komputer</span></button>
+    <button data-pakai="curl" aria-pressed="false"><b>curl</b><span>Baris perintah, ambil data saja</span></button>
   </div>
 
   <h3><span class="nomor">2</span> Salin kodenya</h3>
   <button class="tombol utama besar salin" data-salin="kode-penuh" id="salin-penuh">Salin semua kode</button>
   <button class="tombol besar" id="unduh-kode">Unduh sebagai berkas</button>
-  <details class="lipat"><summary>Lihat kodenya (<span id="nama-berkas">jadwal.html</span>)</summary><pre id="kode-penuh">memuat…</pre></details>
+  <div class="kode">
+    <div class="kode-kepala"><span>Intip kode: <b id="nama-berkas">jadwal.html</b></span><button class="salin" data-salin="kode-penuh" id="salin-intip">Salin</button></div>
+    <pre id="kode-penuh" class="intip">memuat…</pre>
+  </div>
+  <div class="kode" id="kotak-cuplikan">
+    <div class="kode-kepala"><span>Hanya ambil datanya (untuk disisipkan ke program sendiri)</span><button class="salin" data-salin="cuplikan">Salin</button></div>
+    <pre id="cuplikan"></pre>
+  </div>
 
   <h3><span class="nomor">3</span> Tempel dan jalankan</h3>
   <ol class="langkah" id="cara"></ol>
 
   <div id="pratinjau">
     <h3>Hasilnya seperti ini</h3>
-    <iframe id="bingkai" title="Pratinjau hasil kode"></iframe>
+    <p class="status" id="ket-pratinjau"></p>
+    <div class="jendela" id="jendela-web"><div class="alamat" id="alamat-web"></div><iframe id="bingkai" title="Pratinjau hasil kode"></iframe></div>
+    <img id="gambar" alt="Contoh tampilan hasil" hidden />
   </div>
   <p class="status">Data diperbarui otomatis, kode tidak perlu diubah. Saat libur, tabel jadwal hanya berisi keterangan libur.</p>
-
-  <details class="lipat">
-    <summary>Mau menulis kode sendiri? Ambil datanya dari satu link</summary>
-    <div class="url"><span class="metode">GET</span><a id="satu-tautan" target="_blank"></a><button class="salin" data-teks-dari="satu-tautan">Salin</button></div>
-    <p class="status">JSON, baca saja, tanpa kunci. Berisi <code>pekan</code>, <code>kalender</code>, <code>kelas</code>, <code>guru</code>, dan <code>ruang</code> lengkap dengan jadwalnya. Sabtu dan Minggu sudah berisi pekan berikutnya.</p>
-  </details>
 </section>
 
 <details class="lipat lanjutan" id="lanjutan">
@@ -421,24 +437,34 @@ function dariAlamat() {
 addEventListener('hashchange', dariAlamat);
 
 // ---------------------------------------------------------------- mulai cepat
+const LINK_PRODUKSI = 'https://jadwal.smknbansari.sch.id/api/pekan-ini.json';
+const CONTOH = 'Contoh memakai data pekan 7 sampai 11 Desember 2026, agar tabelnya terisi.';
 const PAKAI = {
-  html: { berkas: 'jadwal.html', cara: [
+  html: { berkas: 'jadwal.html', alamat: 'jadwal.html', ket: CONTOH + ' Bisa diklik, coba tab-tabnya.',
+    cuplikan: `const data = await (await fetch('${LINK_PRODUKSI}')).json();\nconsole.log(data.kelas, data.guru, data.ruang, data.kalender);`, cara: [
     'Buka <b>Notepad</b> (Windows) atau editor teks apa pun, lalu tempel kodenya.',
     'Simpan dengan nama <code>jadwal.html</code>. Di Notepad, pilih "Save as type: All files".',
     'Klik dua kali berkas itu. Jadwal terbuka di peramban. Selesai.' ] },
-  gs: { berkas: 'jadwal.gs', cara: [
+  gs: { berkas: 'jadwal.gs', gambar: 'contoh/pratinjau-sheets.png', ket: 'Ilustrasi tab "Semua Kelas" dengan data pekan 7 Desember 2026. Tab lainnya ada di bagian bawah Sheets.',
+    cuplikan: `const data = JSON.parse(UrlFetchApp.fetch('${LINK_PRODUKSI}').getContentText());\nconsole.log(data.kelas, data.guru, data.ruang, data.kalender);`, cara: [
     'Buka Google Sheets baru, lalu menu <b>Ekstensi › Apps Script</b>.',
     'Hapus isi yang ada, tempel kodenya, lalu tekan ikon simpan.',
     'Pilih fungsi <code>tampilkanJadwal</code> di bagian atas, tekan <b>Run</b>, lalu izinkan akses saat diminta.',
-    'Kembali ke Sheets: ada tab Kelas, Guru, Ruang, dan Kalender. Untuk memperbarui, muat ulang Sheets lalu pilih menu <b>Jadwal › Perbarui</b>.' ] },
-  php: { berkas: 'jadwal.php', cara: [
+    'Kembali ke Sheets: ada tab Semua Kelas, Semua Guru, Semua Ruang, Kelas, Guru, Ruang, dan Kalender. Untuk memperbarui, muat ulang Sheets lalu pilih menu <b>Jadwal › Perbarui</b>.' ] },
+  php: { berkas: 'jadwal.php', alamat: 'http://localhost/jadwal.php', ket: 'Tampilan PHP sama dengan halaman web. ' + CONTOH,
+    cuplikan: `<?php\n$data = json_decode(file_get_contents('${LINK_PRODUKSI}'), true);\nprint_r($data['kelas']); // juga 'guru', 'ruang', 'kalender'`, cara: [
     'Buat berkas baru <code>jadwal.php</code>, tempel kodenya, lalu simpan.',
     'Unggah ke hosting (mis. File Manager cPanel, folder <code>public_html</code>), atau taruh di folder <code>htdocs</code> XAMPP.',
     'Buka alamatnya di peramban, mis. <code>http://localhost/jadwal.php</code>. Selesai.' ] },
-  py: { berkas: 'jadwal.py', cara: [
+  py: { berkas: 'jadwal.py', gambar: 'contoh/pratinjau-python.png', ket: 'Jendela aplikasi Python, data pekan 7 Desember 2026.',
+    cuplikan: `import json\nfrom urllib.request import urlopen\n\ndata = json.load(urlopen("${LINK_PRODUKSI}"))\nprint(data["kelas"])  # juga "guru", "ruang", "kalender"`, cara: [
     'Pasang Python 3 dari python.org bila belum ada.',
     'Tempel kodenya ke editor teks, simpan sebagai <code>jadwal.py</code>.',
     'Klik dua kali berkasnya, atau jalankan <code>python jadwal.py</code>. Jendela jadwal terbuka.' ] },
+  curl: { berkas: 'jadwal.sh', ket: '', cara: [
+    'Buka Terminal (Linux, macOS) atau Command Prompt (Windows 10 ke atas).',
+    'Tempel salah satu baris perintah, lalu tekan Enter.',
+    'Baris pertama menyimpan seluruh jadwal ke <code>jadwal.json</code>. curl hanya mengambil data; untuk tabel, pilih bahasa lain.' ] },
 };
 let pakai = 'html';
 const isiBerkas = {};
@@ -448,19 +474,32 @@ async function pilihPakai(nama) {
   for (const b of document.querySelectorAll('[data-pakai]')) b.setAttribute('aria-pressed', String(b.dataset.pakai === nama));
   $('nama-berkas').textContent = p.berkas;
   $('cara').innerHTML = p.cara.map((c) => `<li>${c}</li>`).join('');
-  $('pratinjau').hidden = nama !== 'html';
-  $('salin-penuh').disabled = $('unduh-kode').disabled = true;
+  const curl = nama === 'curl';
+  $('kotak-cuplikan').hidden = curl;
+  $('cuplikan').textContent = p.cuplikan ?? '';
+  $('pratinjau').hidden = curl;
+  $('ket-pratinjau').textContent = p.ket;
+  $('jendela-web').hidden = !p.alamat;
+  $('alamat-web').textContent = p.alamat ?? '';
+  $('gambar').hidden = !p.gambar;
+  if (p.gambar) $('gambar').src = p.gambar;
+  $('salin-penuh').disabled = $('salin-intip').disabled = $('unduh-kode').disabled = true;
   $('kode-penuh').textContent = 'memuat…';
+  const ambil = (berkas) => fetch('contoh/' + berkas, { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))));
   try {
-    isiBerkas[nama] ??= await fetch('contoh/' + p.berkas, { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))));
+    isiBerkas[nama] ??= await ambil(p.berkas);
   } catch {
     $('kode-penuh').textContent = 'Kode gagal dimuat. Muat ulang halaman ini.';
     return;
   }
   if (pakai !== nama) return; // pilihan sudah berganti selagi memuat
   $('kode-penuh').textContent = isiBerkas[nama];
-  $('salin-penuh').disabled = $('unduh-kode').disabled = false;
-  if (nama === 'html' && !$('bingkai').srcdoc) $('bingkai').srcdoc = isiBerkas.html;
+  $('salin-penuh').disabled = $('salin-intip').disabled = $('unduh-kode').disabled = false;
+  if (p.alamat && !$('bingkai').srcdoc) {
+    // pratinjau = kode yang sama, hanya sumber datanya diganti berkas contoh
+    isiBerkas.html ??= await ambil('jadwal.html');
+    $('bingkai').srcdoc = isiBerkas.html.replace(LINK_PRODUKSI, new URL('contoh/contoh-pekan.json', location.href).href);
+  }
 }
 for (const b of document.querySelectorAll('[data-pakai]')) b.onclick = () => pilihPakai(b.dataset.pakai);
 $('unduh-kode').onclick = () => {
