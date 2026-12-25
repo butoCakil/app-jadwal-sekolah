@@ -31,6 +31,7 @@ export interface KeadaanCetak {
   status: 'pilih' | 'membuat' | 'selesai' | 'galat';
   /** alamat blob PDF yang sudah jadi */
   url?: string;
+  blob?: Blob;
   berkas?: string;
   halaman?: number;
   galat?: string;
@@ -115,7 +116,7 @@ export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek }): string {
         ? `<div class="rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800">PDF gagal dibuat: ${esc(c.galat ?? 'kesalahan tidak dikenal')}</div>`
         : c.status === 'selesai' && c.url
           ? `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><div class="mb-2 text-sm text-emerald-900">PDF siap · ${c.halaman ?? 1} halaman · landscape ${esc(c.kertas)}</div>
-              <div class="flex gap-2"><a href="${esc(c.url)}" target="_blank" rel="noopener" class="flex-1 rounded-xl bg-navy-800 px-3 py-2.5 text-center text-sm font-semibold text-white">Buka</a><a href="${esc(c.url)}" download="${esc(c.berkas ?? 'jadwal.pdf')}" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-semibold text-slate-700">${denganIkon('unduh', 'Unduh', 15)}</a></div></div>`
+              <div class="flex gap-2"><button type="button" data-aksi="cetakPratinjau" class="flex-1 rounded-xl bg-navy-800 px-3 py-2.5 text-center text-sm font-semibold text-white">Buka</button><a href="${esc(c.url)}" download="${esc(c.berkas ?? 'jadwal.pdf')}" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-semibold text-slate-700">${denganIkon('unduh', 'Unduh', 15)}</a></div></div>`
           : '';
   const kelasTerlibat = c.sasaran === 'rombel' || (rekap && c.baris === 'rombel');
   return `<div class="fixed inset-0 z-40 bg-black/30" data-aksi="cetakTutup"></div>

@@ -80,7 +80,11 @@
   .pilihan button { font: inherit; text-align: left; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--garis); background: #fff; color: var(--tinta); cursor: pointer; }
   .pilihan button span { display: block; font-size: 12px; color: var(--abu); }
   .pilihan button[aria-pressed='true'] { border-color: var(--navy8); background: #e8eef7; }
-  .tombol.besar { font-size: 15px; padding: 12px 20px; margin: 0 6px 6px 0; }
+  .tombol.besar { font-size: 15px; padding: 12px 20px; }
+  .aksi-kode { display: flex; gap: 8px; margin-bottom: 8px; }
+  .aksi-kode .tombol { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; }
+  .aksi-kode svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (max-width: 640px) { .aksi-kode .tombol { flex: 1 1 0; min-width: 0; padding: 8px; font-size: 13px; white-space: normal; line-height: 1.25; text-align: left; } }
   .tombol.salin.ok { background: var(--hijau); border-color: var(--hijau); color: #fff; }
   .lipat { margin: 10px 0; }
   .lipat summary { cursor: pointer; font-weight: 600; color: var(--navy5); padding: 6px 0; }
@@ -132,8 +136,10 @@
   </div>
 
   <h3><span class="nomor">2</span> Salin kodenya</h3>
-  <button class="tombol utama besar salin" data-salin="kode-penuh" id="salin-penuh">Salin semua kode</button>
-  <button class="tombol besar" id="unduh-kode">Unduh sebagai berkas</button>
+  <div class="aksi-kode">
+    <button class="tombol utama besar salin" data-salin="kode-penuh" id="salin-penuh"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h.5"/></svg><span>Salin semua kode</span></button>
+    <button class="tombol besar" id="unduh-kode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span>Unduh sebagai berkas</span></button>
+  </div>
   <div class="kode">
     <div class="kode-kepala"><span>Intip kode: <b id="nama-berkas">jadwal.html</b></span><button class="salin" data-salin="kode-penuh" id="salin-intip">Salin</button></div>
     <pre id="kode-penuh" class="intip">memuat…</pre>
@@ -682,9 +688,12 @@ async function salin(teks, tombol) {
     const t = document.createElement('textarea');
     t.value = teks; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
   }
-  const asal = tombol.textContent;
-  tombol.textContent = 'Tersalin ✓'; tombol.classList.add('ok');
-  setTimeout(() => { tombol.textContent = asal; tombol.classList.remove('ok'); }, 1500);
+  // label ada di <span> bila tombol berikon; ikonnya tidak boleh ikut terhapus
+  const label = tombol.querySelector('span') ?? tombol;
+  const asal = label.textContent;
+  if (asal === 'Tersalin ✓') return;
+  label.textContent = 'Tersalin ✓'; tombol.classList.add('ok');
+  setTimeout(() => { label.textContent = asal; tombol.classList.remove('ok'); }, 1500);
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.salin');

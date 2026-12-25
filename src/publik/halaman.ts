@@ -19,6 +19,8 @@ import { bukaPenampil } from './penampilGambar';
 import { posterSkemaUrl, skemaBarHtml } from './skemaJam';
 import { panahBuka } from './panah';
 import { blokWaliGuru, blokWaliKelas, blokWaliSemua } from './wali';
+import { kartuPekanKosong, pekanKosong } from './kosong';
+import { bukaPratinjauPdf, pratinjauPdfTerbuka, tutupPratinjauPdf } from './pratinjauPdf';
 import { infoLiburTingkat, kartuLiburKelas, kartuLiburSemua } from './libur';
 import { CONTOH_TANYA, kiniJakarta, tanya, type HasilTanya, type Jawaban } from './tanya';
 import { caraPasang, jalankanPasang, saatPasangBerubah } from './pasang';
@@ -498,9 +500,10 @@ function teksKelasJp(kelas: JpKelas): string {
   const urut = [...kelas].sort(([a], [b]) => a.localeCompare(b, 'id', { numeric: true }));
   const jp = new Set(urut.map(([, v]) => v));
   const total = urut.reduce((a, [, v]) => a + v, 0);
-  return jp.size === 1
-    ? `${urut.map(([r]) => esc(r)).join(', ')} <span class="text-slate-500">· ${[...jp][0]} JP/kelas${urut.length > 1 ? ` (${total} JP)` : ''}</span>`
-    : `${urut.map(([r, v]) => `${esc(r)} <span class="text-slate-500">(${v})</span>`).join(', ')} <span class="text-slate-500">· ${total} JP</span>`;
+  const sama = jp.size === 1;
+  const lencana = urut.map(([r, v]) => `<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-slate-200 bg-white px-1.5 py-px font-semibold text-navy-800">${esc(r)}${sama ? '' : ` <span class="rounded bg-slate-100 px-1 text-[10px] text-slate-600">${v}</span>`}</span>`).join('');
+  const ringkas = sama ? `${[...jp][0]} JP/kelas${urut.length > 1 ? ` (${total} JP)` : ''}` : `${total} JP (angka di lencana = JP kelas itu)`;
+  return `<div class="mt-0.5 flex flex-wrap gap-1">${lencana}</div><div class="mt-0.5 text-slate-500">${ringkas}</div>`;
 }
 
 /** Detail pengampu satu mapel (guru dan kelasnya) atau satu guru (mapel dan kelasnya). */
@@ -826,15 +829,25 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
        ${k.tata === 'hari' ? `<div class="flex gap-1.5"><button data-aksi="semuaHari" aria-pressed="${!!k.semuaHari}" class="pk-chip !flex-none px-3 text-xs font-semibold leading-tight">Semua<br>hari</button>${chipHari(false)}</div>` : ''}
        <div class="text-center text-xs font-semibold text-abu">${esc(judulTgl)}</div>`;
 
-  const isi = kalender ? gambarKalender(p, k.bulan ?? (k.kalTgl ?? k.tanggal).slice(0, 7), k.kalTgl ?? k.tanggal, hariIni, !!k.kalTahun) : semua ? tabelSemua(p, kEf, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? tabelHariBaris(p, k, hariIni) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
+  // pekan tanpa jadwal: kartu ringkas menggantikan tabel kosong (berlaku juga untuk tabel semua)
+  const sasaranPekan = { mode: semua ? (kEf.baris as ModeP) : mode, id: semua ? '*' : k.id };
+  const kosong = !kalender && pekanKosong(p, k.tanggal, sasaranPekan);
+  const isi = kosong ? kartuPekanKosong(p, k.tanggal, sasaranPekan) : kalender ? gambarKalender(p, k.bulan ?? (k.kalTgl ?? k.tanggal).slice(0, 7), k.kalTgl ?? k.tanggal, hariIni, !!k.kalTahun) : semua ? tabelSemua(p, kEf, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? tabelHariBaris(p, k, hariIni) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
   const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
+  // denah: selalu terlipat di bawah pada tab satu kelas/guru/ruang; tabel semua menempelkannya sendiri, kecuali saat pekan kosong
+  const lipatDenah = `<section class="mt-5"><button data-aksi="denahTukar" class="pk-btn w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung${panahBuka(!!k.denah)}</button>${k.denah ? `<div class="mt-2">${denahHtml(p.master.ruang, kodeRuangDipilih, true)}</div>` : ''}</section>`;
   const blokDenah = !kalender && !semua
-    ? `${legendaEntitas(p, k, mode, n)}<section class="mt-5"><button data-aksi="denahTukar" class="pk-btn w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung${panahBuka(!!k.denah)}</button>${k.denah ? `<div class="mt-2">${denahHtml(p.master.ruang, kodeRuangDipilih, true)}</div>` : ''}</section>`
+    ? `${legendaEntitas(p, k, mode, n)}${lipatDenah}`
+    : kosong
+    ? `${lipatDenah}${sasaranPekan.mode === 'rombel' ? blokWaliSemua(p, !!k.ketWali) : ''}`
     : '';
   // kartu libur: libur umum hari ini; libur khusus tingkat (mis. semester) mengikuti pekan yang tampil
   const akhirPekanTampil = tambahHari(senin, 6);
+  // saat pekan kosong kartunya sendiri sudah menyebut libur; "Hari ini libur" tetap tampil bila yang dilihat pekan lain
   const infoLibur = kalender
     ? ''
+    : kosong
+    ? (hariIni >= senin && hariIni <= akhirPekanTampil ? '' : kartuLiburSemua(p, hariIni))
     : kartuLiburSemua(p, hariIni) + (semua
       ? (mode === 'rombel' ? infoLiburTingkat(p, senin, akhirPekanTampil, hariIni) : '')
       : mode === 'rombel' ? kartuLiburKelas(p, k.id, senin, akhirPekanTampil, hariIni) : '');
@@ -851,7 +864,7 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
         ${kalender ? '' : `<button data-aksi="cetakBuka" class="${tombolKepala} w-10 justify-center !px-0" aria-label="Cetak jadwal" title="Cetak jadwal">${IKON_CETAK}</button>`}</div></header>
     ${navTab}
     ${kontrol ? `<div class="border-b border-garis bg-white"><div class="mx-auto ${LEBAR_ISI} space-y-2 px-4 py-3 sm:px-6">${kontrol}</div></div>` : ''}
-    <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${infoLibur}${kalender ? '' : skemaBarHtml(p, k.tanggal)}${isi}${blokDenah}</main>
+    <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${infoLibur}${kalender || kosong ? '' : skemaBarHtml(p, k.tanggal)}${isi}${blokDenah}</main>
     <footer class="mx-auto ${LEBAR_ISI} px-4 pb-8 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `Jadwal diperbarui ${esc(diperbarui)} WIB · ` : ''}<a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a><div class="mt-1 text-[10px]">TIM Kurikulum SMK Negeri Bansari</div></footer>
     <div id="rincian"></div><div id="dialogCetak"></div>`;
 }
@@ -1273,6 +1286,9 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         gambarDialog();
         return;
       }
+      case 'cetakPratinjau':
+        if (cetak?.blob && cetak.url) bukaPratinjauPdf({ blob: cetak.blob, url: cetak.url, berkas: cetak.berkas ?? 'jadwal.pdf' });
+        return;
       case 'cetakKelasGrup':
         if (!cetak) return;
         cetak.kelas = ubahKelompokKelas(p, cetak.kelas, d.nilai as string);
@@ -1307,7 +1323,8 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
             const diperbarui = t.diterapkan ? new Date(t.diterapkan).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }) : '';
             const byte = buatPdf(p, { mode, lingkup: rencana.lingkup, id: rencana.id, ...(rencana.ids ? { ids: rencana.ids } : {}), tanggal: k.tanggal, gaya: pilihan.gaya, kertas: pilihan.kertas, sertakanTidakAktif: !!pilihan.tidakAktif, lampiranRekap: rencana.lingkup !== 'rekap' && pilihan.lampiranRekap !== false, lampiranKode: pilihan.lampiranKode !== false, diperbarui, ...(denah ? { denah } : {}), ...(logo ? { logo } : {}) });
             if (cetak.url) URL.revokeObjectURL(cetak.url);
-            cetak = { ...cetak, status: 'selesai', url: URL.createObjectURL(new Blob([byte], { type: 'application/pdf' })), berkas: namaBerkas(rencana.lingkup, mode, k.tanggal, !!rencana.ids), halaman: (new TextDecoder('latin1').decode(byte).match(/\/Type \/Page /g) ?? []).length };
+            const blob = new Blob([byte], { type: 'application/pdf' });
+            cetak = { ...cetak, status: 'selesai', blob, url: URL.createObjectURL(blob), berkas: namaBerkas(rencana.lingkup, mode, k.tanggal, !!rencana.ids), halaman: (new TextDecoder('latin1').decode(byte).match(/\/Type \/Page /g) ?? []).length };
           } catch (err) {
             cetak = { ...cetak, status: 'galat', galat: err instanceof Error ? err.message : String(err) };
           }
@@ -1359,6 +1376,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       case 'hari': k.tanggal = d.tgl as string; k.semuaHari = false; break;
       case 'semuaHari': k.semuaHari = true; break;
       case 'hariSemua': k.hariSemua = Number(d.i); break;
+      case 'lompatPekan': k.tanggal = d.tgl as string; break;
       case 'hariIni': k.tanggal = hariKerjaTerdekat(hariIni, n); break;
       case 'maju': langkah(1); break;
       case 'mundur': langkah(-1); break;
@@ -1387,6 +1405,8 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      // pratinjau PDF ditutup lebih dulu; dialog Cetak di bawahnya tetap terbuka
+      if (pratinjauPdfTerbuka()) return tutupPratinjauPdf();
       const sheet = document.getElementById('rincian');
       if (sheet) sheet.innerHTML = '';
       tutupDialog();
@@ -1399,6 +1419,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   const penjaga = pasangRiwayatLapis(
     () =>
       !!document.getElementById('penampilGambar') ||
+      pratinjauPdfTerbuka() ||
       !!lapisPemilih.innerHTML.trim() ||
       !!lapisSambut.innerHTML.trim() ||
       !!lapisTanya.innerHTML.trim() ||
@@ -1407,6 +1428,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     () => {
       const viewer = document.querySelector<HTMLElement>('#penampilGambar [data-pg="tutup"]');
       if (viewer) return viewer.click();
+      if (pratinjauPdfTerbuka()) return tutupPratinjauPdf();
       if (pemilih || pemilihKelas) return tutupPemilih();
       if (lapisSambut.innerHTML.trim()) return tutupSambutan(false);
       if (lapisTanya.innerHTML.trim()) return tutupTanya();

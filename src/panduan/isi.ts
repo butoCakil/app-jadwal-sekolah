@@ -151,7 +151,8 @@ export const BAB: BabPanduan[] = [
 
 1. Pilih **Semua, Kelas, Guru,** atau **Ruang**.
 2. Pilih tampilan dan kertas.
-3. Tekan **Buat PDF**, lalu buka atau unduh.`,
+3. Tekan **Buat PDF**, lalu **Buka** untuk melihat pratinjau atau **Unduh**.
+4. Di pratinjau, sentuh halaman untuk memperbesar, **Bagikan** untuk mengirim (mis. ke WhatsApp), atau **Unduh**.`,
   },
   {
     id: 'pasang',
@@ -583,7 +584,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Bagaimana melihat pekan atau tanggal lain?', j: 'Sentuh **kalender kecil** di bilah tab, lalu pilih tanggal. Tombol **kembali ke pekan ini** muncul selama Anda di pekan lain.' },
       { t: 'Kenapa kelas saya berlabel PKL, UKK, atau ASAS?', j: 'Pada hari itu kelas tersebut tidak belajar seperti biasa di sekolah.' },
       { t: 'Apa arti kartu libur?', j: '**Hari ini libur** = semua libur. Di halaman kelas juga tampil libur khusus tingkat, misalnya libur semester.' },
-      { t: 'Kenapa suatu hari tidak ada jadwal?', j: 'Hari itu libur atau di luar semester. Keterangannya tertulis pada tabel.' },
+      { t: 'Kenapa suatu hari tidak ada jadwal?', j: 'Hari itu libur atau di luar semester. Keterangannya tertulis pada tabel. Bila sepekan penuh tidak ada jadwal, tabel diganti kartu keterangan dengan tombol **Lihat jadwal pekan itu** menuju pekan berjadwal terdekat.' },
       { t: 'Bagaimana membaca isi kotak?', j: 'Di kelas: mapel, guru, ruang. Di guru: kelas, mapel, ruang. Di ruang: kelas, mapel, guru. Sentuh kotak untuk rincian.' },
       { t: 'Di mana arti kode guru, mapel, dan ruang?', j: 'Di bawah tabel. Tekan judul **Mapel** atau **Guru** untuk membukanya.' },
       { t: 'Siapa wali kelas atau guru wali?', j: 'Tab **Kelas** (di bawah jadwal), atau tab **Semua** pada bagian **Wali kelas & guru wali**.' },
