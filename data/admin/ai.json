@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-25T20:21:02.110Z",
+ "disimpan": "2026-12-25T20:22:26.638Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmy3fnoomqbd",
    "judul": "",
    "dibuat": 1798229907382,
-   "diubah": 1798229933171,
+   "diubah": 1798230100194,
    "sasaran": {
     "mode": "ikut"
    },
@@ -35,6 +35,14 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Berikut adalah daftar seluruh guru beserta kodenya:\\n{{daftarGuru}}\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Perbaiki data wali kelas. \n\nWali kelas X AT 1 Nur Laila Wahyuni, S.P [kode NLA] (NLA)\nWali kelas X AT 2 Aprisia Khairunnisa, S.Pd [kode APR] (APR)\nWali kelas X AT 3 Tommy Farid Rosyadhi, S.Pd [kode TOM] (TOM)\nWali kelas X DKV 1 Galih Setyagus, S.Pd [kode GLH] (GLH)\nWali kelas X DKV 2 Khaireni Puspaningtyas, S.Pd [kode REN] (REN)\nWali kelas X DKV 3 Sofyan Reza Yahya, S.Pd [kode RZA] (RZA)\nWali kelas X DKV 4 Okta Wulan Nugraheni, S.Tr.Anim [kode OWL] (OWL)\nWali kelas X TE 1 Arfan Sodik, S.Pd.I [kode AFN] (AFN)\nWali kelas X TE 2 Tety Ardiyani Triwardani, S.Pd [kode TET] (TET)\nWali kelas X TE 3 Arif Indra Nugroho, S.Pd [kode IDR] (IDR)\nWali kelas XI AT 1 Yeni Hanifah, S.Pd [kode YEN] (YEN)\nWali kelas XI AT 2 Okta Nofiyanto, S.TP [kode OKT] (OKT)\nWali kelas XI AT 3 Chintya Febrie Hana Saputri, S.Pd [kode CTY] (CTY)\nWali kelas XI AT 4 Muchhammad Sofiyan Rafsanjani, S.P [kode SFY] (SFY)\nWali kelas XI DKV 1 Setyo Purnawan, S.Pd.Kom [kode STY] (STY)\nWali kelas XI DKV 2 Tafakur Khoirot, S.Pd [kode TFK] (TFK)\nWali kelas XI DKV 3 Efry Widyanti, S.Kom [kode EFR] (EFR)\nWali kelas XI TE 1 Dani Mardianto, S.Pd [kode DAN] (DAN)\nWali kelas XI TE 2 Benny Surahman, S.Pd [kode BEN] (BEN)\nWali kelas XI TE 3 Widya Pratiwi, S.Pd [kode WDY] (WDY)\nWali kelas XII AT 1 Bella Rosmanita, S.P [kode BEL] (BEL)\nWali kelas XII AT 2 Wiwit Nurohati, S.Pd [kode WWT] (WWT)\nWali kelas XII AT 3 Daryatmi, S.P [kode DRY] (DRY)\nWali kelas XII DKV 1 Bangun Wijayanto, S.Kom [kode BGN] (BGN)\nWali kelas XII DKV 2 Desiana Anggraeni, S.Pd [kode DES] (DES)\nWali kelas XII DKV 3 Muhammad Agung Prabowo, S.Kom [kode AGN] (AGN)\nWali kelas XII TE 1 Aziz Sofian Dahlan, S.Pd [kode AZS] (AZS)\nWali kelas XII TE 2 Drajat Nugroho, S.Pd [kode DRJ] (DRJ)\nWali kelas XII TE 3 Edward Harlin Setiawan Lumban Gaol, S.T [kode EDW] (EDW)\nWali kelas XII TE 4 Efi Kusmiati, S.T [kode EFI] (EFI)"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Usulan perubahan wali kelas telah disusun berdasarkan daftar yang Anda berikan.\",\n  \"instruksi\": [\n    {\n      \"op\": \"waliKelas\",\n      \"pasangan\": {\n        \"X AT 1\": \"NLA\",\n        \"X AT 2\": \"APR\",\n        \"X AT 3\": \"TOM\",\n        \"X DKV 1\": \"GLH\",\n        \"X DKV 2\": \"REN\",\n        \"X DKV 3\": \"RZA\",\n        \"X DKV 4\": \"OWL\",\n        \"X TE 1\": \"AFN\",\n        \"X TE 2\": \"TET\",\n        \"X TE 3\": \"IDR\",\n        \"XI AT 1\": \"YEN\",\n        \"XI AT 2\": \"OKT\",\n        \"XI AT 3\": \"CTY\",\n        \"XI AT 4\": \"SFY\",\n        \"XI DKV 1\": \"STY\",\n        \"XI DKV 2\": \"TFK\",\n        \"XI DKV 3\": \"EFR\",\n        \"XI TE 1\": \"DAN\",\n        \"XI TE 2\": \"BEN\",\n        \"XI TE 3\": \"WDY\",\n        \"XII AT 1\": \"BEL\",\n        \"XII AT 2\": \"WWT\",\n        \"XII AT 3\": \"DRY\",\n        \"XII DKV 1\": \"BGN\",\n        \"XII DKV 2\": \"DES\",\n        \"XII DKV 3\": \"AGN\",\n        \"XII TE 1\": \"AZS\",\n        \"XII TE 2\": \"DRJ\",\n        \"XII TE 3\": \"EDW\",\n        \"XII TE 4\": \"EFI\"\n      }\n    }\n  ],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
     }
    ],
    "tampil": [
@@ -52,10 +60,215 @@
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 186,
      "waktu": 1798229933170
+    },
+    {
+     "peran": "admin",
+     "teks": "Perbaiki data wali kelas. \n\nWali kelas X AT 1 Nur Laila Wahyuni, S.P (NLA)\nWali kelas X AT 2 Aprisia Khairunnisa, S.Pd (APR)\nWali kelas X AT 3 Tommy Farid Rosyadhi, S.Pd (TOM)\nWali kelas X DKV 1 Galih Setyagus, S.Pd (GLH)\nWali kelas X DKV 2 Khaireni Puspaningtyas, S.Pd (REN)\nWali kelas X DKV 3 Sofyan Reza Yahya, S.Pd (RZA)\nWali kelas X DKV 4 Okta Wulan Nugraheni, S.Tr.Anim (OWL)\nWali kelas X TE 1 Arfan Sodik, S.Pd.I (AFN)\nWali kelas X TE 2 Tety Ardiyani Triwardani, S.Pd (TET)\nWali kelas X TE 3 Arif Indra Nugroho, S.Pd (IDR)\nWali kelas XI AT 1 Yeni Hanifah, S.Pd (YEN)\nWali kelas XI AT 2 Okta Nofiyanto, S.TP (OKT)\nWali kelas XI AT 3 Chintya Febrie Hana Saputri, S.Pd (CTY)\nWali kelas XI AT 4 Muchhammad Sofiyan Rafsanjani, S.P (SFY)\nWali kelas XI DKV 1 Setyo Purnawan, S.Pd.Kom (STY)\nWali kelas XI DKV 2 Tafakur Khoirot, S.Pd (TFK)\nWali kelas XI DKV 3 Efry Widyanti, S.Kom (EFR)\nWali kelas XI TE 1 Dani Mardianto, S.Pd (DAN)\nWali kelas XI TE 2 Benny Surahman, S.Pd (BEN)\nWali kelas XI TE 3 Widya Pratiwi, S.Pd (WDY)\nWali kelas XII AT 1 Bella Rosmanita, S.P (BEL)\nWali kelas XII AT 2 Wiwit Nurohati, S.Pd (WWT)\nWali kelas XII AT 3 Daryatmi, S.P (DRY)\nWali kelas XII DKV 1 Bangun Wijayanto, S.Kom (BGN)\nWali kelas XII DKV 2 Desiana Anggraeni, S.Pd (DES)\nWali kelas XII DKV 3 Muhammad Agung Prabowo, S.Kom (AGN)\nWali kelas XII TE 1 Aziz Sofian Dahlan, S.Pd (AZS)\nWali kelas XII TE 2 Drajat Nugroho, S.Pd (DRJ)\nWali kelas XII TE 3 Edward Harlin Setiawan Lumban Gaol, S.T (EDW)\nWali kelas XII TE 4 Efi Kusmiati, S.T (EFI)",
+     "galat": [],
+     "id": 187,
+     "waktu": 1798230072897
+    },
+    {
+     "peran": "ai",
+     "teks": "Usulan perubahan wali kelas telah disusun berdasarkan daftar yang Anda berikan.",
+     "galat": [],
+     "rencana": {
+      "balasan": {
+       "jawaban": "Usulan perubahan wali kelas telah disusun berdasarkan daftar yang Anda berikan.",
+       "instruksi": [
+        {
+         "op": "waliKelas",
+         "pasangan": {
+          "X AT 1": "NLA",
+          "X AT 2": "APR",
+          "X AT 3": "TOM",
+          "X DKV 1": "GLH",
+          "X DKV 2": "REN",
+          "X DKV 3": "RZA",
+          "X DKV 4": "OWL",
+          "X TE 1": "AFN",
+          "X TE 2": "TET",
+          "X TE 3": "IDR",
+          "XI AT 1": "YEN",
+          "XI AT 2": "OKT",
+          "XI AT 3": "CTY",
+          "XI AT 4": "SFY",
+          "XI DKV 1": "STY",
+          "XI DKV 2": "TFK",
+          "XI DKV 3": "EFR",
+          "XI TE 1": "DAN",
+          "XI TE 2": "BEN",
+          "XI TE 3": "WDY",
+          "XII AT 1": "BEL",
+          "XII AT 2": "WWT",
+          "XII AT 3": "DRY",
+          "XII DKV 1": "BGN",
+          "XII DKV 2": "DES",
+          "XII DKV 3": "AGN",
+          "XII TE 1": "AZS",
+          "XII TE 2": "DRJ",
+          "XII TE 3": "EDW",
+          "XII TE 4": "EFI"
+         }
+        }
+       ],
+       "tidakBisa": [],
+       "galat": []
+      },
+      "hasil": {
+       "ok": true,
+       "galat": [],
+       "peringatan": [],
+       "perubahan": [
+        {
+         "teks": "Wali kelas X AT 1: SFY → NLA",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas X AT 2: VER → APR",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas X AT 3: IKA → TOM",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas X DKV 1: BGN → GLH",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas X DKV 2: DES → REN",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas X DKV 3: AGN → RZA",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas X DKV 4: MIF → OWL",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas X TE 1: AZS → AFN",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas X TE 2: DRJ → TET",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas X TE 3: EFI → IDR",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XI AT 1: NLA → YEN",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XI AT 2: APR → OKT",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XI AT 3: TOM → CTY",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XI AT 4: FTR → SFY",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XI DKV 1: LIN → STY",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XI DKV 2: TET → TFK",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XI DKV 3: REN → EFR",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XI TE 2: YEN → BEN",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XI TE 3: GLH → WDY",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XII AT 2: OKT → WWT",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XII DKV 1: STY → BGN",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XII DKV 2: CTY → DES",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XII DKV 3: EFR → AGN",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XII TE 1: AFN → AZS",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XII TE 2: BEN → DRJ",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XII TE 3: IDR → EDW",
+         "jenis": "ubah",
+         "instruksi": 0
+        },
+        {
+         "teks": "Wali kelas XII TE 4: OWL → EFI",
+         "jenis": "ubah",
+         "instruksi": 0
+        }
+       ]
+      },
+      "status": "diterapkan",
+      "diputuskan": 1798230097235
+     },
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 188,
+     "waktu": 1798230078239
     }
    ],
-   "urut": 186,
-   "catatan": []
+   "urut": 188,
+   "catatan": [
+    "[Catatan sistem] Admin MENERAPKAN usulan Anda. Perubahan: Wali kelas X AT 1: SFY → NLA | Wali kelas X AT 2: VER → APR | Wali kelas X AT 3: IKA → TOM | Wali kelas X DKV 1: BGN → GLH | Wali kelas X DKV 2: DES → REN | Wali kelas X DKV 3: AGN → RZA | Wali kelas X DKV 4: MIF → OWL | Wali kelas X TE 1: AZS → AFN | Wali kelas X TE 2: DRJ → TET | Wali kelas X TE 3: EFI → IDR | Wali kelas XI AT 1: NLA → YEN | Wali kelas XI AT 2: APR → OKT | Wali kelas XI AT 3: TOM → CTY | Wali kelas XI AT 4: FTR → SFY | Wali kelas XI DKV 1: LIN → STY | Wali kelas XI DKV 2: TET → TFK | Wali kelas XI DKV 3: REN → EFR | Wali kelas XI TE 2: YEN → BEN | Wali kelas XI TE 3: GLH → WDY | Wali kelas XII AT 2: OKT → WWT | Wali kelas XII DKV 1: STY → BGN | Wali kelas XII DKV 2: CTY → DES | Wali kelas XII DKV 3: EFR → AGN | Wali kelas XII TE 1: AFN → AZS | Wali kelas XII TE 2: BEN → DRJ | Wali kelas XII TE 3: IDR → EDW | Wali kelas XII TE 4: OWL → EFI"
+   ]
   },
   {
    "id": "pmy2us8flwff",
