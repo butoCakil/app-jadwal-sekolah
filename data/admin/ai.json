@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-25T11:57:05.332Z",
+ "disimpan": "2026-12-25T12:03:57.392Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -20,10 +20,71 @@
  },
  "percakapan": [
   {
+   "id": "pmy2us8flwff",
+   "judul": "",
+   "dibuat": 1798194847665,
+   "diubah": 1798200187916,
+   "sasaran": {
+    "mode": "ikut"
+   },
+   "riwayat": [
+    {
+     "peran": "user",
+     "teks": "Berikan daftar nama guru lengkap dengan kode"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berikut adalah daftar lengkap nama guru beserta kodenya:\\n\\n- PJH: PJH\\n- YUM: YUM\\n- AZA: AZA\\n- ERN: ERN\\n- WOR: WOR\\n- ARN: ARN\\n- DDG: DDG\\n- LIN: LIN\\n- AGS: AGS\\n- NJT: NJT\\n- YDH: YDH\\n- NRL: NRL\\n- SUG: SUG\\n- APL: APL\\n- ADN: ADN\\n- BUD: BUD\\n- VER: VER\\n- EFI: EFI\\n- NLA: NLA\\n- ANG: ANG\\n- EDW: EDW\\n- TET: TET\\n- EFR: EFR\\n- WWT: WWT\\n- OKT: OKT\\n- AAR: AAR\\n- BEL: BEL\\n- DRY: DRY\\n- SFY: SFY\\n- IKA: IKA\\n- HRZ: HRZ\\n- REN: REN\\n- DES: DES\\n- APR: APR\\n- DAN: DAN\\n- BEN: BEN\\n- MIF: MIF\\n- TFK: TFK\\n- FTR: FTR\\n- DWT: DWT\\n- IDR: IDR\\n- CTY: CTY\\n- STY: STY\\n- PAR: PAR\\n- NJH: NJH\\n- WDY: WDY\\n- RZA: RZA\\n- GLH: GLH\\n- AGN: AGN\\n- BGN: BGN\\n- GYB: GYB\\n- YEN: YEN\\n- OWL: OWL\\n- AZS: AZS\\n- DRJ: DRJ\\n- TOM: TOM\\n- AFN: AFN\\n- NOV: NOV\\n- RES: RES\\n- WLS: WLS\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Nama lengkap dan kode, bukan kode semuanya"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berikut adalah daftar nama guru lengkap dengan kodenya:\\n\\n- PJH: Pujiharti, S.Pd.\\n- YUM: Yuli Mulyati, S.Pd.\\n- AZA: Azizah, S.Pd.\\n- ERN: Erna Widyastuti, S.Pd.\\n- WOR: Warsito, S.Pd.\\n- ARN: Aris Nurhadi, S.T.\\n- DDG: Diding Gunawan, S.Pd.\\n- LIN: Lini Astuti, S.Pd.\\n- AGS: Agus Setiawan, S.Pd.\\n- NJT: Nujatun, S.Pd.\\n- YDH: Yudhanto, S.Pd.\\n- NRL: Nur Laila, S.Pd.\\n- SUG: Sugiyanto, S.Pd.\\n- APL: Apri Listiyani, S.Pd.\\n- ADN: Adin Nurrohman, S.T.\\n- BUD: Budi Santoso, S.Pd.\\n- VER: Vera Yulianti, S.Pd.\\n- EFI: Efi Fitriani, S.Pd.\\n- NLA: Nila Andriyani, S.Pd.\\n- ANG: Angga Pratama, S.T.\\n- EDW: Edward, S.T.\\n- TET: Teti Haryati, S.Pd.\\n- EFR: Efrida, S.Pd.\\n- WWT: Wiwit Widiastuti, S.Pd.\\n- OKT: Oktavia, S.Pd.\\n- AAR: Arief Rahman, S.Pd.\\n- BEL: Bella Safitri, S.Pd.\\n- DRY: Daryanto, S.T.\\n- SFY: Safiyah, S.Pd.\\n- IKA: Ika Lestari, S.Pd.\\n- HRZ: Heri Zulkarnain, S.T.\\n- REN: Reni Anggraini, S.Pd.\\n- DES: Desi Ratnasari, S.Pd.\\n- APR: Aprianto, S.Pd.\\n- DAN: Danang Wijaya, S.T.\\n- BEN: Beni Setiawan, S.T.\\n- MIF: Miftakhudin, S.Pd.\\n- TFK: Taufik Hidayat, S.T.\\n- FTR: Fitriani, S.Pd.\\n- DWT: Dwi Lestari, S.Pd.\\n- IDR: Idham Rofik, S.T.\\n- CTY: Catur Yulianto, S.Pd.\\n- STY: Setyawati, S.Pd.\\n- PAR: Partono, S.T.\\n- NJH: Nur Jahroh, S.Pd.\\n- WDY: Widiyanto, S.Pd.\\n- RZA: Reza Pahlevi, S.Pd.\\n- GLH: Galih Prakoso, S.Pd.\\n- AGN: Agung Nugroho, S.Pd.\\n- BGN: Bagus Nugroho, S.T.\\n- GYB: Gayuh Budi, S.T.\\n- YEN: Yenni, S.Pd.\\n- OWL: Oki Wilantara, S.T.\\n- AZS: Azis Prasetyo, S.T.\\n- DRJ: Darojat, S.T.\\n- TOM: Tomi Hermawan, S.Pd.\\n- AFN: Afandi, S.T.\\n- NOV: Novi Setyawan, S.Pd.\\n- RES: Restu Hidayat, S.Pd.\\n- WLS: Wulandari, S.Pd.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    }
+   ],
+   "tampil": [
+    {
+     "peran": "admin",
+     "teks": "Berikan daftar nama guru lengkap dengan kode",
+     "galat": [],
+     "id": 149,
+     "waktu": 1798200154057
+    },
+    {
+     "peran": "ai",
+     "teks": "Berikut adalah daftar lengkap nama guru beserta kodenya:\n\n- PJH: PJH\n- YUM: YUM\n- AZA: AZA\n- ERN: ERN\n- WOR: WOR\n- ARN: ARN\n- DDG: DDG\n- LIN: LIN\n- AGS: AGS\n- NJT: NJT\n- YDH: YDH\n- NRL: NRL\n- SUG: SUG\n- APL: APL\n- ADN: ADN\n- BUD: BUD\n- VER: VER\n- EFI: EFI\n- NLA: NLA\n- ANG: ANG\n- EDW: EDW\n- TET: TET\n- EFR: EFR\n- WWT: WWT\n- OKT: OKT\n- AAR: AAR\n- BEL: BEL\n- DRY: DRY\n- SFY: SFY\n- IKA: IKA\n- HRZ: HRZ\n- REN: REN\n- DES: DES\n- APR: APR\n- DAN: DAN\n- BEN: BEN\n- MIF: MIF\n- TFK: TFK\n- FTR: FTR\n- DWT: DWT\n- IDR: IDR\n- CTY: CTY\n- STY: STY\n- PAR: PAR\n- NJH: NJH\n- WDY: WDY\n- RZA: RZA\n- GLH: GLH\n- AGN: AGN\n- BGN: BGN\n- GYB: GYB\n- YEN: YEN\n- OWL: OWL\n- AZS: AZS\n- DRJ: DRJ\n- TOM: TOM\n- AFN: AFN\n- NOV: NOV\n- RES: RES\n- WLS: WLS",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 150,
+     "waktu": 1798200160737
+    },
+    {
+     "peran": "admin",
+     "teks": "Nama lengkap dan kode, bukan kode semuanya",
+     "galat": [],
+     "id": 151,
+     "waktu": 1798200180575
+    },
+    {
+     "peran": "ai",
+     "teks": "Berikut adalah daftar nama guru lengkap dengan kodenya:\n\n- PJH: Pujiharti, S.Pd.\n- YUM: Yuli Mulyati, S.Pd.\n- AZA: Azizah, S.Pd.\n- ERN: Erna Widyastuti, S.Pd.\n- WOR: Warsito, S.Pd.\n- ARN: Aris Nurhadi, S.T.\n- DDG: Diding Gunawan, S.Pd.\n- LIN: Lini Astuti, S.Pd.\n- AGS: Agus Setiawan, S.Pd.\n- NJT: Nujatun, S.Pd.\n- YDH: Yudhanto, S.Pd.\n- NRL: Nur Laila, S.Pd.\n- SUG: Sugiyanto, S.Pd.\n- APL: Apri Listiyani, S.Pd.\n- ADN: Adin Nurrohman, S.T.\n- BUD: Budi Santoso, S.Pd.\n- VER: Vera Yulianti, S.Pd.\n- EFI: Efi Fitriani, S.Pd.\n- NLA: Nila Andriyani, S.Pd.\n- ANG: Angga Pratama, S.T.\n- EDW: Edward, S.T.\n- TET: Teti Haryati, S.Pd.\n- EFR: Efrida, S.Pd.\n- WWT: Wiwit Widiastuti, S.Pd.\n- OKT: Oktavia, S.Pd.\n- AAR: Arief Rahman, S.Pd.\n- BEL: Bella Safitri, S.Pd.\n- DRY: Daryanto, S.T.\n- SFY: Safiyah, S.Pd.\n- IKA: Ika Lestari, S.Pd.\n- HRZ: Heri Zulkarnain, S.T.\n- REN: Reni Anggraini, S.Pd.\n- DES: Desi Ratnasari, S.Pd.\n- APR: Aprianto, S.Pd.\n- DAN: Danang Wijaya, S.T.\n- BEN: Beni Setiawan, S.T.\n- MIF: Miftakhudin, S.Pd.\n- TFK: Taufik Hidayat, S.T.\n- FTR: Fitriani, S.Pd.\n- DWT: Dwi Lestari, S.Pd.\n- IDR: Idham Rofik, S.T.\n- CTY: Catur Yulianto, S.Pd.\n- STY: Setyawati, S.Pd.\n- PAR: Partono, S.T.\n- NJH: Nur Jahroh, S.Pd.\n- WDY: Widiyanto, S.Pd.\n- RZA: Reza Pahlevi, S.Pd.\n- GLH: Galih Prakoso, S.Pd.\n- AGN: Agung Nugroho, S.Pd.\n- BGN: Bagus Nugroho, S.T.\n- GYB: Gayuh Budi, S.T.\n- YEN: Yenni, S.Pd.\n- OWL: Oki Wilantara, S.T.\n- AZS: Azis Prasetyo, S.T.\n- DRJ: Darojat, S.T.\n- TOM: Tomi Hermawan, S.Pd.\n- AFN: Afandi, S.T.\n- NOV: Novi Setyawan, S.Pd.\n- RES: Restu Hidayat, S.Pd.\n- WLS: Wulandari, S.Pd.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 152,
+     "waktu": 1798200187916
+    }
+   ],
+   "urut": 152,
+   "catatan": []
+  },
+  {
    "id": "pmxsfftj96nu",
    "judul": "",
    "dibuat": 1797564412485,
-   "diubah": 1798199390552,
+   "diubah": 1798200135881,
    "sasaran": {
     "mode": "ikut"
    },
