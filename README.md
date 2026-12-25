@@ -17,7 +17,7 @@ Data awal aplikasi = **data sekolah** (`data/sekolah/genap-2027.json` bawaan; `d
 
 ## API untuk aplikasi lain
 
-Setiap Terapkan juga menerbitkan API JSON baca-saja di `api/v1/` (jadwal per tanggal, per kelas, guru, ruang, plus master dan kalender). Spesifikasi: [docs/API.md](docs/API.md).
+Setiap Terapkan juga menerbitkan API JSON baca-saja. Cara termudah satu link `api/pekan-ini.json` (seluruh data publik pekan ini). Versi lanjutan di `api/v1/` (jadwal per tanggal, per kelas, guru, ruang, plus master dan kalender). Spesifikasi: [docs/API.md](docs/API.md).
 
 ## Yang sudah ada (tahap 5: master data dan kalender)
 

@@ -20,6 +20,7 @@
   header.atas .sub { color: #c9d6ea; font-size: 13px; }
   header.atas .lencana { display: inline-block; background: var(--kuning); color: var(--navy9); font-weight: 700; font-size: 12px; border-radius: 999px; padding: 2px 10px; margin-left: 6px; vertical-align: 2px; }
   header.atas a { color: #fff; font-size: 13px; }
+  h2 .lencana, .lencana-saran { display: inline-block; font-weight: 700; font-size: 12px; border-radius: 999px; padding: 2px 10px; vertical-align: 2px; background: var(--kuning); color: var(--navy9); }
   nav.tab { background: #fff; border-bottom: 1px solid var(--garis); position: sticky; top: 0; z-index: 5; }
   nav.tab .bungkus { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
   nav.tab button { flex: none; border: 0; background: none; font: inherit; font-weight: 600; color: var(--abu); padding: 12px 14px; border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
@@ -86,13 +87,14 @@
 <body>
 <header class="atas"><div class="bungkus">
   <div>
-    <h1>Dokumentasi API Developer <span class="lencana" id="versi">v1</span></h1>
+    <h1>Dokumentasi API Developer</h1>
     <div class="sub">API baca-saja Jadwal Pelajaran <span id="sekolah">SMKN Bansari</span> · JSON · tanpa kunci</div>
   </div>
   <a href="../">&larr; Kembali ke jadwal</a>
 </div></header>
 <nav class="tab" aria-label="Bagian dokumentasi"><div class="bungkus" role="tablist">
-  <button role="tab" data-tab="mulai">Mulai cepat</button>
+  <button role="tab" data-tab="satu">Satu link ★</button>
+  <button role="tab" data-tab="mulai">Lanjutan (v1)</button>
   <button role="tab" data-tab="coba">Coba API</button>
   <button role="tab" data-tab="kode">Kode siap tempel</button>
   <button role="tab" data-tab="endpoint">Endpoint</button>
@@ -102,13 +104,36 @@
 
 <main class="bungkus">
 
+<section role="tabpanel" id="tab-satu">
+  <h2>Cukup satu link <span class="lencana-saran">Disarankan</span></h2>
+  <p>Seluruh data publik <b>pekan ini</b> ada dalam satu berkas. Tidak perlu menghitung tanggal, mencari kode, atau menggabungkan berkas.</p>
+  <div class="kartu">
+    <div class="url"><span class="metode">GET</span><a id="satu-tautan" target="_blank"></a><button class="salin" data-teks-dari="satu-tautan">Salin</button></div>
+    <p class="status" id="info-satu" style="margin-top:8px">memuat…</p>
+  </div>
+  <h3>Isinya</h3>
+  <div class="gulir"><table><thead><tr><th>Bagian</th><th>Isi</th></tr></thead><tbody>
+    <tr><td><code>pekan</code></td><td>Tanggal Senin sampai Jumat yang dimuat. Sabtu dan Minggu sudah berisi pekan berikutnya</td></tr>
+    <tr><td><code>kalender</code></td><td>Tiap hari: libur atau tidak, kegiatan, agenda, dan urutan jam pelajaran</td></tr>
+    <tr><td><code>kelas</code></td><td>Semua kelas: tingkat, jurusan, wali kelas, guru wali, jumlah JP, jadwal per hari</td></tr>
+    <tr><td><code>guru</code></td><td>Semua guru: nama, mapel, wali kelas, guru wali, jumlah JP, jadwal per hari</td></tr>
+    <tr><td><code>ruang</code></td><td>Semua ruang: nama, jenis, jumlah JP, pemakaian per hari</td></tr>
+  </tbody></table></div>
+  <h3>Contoh</h3>
+  <div class="kode">
+    <div class="kode-kepala"><span><b>JavaScript</b> · jadwal satu guru pekan ini (ganti <code>NUR</code>)</span><button class="salin" data-salin="contoh-satu">Salin kode</button></div>
+    <pre id="contoh-satu"></pre>
+  </div>
+  <p class="status">Diperbarui otomatis tiap Terapkan dan tiap lewat tengah malam (WIB). Bila ragu, cocokkan <code>pekan.senin</code>. Perlu satu tanggal tertentu, pekan lain, atau sepanjang semester? Pakai <a href="#mulai" data-ke="mulai">versi lanjutan (v1)</a>.</p>
+</section>
+
 <section role="tabpanel" id="tab-mulai">
-  <h2>Mulai cepat</h2>
+  <h2>Lanjutan: API v1 <span class="lencana" id="versi">v1</span></h2>
+  <p>Untuk pengembang yang perlu pekan lain, satu tanggal, sepanjang semester, atau berkas kecil per kelas, guru, dan ruang. Tab <b>Coba API</b> dan seterusnya membahas v1.</p>
   <p>Data jadwal diterbitkan sebagai berkas JSON statis. Cukup kirim permintaan <code>GET</code> ke alamat berkas, tanpa kunci API, dari aplikasi web, server, Google Sheets, atau aplikasi ponsel.</p>
   <div class="kartu">
     <div style="font-size:12px;font-weight:600;color:var(--abu);margin-bottom:6px">AKAR API</div>
     <div class="url"><span class="metode">GET</span><a id="akar-tautan" target="_blank"></a><button class="salin" data-teks-dari="akar-tautan">Salin</button></div>
-    <p class="status" style="margin-top:8px">Setelah subdomain sekolah aktif, akar menjadi <code>https://jadwal.smknbansari.sch.id/api/v1/</code>. Alamat lama dialihkan otomatis.</p>
   </div>
   <ol class="langkah">
     <li><b>Tentukan yang dicari.</b> Semua kelas, satu kelas, satu guru, atau satu ruang. Slug kelas/guru/ruang ada di <code>kelas.json</code>, <code>guru.json</code>, <code>ruang.json</code>.</li>
@@ -151,7 +176,7 @@
 
 <section role="tabpanel" id="tab-kode">
   <h2>Kode siap tempel</h2>
-  <p>Kode lengkap dari awal: menghitung Senin pekan berjalan (WIB), mengambil satu berkas, lalu mencetak sesinya. Saat ini untuk <b id="label-kode">semua kelas</b>; ubah pilihan di tab <a href="#coba" data-ke="coba">Coba API</a>, atau ganti <code>JALUR</code> di kode. Setelah subdomain aktif, cukup ganti <code>AKAR</code>.</p>
+  <p>Kode lengkap dari awal: menghitung Senin pekan berjalan (WIB), mengambil satu berkas, lalu mencetak sesinya. Saat ini untuk <b id="label-kode">semua kelas</b>; ubah pilihan di tab <a href="#coba" data-ke="coba">Coba API</a>, atau ganti <code>JALUR</code> di kode.</p>
   <div class="seg" role="group" aria-label="Bahasa">
     <button data-bahasa="js" aria-pressed="true">JavaScript</button><button data-bahasa="gas" aria-pressed="false">Google Apps Script</button><button data-bahasa="py" aria-pressed="false">Python</button><button data-bahasa="php" aria-pressed="false">PHP</button><button data-bahasa="curl" aria-pressed="false">curl</button>
   </div>
@@ -348,9 +373,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ---------------------------------------------------------------- tab
-const TAB = ['mulai', 'coba', 'kode', 'endpoint', 'struktur', 'aturan'];
+const TAB = ['satu', 'mulai', 'coba', 'kode', 'endpoint', 'struktur', 'aturan'];
 function bukaTab(t, catat = true) {
-  if (!TAB.includes(t)) t = 'mulai';
+  if (!TAB.includes(t)) t = 'satu';
   for (const b of document.querySelectorAll('[role=tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
   for (const s of document.querySelectorAll('[role=tabpanel]')) s.classList.toggle('aktif', s.id === 'tab-' + t);
   if (catat && location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
@@ -552,7 +577,16 @@ document.addEventListener('click', (e) => {
 $('akar-tautan').textContent = AKAR; $('akar-tautan').href = AKAR + 'meta.json';
 $('tgl').value = hariIniWib();
 isiKode();
-bukaTab(location.hash.slice(1) || 'mulai', false);
+bukaTab(location.hash.slice(1) || 'satu', false);
+const LINK_SATU = new URL('pekan-ini.json', location.href).href;
+$('satu-tautan').textContent = LINK_SATU; $('satu-tautan').href = LINK_SATU;
+$('contoh-satu').textContent = `const data = await (await fetch('${LINK_SATU}')).json();
+const guru = data.guru.find((g) => g.kode === 'NUR');
+for (const hari of guru.hari)
+  for (const s of hari.sesi) console.log(hari.hari, s.mulai, s.selesai, s.kelas, s.mapel.nama);`;
+fetch(LINK_SATU, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))).then((d) => {
+  $('info-satu').textContent = `Sekarang memuat pekan ${d.pekan.senin} s.d. ${d.pekan.sampai} · ${d.kelas.length} kelas, ${d.guru.length} guru, ${d.ruang.length} ruang`;
+}).catch(() => { $('info-satu').textContent = 'Berkas belum bisa dibaca.'; });
 siapkan().then(isiKode);
 </script>
 </body>

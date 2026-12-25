@@ -70,7 +70,7 @@ interface DasarHari {
   skema: { nama: string; warna?: string } | null;
 }
 
-const sesiDari = (el: Extract<ElemenHari, { jenis: 'blok' }>, ruangNama: Map<string, string>): SesiApi[] =>
+export const sesiDari = (el: Extract<ElemenHari, { jenis: 'blok' }>, ruangNama: Map<string, string>): SesiApi[] =>
   el.item.map((it) => ({
     kelas: it.rombel,
     mapel: { kode: it.mapel.kode, nama: it.mapel.nama },

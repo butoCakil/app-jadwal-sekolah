@@ -1,4 +1,36 @@
-# API Jadwal SMKN Bansari (`/api/v1`)
+# API Jadwal SMKN Bansari
+
+## Cukup satu link (disarankan)
+
+```
+https://jadwal.smknbansari.sch.id/api/pekan-ini.json
+```
+
+Seluruh data publik **pekan ini** dalam satu berkas, baca-saja, tanpa kunci.
+
+| Field | Isi |
+| --- | --- |
+| `api`, `versiApi` | `"jadwal-smknbansari/pekan-ini"`, `"1.0"` |
+| `idTerbit`, `diterapkan`, `dibuat` | Sidik data terbit, waktu Terapkan, waktu berkas dibangun |
+| `sekolah`, `zonaWaktu` | Nama sekolah, `Asia/Jakarta` |
+| `pekan` | `{ senin, sampai }`. Sabtu dan Minggu sudah pekan berikutnya |
+| `kalender[]` | Per hari kerja: `tanggal`, `hari`, `status`, `keterangan`, `semester` (nama), `kegiatan`, `agenda[]`, `skema` (nama), `jam[]` |
+| `kelas[]` | `kode`, `tingkat`, `jurusan`, `nomor`, `waliKelas` (`{ kode, nama }` atau `null`), `guruWali[]`, `totalJp`, `hari[]` |
+| `guru[]` | `kode`, `nama`, `mapel[]`, `waliKelas[]` dan `guruWali[]` (kode kelas), `totalJp`, `hari[]` |
+| `ruang[]` | `kode`, `nama`, `jenis`, `totalJp`, `hari[]` |
+
+`hari[]` berisi `tanggal`, `hari`, `status`, `sesi[]` (objek Sesi di bawah), serta `keterangan`, `alasan`, `ruang`, atau `kelas`
+bila statusnya bukan `normal` (artinya sama dengan di v1). Di luar semester dan saat libur, `sesi` kosong.
+
+Berkas dibangun ulang tiap Terapkan dan tiap hari lewat tengah malam WIB (jadwal GitHub Actions, bisa terlambat). Pemakai
+yang harus pasti dapat mencocokkan `pekan.senin`. Kode pembangun: `src/api/pekanIni.ts`; tes: `test/pekanIni.test.ts`.
+
+```js
+const data = await (await fetch('https://jadwal.smknbansari.sch.id/api/pekan-ini.json')).json();
+const guru = data.guru.find((g) => g.kode === 'NUR');
+```
+
+# Versi lanjutan: `/api/v1`
 
 API baca-saja berupa berkas JSON statis. Dibangun otomatis setiap admin menekan **Terapkan** (build GitHub Actions membaca
 `data/terbit/jadwal.json` lalu menulis `api/v1/`). Jadwal per tanggal dihitung dengan fungsi yang sama dengan halaman publik

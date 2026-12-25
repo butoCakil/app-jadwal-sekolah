@@ -5,6 +5,11 @@ on:
     # data kerja admin (sinkron) tidak memengaruhi situs; commit sinkron tidak perlu memicu build
     paths-ignore: ['data/admin/**']
   workflow_dispatch:
+  # api/pekan-ini.json memuat "pekan ini" menurut tanggal build, jadi dibangun ulang tiap hari:
+  # 00.07 WIB, dengan cadangan 04.07 WIB (jadwal GitHub bisa terlambat atau terlewat)
+  schedule:
+    - cron: '7 17 * * *'
+    - cron: '7 21 * * *'
 permissions:
   contents: read
   pages: write
