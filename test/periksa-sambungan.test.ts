@@ -32,4 +32,19 @@ describe('periksa sambungan setelah semua percobaan putus', () => {
     expect(h.teknis).toContain('Periksa situs aplikasi ini: GAGAL');
     expect(h.teknis).not.toContain('rahasia');
   });
+
+  it('menunjukkan cara memberi izin bila Jaringan lokal ditolak', async () => {
+    vi.stubGlobal('location', { origin: 'https://contoh.test', host: 'contoh.test' });
+    const jeda = setelJaringan.jedaUlangMs;
+    setelJaringan.jedaUlangMs = [0];
+    const ambil = (async () => {
+      throw new TypeError('Failed to fetch');
+    }) as typeof fetch;
+    for (const [state, ada] of [['denied', true], ['granted', false]] as const) {
+      vi.stubGlobal('navigator', { onLine: true, permissions: { query: async () => ({ state }) } });
+      const h = await bacaDariRepo({}, ambil);
+      expect(!h.ok && h.galat.includes('Jaringan lokal')).toBe(ada);
+    }
+    setelJaringan.jedaUlangMs = jeda;
+  });
 });

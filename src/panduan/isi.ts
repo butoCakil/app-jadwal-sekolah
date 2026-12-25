@@ -470,6 +470,8 @@ Yang **tidak** ikut terbit: NIP dan tanggal lahir (tidak pernah disimpan), atura
 
 Bila admin lain menyimpan di antaranya, GitHub menolak dan perbandingan dimuat ulang, jadi tidak ada yang tertimpa diam-diam.
 
+**Gagal terus di data seluler (Chrome).** Sebagian jaringan memberi GitHub alamat yang dianggap Chrome sebagai jaringan lokal, sehingga Sinkron dan Terapkan diblokir walau internet lancar. Ketuk ikon di kiri alamat situs › **Izin** › nyalakan **Jaringan lokal**, muat ulang halaman, lalu coba lagi. Cukup sekali di tiap HP atau peramban; izin ini hanya berlaku untuk situs jadwal.
+
 **Sinyal lemah atau koneksi berpindah (WiFi ↔ data seluler).** Membaca berkas dari GitHub dicoba sampai 3 kali dengan jeda singkat, masing-masing paling lama 45 detik. Mengirim berkas (±1 MB) paling lama 2 menit; bila sambungan putus di tengah, aplikasi memeriksa isi repo dulu: sudah tersimpan berarti selesai, belum berubah berarti dikirim ulang sekali, berubah oleh orang lain berarti dibatalkan tanpa menimpa. Tahap yang sedang berjalan tampil di layar. Bila tetap gagal, pesan menyebut tahapnya (membaca atau mengirim) dan jenisnya (terputus, tidak menjawab, atau luring); buka **Detail teknis**, tekan **Salin detail teknis**, lalu kirimkan ke pengelola aplikasi. Hindari berpindah WiFi/data saat Sinkron atau Terapkan sedang berjalan, karena peramban memutus sambungan yang sedang berlangsung.
 
 Cadangan:
@@ -838,6 +840,7 @@ export const KATEGORI: KategoriTanya[] = [
     butir: [
       { t: 'Kenapa ada mapel di kelompok "Belum dikategorikan" di halaman publik?', j: 'Isi kolom Kategori di [[Master Data › Mapel]], lalu Terapkan. Guru mengikuti kategori mapel pada isian "Mapel yang diampu".' },
       { t: 'Nama ruang sudah diubah, tetapi halaman publik masih nama lama.', j: 'Halaman publik membaca data versi terbit. Tekan Terapkan; Sinkron saja tidak mengubah halaman publik.' },
+      { t: 'Internet lancar, tetapi Sinkron atau Terapkan selalu "terputus" di data seluler.', j: 'Di Chrome, ketuk ikon di kiri alamat situs › Izin › nyalakan Jaringan lokal, muat ulang halaman, lalu coba lagi. Sebagian operator memberi GitHub alamat yang dianggap jaringan lokal sehingga diblokir sampai diizinkan.' },
       { t: 'Apa beda Terapkan dan Sinkron?', j: 'Terapkan menerbitkan versi publik yang tersaring (data/terbit/jadwal.json). Sinkron menyimpan seluruh data kerja admin (data/admin/proyek.json) agar bisa dipakai di perangkat lain. Keduanya ke repo GitHub yang sama, tetapi berkas berbeda.' },
       { t: 'Bisakah menerapkan tanpa membuka tab Terapkan?', j: 'Bisa. Di [[Jadwal Berlangsung]], tombol hijau **Terapkan** muncul di samping lencana "Belum diterapkan". Jendela kecilnya berisi pemeriksaan bentrok, PIN bila brankas terkunci, dan catatan perubahan untuk pesan commit. Tombol itu tidak muncul bila draf sudah sama dengan yang tayang.' },
       { t: 'Arti LOKAL, TERKUNCI, dan TERSAMBUNG di tombol Sinkron?', j: 'LOKAL (abu-abu): perangkat ini tidak punya token GitHub; draf hanya di peramban ini, tetapi Sinkron tetap bisa mengambil data dari GitHub. TERKUNCI (kuning): token tersimpan tetapi PIN belum dimasukkan pada sesi ini. TERSAMBUNG (hijau): token terbuka, Sinkron bisa mengirim ke GitHub. Fungsi klik sama dalam ketiga keadaan.' },

@@ -80,6 +80,8 @@ const kabar = (teks: string): void => {
 type JenisPutus = 'waktuHabis' | 'putus' | 'luring';
 
 class GalatSambungan extends Error {
+  /** true bila tanda-tandanya Chrome memblokir lewat izin "Jaringan lokal" */
+  izinLokal = false;
   constructor(readonly jenis: JenisPutus, readonly percobaan: number, readonly batasMs: number) {
     super(jenis);
   }
@@ -95,6 +97,7 @@ interface Jawaban {
 class Jejak {
   readonly baris: string[] = [];
   sudahDiperiksa = false;
+  izinLokal = false;
   private readonly mulai = Date.now();
   tambah(s: string): void {
     this.baris.push(`[+${((Date.now() - this.mulai) / 1000).toFixed(1)} dtk] ${s}`);
@@ -145,6 +148,22 @@ export async function periksaSambungan(ambil: typeof fetch, asal: string, batasM
   );
 }
 
+/**
+ * Sebagian jaringan seluler memberi GitHub alamat yang oleh Chrome dianggap "jaringan lokal" (DNS64 berawalan fd00),
+ * sehingga permintaan dari situs ini ditolak selama izin Jaringan lokal belum diberikan.
+ */
+async function izinJaringanLokal(): Promise<string> {
+  try {
+    const p = (globalThis.navigator as Navigator | undefined)?.permissions;
+    return p ? (await p.query({ name: 'local-network' as PermissionName })).state : '';
+  } catch {
+    return ''; // peramban tanpa izin ini
+  }
+}
+
+export const PETUNJUK_IZIN =
+  ' Kemungkinan Chrome memblokirnya: ketuk ikon di kiri alamat situs, pilih Izin, nyalakan Jaringan lokal, muat ulang halaman, lalu coba lagi.';
+
 const namaGalat = (e: unknown): string => (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 200);
 const tunda = (ms: number): Promise<void> => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
 const STATUS_ULANG = new Set([500, 502, 503, 504]);
@@ -188,8 +207,15 @@ async function minta(ambil: typeof fetch, url: string, init: RequestInit, o: { b
   if (akhir.jenis === 'putus' && asal && !o.jejak.sudahDiperiksa) {
     o.jejak.sudahDiperiksa = true;
     kabar('Memeriksa sambungan…');
-    for (const b of await periksaSambungan(ambil, asal)) o.jejak.tambah(b);
+    const hasil = await periksaSambungan(ambil, asal);
+    for (const b of hasil) o.jejak.tambah(b);
+    const izin = await izinJaringanLokal();
+    if (izin) o.jejak.tambah(`Izin Jaringan lokal: ${izin}`);
+    const gagal = (nama: string) => hasil.some((b) => b.startsWith(`Periksa ${nama}: GAGAL`));
+    // ditolak, atau belum diizinkan padahal hanya GitHub yang tidak terjangkau
+    o.jejak.izinLokal = izin === 'denied' || (izin === 'prompt' && gagal('api.github.com tanpa CORS') && !gagal('situs aplikasi ini'));
   }
+  akhir.izinLokal = o.jejak.izinLokal;
   throw akhir;
 }
 
@@ -212,7 +238,7 @@ function pesanPutus(g: GalatSambungan, apa: string): string {
   if (g.jenis === 'luring') return 'Perangkat sedang tidak tersambung ke internet. Nyalakan data seluler atau WiFi, lalu tekan Coba lagi.';
   const kali = g.percobaan > 1 ? ` (sudah dicoba ${g.percobaan} kali)` : '';
   if (g.jenis === 'waktuHabis') return `GitHub tidak selesai menjawab dalam ${g.batasMs / 1000} detik saat ${apa}${kali}. Sinyal kemungkinan tersendat.${SARAN}`;
-  return `Sambungan ke GitHub terputus saat ${apa}${kali}.${SARAN}`;
+  return `Sambungan ke GitHub terputus saat ${apa}${kali}.${g.izinLokal ? PETUNJUK_IZIN : ''}${SARAN}`;
 }
 
 const gagalPutus = (g: unknown, apa: string, jejak: Jejak): Gagal => {
@@ -311,7 +337,7 @@ async function kirimBerkas(ambil: typeof fetch, o: { target: TargetRepo; token: 
     }
     kabar('Sambungan terputus. Memeriksa apakah berkas sudah tersimpan di GitHub…');
     const s = await shaSekarang(ambil, o.target, o.token, o.jejak);
-    if (!s.ok) return { ...s, galat: `Sambungan terputus saat mengirim berkas, dan isi repo tidak bisa diperiksa. Buka Sinkron atau Terapkan lagi setelah sinyal pulih; tidak ada data yang ditimpa tanpa pemeriksaan.${SARAN}` };
+    if (!s.ok) return { ...s, galat: `Sambungan terputus saat mengirim berkas, dan isi repo tidak bisa diperiksa. Buka Sinkron atau Terapkan lagi setelah sinyal pulih; tidak ada data yang ditimpa tanpa pemeriksaan.${o.jejak.izinLokal ? PETUNJUK_IZIN : ''}${SARAN}` };
     o.jejak.tambah(`sha di repo: ${s.sha ?? '(tidak ada)'}; sha isi baru: ${shaBaru}; sha diharapkan: ${o.shaDiharapkan ?? '(berkas baru)'}`);
     if (s.sha === shaBaru) return { ok: true, dibuat: !o.shaDiharapkan, sha: shaBaru };
     if (s.sha !== (o.shaDiharapkan ?? null)) return { ok: false, ...petakanGalat(409, '', 'tulis'), teknis: o.jejak.teks() };
