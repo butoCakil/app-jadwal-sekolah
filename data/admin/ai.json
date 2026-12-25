@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-25T13:36:24.828Z",
+ "disimpan": "2026-12-25T20:21:02.110Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -20,10 +20,48 @@
  },
  "percakapan": [
   {
+   "id": "pmy3fnoomqbd",
+   "judul": "",
+   "dibuat": 1798229907382,
+   "diubah": 1798229933171,
+   "sasaran": {
+    "mode": "ikut"
+   },
+   "riwayat": [
+    {
+     "peran": "user",
+     "teks": "Berikan kode dan nama guru, lengkap"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berikut adalah daftar seluruh guru beserta kodenya:\\n{{daftarGuru}}\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    }
+   ],
+   "tampil": [
+    {
+     "peran": "admin",
+     "teks": "Berikan kode dan nama guru, lengkap",
+     "galat": [],
+     "id": 185,
+     "waktu": 1798229931062
+    },
+    {
+     "peran": "ai",
+     "teks": "Berikut adalah daftar seluruh guru beserta kodenya:\n\n- PJH: Puji Hartini, ST., M.Pd.\n- YUM: Sri Yumiyati, S.Pd\n- AZA: Azaetun, S.Pd\n- ERN: Erni Hastuti, S.Pd.Si., M.Pd\n- WOR: Woro Raharjanti, S.Si\n- ARN: Ari Nur Cahyani, S.Pd.Si\n- DDG: Dadang Kurniawan, S.Pd\n- LIN: Dwiani Lindawati, S.Pd\n- AGS: Agus Priyono, S.Kom\n- NJT: Nurjati, S.Ag.M.Pd.I\n- YDH: Yudha Hardiyanto, S.E\n- NRL: Nurul Hidayati, S.P\n- SUG: Mochamad Sugeng Susianto, S.H\n- APL: Aprillia Palupi, S.P.,M.P\n- ADN: Adin Hartoyo, S.Pd.T\n- BUD: Budiman, S.Pd.Kor\n- VER: Vera Rahmawati Gullita, S.P\n- EFI: Efi Kusmiati, S.T\n- NLA: Nur Laila Wahyuni, S.P\n- ANG: Anang Hariyarta, S.T\n- EDW: Edward Harlin Setiawan Lumban Gaol, S.T\n- TET: Tety Ardiyani Triwardani, S.Pd\n- EFR: Efry Widyanti, S.Kom\n- WWT: Wiwit Nurohati, S.Pd\n- OKT: Okta Nofiyanto, S.TP\n- AAR: Ahmat Arifin, S.Pd\n- BEL: Bella Rosmanita, S.P\n- DRY: Daryatmi, S.P\n- SFY: Muchhammad Sofiyan Rafsanjani, S.P\n- IKA: Ika Prasetyanti, S.Pd\n- HRZ: Muhammad Harizka Rahmanto, S.Pd\n- REN: Khaireni Puspaningtyas, S.Pd\n- DES: Desiana Anggraeni, S.Pd\n- APR: Aprisia Khairunnisa, S.Pd\n- DAN: Dani Mardianto, S.Pd\n- BEN: Benny Surahman, S.Pd\n- MIF: Mifta Farida Rahmasari, S.Pd\n- TFK: Tafakur Khoirot, S.Pd\n- FTR: Fitrotul Khoiriyah, S.Pd\n- DWT: Dewinta Arya Rini, S.Pd\n- IDR: Arif Indra Nugroho, S.Pd\n- CTY: Chintya Febrie Hana Saputri, S.Pd\n- STY: Setyo Purnawan, S.Pd.Kom\n- PAR: Pariyadi, S.Kom\n- NJH: Ahmad Najahu Taufik, S.Pd\n- WDY: Widya Pratiwi, S.Pd\n- RZA: Sofyan Reza Yahya, S.Pd\n- GLH: Galih Setyagus, S.Pd\n- AGN: Muhammad Agung Prabowo, S.Kom\n- BGN: Bangun Wijayanto, S.Kom\n- GYB: Guyub Fauzan, S.Kom\n- YEN: Yeni Hanifah, S.Pd\n- OWL: Okta Wulan Nugraheni, S.Tr.Anim\n- AZS: Aziz Sofian Dahlan, S.Pd\n- DRJ: Drajat Nugroho, S.Pd\n- TOM: Tommy Farid Rosyadhi, S.Pd\n- AFN: Arfan Sodik, S.Pd.I\n- NOV: Novengga Hendrasinta Vani, S.Sn.\n- RES: Restin Ardelia, S.Pd.\n- WLS: Wali kelas",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 186,
+     "waktu": 1798229933170
+    }
+   ],
+   "urut": 186,
+   "catatan": []
+  },
+  {
    "id": "pmy2us8flwff",
    "judul": "",
    "dibuat": 1798194847665,
-   "diubah": 1798205025270,
+   "diubah": 1798229916569,
    "sasaran": {
     "mode": "ikut"
    },
