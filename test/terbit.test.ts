@@ -579,7 +579,7 @@ describe('halaman publik', () => {
     expect(alasan('2026-11-10', 'X TE 1').alasan).toBeUndefined();
   });
 
-  it('tab Semua: kotak memuat kode mapel, guru, ruang, dan ada legenda kode di bawah tabel', async () => {
+  it('tab Semua: kotak memuat kode mapel, guru, ruang, legenda kode di bawah tabel dengan denah di antara Guru dan Ruang', async () => {
     const { gambarHalaman } = await import('../src/publik/halaman');
     const h = gambarHalaman(t, { ...K, tab: 'semua', zoom: 'sedang' }, '2026-11-10');
     const e = jadwalHariP(p, '2026-11-10', 'rombel', rombel('X TE 1')).elemen.find((x) => x.jenis === 'blok');
@@ -591,7 +591,12 @@ describe('halaman publik', () => {
       expect(h).toContain(it.mapel.nama);
       expect(h).toContain(it.guru[0]!.nama);
     }
-    expect(h).toContain('Isi kotak dari atas: kode mapel, kode guru, kode ruang');
+    // keterangan kode dan daftar Mapel/Guru di atas denah, daftar Ruang di bawahnya; paragraf petunjuk dihapus
+    expect(h).not.toContain('Isi kotak dari atas');
+    const denah = h.indexOf('data-aksi="denahBuka"');
+    expect(h.indexOf('data-v="m"')).toBeGreaterThan(0);
+    expect(h.indexOf('data-v="g"')).toBeLessThan(denah);
+    expect(h.indexOf('>Ruang</div>')).toBeGreaterThan(denah);
     // pekan ASAS: legenda alasan tampil dan teks seragam lama hilang
     const asas = gambarHalaman(t, { ...K, tab: 'semua' }, '2026-12-01');
     expect(asas).toContain('Kelas tidak ada KBM di sekolah');

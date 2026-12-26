@@ -98,7 +98,7 @@ export const BAB: BabPanduan[] = [
 
 - Isi kotak dari atas: **mapel, guru, ruang**.
 - **Geser** ke samping untuk hari lain.
-- Arti kode ada **di bawah tabel**, bersama denah dan daftar wali kelas.`,
+- Di bawah tabel berurutan: arti kode (mis. PKL, P1), tombol **Mapel** dan **Guru**, denah, daftar **Ruang**, lalu wali kelas.`,
   },
   {
     id: 'kalender',

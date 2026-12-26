@@ -584,7 +584,17 @@ function chipTanda(t: TandaRuang): string {
  * Nama dan jenis ruang diambil dari Master Data yang diterbitkan, jadi ikut berubah setelah admin menekan Terapkan.
  * `ruangSelalu` = tampilkan daftar ruang di semua mode (tab Semua).
  */
-function legendaKode(p: Proyek, k: Keadaan, m: { baris: { hari: HariP[] }[] }, tampil: number[], mode: ModeP, ruangSelalu = false): string {
+function legendaKode(p: Proyek, k: Keadaan, m: { baris: { hari: HariP[] }[] }, tampil: number[], mode: ModeP): string {
+  const { atas, ruang } = bagianLegenda(p, k, m, tampil, mode);
+  return kartuLegenda(atas + ruang);
+}
+
+function kartuLegenda(isi: string): string {
+  return isi ? `<div class="mt-2 rounded-xl border border-slate-200 bg-white px-3 pb-2.5 pt-1">${isi}</div>` : '';
+}
+
+/** Isi keterangan dalam dua bagian: `atas` (alasan, non-KBM, mapel, guru) dan `ruang`; tab Semua menaruh denah di antaranya. */
+function bagianLegenda(p: Proyek, k: Keadaan, m: { baris: { hari: HariP[] }[] }, tampil: number[], mode: ModeP, ruangSelalu = false): { atas: string; ruang: string } {
   const alasan = new Map<string, string>();
   const nonKbm = new Map<string, string>();
   const mapel = new Map<string, string>();
@@ -633,13 +643,12 @@ function legendaKode(p: Proyek, k: Keadaan, m: { baris: { hari: HariP[] }[] }, t
   const kunci = URUT_JENIS_RUANG.filter((j) => jenisAda.has(j)).map((j) => `<span class="whitespace-nowrap">${chipTanda(TANDA_JENIS_RUANG[j])} ${esc(TANDA_JENIS_RUANG[j].nama)}</span>`).join('');
   const tampilRuang = ruangSelalu || mode === 'rombel' || mode === 'guru';
   const htmlRuang = tampilRuang ? bagian('Ruang', ruang, chipRuang, kunci ? `<div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-slate-500">${kunci}</div>` : '') : '';
-  const html =
+  const atas =
     bagian('Kelas tidak ada KBM di sekolah', alasan, chipAlasan) +
     bagian('Kegiatan di luar jam pelajaran', nonKbm, chipNonKbm) +
     bagianKode(p, k, 'm', mapel) +
-    (mode === 'rombel' || mode === 'ruang' ? bagianKode(p, k, 'g', guru) : '') +
-    htmlRuang;
-  return html ? `<div class="mt-2 rounded-xl border border-slate-200 bg-white px-3 pb-2.5 pt-1">${html}</div>` : '';
+    (mode === 'rombel' || mode === 'ruang' ? bagianKode(p, k, 'g', guru) : '');
+  return { atas, ruang: htmlRuang };
 }
 
 /** Kalimat penjelasan di bawah tabel, hanya yang sesuai keadaan tampilan itu. */
@@ -742,22 +751,21 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
     return `<tr><th class="sticky left-0 z-10 overflow-hidden whitespace-nowrap border-b border-r border-slate-200 bg-slate-50 px-1 text-left text-[9px] font-bold text-slate-700 ${pisah}" style="height:${tinggi}px" title="${esc(b.label)}">${esc(b.label)}</th>${sel}</tr>`;
   }).join('');
 
+  // tanpa paragraf petunjuk di bawah tabel (permintaan Benny): keterangan kode dan daftar Mapel/Guru langsung di bawah tabel, baru denah
   const ciri = cirikanHari(m.baris.flatMap((b) => tampil.map((i) => b.hari[i] as HariP)));
-  const catatan = catatanTabel([
-    ciri.blok && `Isi kotak dari atas: ${JUDUL_BARIS[mode]}${ciri.paralel ? ' (tanda + = ada kelompok paralel)' : ''}.`,
-    ciri.gabung && 'Jam berurutan dengan guru dan mapel yang sama digabung.',
-    ciri.blok && 'Sentuh kotak untuk detail.',
-    total > lebar && 'Geser tabel untuk melihat bagian lain.',
-  ]);
-  const legenda = legendaKode(p, k, m, tampil, mode, true);
+  const legenda = bagianLegenda(p, k, m, tampil, mode, true);
+  const paralel = ciri.paralel ? '<p class="mt-2 text-[11px] text-slate-500">Tanda + = ada kelompok paralel.</p>' : '';
   // hari ini terbuka lebih dulu: tabel digulir agar kolom hari ini tepat di sebelah kolom nama (bila pekan yang tampil memuat hari ini)
   const iHariIni = grupHari.findIndex((g) => g.h.tanggal === hariIni);
   const awalHariIni = iHariIni >= 0 ? Math.max(0, Math.round((batasHari[iHariIni] ?? lebarLabel) - lebarLabel)) : 0;
   const lebarTabel = penuh ? '100%' : `${total.toFixed(0)}px`;
   return `<div id="matriks" data-awal="${awalHariIni}" data-kunci="${esc(`${k.tab}|${k.id}|${k.baris}|${k.tanggal}|${k.zoom}`)}" class="pk-matriks overflow-auto rounded-xl border border-slate-200 bg-white"><div class="relative" style="width:${lebarTabel}"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${lebarTabel}"><colgroup>${cols}</colgroup>
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 border-b border-r border-slate-200 bg-slate-100 text-[9px] font-semibold text-slate-500" style="height:35px">${NAMA_MODE[mode]}</th>${kepala1}</tr><tr>${kepala2}</tr></thead><tbody>${isi}</tbody></table>${hurufBatas}</div></div>
-    ${catatan}
-    <div class="mt-2 lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:items-start lg:gap-4"><div class="sticky top-0 z-20 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-2 lg:mx-0 lg:rounded-xl lg:border lg:px-2 lg:py-2">${denahSemat(denahEfektif(p))}</div><div class="min-w-0 [--atas:calc(30vh+13px)] lg:[--atas:0px]">${legenda}${mode === 'ruang' ? '' : blokWaliSemua(p, !!k.ketWali)}</div></div>
+    <div class="lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-4">
+    <div class="min-w-0 lg:col-start-2 lg:row-start-1">${paralel}${kartuLegenda(legenda.atas)}</div>
+    <div class="sticky top-0 z-20 -mx-4 mt-2 lg:col-start-1 lg:row-span-2 lg:row-start-1 border-b border-slate-200 bg-white/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-2 lg:mx-0 lg:rounded-xl lg:border lg:px-2 lg:py-2">${denahSemat(denahEfektif(p))}</div>
+    <div class="min-w-0 [--atas:calc(30vh+13px)] lg:col-start-2 lg:row-start-2 lg:[--atas:0px]">${kartuLegenda(legenda.ruang)}${mode === 'ruang' ? '' : blokWaliSemua(p, !!k.ketWali)}</div>
+    </div>
     ${m.baris.length === 0 ? '<p class="mt-2 text-sm text-slate-500">Tidak ada data pada pekan ini.</p>' : ''}`;
 }
 
