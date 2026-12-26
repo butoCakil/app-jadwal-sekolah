@@ -593,7 +593,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Saya bukan siswa atau guru. Pilih apa?', j: '**Lainnya**: semua kelas, semua guru, semua ruang, atau satu ruang.' },
       { t: 'Bagaimana melihat jadwal guru tertentu?', j: 'Tab **Guru**, ketik nama atau kodenya.' },
       { t: 'Ruang mana yang kosong?', j: 'Ketuk kaca pembesar lalu tulis "ruang yang kosong jam ke-3", atau lihat tab **Ruang**.' },
-      { t: 'Bagaimana melihat pekan atau tanggal lain?', j: 'Sentuh **kalender kecil** di bilah tab, lalu pilih tanggal. Tombol **kembali ke pekan ini** muncul selama Anda di pekan lain.' },
+      { t: 'Bagaimana melihat pekan atau tanggal lain?', j: 'Sentuh **kalender kecil** di bilah tab, lalu pilih tanggal. Tombol kuning **Kembali ke pekan ini** muncul selama Anda di pekan lain.' },
       { t: 'Kenapa kelas saya berlabel PKL, UKK, atau ASAS?', j: 'Pada hari itu kelas tersebut tidak belajar seperti biasa di sekolah.' },
       { t: 'Apa arti kartu libur?', j: '**Hari ini libur** = semua libur. Di halaman kelas juga tampil libur khusus tingkat, misalnya libur semester.' },
       { t: 'Kenapa suatu hari tidak ada jadwal?', j: 'Hari itu libur atau di luar semester. Keterangannya tertulis pada tabel. Bila sepekan penuh tidak ada jadwal, tabel diganti kartu keterangan dengan tombol **Lihat jadwal pekan itu** menuju pekan berjadwal terdekat.' },
