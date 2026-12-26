@@ -738,7 +738,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
   return `<div id="matriks" data-awal="${awalHariIni}" data-kunci="${esc(`${k.tab}|${k.id}|${k.baris}|${k.tanggal}|${k.zoom}`)}" class="pk-matriks overflow-auto rounded-xl border border-slate-200 bg-white"><div class="relative" style="width:${lebarTabel}"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${lebarTabel}"><colgroup>${cols}</colgroup>
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 border-b border-r border-slate-200 bg-slate-100 text-[9px] font-semibold text-slate-500" style="height:35px">${NAMA_MODE[mode]}</th>${kepala1}</tr><tr>${kepala2}</tr></thead><tbody>${isi}</tbody></table>${hurufBatas}</div></div>
     ${catatan}
-    <div class="mt-2 lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:items-start lg:gap-4"><div class="sticky top-0 z-20 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-2 lg:mx-0 lg:rounded-xl lg:border lg:px-2 lg:py-2">${denahSemat(p.master.ruang)}</div><div class="min-w-0 [--atas:calc(30vh+13px)] lg:[--atas:0px]">${legenda}${mode === 'rombel' ? blokWaliSemua(p, !!k.ketWali) : ''}</div></div>
+    <div class="mt-2 lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:items-start lg:gap-4"><div class="sticky top-0 z-20 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-2 lg:mx-0 lg:rounded-xl lg:border lg:px-2 lg:py-2">${denahSemat(p.master.ruang)}</div><div class="min-w-0 [--atas:calc(30vh+13px)] lg:[--atas:0px]">${legenda}${mode === 'ruang' ? '' : blokWaliSemua(p, !!k.ketWali)}</div></div>
     ${m.baris.length === 0 ? '<p class="mt-2 text-sm text-slate-500">Tidak ada data pada pekan ini.</p>' : ''}`;
 }
 
@@ -789,7 +789,9 @@ export function htmlTanya(teks: string, hasil: HasilTanya | null): string {
 
 // ------------------------------------------------------------------ halaman
 
-export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 390): string {
+export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, lebar = 390): string {
+  // tab Semua selalu baris kelas, apa pun jenis baris yang tersisa dari tab Guru/Ruang
+  const k: Keadaan = keadaan.tab === 'semua' ? { ...keadaan, baris: 'rombel' } : keadaan;
   const p = t.proyek;
   const n = p.polaReguler.length;
   // "Semua kelas" / "Semua guru" / "Semua ruang" = pilihan di jendela pilih tab Guru/Ruang (id '*'): tampil sebagai tabel semua × semua hari
@@ -850,10 +852,13 @@ export function gambarHalaman(t: Terbit, k: Keadaan, hariIni: string, lebar = 39
   const jamKini = new Date();
   const stripKini = pakaiKini ? `<div id="kini">${htmlSekarang(p, mode, k.id, hariIni, jamKini.getHours() * 60 + jamKini.getMinutes())}</div>` : '';
   const bagikanKelas = !semua && k.tab === 'rombel' ? `<div class="mt-3">${tombolBagikanKelas(entitas.find((e) => e.id === k.id)?.label ?? '')}</div>` : '';
-  const blokDenah = !kalender && !semua
+  // wali kelas & guru wali: ada di semua tab kecuali Ruang; tabel semua membawanya sendiri (lihat tabelSemua)
+  const blokDenah = kalender
+    ? blokWaliSemua(p, !!k.ketWali)
+    : !semua
     ? `${legendaEntitas(p, k, mode, n)}${lipatDenah}`
     : kosong
-    ? `${lipatDenah}${sasaranPekan.mode === 'rombel' ? blokWaliSemua(p, !!k.ketWali) : ''}`
+    ? `${lipatDenah}${sasaranPekan.mode === 'ruang' ? '' : blokWaliSemua(p, !!k.ketWali)}`
     : '';
   // kartu libur: libur umum hari ini; libur khusus tingkat (mis. semester) mengikuti pekan yang tampil
   const akhirPekanTampil = tambahHari(senin, 6);
@@ -942,6 +947,8 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   if (k.tab === 'semua') k.baris = 'rombel';
   const modeAktif = (): ModeP => (k.tab === 'semua' || k.tab === 'kalender' ? k.baris : k.tab);
   const rapikan = () => {
+    // jenis baris sisa tampilan guru/ruang tidak boleh terbawa ke tab Semua (dulu bintang di tab Semua jadi "Semua guru")
+    if (k.tab === 'semua') k.baris = 'rombel';
     const daftar = daftarEntitasP(p, modeAktif());
     const semuaPilihan = k.id === '*' && (k.tab === 'rombel' || k.tab === 'guru' || k.tab === 'ruang');
     if (!semuaPilihan && !daftar.some((e) => e.id === k.id)) k.id = k.tab === 'rombel' || k.tab === 'guru' || k.tab === 'ruang' ? '*' : (daftar[0]?.id ?? '');
