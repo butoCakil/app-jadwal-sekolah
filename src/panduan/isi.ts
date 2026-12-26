@@ -52,7 +52,7 @@ export const BAB: BabPanduan[] = [
 1. **Tab**: Semua, Kelas, Guru, Ruang, Kalender.
 2. **Kaca pembesar**: tanya jadwal.
 3. **Tanda tanya**: panduan ini.
-4. **Printer**: cetak atau simpan PDF.
+4. **Printer**: cetak, bagikan, atau unduh jadwal (PDF).
 5. **Kalender kecil**: lihat pekan lain. Tombol kuning **Kembali ke pekan ini** muncul selama Anda di pekan lain.
 6. **Bintang**: ganti tampilan awal.`,
   },
@@ -67,7 +67,11 @@ export const BAB: BabPanduan[] = [
 1. Sentuh **nama kelas** untuk ganti; panah ‹ › ke kelas sebelah.
 2. **Per hari** atau **Per pekan**.
 3. Pilih hari, atau **Semua hari**.
-- Di bawah tabel: tombol **Bagikan jadwal** untuk mengirim tautan kelas itu, lalu wali kelas dan guru wali.`,
+- Di bawah tabel: wali kelas dan guru wali.
+
+![Tombol bagikan di bawah tabel](pg-bagikan.jpg)
+
+1. **Bagikan jadwal**: mengirim tautan kelas itu (mis. ke grup WhatsApp). Penerima melihat pekan yang sedang berjalan.`,
   },
   {
     id: 'bintang',
@@ -108,10 +112,10 @@ export const BAB: BabPanduan[] = [
     pembaca: 'umum',
     isi: `![Tabel semua kelas sepekan](pg-semua.jpg)
 
+1. **Warna di nama kelas** menandai jurusan atau tingkat, berupa garis warna, warna penuh, atau gradasi (diatur sekolah). Warna yang sama ikut di daftar pilihan kelas, wali kelas, dan PDF rekap.
 - Isi kotak dari atas: **mapel, guru, ruang**.
 - **Geser** ke samping untuk hari lain.
 - Hari libur tetap menampilkan jadwal dengan tanda kecil **libur**. PDF cetak atau bagikan memuat jadwal utuh tanpa tanggal.
-- Kolom nama kelas bisa berwarna menurut tingkat atau jurusan.
 - Bila sepekan penuh libur, kartunya menampilkan rentang libur menurut Kalender beserta peristiwa di dalamnya.
 - Di bawah tabel berurutan: arti kode (mis. PKL, P1), tombol **Mapel**, **Guru**, dan wali kelas, lalu denah dan daftar **Ruang**.`,
   },
@@ -124,7 +128,14 @@ export const BAB: BabPanduan[] = [
 
 - **Titik warna** = ada kegiatan; merah = libur.
 - **Sentuh tanggal** untuk rinciannya.
-- Unduh kalender pendidikan: tombol **bagikan** di samping bintang, pilih **Aplikasi** (PDF satu lembar, A4 atau F4) atau **Asli** bila sekolah mengunggahnya, lalu **Lihat pratinjau**.
+
+![Jendela bagikan kalender](pg-kaldik.jpg)
+
+- Tombol **bagikan** di samping bintang membuka jendela ini. Pilih **Aplikasi** (PDF satu lembar, A4 atau F4) atau **Asli** bila sekolah mengunggahnya, lalu **Lihat pratinjau**. **Bagikan** dan **Unduh** ada di pratinjau.
+
+![Kartu pada pekan libur](pg-libur.jpg)
+
+- Sepekan penuh tanpa jadwal tampil sebagai **kartu**: rentang libur dan peristiwanya.
 - Untuk jadwal pekan lain, pakai **kalender kecil** di samping bintang.`,
   },
   {
@@ -163,15 +174,20 @@ export const BAB: BabPanduan[] = [
   },
   {
     id: 'cetak',
-    judul: 'Cetak atau simpan PDF',
-    ringkas: 'Ketuk ikon printer.',
+    judul: 'Cetak dan bagikan jadwal',
+    ringkas: 'Ikon printer, pratinjau, lalu Bagikan atau Unduh.',
     pembaca: 'umum',
     isi: `![Jendela Cetak](pg-cetak.jpg)
 
-1. Pilih **Semua, Kelas, Guru,** atau **Ruang**.
-2. Pilih tampilan dan kertas.
-3. Tekan **Buat pratinjau PDF**.
-4. Di pratinjau, sentuh halaman untuk memperbesar, **Bagikan** untuk mengirim (mis. ke WhatsApp), atau **Unduh**.
+- Pilih **Semua, Kelas, Guru,** atau **Ruang**, lalu tampilan, kertas, dan skema.
+- Tekan **Buat pratinjau PDF**. Tidak ada yang langsung terunduh.
+
+![Pratinjau PDF](pg-pratinjau.jpg)
+
+1. **Sentuh halaman** untuk memperbesar dan memeriksa.
+2. **Bagikan**: kirim berkas PDF lewat WhatsApp dan aplikasi lain.
+3. **Unduh**: simpan PDF di perangkat, lalu cetak dari sana.
+- Bila perangkat tidak bisa membagikan berkas, hanya **Unduh** yang tampil.
 
 PDF tidak memuat tanggal pekan. Pilihan **Skema**: **Reguler** (bawaan) = jadwal semester dengan skema mingguan reguler, tanpa libur dan kegiatan (bila semester yang dilihat sudah lewat, dipakai yang berjalan atau berikutnya); **Ikut pekan** = mengikuti pengaturan pekan yang sedang dilihat (kegiatan dan skema khusus).
 
@@ -274,6 +290,7 @@ Cara cepat: [[Master Data › Data]] › **Buat semester baru dari draf ini** me
     pembaca: 'admin',
     isi: `![Daftar kegiatan di bawah semester induk](admin-periode.jpg)
 ![Skema & Kalender: kalender akademik](admin-kalender.jpg)
+![Kartu Kalender pendidikan](admin-kaldik.jpg)
 
 **Kalender pendidikan (kaldik)**: di [[Skema & Kalender › Kalender akademik & periode]] ada kartu untuk mengunggah kaldik asli (PDF, JPG, PNG; maksimal 8 MB; perlu token GitHub) dan mengisi hari/minggu efektif (HEB/MEB) per bulan per tingkat. Sensor NIP dan tanda tangan sebelum mengunggah karena repo publik. **Versi aplikasi** dibuat otomatis dari daftar kegiatan; hari efektif hanya tampil bila diisi. Publik berubah setelah Terapkan. Lewat Asisten: lampirkan berkas lalu minta memasangnya sebagai kaldik asli, atau minta mengisi hari efektif.
 
@@ -564,7 +581,26 @@ Sub-tab di [[Master Data]] (di HP tampil sebagai tombol berpetak, semuanya terli
 - **Identitas**: nama sekolah, nama aplikasi, logo, favicon, dan denah sekolah. Ikut terbit setelah Terapkan.
 - **Data**: dataset tersimpan, semester baru, kembali ke bawaan, data contoh fiktif, isi ruang dari site plan.
 
-**Warna kolom kelas**: di [[Master Data › Rombel]] pilih warna menurut tingkat atau jurusan, gaya Penuh, Gradasi, atau Palet (garis warna). Sentuh kelompok untuk membuka pemilih warna (pilihan cepat serta penggeser Rona, Saturasi, Terang yang mulai dari warna tersimpan). Memilih Tanpa warna hanya mematikan; warnanya tetap diingat. Warna ikut di mana pun nama kelas tampil di layar (tabel jadwal, pemilih, wali kelas, pengampu, penugasan, beban, grid admin) dan pada PDF rekap; publik berubah setelah Terapkan. Bisa juga lewat Asisten.`,
+![Master Data di HP](admin-hp-master.jpg)
+![Denah sekolah di Identitas](admin-denah.jpg)`,
+  },
+  {
+    id: 'warna-kelas',
+    judul: 'Warna kelas',
+    ringkas: 'Warna per jurusan atau tingkat: garis (palet), penuh, atau gradasi.',
+    pembaca: 'admin',
+    isi: `![Kartu warna di Master Data Rombel](admin-warna.jpg)
+![Pemilih warna terbuka](admin-warna-pilih.jpg)
+
+Buka [[Master Data › Rombel]], kartu **Warna kolom kelas**.
+
+1. **Warna menurut**: Jurusan, Tingkat, atau Tanpa warna.
+2. **Gaya**: **Palet** (garis warna di tepi nama kelas), **Penuh**, atau **Gradasi**.
+3. Sentuh kelompoknya (mis. AT), lalu pilih warna cepat atau geser **Rona, Saturasi, Terang**. Contohnya berubah selagi digeser.
+
+- Memilih Tanpa warna hanya mematikan; warnanya tetap diingat.
+- Warna ikut di mana pun nama kelas tampil di layar (tabel jadwal, pemilih, wali kelas, pengampu, penugasan, beban, grid admin) dan pada PDF rekap.
+- Halaman publik berubah setelah Terapkan. Bisa juga diatur lewat Asisten.`,
   },
   {
     id: 'impor-ekspor',
@@ -645,6 +681,8 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Bagaimana mengirim jadwal satu kelas ke grup?', j: 'Buka tab Kelas, pilih kelasnya, lalu tekan **Bagikan jadwal** di bawah tabel. Penerima tautan langsung melihat jadwal kelas itu pada pekan berjalan.' },
       { t: 'Bagaimana mengganti atau menghapus bintang?', j: 'Tekan bintang yang kosong: ada tombol **Pilih halaman ini**, atau pilih halaman lain di bawahnya. Tekan bintang yang menyala untuk menghapusnya; aplikasi meminta konfirmasi dulu.' },
       { t: 'Apa arti kotak Sekarang dan Berikutnya?', j: 'Kotak itu hanya muncul di halaman yang Anda **bintangi** (satu kelas atau satu guru): pelajaran yang sedang berjalan dan yang sesudahnya, menurut jam HP Anda. Tekan bintang di kanan baris tab untuk memilihnya.' },
+      { t: 'Bagaimana mengirim PDF jadwal ke WhatsApp?', j: 'Ikon printer, atur pilihan, **Buat pratinjau PDF**, lalu **Bagikan** di bawah pratinjau dan pilih WhatsApp. Tombol **Bagikan jadwal** di bawah tabel kelas mengirim tautan, bukan PDF.' },
+      { t: 'Kenapa tidak langsung terunduh?', j: 'Supaya bisa diperiksa dulu. Dari pratinjau tekan **Bagikan** atau **Unduh**.' },
       { t: 'Bagaimana mencetak jadwal?', j: 'Ikon printer, pilih Semua, Kelas, Guru, atau Ruang, pilih tampilan dan kertas, lalu **Buat pratinjau PDF**. Bagikan dan Unduh ada di pratinjau.' },
       { t: 'Apa beda tampilan Bawaan dan Timetable?', j: 'Bawaan seperti di layar (hari ke samping). Timetable: hari ke bawah, kotak bergaris hitam.' },
       { t: 'Kelas yang sedang PKL ikut tercetak?', j: 'Tidak, kecuali **Sertakan kelas yang tidak belajar** dicentang.' },
