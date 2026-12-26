@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-26T02:40:52.170Z",
+ "disimpan": "2026-12-26T12:10:26.056Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -20,10 +20,94 @@
  },
  "percakapan": [
   {
+   "id": "pmy4dhes2sh3",
+   "judul": "",
+   "dibuat": 1798286721554,
+   "diubah": 1798286965752,
+   "sasaran": {
+    "mode": "ikut"
+   },
+   "riwayat": [
+    {
+     "peran": "user",
+     "teks": "Minta data beban mengajar dan mapel khusus guru teknik elektronika (TE)"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berikut adalah data beban mengajar dan daftar mapel produktif khusus untuk jurusan Teknik Elektronika (TE) pada semester Genap 2026/2027:\\n\\n**1. Daftar Mapel Produktif TE:**\\n- DTE: Dasar-Dasar Teknik Elektronika (Kategori: Produktif TE)\\n- TAV: Teknik Audio Video (Kategori: Produktif TE)\\n- P4E: Penerapan Rangkaian Elektronika (Kategori: Produktif TE)\\n- DLE: Dasar Listrik dan Elektronika (Kategori: Produktif TE)\\n- DRE: Dasar Rangkaian Elektronika (Kategori: Produktif TE)\\n- TKB: Teknik Kelistrikan Berbasis Mikrokontroler (Kategori: Produktif TE)\\n- PSRT: Pemrograman, Sistem Kendali, dan Robotika (Kategori: Produktif TE)\\n- PRE: Pekerjaan Elektromekanik (Kategori: Produktif TE)\\n- PMM: Pengukuran dan Metrologi (Kategori: Produktif TE)\\n- PISS: Pemeliharaan Instalasi Sistem Sensor (Kategori: Produktif TE)\\n- PISAV: Pemeliharaan Instalasi Sistem Audio Video (Kategori: Produktif TE)\\n\\n**2. Beban Mengajar Kelas Teknik Elektronika (TE):**\\n- **X TE 1:** ENG(YUM)4, IPA(ARN)5, PP(SUG)2, DTE(ANG)10, MTK(TET)4, JAW(AAR)2, BK(FTR)1, IT(PAR)4, KKA(PAR)2, BI(GLH)4, PJO(TOM)3, PA(AFN)3, SEN(NOV)2, SJR(RES)2\\n- **X TE 2:** ENG(YUM)4, IPA(ARN)5, PP(SUG)2, MTK(TET)4, JAW(AAR)2, DTE(HRZ)10, BK(FTR)1, IT(PAR)4, KKA(PAR)2, BI(GLH)4, PJO(TOM)3, PA(AFN)3, SEN(NOV)2, SJR(RES)2\\n- **X TE 3:** ENG(YUM)4, IPA(ARN)5, PP(SUG)2, MTK(TET)4, JAW(AAR)2, BK(FTR)1, DTE(IDR)10, IT(PAR)4, KKA(PAR)2, BI(GLH)4, PJO(TOM)3, PA(AFN)3, SEN(NOV)2, SJR(RES)2\\n- **XI TE 1:** ENG(YUM)4, BI(LIN)3, SJR(YDH)2, PP(SUG)2, PJO(BUD)2, MTK(TET)3, TAV(DAN)17, BK(DWT)1, KIK(IDR)5, JAW(RZA)2, P4E(AZS)4, PA(AFN)3\\n- **XI TE 2:** ENG(YUM)4, BI(LIN)3, SJR(YDH)2, PP(SUG)2, PJO(BUD)2, TAV(BEN)17, BK(DWT)1, KIK(IDR)5, MTK(WDY)3, JAW(RZA)2, P4E(DRJ)4, PA(AFN)3\\n- **XI TE 3:** BI(LIN)3, SJR(YDH)2, PP(SUG)2, PJO(BUD)2, TAV(EFI)17, P4E(EDW)4, ENG(WWT)4, BK(DWT)1, KIK(IDR)5, MTK(WDY)3, JAW(RZA)2, PA(AFN)3\\n- **XII TE 1, XII TE 2, XII TE 3, XII TE 4:** Kelas tidak aktif pada semester ini (sedang PKL).\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Ulangi, minta data guru TE dan beban mengajarnya+ mapel"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berikut adalah daftar guru yang mengajar di jurusan Teknik Elektronika (TE) beserta beban mengajar dan mapel yang diampunya pada semester Genap 2026/2027:\\n\\n{{daftarGuru}}\\n\\n**Rincian Beban Mengajar Kelas Teknik Elektronika (TE):**\\n- **X TE 1:** ENG(YUM) 4 JP, IPA(ARN) 5 JP, PP(SUG) 2 JP, DTE(ANG) 10 JP, MTK(TET) 4 JP, JAW(AAR) 2 JP, BK(FTR) 1 JP, IT(PAR) 4 JP, KKA(PAR) 2 JP, BI(GLH) 4 JP, PJO(TOM) 3 JP, PA(AFN) 3 JP, SEN(NOV) 2 JP, SJR(RES) 2 JP\\n- **X TE 2:** ENG(YUM) 4 JP, IPA(ARN) 5 JP, PP(SUG) 2 JP, MTK(TET) 4 JP, JAW(AAR) 2 JP, DTE(HRZ) 10 JP, BK(FTR) 1 JP, IT(PAR) 4 JP, KKA(PAR) 2 JP, BI(GLH) 4 JP, PJO(TOM) 3 JP, PA(AFN) 3 JP, SEN(NOV) 2 JP, SJR(RES) 2 JP\\n- **X TE 3:** ENG(YUM) 4 JP, IPA(ARN) 5 JP, PP(SUG) 2 JP, MTK(TET) 4 JP, JAW(AAR) 2 JP, BK(FTR) 1 JP, DTE(IDR) 10 JP, IT(PAR) 4 JP, KKA(PAR) 2 JP, BI(GLH) 4 JP, PJO(TOM) 3 JP, PA(AFN) 3 JP, SEN(NOV) 2 JP, SJR(RES) 2 JP\\n- **XI TE 1:** ENG(YUM) 4 JP, BI(LIN) 3 JP, SJR(YDH) 2 JP, PP(SUG) 2 JP, PJO(BUD) 2 JP, MTK(TET) 3 JP, TAV(DAN) 17 JP, BK(DWT) 1 JP, KIK(IDR) 5 JP, JAW(RZA) 2 JP, P4E(AZS) 4 JP, PA(AFN) 3 JP\\n- **XI TE 2:** ENG(YUM) 4 JP, BI(LIN) 3 JP, SJR(YDH) 2 JP, PP(SUG) 2 JP, PJO(BUD) 2 JP, TAV(BEN) 17 JP, BK(DWT) 1 JP, KIK(IDR) 5 JP, MTK(WDY) 3 JP, JAW(RZA) 2 JP, P4E(DRJ) 4 JP, PA(AFN) 3 JP\\n- **XI TE 3:** BI(LIN) 3 JP, SJR(YDH) 2 JP, PP(SUG) 2 JP, PJO(BUD) 2 JP, TAV(EFI) 17 JP, P4E(EDW) 4 JP, ENG(WWT) 4 JP, BK(DWT) 1 JP, KIK(IDR) 5 JP, MTK(WDY) 3 JP, JAW(RZA) 2 JP, PA(AFN) 3 JP\\n- **XII TE 1, XII TE 2, XII TE 3, XII TE 4:** Kelas tidak aktif pada semester ini karena sedang melaksanakan PKL.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Ulangi, khusus guru produktif TE saja"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berikut adalah daftar guru produktif Teknik Elektronika (TE) beserta mapel dan beban mengajarnya pada semester Genap 2026/2027:\\n\\n- **ANG**: DTE (10 JP di X TE 1)\\n- **HRZ**: DTE (10 JP di X TE 2)\\n- **IDR**: DTE (10 JP di X TE 3), KIK (5 JP di XI TE 1), KIK (5 JP di XI TE 2), KIK (5 JP di XI TE 3)\\n- **DAN**: TAV (17 JP di XI TE 1)\\n- **BEN**: TAV (17 JP di XI TE 2)\\n- **EFI**: TAV (17 JP di XI TE 3)\\n- **AZS**: P4E (4 JP di XI TE 1)\\n- **DRJ**: P4E (4 JP di XI TE 2)\\n- **EDW**: P4E (4 JP di XI TE 3)\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    }
+   ],
+   "tampil": [
+    {
+     "peran": "admin",
+     "teks": "Minta data beban mengajar dan mapel khusus guru teknik elektronika (TE)",
+     "galat": [],
+     "id": 189,
+     "waktu": 1798286898712
+    },
+    {
+     "peran": "ai",
+     "teks": "Berikut adalah data beban mengajar dan daftar mapel produktif khusus untuk jurusan Teknik Elektronika (TE) pada semester Genap 2026/2027:\n\n**1. Daftar Mapel Produktif TE:**\n- DTE: Dasar-Dasar Teknik Elektronika (Kategori: Produktif TE)\n- TAV: Teknik Audio Video (Kategori: Produktif TE)\n- P4E: Penerapan Rangkaian Elektronika (Kategori: Produktif TE)\n- DLE: Dasar Listrik dan Elektronika (Kategori: Produktif TE)\n- DRE: Dasar Rangkaian Elektronika (Kategori: Produktif TE)\n- TKB: Teknik Kelistrikan Berbasis Mikrokontroler (Kategori: Produktif TE)\n- PSRT: Pemrograman, Sistem Kendali, dan Robotika (Kategori: Produktif TE)\n- PRE: Pekerjaan Elektromekanik (Kategori: Produktif TE)\n- PMM: Pengukuran dan Metrologi (Kategori: Produktif TE)\n- PISS: Pemeliharaan Instalasi Sistem Sensor (Kategori: Produktif TE)\n- PISAV: Pemeliharaan Instalasi Sistem Audio Video (Kategori: Produktif TE)\n\n**2. Beban Mengajar Kelas Teknik Elektronika (TE):**\n- **X TE 1:** ENG(YUM)4, IPA(ARN)5, PP(SUG)2, DTE(ANG)10, MTK(TET)4, JAW(AAR)2, BK(FTR)1, IT(PAR)4, KKA(PAR)2, BI(GLH)4, PJO(TOM)3, PA(AFN)3, SEN(NOV)2, SJR(RES)2\n- **X TE 2:** ENG(YUM)4, IPA(ARN)5, PP(SUG)2, MTK(TET)4, JAW(AAR)2, DTE(HRZ)10, BK(FTR)1, IT(PAR)4, KKA(PAR)2, BI(GLH)4, PJO(TOM)3, PA(AFN)3, SEN(NOV)2, SJR(RES)2\n- **X TE 3:** ENG(YUM)4, IPA(ARN)5, PP(SUG)2, MTK(TET)4, JAW(AAR)2, BK(FTR)1, DTE(IDR)10, IT(PAR)4, KKA(PAR)2, BI(GLH)4, PJO(TOM)3, PA(AFN)3, SEN(NOV)2, SJR(RES)2\n- **XI TE 1:** ENG(YUM)4, BI(LIN)3, SJR(YDH)2, PP(SUG)2, PJO(BUD)2, MTK(TET)3, TAV(DAN)17, BK(DWT)1, KIK(IDR)5, JAW(RZA)2, P4E(AZS)4, PA(AFN)3\n- **XI TE 2:** ENG(YUM)4, BI(LIN)3, SJR(YDH)2, PP(SUG)2, PJO(BUD)2, TAV(BEN)17, BK(DWT)1, KIK(IDR)5, MTK(WDY)3, JAW(RZA)2, P4E(DRJ)4, PA(AFN)3\n- **XI TE 3:** BI(LIN)3, SJR(YDH)2, PP(SUG)2, PJO(BUD)2, TAV(EFI)17, P4E(EDW)4, ENG(WWT)4, BK(DWT)1, KIK(IDR)5, MTK(WDY)3, JAW(RZA)2, PA(AFN)3\n- **XII TE 1, XII TE 2, XII TE 3, XII TE 4:** Kelas tidak aktif pada semester ini (sedang PKL).",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 190,
+     "waktu": 1798286905536
+    },
+    {
+     "peran": "admin",
+     "teks": "Ulangi, minta data guru TE dan beban mengajarnya+ mapel",
+     "galat": [],
+     "id": 191,
+     "waktu": 1798286943038
+    },
+    {
+     "peran": "ai",
+     "teks": "Berikut adalah daftar guru yang mengajar di jurusan Teknik Elektronika (TE) beserta beban mengajar dan mapel yang diampunya pada semester Genap 2026/2027:\n\n\n- PJH: Puji Hartini, ST., M.Pd.\n- YUM: Sri Yumiyati, S.Pd\n- AZA: Azaetun, S.Pd\n- ERN: Erni Hastuti, S.Pd.Si., M.Pd\n- WOR: Woro Raharjanti, S.Si\n- ARN: Ari Nur Cahyani, S.Pd.Si\n- DDG: Dadang Kurniawan, S.Pd\n- LIN: Dwiani Lindawati, S.Pd\n- AGS: Agus Priyono, S.Kom\n- NJT: Nurjati, S.Ag.M.Pd.I\n- YDH: Yudha Hardiyanto, S.E\n- NRL: Nurul Hidayati, S.P\n- SUG: Mochamad Sugeng Susianto, S.H\n- APL: Aprillia Palupi, S.P.,M.P\n- ADN: Adin Hartoyo, S.Pd.T\n- BUD: Budiman, S.Pd.Kor\n- VER: Vera Rahmawati Gullita, S.P\n- EFI: Efi Kusmiati, S.T\n- NLA: Nur Laila Wahyuni, S.P\n- ANG: Anang Hariyarta, S.T\n- EDW: Edward Harlin Setiawan Lumban Gaol, S.T\n- TET: Tety Ardiyani Triwardani, S.Pd\n- EFR: Efry Widyanti, S.Kom\n- WWT: Wiwit Nurohati, S.Pd\n- OKT: Okta Nofiyanto, S.TP\n- AAR: Ahmat Arifin, S.Pd\n- BEL: Bella Rosmanita, S.P\n- DRY: Daryatmi, S.P\n- SFY: Muchhammad Sofiyan Rafsanjani, S.P\n- IKA: Ika Prasetyanti, S.Pd\n- HRZ: Muhammad Harizka Rahmanto, S.Pd\n- REN: Khaireni Puspaningtyas, S.Pd\n- DES: Desiana Anggraeni, S.Pd\n- APR: Aprisia Khairunnisa, S.Pd\n- DAN: Dani Mardianto, S.Pd\n- BEN: Benny Surahman, S.Pd\n- MIF: Mifta Farida Rahmasari, S.Pd\n- TFK: Tafakur Khoirot, S.Pd\n- FTR: Fitrotul Khoiriyah, S.Pd\n- DWT: Dewinta Arya Rini, S.Pd\n- IDR: Arif Indra Nugroho, S.Pd\n- CTY: Chintya Febrie Hana Saputri, S.Pd\n- STY: Setyo Purnawan, S.Pd.Kom\n- PAR: Pariyadi, S.Kom\n- NJH: Ahmad Najahu Taufik, S.Pd\n- WDY: Widya Pratiwi, S.Pd\n- RZA: Sofyan Reza Yahya, S.Pd\n- GLH: Galih Setyagus, S.Pd\n- AGN: Muhammad Agung Prabowo, S.Kom\n- BGN: Bangun Wijayanto, S.Kom\n- GYB: Guyub Fauzan, S.Kom\n- YEN: Yeni Hanifah, S.Pd\n- OWL: Okta Wulan Nugraheni, S.Tr.Anim\n- AZS: Aziz Sofian Dahlan, S.Pd\n- DRJ: Drajat Nugroho, S.Pd\n- TOM: Tommy Farid Rosyadhi, S.Pd\n- AFN: Arfan Sodik, S.Pd.I\n- NOV: Novengga Hendrasinta Vani, S.Sn.\n- RES: Restin Ardelia, S.Pd.\n- WLS: Wali kelas\n\n\n**Rincian Beban Mengajar Kelas Teknik Elektronika (TE):**\n- **X TE 1:** ENG(YUM) 4 JP, IPA(ARN) 5 JP, PP(SUG) 2 JP, DTE(ANG) 10 JP, MTK(TET) 4 JP, JAW(AAR) 2 JP, BK(FTR) 1 JP, IT(PAR) 4 JP, KKA(PAR) 2 JP, BI(GLH) 4 JP, PJO(TOM) 3 JP, PA(AFN) 3 JP, SEN(NOV) 2 JP, SJR(RES) 2 JP\n- **X TE 2:** ENG(YUM) 4 JP, IPA(ARN) 5 JP, PP(SUG) 2 JP, MTK(TET) 4 JP, JAW(AAR) 2 JP, DTE(HRZ) 10 JP, BK(FTR) 1 JP, IT(PAR) 4 JP, KKA(PAR) 2 JP, BI(GLH) 4 JP, PJO(TOM) 3 JP, PA(AFN) 3 JP, SEN(NOV) 2 JP, SJR(RES) 2 JP\n- **X TE 3:** ENG(YUM) 4 JP, IPA(ARN) 5 JP, PP(SUG) 2 JP, MTK(TET) 4 JP, JAW(AAR) 2 JP, BK(FTR) 1 JP, DTE(IDR) 10 JP, IT(PAR) 4 JP, KKA(PAR) 2 JP, BI(GLH) 4 JP, PJO(TOM) 3 JP, PA(AFN) 3 JP, SEN(NOV) 2 JP, SJR(RES) 2 JP\n- **XI TE 1:** ENG(YUM) 4 JP, BI(LIN) 3 JP, SJR(YDH) 2 JP, PP(SUG) 2 JP, PJO(BUD) 2 JP, MTK(TET) 3 JP, TAV(DAN) 17 JP, BK(DWT) 1 JP, KIK(IDR) 5 JP, JAW(RZA) 2 JP, P4E(AZS) 4 JP, PA(AFN) 3 JP\n- **XI TE 2:** ENG(YUM) 4 JP, BI(LIN) 3 JP, SJR(YDH) 2 JP, PP(SUG) 2 JP, PJO(BUD) 2 JP, TAV(BEN) 17 JP, BK(DWT) 1 JP, KIK(IDR) 5 JP, MTK(WDY) 3 JP, JAW(RZA) 2 JP, P4E(DRJ) 4 JP, PA(AFN) 3 JP\n- **XI TE 3:** BI(LIN) 3 JP, SJR(YDH) 2 JP, PP(SUG) 2 JP, PJO(BUD) 2 JP, TAV(EFI) 17 JP, P4E(EDW) 4 JP, ENG(WWT) 4 JP, BK(DWT) 1 JP, KIK(IDR) 5 JP, MTK(WDY) 3 JP, JAW(RZA) 2 JP, PA(AFN) 3 JP\n- **XII TE 1, XII TE 2, XII TE 3, XII TE 4:** Kelas tidak aktif pada semester ini karena sedang melaksanakan PKL.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 192,
+     "waktu": 1798286946540
+    },
+    {
+     "peran": "admin",
+     "teks": "Ulangi, khusus guru produktif TE saja",
+     "galat": [],
+     "id": 193,
+     "waktu": 1798286963405
+    },
+    {
+     "peran": "ai",
+     "teks": "Berikut adalah daftar guru produktif Teknik Elektronika (TE) beserta mapel dan beban mengajarnya pada semester Genap 2026/2027:\n\n- **ANG**: DTE (10 JP di X TE 1)\n- **HRZ**: DTE (10 JP di X TE 2)\n- **IDR**: DTE (10 JP di X TE 3), KIK (5 JP di XI TE 1), KIK (5 JP di XI TE 2), KIK (5 JP di XI TE 3)\n- **DAN**: TAV (17 JP di XI TE 1)\n- **BEN**: TAV (17 JP di XI TE 2)\n- **EFI**: TAV (17 JP di XI TE 3)\n- **AZS**: P4E (4 JP di XI TE 1)\n- **DRJ**: P4E (4 JP di XI TE 2)\n- **EDW**: P4E (4 JP di XI TE 3)",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 194,
+     "waktu": 1798286965752
+    }
+   ],
+   "urut": 194,
+   "catatan": []
+  },
+  {
    "id": "pmy3fnoomqbd",
    "judul": "",
    "dibuat": 1798229907382,
-   "diubah": 1798250684673,
+   "diubah": 1798286871904,
    "sasaran": {
     "mode": "ikut"
    },
