@@ -157,6 +157,40 @@ function kartuTabel(k: Konteks, t: Tabel): string {
 /** Kelompok yang panel warnanya sedang terbuka (tetap terbuka saat layar digambar ulang). */
 let warnaTerbuka = '';
 
+const latarSaturasi = (h: number, l: number): string => `linear-gradient(90deg,${dariHsl(h, 0, l)},${dariHsl(h, 100, l)})`;
+const latarTerang = (h: number, s: number): string => `linear-gradient(90deg,#000,${dariHsl(h, s, 50)},#fff)`;
+
+/** Nilai ketiga penggeser pada panel yang sama. */
+function nilaiGeser(el: HTMLElement): { h: number; s: number; l: number } {
+  const nilai = (b: string) => Number(el.closest('div')?.querySelector<HTMLInputElement>(`[data-bagian="${b}"]`)?.value ?? 0);
+  return { h: nilai('h'), s: nilai('s'), l: nilai('l') };
+}
+
+/**
+ * Selagi penggeser ditarik: contoh warna, kode, dan latar penggeser ikut berubah tanpa menggambar ulang layar
+ * (gambar ulang akan memutus tarikan). Data baru disimpan saat dilepas, jadi Urungkan tetap satu langkah.
+ */
+export function pratinjauWarna(el: HTMLInputElement): void {
+  if (el.dataset.aksi !== 'wkGeser') return;
+  const kartu = el.closest('.kartu');
+  if (!kartu) return;
+  const { h, s, l } = nilaiGeser(el);
+  const warna = dariHsl(h, s, l);
+  const kode = kartu.querySelector('[data-wk-kode]');
+  if (kode) kode.textContent = warna;
+  const tombol = kartu.querySelector<HTMLElement>('[data-aksi="wkBuka"][aria-expanded="true"]');
+  const [kotak, chip] = (tombol ? [...tombol.children] : []) as HTMLElement[];
+  const gaya = kartu.querySelector<HTMLSelectElement>('[data-aksi="wkGaya"]')?.value as GayaWarnaKelas | undefined;
+  if (kotak) kotak.style.background = warna;
+  if (chip && gaya) chip.style.cssText = cssWarnaKelas({ gaya, warna });
+  const latar = (b: string, isi: string) => {
+    const x = el.closest('div')?.querySelector<HTMLElement>(`[data-bagian="${b}"]`);
+    if (x) x.style.background = isi;
+  };
+  latar('s', latarSaturasi(h, l));
+  latar('l', latarTerang(h, s));
+}
+
 /**
  * Pemilih warna sendiri, bukan `input type=color`: pemilih bawaan Android selalu memulai penggeser dari nol, sehingga pilihan
  * sebelumnya tampak hilang. Di sini penggeser mulai dari warna yang tersimpan.
@@ -167,9 +201,9 @@ function panelWarna(n: string, warna: string): string {
     `<label class="block text-[11px] text-slate-500">${label}<input type="range" min="0" max="${maks}" value="${nilai}" data-aksi="wkGeser" data-kel="${esc(n)}" data-bagian="${bagian}" class="mt-0.5 block h-6 w-full cursor-pointer appearance-none rounded-full border border-slate-300 accent-slate-800" style="background:${latar}"></label>`;
   const pelangi = `linear-gradient(90deg,${[0, 60, 120, 180, 240, 300, 360].map((x) => dariHsl(x, 80, 50)).join(',')})`;
   return `<div class="mt-2 w-full max-w-sm rounded-lg border border-slate-200 bg-slate-50 p-2">
-    <div class="mb-1 text-xs font-semibold text-slate-700">Warna ${esc(n)} <span class="font-normal text-slate-500">${warna}</span></div>
+    <div class="mb-1 text-xs font-semibold text-slate-700">Warna ${esc(n)} <span class="font-normal text-slate-500" data-wk-kode>${warna}</span></div>
     <div class="grid grid-cols-6 gap-1.5">${WARNA_PILIHAN.map((c) => `<button type="button" data-aksi="wkPilih" data-kel="${esc(n)}" data-warna="${c}" aria-label="Warna ${c}" aria-pressed="${c === warna}" class="h-8 rounded border ${c === warna ? 'border-slate-900 ring-2 ring-slate-900 ring-offset-1' : 'border-slate-300'}" style="background:${c}"></button>`).join('')}</div>
-    <div class="mt-2 space-y-1">${geser('h', 'Rona', 360, h, pelangi)}${geser('s', 'Saturasi', 100, s, `linear-gradient(90deg,${dariHsl(h, 0, l)},${dariHsl(h, 100, l)})`)}${geser('l', 'Terang', 100, l, `linear-gradient(90deg,#000,${dariHsl(h, s, 50)},#fff)`)}</div></div>`;
+    <div class="mt-2 space-y-1">${geser('h', 'Rona', 360, h, pelangi)}${geser('s', 'Saturasi', 100, s, latarSaturasi(h, l))}${geser('l', 'Terang', 100, l, latarTerang(h, s))}</div></div>`;
 }
 
 /** Warna kolom nama kelas (tabel semua kelas di halaman publik dan PDF rekap). */
@@ -200,8 +234,8 @@ function setelWarna(k: Konteks, kelompok: string, warna: string): void {
 function ubahWarnaKelas(k: Konteks, el: HTMLInputElement & HTMLSelectElement): boolean {
   const aksi = el.dataset.aksi;
   if (aksi === 'wkGeser') {
-    const nilai = (b: string) => Number(el.closest('div')?.querySelector<HTMLInputElement>(`[data-bagian="${b}"]`)?.value ?? 0);
-    setelWarna(k, el.dataset.kel as string, dariHsl(nilai('h'), nilai('s'), nilai('l')));
+    const { h, s, l } = nilaiGeser(el);
+    setelWarna(k, el.dataset.kel as string, dariHsl(h, s, l));
     return true;
   }
   if (aksi !== 'wkMenurut' && aksi !== 'wkGaya') return false;

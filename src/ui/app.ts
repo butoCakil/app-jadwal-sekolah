@@ -17,7 +17,7 @@ import { PETA_KOSONG, daftarEntitas, hasilSel, klikGrid, lepas, parkirKeKantong,
 import type { PetaSel, Seret } from './grid';
 import { klikInspektur, renderInspektur } from './inspektur';
 import { klikBeban, ubahBeban } from './beban';
-import { klikMaster, renderMaster, ubahMaster } from './master';
+import { klikMaster, pratinjauWarna, renderMaster, ubahMaster } from './master';
 import { klikImpor, renderImpor, ubahImpor } from './imporExcel';
 import { klikSusun, renderSusun, ubahSusun } from './susun';
 import { pasangAi, segarkanAi } from './ai';
@@ -398,6 +398,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
   akar.addEventListener('input', (e) => {
     const el = e.target as HTMLInputElement;
     if (el.dataset.aksi === 'pmCari') ubahPemilih(ctx, el);
+    else if (el.dataset.aksi === 'wkGeser') pratinjauWarna(el);
     else void masukanTerapkan(el);
   });
 
