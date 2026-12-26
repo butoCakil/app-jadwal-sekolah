@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-26T12:14:02.660Z",
+ "disimpan": "2026-12-26T12:17:37.139Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmy4dhes2sh3",
    "judul": "",
    "dibuat": 1798286721554,
-   "diubah": 1798287195170,
+   "diubah": 1798287363771,
    "sasaran": {
     "mode": "ikut"
    },
@@ -91,6 +91,38 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Berikut adalah daftar guru produktif Teknik Elektronika (TE) yang tidak memiliki beban mengajar pada semester Genap 2026/2027:\\n\\n- **ADN**\\n- **BEN** *(catatan: BEN mengajar TAV di XI TE 2 dengan beban 17 JP)*\\n\\nJika yang dimaksud adalah seluruh guru dalam daftar master yang memiliki keahlian/mengampu mapel produktif TE tetapi tidak memiliki beban sama sekali pada semester ini, berikut daftarnya:\\n- **ADN**\\n- **YUM**\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Berarti hanya ADN guru produktif TE yang tidak mendapatkan beban mengajar?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan data master guru dan beban mengajar pada semester Genap 2026/2027, **ADN** adalah satu-satunya guru yang terdaftar dalam kelompok guru produktif Teknik Elektronika (TE) namun tidak memiliki beban mengajar pada semester ini.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Apakah guru produktif di jurusan lain juga ada yang senasib dengan ADN tanpa beban mengajar?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan data master guru, kategori mapel, dan beban mengajar pada semester Genap 2026/2027, berikut adalah guru-guru dari kelompok mapel produktif di jurusan lain yang juga tidak memiliki beban mengajar (beban 0):\\n\\n- **AGI** (Produktif AT)\\n- **BEL** (Produktif AT)\\n- **CTY** (Produktif DKV)\\n- **SFY** (Produktif AT)\\n- **STY** (Produktif DKV)\\n\\nCatatan: ADN adalah satu-satunya guru produktif TE yang tidak mendapatkan beban mengajar.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "CTY guru bahasa Indonesia, bukan guru produktif"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"CTY adalah guru Normatif dengan mata pelajaran Bahasa Indonesia. Guru produktif Teknik Elektronika (TE) yang tidak memiliki beban mengajar pada semester Genap 2026/2027 adalah **ADN**.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Apakah guru produktif di jurusan lain juga ada yang senasib dengan ADN tanpa beban mengajar?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan data master guru dan beban mengajar pada semester Genap 2026/2027, berikut adalah guru produktif di jurusan lain yang juga tidak memiliki beban mengajar (beban 0): \\n\\n- **AGI** (Produktif AT)\\n- **BEL** (Produktif AT)\\n- **SFY** (Produktif AT)\\n- **STY** (Produktif DKV)\\n\\nSebagai catatan, ADN tetap menjadi satu-satunya guru produktif TE yang tidak memiliki beban mengajar pada semester ini.\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
     }
    ],
    "tampil": [
@@ -213,9 +245,69 @@
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 204,
      "waktu": 1798287195167
+    },
+    {
+     "peran": "admin",
+     "teks": "Berarti hanya ADN guru produktif TE yang tidak mendapatkan beban mengajar?",
+     "galat": [],
+     "id": 205,
+     "waktu": 1798287245107
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data master guru dan beban mengajar pada semester Genap 2026/2027, **ADN** adalah satu-satunya guru yang terdaftar dalam kelompok guru produktif Teknik Elektronika (TE) namun tidak memiliki beban mengajar pada semester ini.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 206,
+     "waktu": 1798287247451
+    },
+    {
+     "peran": "admin",
+     "teks": "Apakah guru produktif di jurusan lain juga ada yang senasib dengan ADN tanpa beban mengajar?",
+     "galat": [],
+     "id": 207,
+     "waktu": 1798287287287
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data master guru, kategori mapel, dan beban mengajar pada semester Genap 2026/2027, berikut adalah guru-guru dari kelompok mapel produktif di jurusan lain yang juga tidak memiliki beban mengajar (beban 0):\n\n- **AGI** (Produktif AT)\n- **BEL** (Produktif AT)\n- **CTY** (Produktif DKV)\n- **SFY** (Produktif AT)\n- **STY** (Produktif DKV)\n\nCatatan: ADN adalah satu-satunya guru produktif TE yang tidak mendapatkan beban mengajar.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 208,
+     "waktu": 1798287289709
+    },
+    {
+     "peran": "admin",
+     "teks": "CTY guru bahasa Indonesia, bukan guru produktif",
+     "galat": [],
+     "id": 209,
+     "waktu": 1798287312651
+    },
+    {
+     "peran": "ai",
+     "teks": "CTY adalah guru Normatif dengan mata pelajaran Bahasa Indonesia. Guru produktif Teknik Elektronika (TE) yang tidak memiliki beban mengajar pada semester Genap 2026/2027 adalah **ADN**.",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 210,
+     "waktu": 1798287314615
+    },
+    {
+     "peran": "admin",
+     "teks": "Apakah guru produktif di jurusan lain juga ada yang senasib dengan ADN tanpa beban mengajar?",
+     "galat": [],
+     "id": 211,
+     "waktu": 1798287334340
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data master guru dan beban mengajar pada semester Genap 2026/2027, berikut adalah guru produktif di jurusan lain yang juga tidak memiliki beban mengajar (beban 0): \n\n- **AGI** (Produktif AT)\n- **BEL** (Produktif AT)\n- **SFY** (Produktif AT)\n- **STY** (Produktif DKV)\n\nSebagai catatan, ADN tetap menjadi satu-satunya guru produktif TE yang tidak memiliki beban mengajar pada semester ini.",
+     "galat": [],
+     "sumber": "gemini-3.1-flash-lite · bennysurahman@gmail.com",
+     "id": 212,
+     "waktu": 1798287340087
     }
    ],
-   "urut": 204,
+   "urut": 212,
    "catatan": []
   },
   {
