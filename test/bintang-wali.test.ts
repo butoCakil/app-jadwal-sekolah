@@ -22,10 +22,20 @@ describe('wali kelas & guru wali', () => {
     ['Semua', { tab: 'semua' as const }],
     ['Semua kelas', { tab: 'rombel' as const }],
     ['Semua guru', { tab: 'guru' as const }],
-    ['Kalender', { tab: 'kalender' as const }],
     ['Semua guru, pekan kosong', { tab: 'guru' as const, tanggal: '2040-03-05' }],
   ])('tampil di %s', (_, ubah) => {
     expect(gambar(ubah)).toContain(judul);
+  });
+
+  it('tidak tampil di tab Kalender', () => {
+    expect(gambar({ tab: 'kalender' })).not.toContain(judul);
+  });
+
+  it('unduh kaldik ada di jendela dari tombol bagikan, bukan di bawah kalender', () => {
+    expect(gambar({ tab: 'kalender' })).toContain('data-aksi="kaldikBuka"');
+    expect(gambar({ tab: 'kalender' })).not.toContain('data-aksi="kaldikVersi"');
+    expect(gambar({ tab: 'kalender', kaldikBuka: true })).toContain('data-aksi="kaldikVersi"');
+    expect(gambar({ tab: 'semua' })).not.toContain('data-aksi="kaldikBuka"');
   });
 
   it('tidak tampil di tab Ruang', () => {
