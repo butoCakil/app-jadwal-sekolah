@@ -1,6 +1,7 @@
 // Dialog "Cetak" pada halaman publik: pilih isi, tampilan, dan kertas, lalu buat PDF landscape (A4 atau F4) yang bisa dibuka atau diunduh.
 
 import { esc } from '../ui/util';
+import { tombolBerkas } from './pratinjauPdf';
 import { denganIkon } from '../ui/ikon';
 import type { Proyek } from '../model/tipe';
 import type { Gaya, Lingkup } from './pdf/buat';
@@ -83,7 +84,7 @@ export function namaBerkas(lingkup: Lingkup, mode: 'rombel' | 'guru' | 'ruang', 
   return `jadwal-${lingkup === 'rekap' ? `rekap-${jenis}` : lingkup === 'semua' ? `${terpilih ? 'pilihan' : 'semua'}-${jenis}` : jenis}-${tanggal}.pdf`;
 }
 
-export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek; peringatan?: string }): string {
+export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek; peringatan?: string; bisaBagikan?: boolean }): string {
   const { p } = o;
   const seg = (kunci: string, daftar: [string, string][], aktif: string, kelas = '') =>
     `<div class="flex overflow-hidden rounded-lg border border-slate-300 ${kelas}" role="group">${daftar.map(([nilai, label], i) => `<button data-aksi="cetakPilih" data-kunci="${kunci}" data-nilai="${nilai}" aria-pressed="${aktif === nilai}" class="min-h-9 flex-1 px-2 text-[13px] font-semibold ${i ? 'border-l border-slate-300' : ''} ${aktif === nilai ? 'bg-navy-800 text-white' : 'bg-white text-slate-700'}">${label}</button>`).join('')}</div>`;
@@ -116,12 +117,13 @@ export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek; peringatan?: st
         ? `<div class="rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800">PDF gagal dibuat: ${esc(c.galat ?? 'kesalahan tidak dikenal')}</div>`
         : c.status === 'selesai' && c.url
           ? `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><div class="mb-2 text-sm text-emerald-900">PDF siap · ${c.halaman ?? 1} halaman · landscape ${esc(c.kertas)}</div>
-              <div class="flex gap-2"><button type="button" data-aksi="cetakPratinjau" class="flex-1 rounded-xl bg-navy-800 px-3 py-2.5 text-center text-sm font-semibold text-white">Buka</button><a href="${esc(c.url)}" download="${esc(c.berkas ?? 'jadwal.pdf')}" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-semibold text-slate-700">${denganIkon('unduh', 'Unduh', 15)}</a></div></div>`
+              ${tombolBerkas('data-aksi="cetakBagikan"', 'data-aksi="cetakPratinjau"', (kelas, isi) => `<a href="${esc(c.url as string)}" download="${esc(c.berkas ?? 'jadwal.pdf')}" class="${kelas}">${isi}</a>`, !!o.bisaBagikan)}</div>`
           : '';
+  const judulDialog = o.bisaBagikan ? 'Cetak &amp; bagikan jadwal' : 'Cetak jadwal';
   const kelasTerlibat = c.sasaran === 'rombel' || (rekap && c.baris === 'rombel');
   return `<div class="fixed inset-0 z-40 bg-black/30" data-aksi="cetakTutup"></div>
-    <div class="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[94vh] max-w-lg overflow-auto rounded-t-2xl bg-white px-4 pb-4 pt-3 shadow-2xl" role="dialog" aria-label="Cetak jadwal">
-      <div class="flex items-center gap-2"><div class="flex-1 text-base font-bold">Cetak jadwal</div><button class="h-8 w-8 shrink-0 rounded-full bg-slate-100 text-slate-600" data-aksi="cetakTutup" aria-label="Tutup">✕</button></div>
+    <div class="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[94vh] max-w-lg overflow-auto rounded-t-2xl bg-white px-4 pb-4 pt-3 shadow-2xl" role="dialog" aria-label="${judulDialog}">
+      <div class="flex items-center gap-2"><div class="min-w-0 flex-1"><div class="text-base font-bold">${judulDialog}</div><div class="text-[11px] text-slate-500">Hasilnya PDF: bisa ${o.bisaBagikan ? 'dibagikan (mis. ke WhatsApp), ' : ''}diunduh, atau dicetak.</div></div><button class="h-8 w-8 shrink-0 rounded-full bg-slate-100 text-slate-600" data-aksi="cetakTutup" aria-label="Tutup">✕</button></div>
       ${judul('Cetak')}${seg('sasaran', [['semua', 'Semua'], ['rombel', 'Kelas'], ['guru', 'Guru'], ['ruang', 'Ruang']], c.sasaran)}
       ${sub}
       <div class="mt-2.5 grid grid-cols-2 gap-x-3"><div>${judul('Tampilan')}${rekap ? '<div class="flex min-h-9 items-center text-[13px] text-slate-500">Bawaan (padat)</div>' : seg('gaya', [['bawaan', 'Bawaan'], ['asc', 'Timetable']], c.gaya)}</div><div>${judul('Kertas (mendatar)')}${seg('kertas', [['A4', 'A4'], ['F4', 'F4']], c.kertas)}</div></div>

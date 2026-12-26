@@ -12,14 +12,38 @@ export interface BahanPratinjau {
   berkas: string;
 }
 
-const IKON_BAGIKAN =
+export const IKON_BAGIKAN =
   '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg>';
 
 /** Berkas yang bisa dibagikan lewat menu "Bagikan" perangkat, atau undefined bila peramban tidak mendukungnya. */
 export function berkasUntukDibagikan(b: BahanPratinjau, nav: Partial<Navigator> | undefined = globalThis.navigator): File | undefined {
   if (!nav?.share || !nav.canShare || typeof File === 'undefined') return undefined;
-  const f = new File([b.blob], b.berkas, { type: 'application/pdf' });
+  const akhiran = b.berkas.split('.').pop()?.toLowerCase();
+  const f = new File([b.blob], b.berkas, { type: akhiran === 'png' ? 'image/png' : akhiran === 'jpg' ? 'image/jpeg' : 'application/pdf' });
   return nav.canShare({ files: [f] }) ? f : undefined;
+}
+
+/** Apakah perangkat ini bisa membagikan berkas (menu "Bagikan"); dipakai untuk menampilkan tombol Bagikan sebelum berkasnya dibuat. */
+export const bisaBagikanBerkas = (nav?: Partial<Navigator>): boolean => !!berkasUntukDibagikan({ blob: new Blob(['%PDF']), url: '', berkas: 'contoh.pdf' }, nav ?? globalThis.navigator);
+
+/** Membuka menu Bagikan perangkat. `false` = peramban menolak (mis. terlalu lama sejak disentuh); dibatalkan pengguna dianggap selesai. */
+export async function bagikanBerkas(b: BahanPratinjau): Promise<boolean> {
+  const f = berkasUntukDibagikan(b);
+  if (!f) return false;
+  try {
+    await navigator.share({ files: [f], title: b.berkas });
+    return true;
+  } catch (e) {
+    return e instanceof Error && e.name === 'AbortError';
+  }
+}
+
+/** Tiga tombol sejajar untuk satu berkas: Bagikan (bila didukung), Buka, Unduh. `unduh` = elemen tombol/tautan unduh. */
+export function tombolBerkas(atrBagikan: string, atrBuka: string, unduh: (kelas: string, isi: string) => string, bisaBagikan: boolean): string {
+  const dasar = 'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold';
+  const garis = `${dasar} border border-slate-300 bg-white text-slate-700`;
+  const utama = `${dasar} bg-navy-800 text-white`;
+  return `<div class="flex gap-2">${bisaBagikan ? `<button type="button" ${atrBagikan} class="${utama}">${IKON_BAGIKAN}<span>Bagikan</span></button>` : ''}<button type="button" ${atrBuka} class="${bisaBagikan ? garis : utama}">Buka</button>${unduh(garis, denganIkon('unduh', 'Unduh', 16))}</div>`;
 }
 
 export function htmlPratinjauPdf(berkas: string, bisaBagikan: boolean): string {

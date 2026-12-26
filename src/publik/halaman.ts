@@ -21,7 +21,7 @@ import { BILAH_TEMPEL, panahBuka } from './panah';
 import { blokWaliGuru, blokWaliKelas, blokWaliSemua } from './wali';
 import { kartuPekanKosong, pekanKosong } from './kosong';
 import { bagikanTautan, htmlSekarang, peringatanCetak, tautanKelas, tombolBagikanKelas } from './lanjutan';
-import { bukaPratinjauPdf, pratinjauPdfTerbuka, tutupPratinjauPdf } from './pratinjauPdf';
+import { bagikanBerkas, bisaBagikanBerkas, bukaPratinjauPdf, pratinjauPdfTerbuka, tutupPratinjauPdf } from './pratinjauPdf';
 import { daftarLencana, lencana } from './lencana';
 import { infoLiburTingkat, kartuLiburKelas, kartuLiburSemua } from './libur';
 import { CONTOH_TANYA, kiniJakarta, tanya, type HasilTanya, type Jawaban } from './tanya';
@@ -899,12 +899,12 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
         ${k.pasang ? `<button data-aksi="pasang" class="${tombolKepala} max-sm:w-10 max-sm:justify-center max-sm:!px-0" aria-label="Pasang aplikasi" title="Pasang aplikasi di perangkat ini">${IKON_PASANG}<span class="hidden sm:inline">Pasang</span></button>` : ''}
         <button data-aksi="tanyaBuka" class="${tombolKepala} w-10 justify-center !px-0" aria-label="Tanya jadwal" title="Tanya jadwal">${IKON_TANYA}</button>
         <a href="#/panduan" class="${tombolKepala} w-10 justify-center !px-0" aria-label="Panduan dan tanya-jawab" title="Panduan dan tanya-jawab">${IKON_PANDUAN}</a>
-        ${kalender ? '' : `<button data-aksi="cetakBuka" class="${tombolKepala} w-10 justify-center !px-0" aria-label="Cetak jadwal" title="Cetak jadwal">${IKON_CETAK}</button>`}</div></header>
+        ${kalender ? '' : `<button data-aksi="cetakBuka" class="${tombolKepala} w-10 justify-center !px-0" aria-label="Cetak atau bagikan jadwal" title="Cetak atau bagikan jadwal">${IKON_CETAK}</button>`}</div></header>
     ${navTab}
     ${kontrol ? `<div class="border-b border-garis bg-white"><div class="mx-auto ${LEBAR_ISI} space-y-2 px-4 py-3 sm:px-6">${kontrol}</div></div>` : ''}
     <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${infoLibur}${stripKini}${kalender || kosong ? '' : skemaBarHtml(p, k.tanggal)}${isi}${bagikanKelas}${blokDenah}</main>
     <footer class="mx-auto ${LEBAR_ISI} px-4 pb-8 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `Jadwal diperbarui ${esc(diperbarui)} WIB · ` : ''}<a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a><div class="mt-1 text-[10px]">TIM Kurikulum SMK Negeri Bansari</div></footer>
-    <div id="rincian"></div><div id="dialogCetak"></div>${kalender && k.kaldikBuka ? jendelaKaldik(p, hariIni, k.kalKertas ?? 'A4') : ''}`;
+    <div id="rincian"></div><div id="dialogCetak"></div>${kalender && k.kaldikBuka ? jendelaKaldik(p, hariIni, k.kalKertas ?? 'A4', bisaBagikanBerkas()) : ''}`;
 }
 
 const denahCache = new Map<string, Uint8Array>();
@@ -1014,7 +1014,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   // unduhan kaldik di tab Kalender: PDF dibuka di pratinjau dalam aplikasi (bisa dibagikan dan diunduh)
   let urlKaldik = '';
   let kaldikSibuk = false;
-  const bukaKaldik = async (asli: boolean): Promise<void> => {
+  const bukaKaldik = async (asli: boolean, cara: string): Promise<void> => {
     if (kaldikSibuk) return;
     kaldikSibuk = true;
     const tahun = tahunAjaranProyek(p, hariIni);
@@ -1042,13 +1042,20 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       }
       if (urlKaldik) URL.revokeObjectURL(urlKaldik);
       urlKaldik = URL.createObjectURL(blob);
-      if (berkas.endsWith('.pdf')) bukaPratinjauPdf({ blob, url: urlKaldik, berkas });
-      else {
+      const bahan = { blob, url: urlKaldik, berkas };
+      const pdf = berkas.endsWith('.pdf');
+      const unduh = () => {
         const a = document.createElement('a');
         a.href = urlKaldik;
         a.download = berkas;
         a.click();
-      }
+      };
+      if (cara === 'unduh') unduh();
+      else if (cara === 'bagikan' && (await bagikanBerkas(bahan))) return;
+      // bagikan ditolak peramban: pratinjau punya tombol Bagikan sendiri
+      else if (pdf) bukaPratinjauPdf(bahan);
+      else if (cara === 'buka') bukaPenampil(urlKaldik, 'Kalender pendidikan asli');
+      else pesan('Berkas belum bisa dibagikan. Coba sekali lagi, atau pakai Unduh.');
     } catch (e) {
       pesan(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1059,7 +1066,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   let cetak: KeadaanCetak | null = null;
   const gambarDialog = () => {
     const el = document.getElementById('dialogCetak');
-    if (el && cetak) el.innerHTML = htmlDialogCetak(cetak, { p, peringatan: peringatanCetak(p, cetak, k.tanggal) });
+    if (el && cetak) el.innerHTML = htmlDialogCetak(cetak, { p, peringatan: peringatanCetak(p, cetak, k.tanggal), bisaBagikan: bisaBagikanBerkas() });
   };
   const tutupDialog = () => {
     const el = document.getElementById('dialogCetak');
@@ -1355,7 +1362,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       case 'kaldikKertas': k.kalKertas = d.nilai as UkuranKertas; break;
       case 'kaldikVersi':
       case 'kaldikAsli':
-        void bukaKaldik(d.aksi === 'kaldikAsli');
+        void bukaKaldik(d.aksi === 'kaldikAsli', d.cara ?? 'buka');
         return;
       case 'kalBulan':
         k.bulan = d.bulan as string;
@@ -1428,6 +1435,14 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         });
         return;
       }
+      case 'cetakBagikan':
+        if (cetak?.blob && cetak.url) {
+          const bahan = { blob: cetak.blob, url: cetak.url, berkas: cetak.berkas ?? 'jadwal.pdf' };
+          void bagikanBerkas(bahan).then((ok) => {
+            if (!ok) bukaPratinjauPdf(bahan);
+          });
+        }
+        return;
       case 'cetakPratinjau':
         if (cetak?.blob && cetak.url) bukaPratinjauPdf({ blob: cetak.blob, url: cetak.url, berkas: cetak.berkas ?? 'jadwal.pdf' });
         return;
