@@ -28,7 +28,7 @@ describe('tanya jadwal', () => {
     const h = tanya(p, 'Apakah Pak Benny sekarang kosong?', kini);
     expect(h.jawaban[0]!.tautan?.tab).toBe('guru');
     expect(h.jawaban[0]!.status).toBe('ada');
-    expect(h.jawaban[0]!.baris[0]).toMatch(/^Mengajar:/);
+    expect(h.jawaban[0]!.hari![0]!.sesi[0]!.tanda).toBe('Mengajar');
     const malam = tanya(p, 'Benny pukul 20.00', kini);
     expect(malam.jawaban[0]!.status).toBe('kosong');
   });
@@ -52,16 +52,16 @@ describe('tanya jadwal', () => {
 
   it('kegiatan dan libur dari kalender', () => {
     const ukk = tanya(p, 'Kapan UKK?', kini);
-    expect(ukk.jawaban[0]!.baris.join(' ')).toMatch(/UKK/);
+    expect(JSON.stringify(ukk.jawaban[0])).toMatch(/UKK/);
     const libur = tanya(p, 'Libur bulan Desember', kini);
-    expect(libur.jawaban[0]!.baris.join(' ')).toMatch(/Natal/);
+    expect(JSON.stringify(libur.jawaban[0])).toMatch(/Natal/);
     expect(libur.jawaban[0]!.tautan?.tab).toBe('kalender');
   });
 
   it('bahasa sehari-hari: pekan, hari apa saja, salah ketik, jam kosong', () => {
     const pekanIni = tanya(p, 'jadwal pak benny minggu ini', kini);
     expect(pekanIni.jawaban[0]!.judul).toMatch(/pekan 7 Des/);
-    expect(pekanIni.jawaban[0]!.baris.join(' ')).toMatch(/Senin 7 Des/);
+    expect(pekanIni.jawaban[0]!.hari![0]!.nama).toBe('Senin 7 Des');
     expect(pekanIni.jawaban[0]!.baris[0]).toMatch(/Hari mengajar: .*Senin/);
     const harian = tanya(p, 'pak benny mengajar hari apa saja', kini);
     expect(harian.jawaban[0]!.baris[0]).toMatch(/JP dalam pekan ini\. Hari mengajar/);
@@ -70,7 +70,7 @@ describe('tanya jadwal', () => {
     expect(salah.jawaban[0]!.baris[0]).toMatch(/\d+ JP dalam pekan ini/);
     const bebas = tanya(p, 'ruang B3 kosong kapan saja?', kini);
     expect(bebas.jawaban[0]!.judul).toMatch(/jam kosong · pekan/);
-    expect(bebas.jawaban[0]!.baris.join(' ')).toMatch(/jam \d/);
+    expect(JSON.stringify(bebas.jawaban[0]!.hari)).toMatch(/jam \d/);
     // "minggu ini" bukan hari Minggu; "hari minggu" tetap hari Minggu
     expect(bacaWaktu(norm('minggu ini'), kini).pekan).toBe(true);
     expect(bacaWaktu(norm('hari minggu'), kini).tanggal).toBe('2026-12-13');
@@ -92,9 +92,9 @@ describe('tanya wali kelas dan pekan kosong', () => {
     for (const t of ['Siapa walikelas kelas xi TE 2', 'wali kelas XI TE 2?']) {
       const h = tanya(q, t, kini);
       expect(h.jawaban[0]!.judul).toBe('Wali kelas XI TE 2');
-      expect(h.jawaban[0]!.baris[0]).toBe(`Wali kelas: ${g.nama}`);
+      expect(h.jawaban[0]!.butir![0]).toEqual({ judul: g.nama, rinci: 'Wali kelas' });
     }
-    expect(tanya(q, 'siapa saja wali kelas', kini).jawaban[0]!.baris).toHaveLength(q.master.rombel.length);
+    expect(tanya(q, 'siapa saja wali kelas', kini).jawaban[0]!.butir).toHaveLength(q.master.rombel.length);
   });
   it('pekan tanpa jadwal: pertanyaan tanpa waktu menampilkan pekan berjadwal berikutnya', () => {
     const sebelum = { tanggal: '2026-07-04', menit: 600 };
@@ -102,4 +102,11 @@ describe('tanya wali kelas dan pekan kosong', () => {
     expect(h.jawaban[0]!.status).toBe('ada');
     expect(h.jawaban[0]!.baris[0]).toContain('pekan berjadwal berikutnya');
   });
+});
+
+it('tanggal tanpa tahun = yang terdekat dengan hari ini', () => {
+  const k = { tanggal: '2026-12-26', menit: 600 };
+  expect(bacaWaktu(norm('6 januari'), k).tanggal).toBe('2027-01-06');
+  expect(bacaWaktu(norm('20 agustus'), k).tanggal).toBe('2026-08-20');
+  expect(bacaWaktu(norm('libur bulan januari'), k).bulan).toBe('2027-01');
 });

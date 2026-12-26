@@ -25,7 +25,7 @@ import { bagikanTautan, htmlSekarang, peringatanCetak, tautanKelas, tombolBagika
 import { bisaBagikanBerkas, bukaPratinjauPdf, pratinjauPdfTerbuka, tutupPratinjauPdf } from './pratinjauPdf';
 import { daftarLencana, lencana } from './lencana';
 import { infoLiburTingkat, kartuLiburKelas, kartuLiburSemua } from './libur';
-import { CONTOH_TANYA, kiniJakarta, tanya, type HasilTanya, type Jawaban } from './tanya';
+import { CONTOH_TANYA, kiniJakarta, tanya, type HariJawab, type HasilTanya, type Jawaban, type Sesi } from './tanya';
 import { caraPasang, jalankanPasang, saatPasangBerubah } from './pasang';
 import { logoUntukPdf } from './logoPdf';
 import { jendelaKaldik, type VersiKaldik } from './kaldikKartu';
@@ -767,10 +767,28 @@ const WARNA_JAWAB: Record<Jawaban['status'], string> = { ada: 'border-emerald-20
 
 const chipContoh = (kecil: boolean): string => CONTOH_TANYA.map((c) => `<button type="button" data-tanya-contoh="${esc(c)}" class="rounded-full border border-garis bg-white ${kecil ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'} font-medium text-tinta hover:bg-slate-50">${esc(c)}</button>`).join('');
 
+const sesiTanya = (x: Sesi): string =>
+  `<li class="grid grid-cols-[3.75rem_1fr] gap-2.5 py-1.5"><div class="tabular-nums leading-tight"><div class="text-[13px] font-bold text-tinta">${esc(x.mulai)}</div><div class="text-[11px] text-abu">${esc(x.selesai)}</div><div class="mt-0.5 text-[10px] text-abu">${esc(x.jam)}</div></div><div class="min-w-0 space-y-1 border-l-2 border-navy-700/20 pl-2.5">${x.tanda ? `<div class="text-[10px] font-bold uppercase tracking-wide text-abu">${esc(x.tanda)}</div>` : ''}${x.isi
+    .map((y) => `<div class="flex items-start gap-2"><div class="min-w-0 flex-1"><div class="text-[13px] font-semibold leading-snug text-tinta">${esc(y.judul)}</div>${y.rinci ? `<div class="text-xs leading-snug text-abu">${esc(y.rinci)}</div>` : ''}</div>${y.ruang ? `<span class="shrink-0 text-[11px]">${lencana(y.ruang)}</span>` : ''}</div>`)
+    .join('')}</div></li>`;
+
+function hariTanya(h: HariJawab): string {
+  const kepala = h.nama ? `<div class="flex items-baseline justify-between gap-2"><h4 class="shrink-0 text-[13px] font-bold text-tinta">${esc(h.nama)}</h4>${h.ket ? `<span class="text-right text-xs text-abu">${esc(h.ket)}</span>` : h.jp ? `<span class="text-[11px] font-semibold text-abu">${h.jp} JP</span>` : ''}</div>` : '';
+  return `<div class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">${kepala}${h.sesi.length ? `<ul class="divide-y divide-slate-100">${h.sesi.map(sesiTanya).join('')}</ul>` : ''}</div>`;
+}
+
+/** Keterangan kecil di atas, lalu isinya sebagai kartu per hari atau daftar berjudul. */
+function isiTanya(j: Jawaban): string {
+  const bertata = !!(j.hari?.length || j.butir?.length);
+  const catatan = j.baris.length ? `<div class="mt-1 space-y-0.5 ${bertata ? 'text-xs text-abu' : 'text-[13px] text-tinta'} leading-snug">${j.baris.map((b) => `<p>${esc(b)}</p>`).join('')}</div>` : '';
+  const hari = j.hari?.length ? `<div class="mt-2 space-y-1.5">${j.hari.map(hariTanya).join('')}</div>` : '';
+  const butir = j.butir?.length ? `<ul class="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white px-2.5">${j.butir.map((b) => `<li class="py-1.5"><div class="whitespace-pre-line text-[13px] font-semibold leading-snug text-tinta">${esc(b.judul)}</div>${b.rinci ? `<div class="text-xs leading-snug text-abu">${esc(b.rinci)}</div>` : ''}</li>`).join('')}</ul>` : '';
+  return catatan + hari + butir;
+}
+
 /** Isi area hasil: saran bila belum ada hasil; bila ada hasil, saran tetap tersedia di bawahnya. */
 export function htmlIsiTanya(hasil: HasilTanya | null): string {
-  const butir = (b: string) => (b.startsWith('▸ ') ? `<li class="!mt-2 font-semibold">${esc(b.slice(2))}</li>` : `<li>${esc(b)}</li>`);
-  const kartu = (j: Jawaban, i: number) => `<section class="rounded-xl border ${WARNA_JAWAB[j.status]} p-3"><h3 class="text-sm font-bold text-tinta">${esc(j.judul)}</h3><ul class="mt-1.5 space-y-1 text-[13px] leading-snug text-tinta">${j.baris.map(butir).join('')}</ul>${j.lencana?.length ? daftarLencana(j.lencana, 'mt-2 text-xs') : ''}${j.tautan ? `<button type="button" data-tanya-buka="${i}" class="pk-btn mt-2 !h-8 !px-3 text-xs">${esc(j.tautan.label)} →</button>` : ''}</section>`;
+  const kartu = (j: Jawaban, i: number) => `<section class="rounded-xl border ${WARNA_JAWAB[j.status]} p-3"><h3 class="text-sm font-bold text-tinta">${esc(j.judul)}</h3>${isiTanya(j)}${j.lencana?.length ? daftarLencana(j.lencana, 'mt-2 text-xs') : ''}${j.tautan ? `<button type="button" data-tanya-buka="${i}" class="pk-btn mt-2 !h-8 !px-3 text-xs">${esc(j.tautan.label)} →</button>` : ''}</section>`;
   const saran = `<div class="mt-3"><p class="mb-1.5 text-xs text-abu">${hasil ? 'Coba pertanyaan lain:' : 'Contoh pertanyaan (ketuk untuk mencoba):'}</p><div class="flex flex-wrap gap-1.5">${chipContoh(!!hasil)}</div></div>`;
   if (!hasil) return `<p class="text-sm text-abu">Tanyakan dengan kalimat biasa, misalnya jadwal kelas, jadwal guru, jam guru atau ruang yang kosong, atau kegiatan sekolah.</p>${saran}`;
   if (!hasil.jawaban.length) return `<p class="text-sm text-tinta">Belum bisa memahami pertanyaan itu. Sebutkan kelas (mis. <b>XI TE 2</b>), nama atau kode guru, atau ruang, dan bila perlu waktunya (hari ini, besok, Senin, pekan ini, jam ke-3, pukul 09.30).</p>${saran}`;
