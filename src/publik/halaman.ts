@@ -17,7 +17,7 @@ import { grupGuru, grupMapel, pengampuPekan, urutanGrup, type GrupKode, type JpK
 import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG, petaRuangKode, type TandaRuang } from '../model/tandaRuang';
 import { bukaPenampil } from './penampilGambar';
 import { posterSkemaUrl, skemaBarHtml } from './skemaJam';
-import { BILAH_TEMPEL, panahBuka } from './panah';
+import { panahBuka, tombolLipat } from './panah';
 import { blokWaliGuru, blokWaliKelas, blokWaliSemua } from './wali';
 import { kartuPekanKosong, pekanKosong } from './kosong';
 import { bagikanTautan, htmlSekarang, peringatanCetak, tautanKelas, tombolBagikanKelas } from './lanjutan';
@@ -554,7 +554,7 @@ function bagianKode(p: Proyek, k: Keadaan, jenis: 'm' | 'g', daftar: Map<string,
   if (!daftar.size) return '';
   const buka = jenis === 'm' ? !!k.ketMapel : !!k.ketGuru;
   const judul = jenis === 'm' ? 'Mapel' : 'Guru';
-  const tombol = `<button type="button" data-aksi="ketToggle" data-v="${jenis}" aria-expanded="${buka}" class="${buka ? BILAH_TEMPEL : ''} flex min-h-10 w-full items-center gap-2 text-left text-sm font-bold text-slate-800">${judul} <span class="font-normal text-slate-500">(${daftar.size})</span><span class="ml-auto text-xs font-normal text-slate-500">${buka ? 'sembunyikan' : 'tampilkan'}</span>${panahBuka(buka)}</button>`;
+  const tombol = tombolLipat(`${judul} <span class="font-normal text-slate-500">(${daftar.size})</span>`, buka, `data-aksi="ketToggle" data-v="${jenis}"`);
   if (!buka) return `<div class="mt-2 border-t border-slate-100 pt-2">${tombol}</div>`;
   const pg = pengampuPekan(p, k.tanggal);
   const grup = new Map<GrupKode, [string, string][]>();
@@ -874,7 +874,7 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
   const isi = kosong ? kartuPekanKosong(p, k.tanggal, sasaranPekan) : kalender ? gambarKalender(p, k.bulan ?? (k.kalTgl ?? k.tanggal).slice(0, 7), k.kalTgl ?? k.tanggal, hariIni, !!k.kalTahun) : semua ? tabelSemua(p, kEf, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? tabelHariBaris(p, k, hariIni) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
   const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
   // denah: selalu terlipat di bawah pada tab satu kelas/guru/ruang; tabel semua menempelkannya sendiri, kecuali saat pekan kosong
-  const lipatDenah = `<section class="mt-5"><div class="${k.denah ? 'sticky top-0 z-30 bg-kertas py-1' : ''}"><button data-aksi="denahTukar" class="pk-btn !h-11 w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung${panahBuka(!!k.denah)}</button></div>${k.denah ? `<div class="mt-1">${denahHtml(p.master.ruang, kodeRuangDipilih, true, true, 'sticky top-[3.25rem] z-20 bg-kertas pb-2', denahEfektif(p))}</div>` : ''}</section>`;
+  const lipatDenah = `<section class="mt-2"><div class="rounded-xl border border-slate-200 bg-white px-3 py-1 ${k.denah ? 'sticky top-0 z-30' : ''}">${tombolLipat('Denah dan ruang per gedung', !!k.denah, 'data-aksi="denahTukar"')}</div>${k.denah ? `<div class="mt-1">${denahHtml(p.master.ruang, kodeRuangDipilih, true, true, 'sticky top-[3.25rem] z-20 bg-kertas pb-2', denahEfektif(p))}</div>` : ''}</section>`;
   // "Sekarang / Berikutnya": hanya di halaman yang dibintangi (satu kelas atau guru), saat yang dilihat pekan berjalan.
   // Tanpa bintang, atau bintang pada tampilan semua, halaman tetap seperti biasa.
   const pakaiKini = jadiAwal && !kosong && !semua && !pekanLain && (k.tab === 'rombel' || k.tab === 'guru');
@@ -912,10 +912,15 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
         ${kalender ? '' : `<button data-aksi="cetakBuka" class="${tombolKepala} w-10 justify-center !px-0" aria-label="Cetak atau bagikan jadwal" title="Cetak atau bagikan jadwal">${IKON_CETAK}</button>`}</div></header>
     ${navTab}
     ${kontrol ? `<div class="border-b border-garis bg-white"><div class="mx-auto ${LEBAR_ISI} space-y-2 px-4 py-3 sm:px-6">${kontrol}</div></div>` : ''}
-    <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${infoLibur}${stripKini}${kalender || kosong ? '' : skemaBarHtml(p, k.tanggal)}${isi}${bagikanKelas}${blokDenah}</main>
+    <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${infoLibur}${stripKini}${kalender || kosong ? '' : skemaBarHtml(p, k.tanggal)}${kosong ? duaKolom(isi, `${k.denah ? '' : denahPc(p)}${bagikanKelas}${blokDenah}`) : `${isi}${bagikanKelas}${blokDenah}`}</main>
     <footer class="mx-auto ${LEBAR_ISI} px-4 pb-8 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `Jadwal diperbarui ${esc(diperbarui)} WIB · ` : ''}<a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a><div class="mt-1 text-[10px]">TIM Kurikulum SMK Negeri Bansari</div></footer>
     <div id="rincian"></div><div id="dialogCetak"></div>${kalender && k.kaldikBuka ? jendelaKaldik(p, hariIni, k.kalKertas ?? 'A4', k.kalVersi ?? 'app', bisaBagikanBerkas()) : ''}`;
 }
+
+/** Pekan tanpa jadwal di layar lebar: kartunya di kiri, denah dan bagian buka-tutup di kanan. Di HP tetap berurutan ke bawah. */
+const duaKolom = (kiri: string, kanan: string): string => `<div class="lg:grid lg:grid-cols-2 lg:items-start lg:gap-4"><div class="min-w-0">${kiri}</div><div class="min-w-0 lg:[&>*:first-child]:mt-0">${kanan}</div></div>`;
+/** Gambar denah yang langsung terlihat di kolom kanan (hanya layar lebar; di HP denah tetap terlipat). */
+const denahPc = (p: Proyek): string => `<div class="hidden rounded-xl border border-slate-200 bg-white p-2 lg:block lg:[&_img]:max-h-[24rem]">${denahSemat(denahEfektif(p))}</div>`;
 
 const denahCache = new Map<string, Uint8Array>();
 /** Gambar denah untuk lampiran cetak; gagal dimuat = cetak tanpa denah (tidak menggagalkan PDF). */

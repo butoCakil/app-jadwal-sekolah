@@ -1,7 +1,7 @@
 import type { Guru, Proyek, Rombel } from '../model/tipe';
 import { guruWaliRombel, peranWali, waliKelasRombel } from '../model/wali';
 import { esc } from '../ui/util';
-import { BILAH_TEMPEL, panahBuka } from './panah';
+import { tombolLipat } from './panah';
 import { daftarLencana } from './lencana';
 
 const adaWali = (p: Proyek) => p.master.rombel.some((r) => r.waliKelasId || r.guruWaliIds?.length);
@@ -19,7 +19,7 @@ function peranLain(p: Proyek, g: Guru, kecuali?: string): string {
 /** Tab Semua: bagian buka-tutup (bawaan tertutup) berisi wali kelas dan guru wali tiap kelas. */
 export function blokWaliSemua(p: Proyek, buka: boolean): string {
   if (!adaWali(p)) return '';
-  const tombol = `<button type="button" data-aksi="ketToggle" data-v="w" aria-expanded="${buka}" class="${buka ? BILAH_TEMPEL : ''} flex min-h-10 w-full items-center gap-2 text-left text-sm font-bold text-slate-800">Wali kelas &amp; guru wali<span class="ml-auto text-xs font-normal text-slate-500">${buka ? 'sembunyikan' : 'tampilkan'}</span>${panahBuka(buka)}</button>`;
+  const tombol = tombolLipat('Wali kelas &amp; guru wali', buka, 'data-aksi="ketToggle" data-v="w"');
   if (!buka) return `<div class="mt-2 rounded-xl border border-slate-200 bg-white px-3 py-1">${tombol}</div>`;
   const kartu = p.master.rombel.map((r) => `<div class="overflow-hidden rounded-lg border border-slate-200"><div class="bg-slate-100 px-2.5 py-1 text-[13px] font-bold text-navy-800">${esc(r.kode)}</div>${daftarWali(p, r)}</div>`).join('');
   return `<div class="mt-2 rounded-xl border border-slate-200 bg-white px-3 pb-3 pt-1">${tombol}<div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] items-start gap-2">${kartu}</div></div>`;

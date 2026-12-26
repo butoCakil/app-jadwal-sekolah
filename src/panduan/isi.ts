@@ -131,7 +131,7 @@ export const BAB: BabPanduan[] = [
     isi: `![Denah sekolah](pg-denah.jpg)
 
 - **Sentuh denah** atau **Perbesar**, lalu cubit untuk memperbesar.
-- Di tab Kelas, Guru, Ruang: buka **Denah sekolah dan ruang per gedung**.`,
+- Di tab Kelas, Guru, Ruang: buka **Denah dan ruang per gedung**.`,
   },
   {
     id: 'jam-masuk',
