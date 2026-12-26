@@ -4,7 +4,7 @@ import { KATEGORI_BAWAAN, kategoriRuang } from '../model/ruang';
 import { denahHtml } from './denahHtml';
 import { denahEfektif } from '../model/denah';
 import { KATEGORI_MAPEL_BAWAAN, kategoriMapel } from '../model/kategoriMapel';
-import { grupUtamaGuru, grupUtamaMapel, perGrup } from '../model/kategoriGuru';
+import { grupUtamaGuru, grupUtamaMapel, perGrup, urutInduk } from '../model/kategoriGuru';
 import { gayaKelas } from './namaKelas';
 import type { Mapel, Proyek, Guru } from '../model/tipe';
 import { kodeGuruBerikut, usulKodeMapel } from '../model/kode';
@@ -104,13 +104,7 @@ function daftar(p: Proyek, t: Tabel): Baris[] {
 function urutTampil(p: Proyek, t: Tabel): Baris[] {
   const rows = daftar(p, t);
   if (t !== 'mapel') return rows;
-  const mapel = p.master.mapel;
-  const ada = new Set(mapel.map((m) => m.id));
-  const hasil: Mapel[] = [];
-  for (const m of mapel.filter((x) => !x.induk || !ada.has(x.induk))) {
-    hasil.push(m, ...mapel.filter((e) => e.induk === m.id));
-  }
-  return hasil as unknown as Baris[];
+  return urutInduk(p.master.mapel) as unknown as Baris[];
 }
 
 function sel(p: Proyek, t: Tabel, baris: Baris, c: Kolom): string {
@@ -125,8 +119,10 @@ function sel(p: Proyek, t: Tabel, baris: Baris, c: Kolom): string {
   }
   if (c.tipe === 'kategori') return `<input class="isian w-full" list="daftarKategori${t === 'mapel' ? 'Mapel' : ''}" placeholder="${esc(t === 'mapel' ? kategoriMapel(baris as never, p.master.mapel) : kategoriRuang(baris as never))}" value="${esc(nilai === undefined ? '' : String(nilai))}" ${attr}>`;
   if (c.f === 'jenisRuang') return `<input class="isian w-full" placeholder="bawaan" value="${esc(Array.isArray(nilai) ? nilai.join(', ') : '')}" ${attr}>`;
-  const indukTebal = t === 'mapel' && c.f === 'nama' && (baris as unknown as Mapel).induk ? 'ml-4 w-[calc(100%-1rem)]' : 'w-full';
-  return `<input class="isian ${indukTebal}" ${warna ? `style="${warna}"` : ''} ${c.tipe === 'angka' ? 'type="number" min="0"' : ''} value="${esc(nilai === undefined ? '' : String(nilai))}" ${attr}>`;
+  const elemen = t === 'mapel' && c.f === 'nama' && !!(baris as unknown as Mapel).induk;
+  const isian = `<input class="isian ${elemen ? 'min-w-0 flex-1' : 'w-full'}" ${warna ? `style="${warna}"` : ''} ${c.tipe === 'angka' ? 'type="number" min="0"' : ''} value="${esc(nilai === undefined ? '' : String(nilai))}" ${attr}>`;
+  // elemen diberi panah agar terlihat mengikuti mapel induk di atasnya
+  return elemen ? `<div class="flex items-center gap-1.5"><span class="shrink-0 pl-1 text-base font-bold leading-none text-navy-600" aria-hidden="true">↳</span>${isian}</div>` : isian;
 }
 
 function kartuTabel(k: Konteks, t: Tabel): string {

@@ -1,5 +1,5 @@
 import { BELUM_DIKATEGORIKAN } from '../model/kategoriMapel';
-import { grupUtamaGuru, grupUtamaMapel, optgroupGrup, perGrup } from '../model/kategoriGuru';
+import { grupUtamaGuru, grupUtamaMapel, optgroupGrup, perGrup, urutInduk } from '../model/kategoriGuru';
 import { gayaKelas, namaKelas } from './namaKelas';
 import type { Beban, Mapel } from '../model/tipe';
 import { warnaMapel, esc, opsi } from './util';
@@ -39,7 +39,7 @@ export function opsiGuru(p: Proyek, mapelId: string, terpilih: string, kosong?: 
 
 /** Pilihan mapel dikelompokkan menurut kategori. */
 export const opsiMapel = (p: Proyek, terpilih: string, label: (m: Mapel) => string): string =>
-  optgroupGrup(p, p.master.mapel, (m) => grupUtamaMapel(p, m), (isi) => opsi(isi, terpilih, (m) => m.id, label), esc);
+  optgroupGrup(p, urutInduk(p.master.mapel), (m) => grupUtamaMapel(p, m), (isi) => opsi(isi, terpilih, (m) => m.id, label), esc);
 
 /** Tanda asal beban dalam kegiatan model warisan: dari induk, diubah khusus kegiatan, atau tambahan kegiatan. */
 function tandaKhusus(k: Konteks, b: Beban): string {
@@ -289,6 +289,8 @@ export function renderBeban(k: Konteks): string {
     : (() => {
         const daftar = k.turunan.beban.filter((b) => b.rombelId === r.id);
         const total = jpRombel(daftar);
+        const urut = urutInduk(p.master.mapel).map((m) => m.id);
+        const urutMapel = (id: string) => urut.indexOf(id);
         const jadi = daftar.filter((b) => !b.nonTatapMuka).reduce((a, b) => a + Math.min(b.jp, k.turunan.slots.filter((s) => s.bebanId === b.id).length), 0);
         const ket = r.jpButuh !== undefined ? ` · data sumber: ${r.jpButuh} JP${r.jpButuh !== total ? ` <span class="text-red-600">(selisih ${total - r.jpButuh >= 0 ? '+' : ''}${total - r.jpButuh})</span>` : ''}` : '';
         const nonaktif = k.turunan.rombelTidakAktif.has(r.id) ? ' <span class="lencana bg-amber-100 text-amber-800">tidak aktif pada tanggal acuan (mis. PKL)</span>' : '';
@@ -296,7 +298,7 @@ export function renderBeban(k: Konteks): string {
         <span class="text-sm text-slate-500">Beban ${total} JP · terjadwal ${jadi}${ket} · tersimpan otomatis</span>${nonaktif}</div>
         <div class="overflow-x-auto pb-1"><div class="min-w-[780px]">
           <div class="grid items-end gap-1.5 border-b border-slate-200 px-1 pb-1 text-[11px] font-semibold text-slate-500" style="${KOLOM_BEBAN}"><span></span><span class="px-1.5">Mapel</span><span class="px-1.5">Guru</span><span class="text-center">JP</span><span>Pola pertemuan</span><span>Terjadwal</span><span>Lainnya</span><span></span></div>
-          ${perGrup(p, daftar, (b) => { const m = p.master.mapel.find((x) => x.id === b.mapelId); return m ? grupUtamaMapel(p, m) : BELUM_DIKATEGORIKAN; }).map((g) => `<div class="px-1 pt-2 text-[11px] font-bold text-navy-800">${esc(g.nama)}</div>${g.isi.map((b) => barisBeban(k, b)).join('')}`).join('') || '<div class="px-2 py-3 text-sm text-slate-500">Belum ada beban.</div>'}
+          ${perGrup(p, [...daftar].sort((a, b) => urutMapel(a.mapelId) - urutMapel(b.mapelId)), (b) => { const m = p.master.mapel.find((x) => x.id === b.mapelId); return m ? grupUtamaMapel(p, m) : BELUM_DIKATEGORIKAN; }).map((g) => `<div class="px-1 pt-2 text-[11px] font-bold text-navy-800">${esc(g.nama)}</div>${g.isi.map((b) => barisBeban(k, b)).join('')}`).join('') || '<div class="px-2 py-3 text-sm text-slate-500">Belum ada beban.</div>'}
           <div class="grid items-center gap-1.5 rounded-b-lg bg-slate-50 px-1 py-1.5" style="${KOLOM_BEBAN}" data-form="${esc(r.id)}">
             <span class="text-center text-slate-400">+</span>
             <select class="isian min-w-0" data-nb="mapel"><option value="">— mapel baru —</option>${opsiMapel(p, '', (m) => `${m.induk ? '↳ ' : ''}${m.kode} · ${m.nama}`)}</select>

@@ -26,6 +26,12 @@ export const mapelDiampu = (p: Proyek, g: Pick<Guru, 'mapelIds'>): Mapel[] => (g
 /** Kelompok utama (dipakai daftar yang barisnya hanya boleh muncul sekali). */
 export const grupUtamaGuru = (p: Proyek, g: Guru): string => grupDariMapel(p, mapelDiampu(p, g))[0] as string;
 
+/** Urutan mapel seperti di Master Data: tiap elemen tepat di bawah induknya (urutan data tidak berubah). */
+export function urutInduk(mapel: Mapel[]): Mapel[] {
+  const ada = new Set(mapel.map((m) => m.id));
+  return mapel.filter((x) => !x.induk || !ada.has(x.induk)).flatMap((m) => [m, ...mapel.filter((e) => e.induk === m.id)]);
+}
+
 /** Elemen ikut kelompok mapel induknya supaya tetap berada di bawahnya. */
 export function grupUtamaMapel(p: Proyek, m: Mapel): string {
   const induk = m.induk ? p.master.mapel.find((x) => x.id === m.induk) : undefined;

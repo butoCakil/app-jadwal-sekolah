@@ -2,7 +2,7 @@
 // Dua sudut pandang: per mapel (guru dan kelas-kelasnya) dan per guru (mapel dan kelasnya); bisa dicari dan disaring per angkatan.
 
 import { BELUM_DIKATEGORIKAN } from '../model/kategoriMapel';
-import { grupUtamaGuru, grupUtamaMapel, perGrup } from '../model/kategoriGuru';
+import { grupUtamaGuru, grupUtamaMapel, perGrup, urutInduk } from '../model/kategoriGuru';
 import { namaKelas } from './namaKelas';
 import type { Beban, Proyek, Rombel } from '../model/tipe';
 import type { Konteks } from './konteks';
@@ -64,7 +64,9 @@ export function renderAmpuan(k: Konteks, beban: Beban[], tidakAktif: ReadonlySet
   const cocok = (e: Baris): boolean => !q || `${namaMapel(st.mode === 'mapel' ? e.utama : e.kedua)} ${namaGuru(st.mode === 'mapel' ? e.kedua : e.utama)} ${e.kelas.map((x) => x.r.kode).join(' ')}`.toLowerCase().includes(q);
   const grup = new Map<string, Baris[]>();
   for (const e of peta.values()) if (cocok(e)) grup.set(e.utama, [...(grup.get(e.utama) ?? []), e]);
-  const urutan = [...grup].sort(([a], [b]) => namaUtama(a).localeCompare(namaUtama(b), 'id', { numeric: true }));
+  // per mapel: urutan Master Data (elemen di bawah induknya); per guru: menurut kode
+  const posisi = new Map(urutInduk(p.master.mapel).map((m, i) => [m.id, i]));
+  const urutan = [...grup].sort(([a], [b]) => (st.mode === 'mapel' ? (posisi.get(a) ?? 0) - (posisi.get(b) ?? 0) : namaUtama(a).localeCompare(namaUtama(b), 'id', { numeric: true })));
 
   const satu = ([utama, daftar]: [string, Baris[]]): string => {
     daftar.sort((a, b) => Number(a.tim) - Number(b.tim) || namaKedua(a.kedua).localeCompare(namaKedua(b.kedua), 'id', { numeric: true }));
