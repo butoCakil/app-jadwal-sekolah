@@ -16,7 +16,7 @@ import { esc, idBaru, opsi, simpanCek } from './util';
 import { klikPenugasan, renderPenugasan, ubahPenugasan } from './penugasan';
 import { klikWali, renderWali, ubahWali } from './wali';
 import { simpanIdentitas } from '../model/identitas';
-import { GAYA_WARNA, NAMA_GAYA, cssWarnaKelas, kelompokWarna, type DasarWarnaKelas, type GayaWarnaKelas } from '../model/warnaKelas';
+import { GAYA_WARNA, NAMA_GAYA, WARNA_PILIHAN, cssWarnaKelas, dariHsl, keHsl, kelompokWarna, type DasarWarnaKelas, type GayaWarnaKelas } from '../model/warnaKelas';
 import { barisAturan, klikAturan, tombolTambahAturan, ubahAturan } from './aturanEditor';
 
 type Tabel = 'guru' | 'mapel' | 'rombel' | 'ruang';
@@ -154,32 +154,71 @@ function kartuTabel(k: Konteks, t: Tabel): string {
     <button class="tombol mt-3" data-aksi="mtambah" data-t="${t}">+ Tambah</button></div>`;
 }
 
+/** Kelompok yang panel warnanya sedang terbuka (tetap terbuka saat layar digambar ulang). */
+let warnaTerbuka = '';
+
+/**
+ * Pemilih warna sendiri, bukan `input type=color`: pemilih bawaan Android selalu memulai penggeser dari nol, sehingga pilihan
+ * sebelumnya tampak hilang. Di sini penggeser mulai dari warna yang tersimpan.
+ */
+function panelWarna(n: string, warna: string): string {
+  const [h, s, l] = keHsl(warna);
+  const geser = (bagian: string, label: string, maks: number, nilai: number, latar: string) =>
+    `<label class="block text-[11px] text-slate-500">${label}<input type="range" min="0" max="${maks}" value="${nilai}" data-aksi="wkGeser" data-kel="${esc(n)}" data-bagian="${bagian}" class="mt-0.5 block h-6 w-full cursor-pointer appearance-none rounded-full border border-slate-300 accent-slate-800" style="background:${latar}"></label>`;
+  const pelangi = `linear-gradient(90deg,${[0, 60, 120, 180, 240, 300, 360].map((x) => dariHsl(x, 80, 50)).join(',')})`;
+  return `<div class="mt-2 w-full max-w-sm rounded-lg border border-slate-200 bg-slate-50 p-2">
+    <div class="mb-1 text-xs font-semibold text-slate-700">Warna ${esc(n)} <span class="font-normal text-slate-500">${warna}</span></div>
+    <div class="grid grid-cols-6 gap-1.5">${WARNA_PILIHAN.map((c) => `<button type="button" data-aksi="wkPilih" data-kel="${esc(n)}" data-warna="${c}" aria-label="Warna ${c}" aria-pressed="${c === warna}" class="h-8 rounded border ${c === warna ? 'border-slate-900 ring-2 ring-slate-900 ring-offset-1' : 'border-slate-300'}" style="background:${c}"></button>`).join('')}</div>
+    <div class="mt-2 space-y-1">${geser('h', 'Rona', 360, h, pelangi)}${geser('s', 'Saturasi', 100, s, `linear-gradient(90deg,${dariHsl(h, 0, l)},${dariHsl(h, 100, l)})`)}${geser('l', 'Terang', 100, l, `linear-gradient(90deg,#000,${dariHsl(h, s, 50)},#fff)`)}</div></div>`;
+}
+
 /** Warna kolom nama kelas (tabel semua kelas di halaman publik dan PDF rekap). */
 function kartuWarnaKelas(p: Proyek): string {
   const w = p.identitas?.warnaKelas;
-  const opsi = (daftarOpsi: [string, string][], aktif: string) => daftarOpsi.map(([v, l]) => `<option value="${v}" ${v === aktif ? 'selected' : ''}>${l}</option>`).join('');
-  const contoh = w ? kelompokWarna(p, w).map(([n, warna]) => `<label class="flex items-center gap-1.5 text-xs text-slate-600"><input type="color" class="h-8 w-10 cursor-pointer rounded border border-slate-300 p-0" value="${warna}" data-aksi="wkWarna" data-kel="${esc(n)}"><span class="inline-block min-w-16 rounded border border-slate-200 px-2 py-1 text-[11px] font-bold text-slate-700" style="${cssWarnaKelas({ gaya: w.gaya, warna })}">${esc(n)}</span></label>`).join('') : '';
+  const aktif = w && !w.mati ? w : undefined;
+  const opsi = (daftarOpsi: [string, string][], dipilih: string) => daftarOpsi.map(([v, l]) => `<option value="${v}" ${v === dipilih ? 'selected' : ''}>${l}</option>`).join('');
+  const kelompok = aktif ? kelompokWarna(p, aktif) : [];
+  const contoh = kelompok.map(([n, warna]) => `<button type="button" data-aksi="wkBuka" data-kel="${esc(n)}" aria-expanded="${warnaTerbuka === n}" aria-label="Atur warna ${esc(n)}" class="flex items-center gap-1.5 rounded-lg border p-1 ${warnaTerbuka === n ? 'border-slate-800' : 'border-slate-200'}"><span class="h-8 w-10 rounded border border-slate-300" style="background:${warna}"></span><span class="inline-block min-w-16 rounded border border-slate-200 px-2 py-1 text-left text-[11px] font-bold text-slate-700" style="${cssWarnaKelas({ gaya: aktif!.gaya, warna })}">${esc(n)}</span></button>`).join('');
+  const terbuka = kelompok.find(([n]) => n === warnaTerbuka);
   return `<div class="kartu mb-3 p-3"><h3 class="text-base font-semibold">Warna kolom kelas</h3>
     <div class="mb-2 text-xs text-slate-500">Untuk kolom nama kelas pada tabel semua kelas di halaman publik dan PDF rekap. Publik berubah setelah Terapkan.</div>
     <div class="flex flex-wrap items-end gap-3">
-      <label class="text-xs text-slate-600">Warna menurut<select class="isian mt-0.5 block" data-aksi="wkMenurut">${opsi([['tanpa', 'Tanpa warna'], ['tingkat', 'Tingkat'], ['jurusan', 'Jurusan']], w?.menurut ?? 'tanpa')}</select></label>
-      ${w ? `<label class="text-xs text-slate-600">Gaya<select class="isian mt-0.5 block" data-aksi="wkGaya">${opsi(GAYA_WARNA.map((g) => [g, NAMA_GAYA[g]]), w.gaya)}</select></label>` : ''}
+      <label class="text-xs text-slate-600">Warna menurut<select class="isian mt-0.5 block" data-aksi="wkMenurut">${opsi([['tanpa', 'Tanpa warna'], ['tingkat', 'Tingkat'], ['jurusan', 'Jurusan']], aktif?.menurut ?? 'tanpa')}</select></label>
+      ${aktif ? `<label class="text-xs text-slate-600">Gaya<select class="isian mt-0.5 block" data-aksi="wkGaya">${opsi(GAYA_WARNA.map((g) => [g, NAMA_GAYA[g]]), aktif.gaya)}</select></label>` : ''}
     </div>
-    ${contoh ? `<div class="mt-2 flex flex-wrap gap-3">${contoh}</div>` : ''}</div>`;
+    ${contoh ? `<div class="mt-2 flex flex-wrap gap-2">${contoh}</div>` : ''}${terbuka ? panelWarna(terbuka[0], terbuka[1]) : ''}</div>`;
+}
+
+function setelWarna(k: Konteks, kelompok: string, warna: string): void {
+  k.ubah((p) =>
+    simpanIdentitas(p, (i) => {
+      if (i.warnaKelas) i.warnaKelas = { ...i.warnaKelas, warna: { ...i.warnaKelas.warna, [kelompok]: warna } };
+    }),
+  );
 }
 
 function ubahWarnaKelas(k: Konteks, el: HTMLInputElement & HTMLSelectElement): boolean {
   const aksi = el.dataset.aksi;
-  if (aksi !== 'wkMenurut' && aksi !== 'wkGaya' && aksi !== 'wkWarna') return false;
+  if (aksi === 'wkGeser') {
+    const nilai = (b: string) => Number(el.closest('div')?.querySelector<HTMLInputElement>(`[data-bagian="${b}"]`)?.value ?? 0);
+    setelWarna(k, el.dataset.kel as string, dariHsl(nilai('h'), nilai('s'), nilai('l')));
+    return true;
+  }
+  if (aksi !== 'wkMenurut' && aksi !== 'wkGaya') return false;
+  warnaTerbuka = '';
   k.ubah((p) =>
     simpanIdentitas(p, (i) => {
       const w = i.warnaKelas;
-      if (aksi === 'wkMenurut') {
-        if (el.value === 'tanpa') delete i.warnaKelas;
-        // warna pilihan hanya berlaku untuk dasar yang sama
-        else i.warnaKelas = { menurut: el.value as DasarWarnaKelas, gaya: w?.gaya ?? 'palet' };
-      } else if (w && aksi === 'wkGaya') i.warnaKelas = { ...w, gaya: el.value as GayaWarnaKelas };
-      else if (w) i.warnaKelas = { ...w, warna: { ...w.warna, [el.dataset.kel as string]: el.value } };
+      if (aksi === 'wkGaya') {
+        if (w) i.warnaKelas = { ...w, gaya: el.value as GayaWarnaKelas };
+        return;
+      }
+      // "Tanpa warna" hanya mematikan; warna tiap tingkat dan jurusan tetap diingat (kuncinya tidak bertabrakan)
+      if (el.value === 'tanpa') {
+        if (w) i.warnaKelas = { ...w, mati: true };
+        return;
+      }
+      i.warnaKelas = { menurut: el.value as DasarWarnaKelas, gaya: w?.gaya ?? 'palet', ...(w?.warna ? { warna: w.warna } : {}) };
     }),
   );
   return true;
@@ -241,6 +280,15 @@ export function klikMaster(k: Konteks, el: HTMLElement): boolean {
       return true;
     }
     k.ubah((p) => hapusMaster(p, t, d.id ?? ''));
+    return true;
+  }
+  if (d.aksi === 'wkBuka') {
+    warnaTerbuka = warnaTerbuka === d.kel ? '' : (d.kel ?? '');
+    k.gambar();
+    return true;
+  }
+  if (d.aksi === 'wkPilih') {
+    setelWarna(k, d.kel ?? '', d.warna ?? '');
     return true;
   }
   if (d.aksi === 'waliLepas') return klikWali(k, el);

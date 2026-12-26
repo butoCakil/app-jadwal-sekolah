@@ -194,13 +194,13 @@ export function terapkanPengaturan(p: Proyek, ins: OpPengaturan, t: string, gala
   if (ins.op === 'warnaKelas') {
     const lama = p.identitas?.warnaKelas;
     if (ins.menurut === 'tanpa') {
-      if (!lama) return [];
-      simpanIdentitas(p, (i) => delete i.warnaKelas);
+      if (!lama || lama.mati) return [];
+      simpanIdentitas(p, (i) => (i.warnaKelas = { ...lama, mati: true }));
       return [{ teks: 'Warna kolom kelas dimatikan', jenis: 'ubah' }];
     }
     const menurut = ins.menurut ?? lama?.menurut ?? 'tingkat';
     const gaya = ins.gaya ?? lama?.gaya ?? 'palet';
-    const warna = { ...(lama?.menurut === menurut ? lama.warna : {}), ...ins.warna };
+    const warna = { ...lama?.warna, ...ins.warna };
     const kelompok = kelompokWarna(p, { menurut, warna }).map(([k]) => k);
     const asing = Object.keys(ins.warna ?? {}).filter((k) => !kelompok.includes(k));
     if (asing.length) {

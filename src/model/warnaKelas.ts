@@ -14,6 +14,8 @@ export interface WarnaKelas {
   gaya: GayaWarnaKelas;
   /** kunci = tingkat (X, XI, XII) atau jurusan; kelompok tanpa isian memakai warna bawaan */
   warna?: Record<string, string>;
+  /** dimatikan sementara: setelannya tetap diingat */
+  mati?: boolean;
 }
 
 const BAWAAN = ['#1d4ed8', '#0f766e', '#b45309', '#9d174d', '#6d28d9', '#475569'];
@@ -23,7 +25,7 @@ export function bersihkanWarnaKelas(x: unknown): WarnaKelas | undefined {
   const o = x as Partial<WarnaKelas> | null;
   if (!o || typeof o !== 'object' || !DASAR_WARNA.includes(o.menurut as DasarWarnaKelas) || !GAYA_WARNA.includes(o.gaya as GayaWarnaKelas)) return undefined;
   const warna = Object.fromEntries(Object.entries(o.warna ?? {}).filter(([k, v]) => k.length <= 20 && typeof v === 'string' && POLA_WARNA.test(v)).map(([k, v]) => [k, v.toLowerCase()]));
-  return { menurut: o.menurut as DasarWarnaKelas, gaya: o.gaya as GayaWarnaKelas, ...(Object.keys(warna).length ? { warna } : {}) };
+  return { menurut: o.menurut as DasarWarnaKelas, gaya: o.gaya as GayaWarnaKelas, ...(Object.keys(warna).length ? { warna } : {}), ...(o.mati === true ? { mati: true } : {}) };
 }
 
 /** Kelompok yang ada di Master Data menurut dasar warna, beserta warna yang berlaku. */
@@ -55,9 +57,38 @@ export interface GayaSel {
 export function warnaUntukKelas(p: Proyek, rombel: Rombel | string): GayaSel | undefined {
   const w = p.identitas?.warnaKelas;
   const r = typeof rombel === 'string' ? p.master.rombel.find((x) => x.id === rombel) : rombel;
-  if (!w || !r) return undefined;
+  if (!w || w.mati || !r) return undefined;
   const warna = kelompokWarna(p, w).find(([n]) => n === r[w.menurut])?.[1];
   return warna ? { gaya: w.gaya, warna } : undefined;
+}
+
+/** Pilihan cepat di pemilih warna. */
+export const WARNA_PILIHAN = [
+  '#dc2626', '#ea580c', '#f59e0b', '#facc15', '#84cc16', '#16a34a',
+  '#0f766e', '#06b6d4', '#0ea5e9', '#2563eb', '#1d4ed8', '#4f46e5',
+  '#7c3aed', '#c026d3', '#db2777', '#9d174d', '#78350f', '#475569',
+];
+
+/** #rrggbb menjadi [rona 0..360, saturasi 0..100, terang 0..100] (HSL). */
+export function keHsl(warna: string): [number, number, number] {
+  const n = parseInt(warna.slice(1), 16);
+  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((x) => x / 255) as [number, number, number];
+  const maks = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (maks + min) / 2;
+  const d = maks - min;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  const h = !d ? 0 : maks === r ? ((g - b) / d + 6) % 6 : maks === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [Math.round(h * 60), Math.round(s * 100), Math.round(l * 100)];
+}
+
+export function dariHsl(h: number, s: number, l: number): string {
+  const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+  const kanal = (n: number) => {
+    const k = (n + h / 30) % 12;
+    return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0');
+  };
+  return `#${kanal(0)}${kanal(8)}${kanal(4)}`;
 }
 
 /** Gaya CSS sel nama kelas. */

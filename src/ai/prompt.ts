@@ -382,7 +382,7 @@ export function barisKalender(p: Proyek): string[] {
   const idt = identitasEfektif(p);
   hasil.push(`IDENTITAS: sekolah "${idt.sekolah}"${p.identitas?.sekolah ? '' : ' (bawaan)'}, aplikasi "${idt.aplikasi}"${p.identitas?.aplikasi ? '' : ' (bawaan)'}, logo ${idt.logoKhusus ? 'unggahan' : 'bawaan'}, denah ${p.identitas?.denah ? 'unggahan' : 'bawaan'}.`);
   const wk = p.identitas?.warnaKelas;
-  if (wk) hasil.push(`WARNA KOLOM KELAS: menurut ${wk.menurut}, gaya ${wk.gaya}: ${kelompokWarna(p, wk).map(([k, v]) => `${k} ${v}`).join(', ')}.`);
+  if (wk && !wk.mati) hasil.push(`WARNA KOLOM KELAS: menurut ${wk.menurut}, gaya ${wk.gaya}: ${kelompokWarna(p, wk).map(([k, v]) => `${k} ${v}`).join(', ')}.`);
   for (const kd of p.identitas?.kaldik ?? []) {
     const bulan = (kd.hari ?? []).map((b) => `${b.bulan} ${TINGKAT_KALDIK.flatMap((tk) => (b[tk] ? [`${tk}=${b[tk]!.heb}/${b[tk]!.meb}`] : [])).join(' ')}`).join('; ');
     hasil.push(`KALDIK ${kd.tahun}: kaldik asli ${kd.asli ? 'sudah' : 'belum'} dipasang; hari/minggu efektif ${bulan || 'belum diisi'}.`);

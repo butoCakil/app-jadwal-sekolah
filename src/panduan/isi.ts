@@ -260,7 +260,7 @@ Cara cepat: [[Master Data › Data]] › **Buat semester baru dari draf ini** me
     isi: `![Daftar kegiatan di bawah semester induk](admin-periode.jpg)
 ![Skema & Kalender: kalender akademik](admin-kalender.jpg)
 
-**Warna kolom kelas**: di [[Master Data › Rombel]] pilih warna menurut tingkat atau jurusan, gaya Penuh, Gradasi, atau Palet (garis warna), dan warnanya. Dipakai pada tabel semua kelas di halaman publik dan PDF rekap; publik berubah setelah Terapkan. Bisa juga lewat Asisten.
+**Warna kolom kelas**: di [[Master Data › Rombel]] pilih warna menurut tingkat atau jurusan, gaya Penuh, Gradasi, atau Palet (garis warna). Sentuh kelompok untuk membuka pemilih warna (pilihan cepat serta penggeser Rona, Saturasi, Terang yang mulai dari warna tersimpan). Memilih Tanpa warna hanya mematikan; warnanya tetap diingat. Dipakai pada tabel semua kelas di halaman publik dan PDF rekap; publik berubah setelah Terapkan. Bisa juga lewat Asisten.
 
 **Kalender pendidikan (kaldik)**: di [[Skema & Kalender › Kalender akademik & periode]] ada kartu untuk mengunggah kaldik asli (PDF, JPG, PNG; maksimal 8 MB; perlu token GitHub) dan mengisi hari/minggu efektif (HEB/MEB) per bulan per tingkat. Sensor NIP dan tanda tangan sebelum mengunggah karena repo publik. **Versi aplikasi** dibuat otomatis dari daftar kegiatan; hari efektif hanya tampil bila diisi. Publik berubah setelah Terapkan. Lewat Asisten: lampirkan berkas lalu minta memasangnya sebagai kaldik asli, atau minta mengisi hari efektif.
 
