@@ -7,7 +7,7 @@ import { matriksP, type HariP, type ItemP, type ModeP } from '../tampil';
 import { denahEfektif } from '../../model/denah';
 import { PenulisPdf, lebarTeks } from './penulis';
 import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG, petaRuangKode, type TandaRuang } from '../../model/tandaRuang';
-import { JUDUL_MODE, KERTAS, bungkus, kodeRekap, kopBawaan, rentangPekan, tulisDi, type UkuranKertas } from './umum';
+import { JUDUL_MODE, KERTAS, bungkus, kodeRekap, kopBawaan, tulisDi, type UkuranKertas } from './umum';
 
 /** Tinggi baris dan huruf kotak (poin): tiga baris kode per kotak, jadi huruf kecil seperti rekap cetak sebelumnya. */
 const UKURAN: Record<UkuranKertas, { tinggi: number; huruf: number }> = { A4: { tinggi: 15.75, huruf: 4.5 }, F4: { tinggi: 16.5, huruf: 4.9 } };
@@ -51,7 +51,7 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
   for (let hal = 0; hal < jumlah; hal++) {
     if (hal > 0) pen.halamanBaru();
     const bagian = ids.slice(hal * rata, (hal + 1) * rata);
-    kopBawaan(pen, m, m, lebarIsi, `Rekap semua ${JUDUL_MODE[mode].toLowerCase()}`, rentangPekan(p, tanggal), kegiatan, 0.85);
+    kopBawaan(pen, m, m, lebarIsi, `Rekap semua ${JUDUL_MODE[mode].toLowerCase()}`, kegiatan, 0.85);
     const y0 = m + tKop;
     // kepala
     pen.persegi(m, y0, wLabel, tHead, { isi: '#f1f5f9', garis: '#e2e8f0', tebal: 0.4 });
@@ -231,7 +231,7 @@ export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal:
   const lebarIsi = pen.lebar - 2 * m;
   const kode = kodeRekap(p, tanggal);
   const cara: Record<ModeP, string> = { rombel: 'kode mapel, kode guru, kode ruang', guru: 'kelas, kode mapel, kode ruang', ruang: 'kelas, kode mapel, kode guru' };
-  const kop = kopBawaan(pen, m, m, lebarIsi, 'Penjelasan kode', rentangPekan(p, tanggal), [], 0.85);
+  const kop = kopBawaan(pen, m, m, lebarIsi, 'Penjelasan kode', [], 0.85);
   const kalimat = [
     `Isi tiap kotak jadwal dari atas: ${cara[mode]}.`,
     kode.paralel ? 'Tanda + pada kode mapel = ada kelompok paralel (mis. pendidikan agama).' : '',
@@ -400,7 +400,7 @@ export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal:
         if (xl + t.w > batas()) {
           pen.halamanBaru();
           halamanKe++;
-          kopBawaan(pen, m, m, lebarIsi, 'Penjelasan kode (lanjutan)', rentangPekan(p, tanggal), [], 0.85);
+          kopBawaan(pen, m, m, lebarIsi, 'Penjelasan kode (lanjutan)', [], 0.85);
           xl = m;
         }
       }

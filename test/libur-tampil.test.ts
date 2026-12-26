@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { proyekSekolah } from '../src/model/sekolahData';
-import { daftarEntitasP, jadwalHariP, jadwalHariTampil, jadwalPekanP, matriksTampil, tanpaLibur } from '../src/publik/tampil';
+import { daftarEntitasP, jadwalHariP, jadwalHariTampil, jadwalPekanP, jadwalReguler, matriksTampil, tanpaLibur } from '../src/publik/tampil';
 import { pekanKosong } from '../src/publik/kosong';
 import { tambahHari } from '../src/ui/util';
 
@@ -37,5 +37,17 @@ describe('jadwal pada hari libur (tampilan publik dan cetak)', () => {
   it('libur sepekan penuh tetap kartu libur, satu tanggal merah tidak', () => {
     expect(pekanKosong(libur(hari, hari), senin, { mode: 'rombel', id })).toBe(false);
     expect(pekanKosong(libur(senin, tambahHari(senin, 6)), senin, { mode: 'rombel', id })).toBe(true);
+  });
+});
+
+describe('jadwal reguler untuk cetak dan bagikan', () => {
+  it('tanpa kalender dan penggantian manual, diacu ke semester yang berlaku atau berikutnya', () => {
+    const q = libur(hari, hari);
+    const r = jadwalReguler(q, hari);
+    expect(r.p.kalender).toEqual([]);
+    expect(r.p.penggantiManual).toBeNull();
+    expect(r.tanggal >= sem.mulai && r.tanggal <= sem.selesai).toBe(true);
+    const sebelum = jadwalReguler(q, '2000-01-03');
+    expect(sebelum.tanggal).toBe(r.tanggal);
   });
 });

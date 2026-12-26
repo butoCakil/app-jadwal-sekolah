@@ -5,7 +5,7 @@ import type { Beban, Kegiatan, Proyek, Semester, Skema } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { dalamRentang, hariPekan, skemaUntukTanggal } from '../model/kalender';
 import { hitungSkema } from '../model/skema';
-import { jadwalPekan, semesterKegiatan, semesterPada, tidakAktifPada, type JadwalPekan } from '../model/simpul';
+import { daftarSemester, jadwalPekan, semesterKegiatan, semesterPada, tidakAktifPada, type JadwalPekan } from '../model/simpul';
 import { seninPekan, tambahHari } from '../ui/util';
 import { ruangDijadwalkan } from '../model/ruang';
 
@@ -348,6 +348,24 @@ export function tanpaLibur(p: Proyek): Proyek {
     TANPA_LIBUR.set(q, q);
   }
   return q;
+}
+
+/**
+ * Jadwal reguler untuk cetak dan bagikan (berkas yang ditempel, bukan untuk satu pekan tertentu): jadwal semester dengan skema
+ * mingguan default, tanpa libur, kegiatan, maupun penggantian manual. Semester = yang memuat `tanggal`; di luar semester = semester
+ * berikutnya (bila tidak ada, yang terakhir). `tanggal` hasilnya = satu Senin di dalam semester itu, hanya untuk perhitungan.
+ */
+export function jadwalReguler(p: Proyek, tanggal: string): { p: Proyek; tanggal: string } {
+  const n = p.polaReguler.length;
+  const semua = [...daftarSemester(p)].sort((a, b) => a.mulai.localeCompare(b.mulai));
+  const senin = seninPekan(tanggal, n);
+  const s = semua.find((x) => senin <= x.selesai && tambahHari(senin, n - 1) >= x.mulai) ?? semua.find((x) => x.mulai > senin) ?? semua[semua.length - 1];
+  let acuan = senin;
+  if (s) {
+    const awal = seninPekan(s.mulai, n);
+    acuan = awal < s.mulai ? tambahHari(awal, 7) : awal;
+  }
+  return { p: { ...p, kalender: [], penggantiManual: null }, tanggal: acuan };
 }
 
 const tandaiLibur = (utuh: HariP, asli: HariP): HariP => (asli.status === 'libur' && utuh.status !== 'libur' ? { ...utuh, libur: asli.keterangan } : utuh);

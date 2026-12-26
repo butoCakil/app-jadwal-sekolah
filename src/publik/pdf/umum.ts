@@ -1,7 +1,6 @@
 // Perkakas gambar bersama untuk cetak PDF: ukuran kertas, pemuatan teks ke kotak, kop, dan legenda kode.
 
 import type { Proyek } from '../../model/tipe';
-import { seninPekan, tambahHari } from '../../ui/util';
 import { jadwalPekanP, matriksP, type ModeP } from '../tampil';
 import { PenulisPdf, lebarTeks } from './penulis';
 
@@ -15,12 +14,6 @@ export const JUDUL_MODE: Record<ModeP, string> = { rombel: 'Kelas', guru: 'Guru'
 
 export const tgl = (iso: string, tahun: boolean): string =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', ...(tahun ? { year: 'numeric' } : {}), timeZone: 'UTC' });
-
-export function rentangPekan(p: Proyek, tanggal: string): string {
-  const n = p.polaReguler.length;
-  const senin = seninPekan(tanggal, n);
-  return `${tgl(senin, false)} – ${tgl(tambahHari(senin, n - 1), true)}`;
-}
 
 /** Ukuran huruf terbesar (maksimal `ukuran`, minimal `min`) agar teks muat dalam `lebar`. */
 export function muat(teks: string, lebar: number, ukuran: number, tebal = false, min = 3): number {
@@ -169,7 +162,7 @@ export function gambarLegenda(pen: PenulisPdf, kode: { mapel: [string, string][]
 }
 
 /** Kop halaman bergaya bawaan: garis tebal di bawah, judul di kiri, rentang pekan di kanan. */
-export function kopBawaan(pen: PenulisPdf, x: number, y: number, lebar: number, judul: string, rentang: string, kegiatan: string[], skala = 1): number {
+export function kopBawaan(pen: PenulisPdf, x: number, y: number, lebar: number, judul: string, kegiatan: string[], skala = 1): number {
   // logo (bila ada) di kiri; teks bergeser ke kanannya
   let geser = 0;
   if (pen.punyaGambar('Logo')) {
@@ -179,8 +172,7 @@ export function kopBawaan(pen: PenulisPdf, x: number, y: number, lebar: number, 
   }
   pen.teks(`${pen.identitas.sekolah.toLocaleUpperCase('id-ID')} · ${pen.identitas.aplikasi.toLocaleUpperCase('id-ID')}`, x + geser, y + 7 * skala, { ukuran: 7 * skala, tebal: true, warna: '#475569' });
   pen.teks(judul, x + geser, y + 7 * skala + 17 * skala, { ukuran: 16 * skala, tebal: true });
-  pen.teks(rentang, x + lebar, y + 8 * skala + 8 * skala, { ukuran: 9 * skala, tebal: true, rata: 'kanan', warna: '#334155' });
-  if (kegiatan.length) pen.teks(kegiatan.join(', '), x + lebar, y + 8 * skala + 19 * skala, { ukuran: 8 * skala, rata: 'kanan', warna: '#334155' });
+  if (kegiatan.length) pen.teks(kegiatan.join(', '), x + lebar, y + 8 * skala + 8 * skala, { ukuran: 8 * skala, rata: 'kanan', warna: '#334155' });
   const dasar = y + 7 * skala + 17 * skala + 5 * skala;
   pen.garis(x, dasar, x + lebar, dasar, { warna: '#1e293b', tebal: 1.5 });
   return dasar - y;

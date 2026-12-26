@@ -21,6 +21,8 @@ export interface KeadaanCetak {
   guru?: string;
   ruang?: string;
   gaya: Gaya;
+  /** kosong = skema reguler; 'pekan' = mengikuti pengaturan pekan yang sedang dilihat */
+  skema?: 'reguler' | 'pekan';
   kertas: UkuranKertas;
   /** sertakan kelas yang sepekan penuh tidak belajar di sekolah (bawaan: tidak) */
   tidakAktif?: boolean;
@@ -44,7 +46,7 @@ export function keadaanCetakAwal(p: Proyek, tab: string, baris: ModeP, id: strin
   return {
     sasaran,
     baris: tab === 'semua' ? baris : 'rombel',
-    kelas: tab === 'rombel' && id ? [id] : semuaKelas,
+    kelas: tab === 'rombel' && id && id !== '*' ? [id] : semuaKelas,
     guru: tab === 'guru' && id ? id : '*',
     ruang: tab === 'ruang' && id ? id : '*',
     gaya: lama?.gaya ?? 'bawaan',
@@ -77,13 +79,13 @@ export function rencanaCetak(p: Proyek, c: KeadaanCetak): RencanaCetak {
 export const IKON_CETAK =
   '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z" fill="#fff"/></svg>';
 
-/** Nama berkas PDF, mis. jadwal-kelas-2026-11-23.pdf */
-export function namaBerkas(lingkup: Lingkup, mode: 'rombel' | 'guru' | 'ruang', tanggal: string, terpilih = false): string {
+/** Nama berkas PDF, mis. jadwal-kelas.pdf (tanpa tanggal: jadwal utuh) */
+export function namaBerkas(lingkup: Lingkup, mode: 'rombel' | 'guru' | 'ruang', terpilih = false): string {
   const jenis = { rombel: 'kelas', guru: 'guru', ruang: 'ruang' }[mode];
-  return `jadwal-${lingkup === 'rekap' ? `rekap-${jenis}` : lingkup === 'semua' ? `${terpilih ? 'pilihan' : 'semua'}-${jenis}` : jenis}-${tanggal}.pdf`;
+  return `jadwal-${lingkup === 'rekap' ? `rekap-${jenis}` : lingkup === 'semua' ? `${terpilih ? 'pilihan' : 'semua'}-${jenis}` : jenis}.pdf`;
 }
 
-export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek; peringatan?: string; bisaBagikan?: boolean }): string {
+export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek; pekan?: string; peringatan?: string; bisaBagikan?: boolean }): string {
   const { p } = o;
   const seg = (kunci: string, daftar: [string, string][], aktif: string, kelas = '') =>
     `<div class="flex overflow-hidden rounded-lg border border-slate-300 ${kelas}" role="group">${daftar.map(([nilai, label], i) => `<button data-aksi="cetakPilih" data-kunci="${kunci}" data-nilai="${nilai}" aria-pressed="${aktif === nilai}" class="min-h-9 flex-1 px-2 text-[13px] font-semibold ${i ? 'border-l border-slate-300' : ''} ${aktif === nilai ? 'bg-navy-800 text-white' : 'bg-white text-slate-700'}">${label}</button>`).join('')}</div>`;
@@ -95,7 +97,7 @@ export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek; peringatan?: st
   const tombolPilih = (aksi: string, teks: string) => `<button data-aksi="${aksi}" class="mt-1.5 flex min-h-10 w-full items-center justify-between rounded-lg border border-slate-300 bg-white px-3 text-left text-sm font-semibold text-slate-800"><span class="truncate">${teks}</span><span class="shrink-0 pl-2 text-xs text-slate-500">Pilih ›</span></button>`;
   let sub = '';
   if (rekap) {
-    sub = `${judul('Rekap pekan ini, semua dalam satu halaman')}${seg('baris', [['rombel', 'Kelas'], ['guru', 'Guru'], ['ruang', 'Ruang']], c.baris)}`;
+    sub = `${judul('Rekap semua dalam satu halaman')}${seg('baris', [['rombel', 'Kelas'], ['guru', 'Guru'], ['ruang', 'Ruang']], c.baris)}`;
   } else if (c.sasaran === 'rombel') {
     const set = new Set(c.kelas);
     const semua = daftarEntitasP(p, 'rombel').map((e) => e.id);
@@ -126,6 +128,7 @@ export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek; peringatan?: st
       ${judul('Cetak')}${seg('sasaran', [['semua', 'Semua'], ['rombel', 'Kelas'], ['guru', 'Guru'], ['ruang', 'Ruang']], c.sasaran)}
       ${sub}
       <div class="mt-2.5 grid grid-cols-2 gap-x-3"><div>${judul('Tampilan')}${rekap ? '<div class="flex min-h-9 items-center text-[13px] text-slate-500">Bawaan (padat)</div>' : seg('gaya', [['bawaan', 'Bawaan'], ['asc', 'Timetable']], c.gaya)}</div><div>${judul('Kertas (mendatar)')}${seg('kertas', [['A4', 'A4'], ['F4', 'F4']], c.kertas)}</div></div>
+      ${judul('Skema')}${seg('skema', [['reguler', 'Reguler'], ['pekan', o.pekan ? `Ikut pekan ${esc(o.pekan)}` : 'Ikut pekan dipilih']], c.skema ?? 'reguler')}
       <div class="mt-2 space-y-0.5 border-t border-slate-100 pt-1.5">${kelasTerlibat ? cek('tidakAktif', !!c.tidakAktif, 'Sertakan kelas yang tidak belajar (PKL, PJJ, dll.)') : ''}${rekap ? '' : cek('lampiranRekap', c.lampiranRekap !== false, 'Lampiran: rekap semua kelas (1 lembar)')}${cek('lampiranKode', c.lampiranKode !== false, 'Lampiran: denah dan keterangan kode')}</div>
       ${o.peringatan ?? ''}
       <button data-aksi="cetakBuat" ${c.status === 'membuat' ? 'disabled' : ''} class="mt-3 w-full rounded-xl bg-amber-500 px-4 py-3 text-base font-bold text-white disabled:opacity-50">${denganIkon('cetak', 'Buat pratinjau PDF', 18)}</button>

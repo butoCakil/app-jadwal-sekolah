@@ -379,9 +379,9 @@ describe('halaman publik', () => {
     // unduh dan bagikan hanya lewat pratinjau
     expect(siap).toContain('data-aksi="cetakPratinjau"');
     expect(siap).not.toContain('download=');
-    expect(namaBerkas('rekap', 'rombel', '2026-11-23')).toBe('jadwal-rekap-kelas-2026-11-23.pdf');
-    expect(namaBerkas('satu', 'guru', '2026-11-23')).toBe('jadwal-guru-2026-11-23.pdf');
-    expect(namaBerkas('semua', 'rombel', '2026-11-23', true)).toBe('jadwal-pilihan-kelas-2026-11-23.pdf');
+    expect(namaBerkas('rekap', 'rombel')).toBe('jadwal-rekap-kelas.pdf');
+    expect(namaBerkas('satu', 'guru')).toBe('jadwal-guru.pdf');
+    expect(namaBerkas('semua', 'rombel', true)).toBe('jadwal-pilihan-kelas.pdf');
   });
 
   it('PDF: kelas pilihan (ids) hanya mencetak kelas itu', async () => {

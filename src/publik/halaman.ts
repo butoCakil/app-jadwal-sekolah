@@ -1032,7 +1032,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   let cetak: KeadaanCetak | null = null;
   const gambarDialog = () => {
     const el = document.getElementById('dialogCetak');
-    if (el && cetak) el.innerHTML = htmlDialogCetak(cetak, { p, peringatan: peringatanCetak(p, cetak, k.tanggal), bisaBagikan: bisaBagikanBerkas() });
+    if (el && cetak) el.innerHTML = htmlDialogCetak(cetak, { p, pekan: tglPendek(seninPekan(k.tanggal, p.polaReguler.length)), peringatan: peringatanCetak(p, cetak, k.tanggal), bisaBagikan: bisaBagikanBerkas() });
   };
   const tutupDialog = () => {
     const el = document.getElementById('dialogCetak');
@@ -1377,6 +1377,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
           }
         } else if (d.kunci === 'gaya') cetak.gaya = d.nilai as Gaya;
         else if (d.kunci === 'kertas') cetak.kertas = d.nilai as UkuranKertas;
+        else if (d.kunci === 'skema') cetak.skema = d.nilai as 'reguler' | 'pekan';
         else if (d.kunci === 'tidakAktif') cetak.tidakAktif = d.nilai === 'ya';
         else if (d.kunci === 'lampiranRekap') cetak.lampiranRekap = d.nilai === 'ya';
         else if (d.kunci === 'lampiranKode') cetak.lampiranKode = d.nilai === 'ya';
@@ -1436,10 +1437,10 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
             if ('galat' in rencana) throw new Error(rencana.galat);
             const mode = rencana.mode;
             const diperbarui = t.diterapkan ? new Date(t.diterapkan).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }) : '';
-            const byte = buatPdf(p, { mode, lingkup: rencana.lingkup, id: rencana.id, ...(rencana.ids ? { ids: rencana.ids } : {}), tanggal: k.tanggal, gaya: pilihan.gaya, kertas: pilihan.kertas, sertakanTidakAktif: !!pilihan.tidakAktif, lampiranRekap: rencana.lingkup !== 'rekap' && pilihan.lampiranRekap !== false, lampiranKode: pilihan.lampiranKode !== false, diperbarui, ...(denah ? { denah } : {}), ...(logo ? { logo } : {}) });
+            const byte = buatPdf(p, { mode, lingkup: rencana.lingkup, id: rencana.id, ...(rencana.ids ? { ids: rencana.ids } : {}), tanggal: k.tanggal, skema: pilihan.skema ?? 'reguler', gaya: pilihan.gaya, kertas: pilihan.kertas, sertakanTidakAktif: !!pilihan.tidakAktif, lampiranRekap: rencana.lingkup !== 'rekap' && pilihan.lampiranRekap !== false, lampiranKode: pilihan.lampiranKode !== false, diperbarui, ...(denah ? { denah } : {}), ...(logo ? { logo } : {}) });
             if (cetak.url) URL.revokeObjectURL(cetak.url);
             const blob = new Blob([byte], { type: 'application/pdf' });
-            cetak = { ...cetak, status: 'selesai', blob, url: URL.createObjectURL(blob), berkas: namaBerkas(rencana.lingkup, mode, k.tanggal, !!rencana.ids), halaman: (new TextDecoder('latin1').decode(byte).match(/\/Type \/Page /g) ?? []).length };
+            cetak = { ...cetak, status: 'selesai', blob, url: URL.createObjectURL(blob), berkas: namaBerkas(rencana.lingkup, mode, !!rencana.ids), halaman: (new TextDecoder('latin1').decode(byte).match(/\/Type \/Page /g) ?? []).length };
             // pratinjau langsung terbuka: Bagikan dan Unduh ada di sana
             if (document.getElementById('dialogCetak')?.innerHTML) bukaPratinjauPdf({ blob, url: cetak.url as string, berkas: cetak.berkas as string });
           } catch (err) {

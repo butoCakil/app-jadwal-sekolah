@@ -98,7 +98,7 @@ export const BAB: BabPanduan[] = [
 
 - Isi kotak dari atas: **mapel, guru, ruang**.
 - **Geser** ke samping untuk hari lain.
-- Hari libur tetap menampilkan jadwal dengan tanda kecil **libur**. PDF cetak atau bagikan memuat jadwal utuh tanpa tanggal di kepala tabel.
+- Hari libur tetap menampilkan jadwal dengan tanda kecil **libur**. PDF cetak atau bagikan memuat jadwal utuh tanpa tanggal.
 - Di bawah tabel berurutan: arti kode (mis. PKL, P1), tombol **Mapel**, **Guru**, dan wali kelas, lalu denah dan daftar **Ruang**.`,
   },
   {
@@ -156,7 +156,9 @@ export const BAB: BabPanduan[] = [
 3. Tekan **Buat pratinjau PDF**. Pratinjau terbuka; dari sana pilih **Bagikan** (mis. ke WhatsApp) atau **Unduh**.
 4. Di pratinjau, sentuh halaman untuk memperbesar, **Bagikan** untuk mengirim (mis. ke WhatsApp), atau **Unduh**.
 
-Bila pekan yang dipilih tidak punya jadwal, jendela Cetak memberi tahu dan menawarkan ganti ke pekan berjadwal terdekat.`,
+PDF tidak memuat tanggal pekan. Pilihan **Skema**: **Reguler** (bawaan) = jadwal semester dengan skema mingguan reguler, tanpa libur dan kegiatan; **Ikut pekan** = mengikuti pengaturan pekan yang sedang dilihat (kegiatan dan skema khusus).
+
+Bila memilih Ikut pekan dan pekan itu tidak punya jadwal, jendela Cetak memberi tahu dan menawarkan ganti ke pekan berjadwal terdekat.`,
   },
   {
     id: 'pasang',
