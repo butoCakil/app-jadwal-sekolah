@@ -86,8 +86,12 @@ export function kartuPekanKosong(p: Proyek, tanggal: string, s: Sasaran): string
     ? `<p class="mt-3 text-sm text-slate-700">${depan ? 'Pelajaran berikutnya mulai' : 'Jadwal terakhir'} <b>${esc(NAMA_HARI[hariPekan(tujuan)] ?? '')}, ${esc(tgl(tujuan))} ${esc(tujuan.slice(0, 4))}</b></p>
        <button type="button" data-aksi="lompatPekan" data-tgl="${tujuan}" class="mt-2 inline-flex min-h-10 items-center rounded-xl bg-navy-800 px-4 text-sm font-semibold text-white">${denganIkon('kalender', 'Lihat jadwal pekan itu', 15)}</button>`
     : '';
-  return `<section class="mx-auto max-w-md lg:max-w-none rounded-2xl border border-garis bg-white px-4 py-5 text-center shadow-sm" role="status">
+  // di layar lebar kartu dibagi dua (permintaan Benny): judul di kiri, rincian di kanan; di HP tetap satu kartu
+  const belah = 'lg:flex lg:flex-col lg:justify-center lg:rounded-2xl lg:border lg:border-garis lg:bg-white lg:px-6 lg:py-5 lg:shadow-sm';
+  return `<section class="mx-auto max-w-md rounded-2xl border border-garis bg-white px-4 py-5 text-center shadow-sm lg:grid lg:max-w-none lg:grid-cols-2 lg:gap-4 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none" role="status">
+    <div class="${belah} lg:items-center">
     <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full ${judul === 'Libur' ? 'bg-navy-900 text-kuning' : 'bg-slate-100 text-slate-500'}">${IKON_KALENDER_KOSONG}</span>
     <div class="mt-3 text-[11px] font-bold uppercase tracking-wide text-abu">Pekan ${esc(rentang(senin, tambahHari(senin, n - 1)))}</div>
-    <h2 class="text-lg font-bold text-navy-900">${judul}</h2>${isi}${lompat}</section>`;
+    <h2 class="text-lg font-bold text-navy-900">${judul}</h2></div>
+    <div class="${belah} lg:[&>*:first-child]:mt-0 lg:[&>button]:self-center lg:[&>ul]:border-t-0">${isi}${lompat}</div></section>`;
 }
