@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-26T12:10:26.056Z",
+ "disimpan": "2026-12-26T12:14:02.660Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
    "id": "pmy4dhes2sh3",
    "judul": "",
    "dibuat": 1798286721554,
-   "diubah": 1798286965752,
+   "diubah": 1798287195170,
    "sasaran": {
     "mode": "ikut"
    },
@@ -51,6 +51,46 @@
     {
      "peran": "model",
      "teks": "{\n  \"jawaban\": \"Berikut adalah daftar guru produktif Teknik Elektronika (TE) beserta mapel dan beban mengajarnya pada semester Genap 2026/2027:\\n\\n- **ANG**: DTE (10 JP di X TE 1)\\n- **HRZ**: DTE (10 JP di X TE 2)\\n- **IDR**: DTE (10 JP di X TE 3), KIK (5 JP di XI TE 1), KIK (5 JP di XI TE 2), KIK (5 JP di XI TE 3)\\n- **DAN**: TAV (17 JP di XI TE 1)\\n- **BEN**: TAV (17 JP di XI TE 2)\\n- **EFI**: TAV (17 JP di XI TE 3)\\n- **AZS**: P4E (4 JP di XI TE 1)\\n- **DRJ**: P4E (4 JP di XI TE 2)\\n- **EDW**: P4E (4 JP di XI TE 3)\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Ulang, sudah benar guru produktif TE saja. \n\nTampilkan semua meski beban 0 (nol), beserta total jam"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berikut adalah daftar guru produktif Teknik Elektronika (TE) lengkap dengan mapel, beban mengajar per kelas, dan total JP (termasuk guru yang beban mengajarnya 0 pada semester ini):\\n\\n- **ANG**: DTE (10 JP di X TE 1) — Total: 10 JP\\n- **HRZ**: DTE (10 JP di X TE 2) — Total: 10 JP\\n- **IDR**: DTE (10 JP di X TE 3), KIK (5 JP di XI TE 1), KIK (5 JP di XI TE 2), KIK (5 JP di XI TE 3) — Total: 25 JP\\n- **DAN**: TAV (17 JP di XI TE 1) — Total: 17 JP\\n- **BEN**: TAV (17 JP di XI TE 2) — Total: 17 JP\\n- **EFI**: TAV (17 JP di XI TE 3) — Total: 17 JP\\n- **AZS**: P4E (4 JP di XI TE 1) — Total: 4 JP\\n- **DRJ**: P4E (4 JP di XI TE 2) — Total: 4 JP\\n- **EDW**: P4E (4 JP di XI TE 3) — Total: 4 JP\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "ADN?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berikut adalah daftar guru dan mapel yang diampu oleh **ADN**:\\n\\n- **ADN**: {{guru:ADN}}\\n\\nCatatan: ADN saat ini tidak memiliki beban mengajar pada semester Genap 2026/2027, namun memiliki aturan akses ruang khusus (hanya boleh di ruang B3 untuk kelas yang diajarnya).\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Siapa lagi yang tidak ada beban?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berdasarkan data master guru dan beban mengajar pada semester Genap 2026/2027, berikut adalah daftar guru yang **tidak memiliki beban mengajar** (beban 0):\\n\\n- **ADN**\\n- **AGI**\\n- **BEL**\\n- **CTY**\\n- **DES**\\n- **DRY**\\n- **EFR**\\n- **IKA**\\n- **NJH**\\n- **NLA**\\n- **NRL**\\n- **OKT**\\n- **OWL**\\n- **PJH**\\n- **REN**\\n- **SFY**\\n- **STY**\\n- **TFK**\\n- **VER**\\n- **WLS**\\n- **WOR**\\n- **YEN**\\n- **YUM**\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Khsus guru produktif TE"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berikut adalah daftar guru produktif Teknik Elektronika (TE) beserta rincian beban mengajar dan total JP pada semester Genap 2026/2027:\\n\\n- **ANG**: DTE (10 JP di X TE 1) — Total: 10 JP\\n- **HRZ**: DTE (10 JP di X TE 2) — Total: 10 JP\\n- **IDR**: DTE (10 JP di X TE 3), KIK (5 JP di XI TE 1), KIK (5 JP di XI TE 2), KIK (5 JP di XI TE 3) — Total: 25 JP\\n- **DAN**: TAV (17 JP di XI TE 1) — Total: 17 JP\\n- **BEN**: TAV (17 JP di XI TE 2) — Total: 17 JP\\n- **EFI**: TAV (17 JP di XI TE 3) — Total: 17 JP\\n- **AZS**: P4E (4 JP di XI TE 1) — Total: 4 JP\\n- **DRJ**: P4E (4 JP di XI TE 2) — Total: 4 JP\\n- **EDW**: P4E (4 JP di XI TE 3) — Total: 4 JP\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Tambahkan guru produktif TE yang tidak dapat beban mengajar"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Berikut adalah daftar guru produktif Teknik Elektronika (TE) yang tidak memiliki beban mengajar pada semester Genap 2026/2027:\\n\\n- **ADN**\\n- **BEN** *(catatan: BEN mengajar TAV di XI TE 2 dengan beban 17 JP)*\\n\\nJika yang dimaksud adalah seluruh guru dalam daftar master yang memiliki keahlian/mengampu mapel produktif TE tetapi tidak memiliki beban sama sekali pada semester ini, berikut daftarnya:\\n- **ADN**\\n- **YUM**\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
     }
    ],
    "tampil": [
@@ -98,9 +138,84 @@
      "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
      "id": 194,
      "waktu": 1798286965752
+    },
+    {
+     "peran": "admin",
+     "teks": "Ulang, sudah benar guru produktif TE saja. \n\nTampilkan semua meski beban 0 (nol), beserta total jam",
+     "galat": [],
+     "id": 195,
+     "waktu": 1798287099690
+    },
+    {
+     "peran": "ai",
+     "teks": "Berikut adalah daftar guru produktif Teknik Elektronika (TE) lengkap dengan mapel, beban mengajar per kelas, dan total JP (termasuk guru yang beban mengajarnya 0 pada semester ini):\n\n- **ANG**: DTE (10 JP di X TE 1) — Total: 10 JP\n- **HRZ**: DTE (10 JP di X TE 2) — Total: 10 JP\n- **IDR**: DTE (10 JP di X TE 3), KIK (5 JP di XI TE 1), KIK (5 JP di XI TE 2), KIK (5 JP di XI TE 3) — Total: 25 JP\n- **DAN**: TAV (17 JP di XI TE 1) — Total: 17 JP\n- **BEN**: TAV (17 JP di XI TE 2) — Total: 17 JP\n- **EFI**: TAV (17 JP di XI TE 3) — Total: 17 JP\n- **AZS**: P4E (4 JP di XI TE 1) — Total: 4 JP\n- **DRJ**: P4E (4 JP di XI TE 2) — Total: 4 JP\n- **EDW**: P4E (4 JP di XI TE 3) — Total: 4 JP",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 196,
+     "waktu": 1798287102301
+    },
+    {
+     "peran": "admin",
+     "teks": "ADN?",
+     "galat": [],
+     "id": 197,
+     "waktu": 1798287119133
+    },
+    {
+     "peran": "ai",
+     "teks": "Berikut adalah daftar guru dan mapel yang diampu oleh **ADN**:\n\n- ADN: Adin Hartoyo, S.Pd.T\n\nCatatan: ADN saat ini tidak memiliki beban mengajar pada semester Genap 2026/2027, namun memiliki aturan akses ruang khusus (hanya boleh di ruang B3 untuk kelas yang diajarnya).",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 198,
+     "waktu": 1798287121172
+    },
+    {
+     "peran": "admin",
+     "teks": "Siapa lagi yang tidak ada beban?",
+     "galat": [],
+     "id": 199,
+     "waktu": 1798287147966
+    },
+    {
+     "peran": "ai",
+     "teks": "Berdasarkan data master guru dan beban mengajar pada semester Genap 2026/2027, berikut adalah daftar guru yang **tidak memiliki beban mengajar** (beban 0):\n\n- **ADN**\n- **AGI**\n- **BEL**\n- **CTY**\n- **DES**\n- **DRY**\n- **EFR**\n- **IKA**\n- **NJH**\n- **NLA**\n- **NRL**\n- **OKT**\n- **OWL**\n- **PJH**\n- **REN**\n- **SFY**\n- **STY**\n- **TFK**\n- **VER**\n- **WLS**\n- **WOR**\n- **YEN**\n- **YUM**",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 200,
+     "waktu": 1798287150132
+    },
+    {
+     "peran": "admin",
+     "teks": "Khsus guru produktif TE",
+     "galat": [],
+     "id": 201,
+     "waktu": 1798287162253
+    },
+    {
+     "peran": "ai",
+     "teks": "Berikut adalah daftar guru produktif Teknik Elektronika (TE) beserta rincian beban mengajar dan total JP pada semester Genap 2026/2027:\n\n- **ANG**: DTE (10 JP di X TE 1) — Total: 10 JP\n- **HRZ**: DTE (10 JP di X TE 2) — Total: 10 JP\n- **IDR**: DTE (10 JP di X TE 3), KIK (5 JP di XI TE 1), KIK (5 JP di XI TE 2), KIK (5 JP di XI TE 3) — Total: 25 JP\n- **DAN**: TAV (17 JP di XI TE 1) — Total: 17 JP\n- **BEN**: TAV (17 JP di XI TE 2) — Total: 17 JP\n- **EFI**: TAV (17 JP di XI TE 3) — Total: 17 JP\n- **AZS**: P4E (4 JP di XI TE 1) — Total: 4 JP\n- **DRJ**: P4E (4 JP di XI TE 2) — Total: 4 JP\n- **EDW**: P4E (4 JP di XI TE 3) — Total: 4 JP",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 202,
+     "waktu": 1798287165278
+    },
+    {
+     "peran": "admin",
+     "teks": "Tambahkan guru produktif TE yang tidak dapat beban mengajar",
+     "galat": [],
+     "id": 203,
+     "waktu": 1798287192788
+    },
+    {
+     "peran": "ai",
+     "teks": "Berikut adalah daftar guru produktif Teknik Elektronika (TE) yang tidak memiliki beban mengajar pada semester Genap 2026/2027:\n\n- **ADN**\n- **BEN** *(catatan: BEN mengajar TAV di XI TE 2 dengan beban 17 JP)*\n\nJika yang dimaksud adalah seluruh guru dalam daftar master yang memiliki keahlian/mengampu mapel produktif TE tetapi tidak memiliki beban sama sekali pada semester ini, berikut daftarnya:\n- **ADN**\n- **YUM**",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 204,
+     "waktu": 1798287195167
     }
    ],
-   "urut": 194,
+   "urut": 204,
    "catatan": []
   },
   {
