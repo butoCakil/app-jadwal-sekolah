@@ -596,6 +596,12 @@ describe('halaman publik', () => {
     const denah = h.indexOf('data-aksi="denahBuka"');
     expect(h.indexOf('data-v="m"')).toBeGreaterThan(0);
     expect(h.indexOf('data-v="g"')).toBeLessThan(denah);
+    // bagian wali kelas (bila datanya ada) juga di atas denah
+    const berwali = structuredClone(t);
+    berwali.proyek.master.rombel[0]!.waliKelasId = berwali.proyek.master.guru[0]!.id;
+    const hw = gambarHalaman(berwali, { ...K, tab: 'semua', zoom: 'sedang' }, '2026-11-10');
+    expect(hw.indexOf('data-v="w"')).toBeGreaterThan(0);
+    expect(hw.indexOf('data-v="w"')).toBeLessThan(hw.indexOf('data-aksi="denahBuka"'));
     expect(h.indexOf('>Ruang</div>')).toBeGreaterThan(denah);
     // pekan ASAS: legenda alasan tampil dan teks seragam lama hilang
     const asas = gambarHalaman(t, { ...K, tab: 'semua' }, '2026-12-01');

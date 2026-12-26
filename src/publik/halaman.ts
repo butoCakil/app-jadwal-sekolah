@@ -762,9 +762,9 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
   return `<div id="matriks" data-awal="${awalHariIni}" data-kunci="${esc(`${k.tab}|${k.id}|${k.baris}|${k.tanggal}|${k.zoom}`)}" class="pk-matriks overflow-auto rounded-xl border border-slate-200 bg-white"><div class="relative" style="width:${lebarTabel}"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${lebarTabel}"><colgroup>${cols}</colgroup>
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 border-b border-r border-slate-200 bg-slate-100 text-[9px] font-semibold text-slate-500" style="height:35px">${NAMA_MODE[mode]}</th>${kepala1}</tr><tr>${kepala2}</tr></thead><tbody>${isi}</tbody></table>${hurufBatas}</div></div>
     <div class="lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-4">
-    <div class="min-w-0 lg:col-start-2 lg:row-start-1">${paralel}${kartuLegenda(legenda.atas)}</div>
+    <div class="min-w-0 lg:col-start-2 lg:row-start-1">${paralel}${kartuLegenda(legenda.atas)}${mode === 'ruang' ? '' : blokWaliSemua(p, !!k.ketWali)}</div>
     <div class="sticky top-0 z-20 -mx-4 mt-2 lg:col-start-1 lg:row-span-2 lg:row-start-1 border-b border-slate-200 bg-white/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-2 lg:mx-0 lg:rounded-xl lg:border lg:px-2 lg:py-2">${denahSemat(denahEfektif(p))}</div>
-    <div class="min-w-0 [--atas:calc(30vh+13px)] lg:col-start-2 lg:row-start-2 lg:[--atas:0px]">${kartuLegenda(legenda.ruang)}${mode === 'ruang' ? '' : blokWaliSemua(p, !!k.ketWali)}</div>
+    <div class="min-w-0 [--atas:calc(30vh+13px)] lg:col-start-2 lg:row-start-2 lg:[--atas:0px]">${kartuLegenda(legenda.ruang)}</div>
     </div>
     ${m.baris.length === 0 ? '<p class="mt-2 text-sm text-slate-500">Tidak ada data pada pekan ini.</p>' : ''}`;
 }
