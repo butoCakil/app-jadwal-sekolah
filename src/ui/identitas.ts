@@ -1,13 +1,17 @@
-// Master Data > Identitas: nama sekolah, nama aplikasi, logo, dan favicon. Tersimpan di `Proyek.identitas` (ikut Terapkan dan Sinkron).
+// Master Data > Identitas: nama sekolah, nama aplikasi, logo, favicon, dan denah. Tersimpan di `Proyek.identitas` (ikut Terapkan dan Sinkron).
 
 import { APLIKASI_BAWAAN, SEKOLAH_BAWAAN, identitasEfektif, periksaNama, simpanIdentitas } from '../model/identitas';
 import type { Konteks } from './konteks';
 import { logoHtml, namaSekolahKapital } from './identitasHtml';
 import { siapkanGambar } from './unggahGambar';
+import { unggahDenah } from './unggahDenah';
+import { cadanganDenah, denahEfektif } from '../model/denah';
+import { denahHtml } from './denahHtml';
 import { esc } from './util';
 
-type Bidang = 'sekolah' | 'aplikasi' | 'logo' | 'favicon';
-
+type Bidang = 'sekolah' | 'aplikasi' | 'logo' | 'favicon' | 'denah';
+const NAMA_BIDANG = { logo: 'Logo', favicon: 'Favicon', denah: 'Denah' } as const;
+let mengunggah = false;
 
 export function renderIdentitas(k: Konteks): string {
   const i = identitasEfektif(k.p);
@@ -34,18 +38,53 @@ export function renderIdentitas(k: Konteks): string {
         <div class="mt-2 flex items-center gap-3"><div class="flex h-24 w-24 shrink-0 items-center justify-center gap-2 rounded-xl border border-garis bg-slate-100"><img src="${i.favicon}" alt="Favicon" class="h-8 w-8 object-contain"><img src="${i.favicon}" alt="" class="h-4 w-4 object-contain"></div>
           <div class="text-xs text-slate-500">${i.faviconKhusus ? 'Favicon unggahan.' : 'Favicon bawaan (sama dengan logo bawaan).'}<br>Ikon kecil di tab peramban. PNG/JPG diubah menjadi 64×64 px; SVG dipakai apa adanya.</div></div>
         <div class="mt-3 flex flex-wrap gap-2">${tombolFile('favicon', i.faviconKhusus ? 'Ganti favicon…' : 'Unggah favicon…')}<button class="tombol disabled:opacity-40" data-aksi="idReset" data-f="favicon" ${i.faviconKhusus ? '' : 'disabled'}>Kembalikan favicon bawaan</button></div></section></div>
+    ${kartuDenah(k)}
     <section class="kartu flex flex-wrap items-center gap-3 p-3"><button class="tombol disabled:opacity-40" data-aksi="idReset" data-f="semua" ${berubah ? '' : 'disabled'}>Kembalikan semua ke bawaan</button>
-      <span class="text-xs text-slate-500">Nama, logo, dan favicon kembali ke bawaan. Bisa diurungkan dengan Ctrl+Z. Setelah mengubah, tekan Terapkan agar halaman publik ikut berubah.</span></section></div>`;
+      <span class="text-xs text-slate-500">Nama, logo, favicon, dan denah kembali ke bawaan. Bisa diurungkan dengan Ctrl+Z. Setelah mengubah, tekan Terapkan agar halaman publik ikut berubah.</span></section></div>`;
+}
+
+function kartuDenah(k: Konteks): string {
+  const d = denahEfektif(k.p);
+  return `<section class="kartu p-3"><h3 class="text-base font-semibold">Denah sekolah</h3>
+    <div class="mt-1 text-xs text-slate-500">${d.khusus ? 'Denah unggahan.' : 'Denah bawaan (site plan 2026).'} Tampil di halaman publik dan lampiran PDF cetak. Terima JPG, PNG, atau PDF (halaman pertama). Berkas diunggah ke repo publik, jadi perlu token GitHub; halaman publik baru berganti setelah Terapkan.</div>
+    <div class="mt-3 max-w-md">${denahHtml([], undefined, false, false, '', d)}</div>
+    <div class="mt-3 flex flex-wrap gap-2"><label class="tombol cursor-pointer ${mengunggah ? 'pointer-events-none opacity-40' : ''}">${mengunggah ? 'Mengunggah…' : d.khusus ? 'Ganti denah…' : 'Unggah denah baru…'}<input type="file" class="hidden" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" data-aksi="idFile" data-f="denah"></label>
+      <button class="tombol" data-aksi="idUnduhDenah">Unduh denah ini</button>
+      <button class="tombol disabled:opacity-40" data-aksi="idReset" data-f="denah" ${d.khusus ? '' : 'disabled'}>Kembalikan denah bawaan</button></div></section>`;
+}
+
+async function unduhDenah(k: Konteks): Promise<void> {
+  const { berkas } = denahEfektif(k.p);
+  for (const alamat of [berkas, cadanganDenah(berkas)]) {
+    if (!alamat) continue;
+    try {
+      const r = await fetch(alamat);
+      if (!r.ok) continue;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await r.blob());
+      a.download = 'denah-sekolah.jpg';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      return;
+    } catch {
+      /* coba alamat berikutnya */
+    }
+  }
+  k.lapor('Denah tidak bisa diunduh. Periksa koneksi internet.');
 }
 
 export function klikIdentitas(k: Konteks, el: HTMLElement): boolean {
+  if (el.dataset.aksi === 'idUnduhDenah') {
+    void unduhDenah(k);
+    return true;
+  }
   if (el.dataset.aksi !== 'idReset') return false;
   const f = el.dataset.f as Bidang | 'semua';
   k.ubah((p) => {
     if (f === 'semua') delete p.identitas;
     else simpanIdentitas(p, (i) => delete i[f]);
   });
-  k.lapor(f === 'semua' ? 'Identitas dikembalikan ke bawaan.' : `${f === 'logo' ? 'Logo' : 'Favicon'} dikembalikan ke bawaan.`);
+  k.lapor(f === 'semua' ? 'Identitas dikembalikan ke bawaan.' : `${NAMA_BIDANG[f as keyof typeof NAMA_BIDANG]} dikembalikan ke bawaan.`);
   return true;
 }
 
@@ -64,6 +103,25 @@ export function ubahIdentitas(k: Konteks, el: HTMLInputElement): boolean {
     }
     if ((k.p.identitas?.[f] ?? '') === nilai) return true;
     k.ubah((p) => simpanIdentitas(p, (i) => (i[f] = nilai || undefined)));
+    return true;
+  }
+  if (aksi === 'idFile' && el.dataset.f === 'denah') {
+    const berkas = el.files?.[0];
+    if (!berkas || mengunggah) return true;
+    mengunggah = true;
+    k.gambar();
+    void unggahDenah(berkas)
+      .then((h) => {
+        if (!h.ok) return k.lapor(h.pesan);
+        k.ubah((p) => simpanIdentitas(p, (i) => (i.denah = h.denah)));
+        k.lapor(`Denah diganti: ${h.info}. Tekan Terapkan agar halaman publik ikut berubah.`);
+      })
+      .catch((e) => k.lapor(`Denah gagal diunggah: ${e instanceof Error ? e.message : String(e)}`))
+      .finally(() => {
+        mengunggah = false;
+        el.value = '';
+        k.gambar();
+      });
     return true;
   }
   if (aksi === 'idFile') {

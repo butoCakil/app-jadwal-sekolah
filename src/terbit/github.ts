@@ -22,7 +22,10 @@ const enc = new TextEncoder();
 
 /** Base64 untuk teks UTF-8 (btoa saja gagal pada karakter di luar Latin-1). */
 export function keBase64Utf8(teks: string): string {
-  const b = enc.encode(teks);
+  return keBase64(enc.encode(teks));
+}
+
+export function keBase64(b: Uint8Array): string {
   let s = '';
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
   return btoa(s);
@@ -308,10 +311,10 @@ type HasilKirimBerkas = { ok: true; dibuat: boolean; sha: string; urlCommit?: st
  * PUT berkas dengan sha yang diharapkan. Bila sambungan putus atau GitHub gangguan (5xx), hasilnya tidak diketahui; maka isi repo
  * diperiksa dulu: sha sudah sama dengan isi baru = berhasil; masih sha lama = belum tersimpan, dikirim ulang sekali; lainnya = bentrok.
  */
-async function kirimBerkas(ambil: typeof fetch, o: { target: TargetRepo; token: string; isi: string; pesan: string; shaDiharapkan?: string; jejak: Jejak }): Promise<HasilKirimBerkas> {
-  const badan = JSON.stringify({ message: o.pesan, content: keBase64Utf8(o.isi), branch: o.target.cabang, ...(o.shaDiharapkan ? { sha: o.shaDiharapkan } : {}) });
+async function kirimBerkas(ambil: typeof fetch, o: { target: TargetRepo; token: string; isi: string | Uint8Array; pesan: string; shaDiharapkan?: string; jejak: Jejak }): Promise<HasilKirimBerkas> {
+  const badan = JSON.stringify({ message: o.pesan, content: typeof o.isi === 'string' ? keBase64Utf8(o.isi) : keBase64(o.isi), branch: o.target.cabang, ...(o.shaDiharapkan ? { sha: o.shaDiharapkan } : {}) });
   const ukuran = kB(badan.length);
-  const shaBaru = await shaBlobGit(o.isi);
+  const shaBaru = typeof o.isi === 'string' ? await shaBlobGit(o.isi) : await shaBlobBita(o.isi);
   const KALI = 2;
   let terakhir: unknown;
   for (let kali = 1; kali <= KALI; kali++) {
@@ -415,6 +418,29 @@ export async function tulisKeRepo(opsi: { token: string; target?: TargetRepo; is
     return { ok: true, sha: w.sha, ...(w.urlCommit ? { urlCommit: w.urlCommit } : {}) };
   } catch (e) {
     return gagalPutus(e, 'mengirim berkas', jejak);
+  } finally {
+    kabar('');
+  }
+}
+
+/**
+ * Mengunggah berkas biner yang namanya memuat sidik isinya (mis. denah). Bila berkas itu sudah ada dengan isi sama,
+ * tidak membuat commit.
+ */
+export async function unggahKeRepo(opsi: { token: string; berkas: string; isi: Uint8Array; pesan: string }, ambil: typeof fetch = fetch): Promise<HasilTulis> {
+  const target: TargetRepo = { ...TARGET_BAWAAN, berkas: opsi.berkas };
+  if (!opsi.token.trim()) return { ok: false, kode: 'token', galat: 'Token GitHub belum diisi.' };
+  const jejak = new Jejak();
+  try {
+    const ada = await shaSekarang(ambil, target, opsi.token, jejak);
+    if (!ada.ok) return ada;
+    const baru = await shaBlobBita(opsi.isi);
+    if (ada.sha === baru) return { ok: true, sha: baru };
+    const w = await kirimBerkas(ambil, { target, token: opsi.token, isi: opsi.isi, pesan: opsi.pesan, ...(ada.sha ? { shaDiharapkan: ada.sha } : {}), jejak });
+    if (!w.ok) return w;
+    return { ok: true, sha: w.sha, ...(w.urlCommit ? { urlCommit: w.urlCommit } : {}) };
+  } catch (e) {
+    return gagalPutus(e, 'mengunggah berkas', jejak);
   } finally {
     kabar('');
   }

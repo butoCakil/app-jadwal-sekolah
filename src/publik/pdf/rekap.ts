@@ -4,7 +4,7 @@ import type { Proyek, Ruang } from '../../model/tipe';
 import { warnaMapel } from '../../ui/util';
 import { barHari, barisKotak } from '../kotak';
 import { matriksP, type HariP, type ItemP, type ModeP } from '../tampil';
-import { RASIO_DENAH } from '../../model/denah';
+import { denahEfektif } from '../../model/denah';
 import { PenulisPdf, lebarTeks } from './penulis';
 import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG, petaRuangKode, type TandaRuang } from '../../model/tandaRuang';
 import { JUDUL_MODE, KERTAS, bungkus, kodeRekap, kopBawaan, rentangPekan, tulisDi, type UkuranKertas } from './umum';
@@ -226,6 +226,7 @@ function alirkan(k: Kelompok, lebar: (l: number) => number, wKode: number, f: nu
  * Kelompok dipisah garis tegas. Ukuran huruf dan besar denah dicari agar semua muat.
  */
 export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: string, diperbarui?: string, denah?: Uint8Array): void {
+  const rasioDenah = denahEfektif(p).rasio;
   const m = 22;
   const lebarIsi = pen.lebar - 2 * m;
   const kode = kodeRekap(p, tanggal);
@@ -317,10 +318,10 @@ export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal:
       tandaBaris = lebarTeks('RUANG', f * 0.95, true) + 12 + lebarTandaSemua(f) > wKanan;
       hBlok = tinggiJudul(lh) + (tandaBaris ? lh : 0) + hLajurRuang;
     }
-    const hDenah = Math.min(tinggi - (hBlok ? hBlok + 10 : 0), wKanan / RASIO_DENAH);
+    const hDenah = Math.min(tinggi - (hBlok ? hBlok + 10 : 0), wKanan / rasioDenah);
     if (hDenah < tinggi * 0.45) return null;
     // skor: denah sebesar mungkin dan huruf sebesar mungkin; huruf di bawah 5,6 pt dihindari
-    const skor = (hDenah * hDenah * RASIO_DENAH) / (lebarIsi * tinggi) + 0.06 * f - (f < 5.6 ? 0.3 : 0);
+    const skor = (hDenah * hDenah * rasioDenah) / (lebarIsi * tinggi) + 0.06 * f - (f < 5.6 ? 0.3 : 0);
     return { f, kiri, wKanan, hDenah, lajurRuang, wRuang, hLajurRuang, tandaBaris, skor, tumpuk };
   };
   let rencana: Rencana | null = null;
@@ -335,14 +336,14 @@ export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal:
   const lh = f * 1.32;
   const kiri = rencana?.kiri ?? kelompokKiri.map((k) => ({ k, w: lebarAlami(k, f), wKode: lebarKode(k, f), lajur: 1 }));
   let wKanan = rencana?.wKanan ?? (denah ? lebarIsi * 0.3 : 0);
-  const hDenah = denah ? (rencana?.hDenah ?? Math.min(tinggi * 0.6, wKanan / RASIO_DENAH)) : 0;
+  const hDenah = denah ? (rencana?.hDenah ?? Math.min(tinggi * 0.6, wKanan / rasioDenah)) : 0;
   const lajurRuang = rencana?.lajurRuang ?? 1;
   const hLajurRuang = rencana?.hLajurRuang ?? tinggi;
   const tandaBaris = rencana?.tandaBaris ?? true;
   // panel kanan cukup selebar denah atau daftar ruang; sisa lebar dibagi ke lajur kiri agar tanpa celah
   if (rencana && denah) {
     const butuhRuang = rencana.tumpuk ? 0 : lajurRuang * rencana.wRuang + (lajurRuang - 1) * CELAH_LAJUR;
-    const butuh = Math.max(hDenah * RASIO_DENAH, butuhRuang);
+    const butuh = Math.max(hDenah * rasioDenah, butuhRuang);
     const sisa = wKanan - butuh;
     const nKiri = kiri.reduce((a, t) => a + t.lajur, 0);
     if (sisa > 0 && nKiri) {
@@ -411,7 +412,7 @@ export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal:
   // kanan: denah, lalu daftar ruang tepat di bawahnya (hanya di halaman pertama)
   if (denah && wKanan > 0 && halamanKe === 0) {
     if (kiri.length) garisPisah(xKanan - CELAH_KELOMPOK / 2);
-    const wDenah = hDenah * RASIO_DENAH;
+    const wDenah = hDenah * rasioDenah;
     const xd = xKanan + (wKanan - wDenah) / 2;
     pen.daftarkanJpeg('Denah', denah);
     pen.gambar('Denah', xd, yMulai, wDenah, hDenah);

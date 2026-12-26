@@ -1,5 +1,5 @@
 import type { Proyek, Ruang } from '../model/tipe';
-import { APLIKASI_BAWAAN, SEKOLAH_BAWAAN, identitasEfektif, periksaNama, simpanIdentitas } from '../model/identitas';
+import { APLIKASI_BAWAAN, SEKOLAH_BAWAAN, identitasEfektif, periksaNama, simpanIdentitas, type DenahUnggahan } from '../model/identitas';
 import { KUNCI_BOBOT, NAMA_TINGKAT, PREFERENSI_BAWAAN, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot, type PreferensiSusun } from '../mesin/preferensi';
 
 /**
@@ -10,12 +10,14 @@ export type OpPengaturan =
   | { op: 'aturPreferensi'; bawaan?: boolean; lubangGuru?: Tingkat; lubangRombel?: Tingkat; gantiRuang?: Tingkat; ruangTetap?: Tingkat; mapelSamaSehari?: Tingkat; mapelPagi?: Tingkat; kelasMulaiAwal?: Tingkat; potongIstirahat?: Tingkat; guruPenuh?: Tingkat; hariKejuruan?: Tingkat; batasJpGuru?: number; batasPagi?: string; kodeMapelPagi?: string[]; kategoriKejuruan?: string[] }
   | { op: 'jenisRuangMapel'; mapel: string[]; jenis: Ruang['jenis'][] }
   /** Nama sekolah dan nama aplikasi (judul halaman publik dan aplikasi); "" atau null = kembali ke bawaan. Logo dan favicon diunggah di layar. */
-  | { op: 'identitas'; sekolah?: string | null; aplikasi?: string | null };
+  | { op: 'identitas'; sekolah?: string | null; aplikasi?: string | null }
+  /** `lampiran` = pakai berkas yang dilampirkan di chat; `unggahan` diisi aplikasi (bukan AI) setelah berkas itu diunggah. */
+  | { op: 'denah'; dari: 'lampiran' | 'bawaan'; unggahan?: DenahUnggahan };
 
 /** Tingkat: nama (abaikan, rendah, sedang, tinggi) atau nomor 0..3. */
 export type Tingkat = string | number;
 
-export const DAFTAR_OP_PENGATURAN = ['aturPreferensi', 'jenisRuangMapel', 'identitas'] as const;
+export const DAFTAR_OP_PENGATURAN = ['aturPreferensi', 'jenisRuangMapel', 'identitas', 'denah'] as const;
 const JENIS_RUANG: Ruang['jenis'][] = ['teori', 'praktik', 'lab', 'lapangan'];
 const KUNCI: KunciBobot[] = KUNCI_BOBOT;
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -62,6 +64,11 @@ export function uraiPengaturan(x: Record<string, unknown>, t: string, galat: str
     if (Object.keys(hasil).length === 1) galat.push(`${t} (aturPreferensi): isi minimal satu pengaturan.`);
     return galat.length > n ? null : hasil;
   }
+  if (x.op === 'denah') {
+    tolak(['dari']);
+    if (x.dari !== 'lampiran' && x.dari !== 'bawaan') galat.push(`${t} (denah): dari harus "lampiran" (berkas yang dilampirkan admin) atau "bawaan".`);
+    return galat.length > n ? null : { op: 'denah', dari: x.dari as 'lampiran' | 'bawaan' };
+  }
   if (x.op === 'identitas') {
     tolak(['sekolah', 'aplikasi']);
     const hasil: Extract<OpPengaturan, { op: 'identitas' }> = { op: 'identitas' };
@@ -94,6 +101,15 @@ export function uraiPengaturan(x: Record<string, unknown>, t: string, galat: str
 
 /** Menerapkan pengaturan pada `p` (diubah di tempat). Mengembalikan baris perubahan; galat ditambahkan ke `galat`. */
 export function terapkanPengaturan(p: Proyek, ins: OpPengaturan, t: string, galat: string[]): { teks: string; jenis: 'ubah' }[] {
+  if (ins.op === 'denah') {
+    if (ins.dari === 'bawaan') {
+      if (!p.identitas?.denah) return [];
+      simpanIdentitas(p, (i) => delete i.denah);
+      return [{ teks: 'Denah sekolah dikembalikan ke bawaan', jenis: 'ubah' }];
+    }
+    if (ins.unggahan) simpanIdentitas(p, (i) => (i.denah = ins.unggahan));
+    return [{ teks: 'Denah sekolah diganti dengan berkas lampiran (diunggah ke repo saat diterapkan)', jenis: 'ubah' }];
+  }
   if (ins.op === 'identitas') {
     const sebelum = identitasEfektif(p);
     simpanIdentitas(p, (i) => {

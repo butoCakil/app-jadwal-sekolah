@@ -31,7 +31,7 @@ import { daftarGuruPemilih, guruTerpakai, htmlPemilih, htmlPemilihKelasCetak, ub
 import { denganIkon } from '../ui/ikon';
 import { pasangRiwayatLapis } from './riwayatLapis';
 import { JEDA_HARI_SAMBUTAN, bacaSambutan, daftarGuru, htmlSambutan, perluSambutan, simpanSambutan, type KeadaanSambutan, type Peran } from './sambutan';
-import { BERKAS_DENAH } from '../model/denah';
+import { cadanganDenah, denahEfektif } from '../model/denah';
 import { identitasEfektif } from '../model/identitas';
 import { logoHtml, namaSekolahKapital, terapkanKeDokumen } from '../ui/identitasHtml';
 
@@ -748,7 +748,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
   return `<div id="matriks" data-awal="${awalHariIni}" data-kunci="${esc(`${k.tab}|${k.id}|${k.baris}|${k.tanggal}|${k.zoom}`)}" class="pk-matriks overflow-auto rounded-xl border border-slate-200 bg-white"><div class="relative" style="width:${lebarTabel}"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${lebarTabel}"><colgroup>${cols}</colgroup>
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 border-b border-r border-slate-200 bg-slate-100 text-[9px] font-semibold text-slate-500" style="height:35px">${NAMA_MODE[mode]}</th>${kepala1}</tr><tr>${kepala2}</tr></thead><tbody>${isi}</tbody></table>${hurufBatas}</div></div>
     ${catatan}
-    <div class="mt-2 lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:items-start lg:gap-4"><div class="sticky top-0 z-20 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-2 lg:mx-0 lg:rounded-xl lg:border lg:px-2 lg:py-2">${denahSemat(p.master.ruang)}</div><div class="min-w-0 [--atas:calc(30vh+13px)] lg:[--atas:0px]">${legenda}${mode === 'ruang' ? '' : blokWaliSemua(p, !!k.ketWali)}</div></div>
+    <div class="mt-2 lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:items-start lg:gap-4"><div class="sticky top-0 z-20 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-2 lg:mx-0 lg:rounded-xl lg:border lg:px-2 lg:py-2">${denahSemat(denahEfektif(p))}</div><div class="min-w-0 [--atas:calc(30vh+13px)] lg:[--atas:0px]">${legenda}${mode === 'ruang' ? '' : blokWaliSemua(p, !!k.ketWali)}</div></div>
     ${m.baris.length === 0 ? '<p class="mt-2 text-sm text-slate-500">Tidak ada data pada pekan ini.</p>' : ''}`;
 }
 
@@ -855,7 +855,7 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
   const isi = kosong ? kartuPekanKosong(p, k.tanggal, sasaranPekan) : kalender ? gambarKalender(p, k.bulan ?? (k.kalTgl ?? k.tanggal).slice(0, 7), k.kalTgl ?? k.tanggal, hariIni, !!k.kalTahun) : semua ? tabelSemua(p, kEf, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? tabelHariBaris(p, k, hariIni) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
   const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
   // denah: selalu terlipat di bawah pada tab satu kelas/guru/ruang; tabel semua menempelkannya sendiri, kecuali saat pekan kosong
-  const lipatDenah = `<section class="mt-5"><div class="${k.denah ? 'sticky top-0 z-30 bg-kertas py-1' : ''}"><button data-aksi="denahTukar" class="pk-btn !h-11 w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung${panahBuka(!!k.denah)}</button></div>${k.denah ? `<div class="mt-1">${denahHtml(p.master.ruang, kodeRuangDipilih, true, true, 'sticky top-[3.25rem] z-20 bg-kertas pb-2')}</div>` : ''}</section>`;
+  const lipatDenah = `<section class="mt-5"><div class="${k.denah ? 'sticky top-0 z-30 bg-kertas py-1' : ''}"><button data-aksi="denahTukar" class="pk-btn !h-11 w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung${panahBuka(!!k.denah)}</button></div>${k.denah ? `<div class="mt-1">${denahHtml(p.master.ruang, kodeRuangDipilih, true, true, 'sticky top-[3.25rem] z-20 bg-kertas pb-2', denahEfektif(p))}</div>` : ''}</section>`;
   // "Sekarang / Berikutnya": hanya di halaman yang dibintangi (satu kelas atau guru), saat yang dilihat pekan berjalan.
   // Tanpa bintang, atau bintang pada tampilan semua, halaman tetap seperti biasa.
   const pakaiKini = jadiAwal && !kosong && !semua && !pekanLain && (k.tab === 'rombel' || k.tab === 'guru');
@@ -898,18 +898,24 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
     <div id="rincian"></div><div id="dialogCetak"></div>`;
 }
 
-let denahCache: Uint8Array | undefined;
-/** Gambar site plan untuk lampiran cetak; gagal dimuat = cetak tanpa denah (tidak menggagalkan PDF). */
-async function muatDenah(ambil: typeof fetch): Promise<Uint8Array | undefined> {
-  if (denahCache) return denahCache;
-  try {
-    const r = await ambil(BERKAS_DENAH);
-    if (!r.ok) return undefined;
-    denahCache = new Uint8Array(await r.arrayBuffer());
-    return denahCache;
-  } catch {
-    return undefined;
+const denahCache = new Map<string, Uint8Array>();
+/** Gambar denah untuk lampiran cetak; gagal dimuat = cetak tanpa denah (tidak menggagalkan PDF). */
+async function muatDenah(ambil: typeof fetch, berkas: string): Promise<Uint8Array | undefined> {
+  const ada = denahCache.get(berkas);
+  if (ada) return ada;
+  for (const alamat of [berkas, cadanganDenah(berkas)]) {
+    if (!alamat) continue;
+    try {
+      const r = await ambil(alamat);
+      if (!r.ok) continue;
+      const isi = new Uint8Array(await r.arrayBuffer());
+      denahCache.set(berkas, isi);
+      return isi;
+    } catch {
+      /* coba alamat berikutnya */
+    }
   }
+  return undefined;
 }
 
 /** Mengambil dan membaca data terbit. */
@@ -1388,7 +1394,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         // beri kesempatan layar menampilkan "Membuat PDF…" sebelum perhitungan
         setTimeout(async () => {
           if (!cetak) return;
-          const denah = pilihan.lampiranKode !== false ? await muatDenah(ambil) : undefined;
+          const denah = pilihan.lampiranKode !== false ? await muatDenah(ambil, denahEfektif(p).berkas) : undefined;
           const logo = await logoUntukPdf(identitasEfektif(p).logo);
           if (!cetak) return;
           try {
@@ -1455,7 +1461,12 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         break;
       }
       case 'skemaBuka': bukaPenampil(posterSkemaUrl(p, k.tanggal), 'Skema jam pelajaran'); return;
-      case 'denahBuka': bukaPenampil(BERKAS_DENAH, 'Denah sekolah (site plan 2026)'); return;
+      case 'denahBuka': {
+        // alamat yang sedang tampil dipakai, supaya cadangan dari repo ikut terbawa
+        const tampil = el.querySelector('img')?.getAttribute('src');
+        bukaPenampil(tampil || denahEfektif(p).berkas, 'Denah sekolah');
+        return;
+      }
       case 'baris': k.baris = d.mode as ModeP; break;
       case 'zoom': k.zoom = d.zoom as Zoom; break;
       case 'tata': k.tata = d.tata as 'hari' | 'pekan'; break;

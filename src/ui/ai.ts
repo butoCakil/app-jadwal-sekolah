@@ -6,6 +6,7 @@ import { MAKS_LAMPIRAN, siapkanBerkas, type TabelLampiran } from '../ai/lampiran
 import { MODEL_REKOMENDASI, PENGATURAN_BAWAAN, PengaturRotasi, statusKosong, type PengaturanAi, type StatusRotasi } from '../ai/rotasi';
 import { SesiAi, type Giliran } from '../ai/sesi';
 import { ringkasSelisihUntukAi, ringkasSisaSusun } from '../ai/prompt';
+import { unggahDenah } from './unggahDenah';
 import { rencanakan, terapkanInstruksi, type KonteksInstruksi } from '../ai/instruksi';
 import { batuNisan, buangSalinanProyek, daftarAktif, gabungPercakapan, jumlahMenunggu, judulTampil, percakapanBaru, type Percakapan, type SasaranAi } from '../ai/percakapan';
 import { sinkronkanAi } from '../ai/sinkronAi';
@@ -844,6 +845,8 @@ async function kirim(k: Konteks, teksUlang?: string, ulang?: { lampiran: Lampira
   gambarAi();
   try {
     await janji;
+    const usulan = st.sesi.tampil.at(-1);
+    if (usulan && lampiran.length) lampiranUsulan.set(`${st.aktifId}:${usulan.id}`, lampiran);
   } catch (e) {
     st.galat = `Gagal: ${e instanceof Error ? e.message : String(e)}`;
     st.teks = teks;
@@ -872,6 +875,12 @@ function terapkan(k: Konteks, g: Giliran): void {
     gambarAi();
     return;
   }
+  // denah dari lampiran: unggah dulu berkasnya, lalu terapkan lagi dengan rujukannya
+  const denah = pilih.find((x): x is Extract<Instruksi, { op: 'denah' }> => x.op === 'denah' && x.dari === 'lampiran' && !x.unggahan);
+  if (denah) {
+    void unggahLampiranDenah(k, g, denah);
+    return;
+  }
   const adaDataBerubah = pilih.some((x) => x.op !== 'susun');
   if (adaDataBerubah) k.ubah((p) => void terapkanInstruksi(p, ktx, pilih));
   st.sesi.catatDiterapkan(g, cek, [...dik]);
@@ -883,6 +892,31 @@ function terapkan(k: Konteks, g: Giliran): void {
   const susun = pilih.find((x): x is Extract<Instruksi, { op: 'susun' }> => x.op === 'susun');
   if (cek.susun && susun) mulaiSusunChat(k, g, ktx, susun);
   gambarAi();
+}
+
+async function unggahLampiranDenah(k: Konteks, g: Giliran, op: Extract<Instruksi, { op: 'denah' }>): Promise<void> {
+  if (mengunggahDenah) return;
+  const berkas = lampiranUsulan.get(`${st.aktifId}:${g.id}`)?.[0];
+  if (!berkas) {
+    g.galat = ['Berkas lampiran usulan ini sudah tidak ada di memori. Lampirkan lagi lalu kirim ulang perintahnya, atau unggah di Master Data › Identitas.'];
+    gambarAi();
+    return;
+  }
+  mengunggahDenah = true;
+  k.lapor('Mengunggah denah…');
+  try {
+    const isi = Uint8Array.from(atob(berkas.data), (c) => c.charCodeAt(0));
+    const h = await unggahDenah(new File([isi], berkas.nama, { type: berkas.mime }));
+    if (!h.ok) {
+      g.galat = [h.pesan];
+      gambarAi();
+      return;
+    }
+    op.unggahan = h.denah;
+    terapkan(k, g);
+  } finally {
+    mengunggahDenah = false;
+  }
 }
 
 // ---------------------------------------------------------------------------------- penyusunan di dalam chat
@@ -908,6 +942,9 @@ interface KerjaSusun {
   mulai: number;
 }
 const kerja = new Map<string, KerjaSusun>();
+/** Lampiran milik tiap usulan, untuk op yang memakai berkasnya (denah). Hanya di memori: hilang bila halaman dimuat ulang. */
+const lampiranUsulan = new Map<string, Lampiran[]>();
+let mengunggahDenah = false;
 const kunciKerja = (gid: number, pid = st.aktifId) => `${pid}:${gid}`;
 const kerjaJalan = (): boolean => [...kerja.values()].some((x) => x.fase === 'jalan');
 const kerjaMenunggu = (): number => [...kerja.values()].filter((x) => x.fase === 'selesai').length;

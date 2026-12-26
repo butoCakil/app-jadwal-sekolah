@@ -1,12 +1,15 @@
 import { defineConfig, type Plugin } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { bacaTerbit } from './src/terbit/format';
 import { bangunApi } from './src/api/bangun';
 import { bangunPekanIni, JALUR_PEKAN_INI, tanggalWib } from './src/api/pekanIni';
 
 const BERKAS_TERBIT = 'data/terbit/jadwal.json';
+/** Berkas unggahan admin (denah): disalin ke `berkas/` di situs. */
+const FOLDER_BERKAS = 'data/terbit/berkas';
+const NAMA_BERKAS = /^[a-z0-9-]+\.(jpg|pdf)$/;
 /**
  * Penanda versi build; halaman memeriksanya terhadap `versi.json` terbaru agar tidak terjebak cache lama.
  * Di GitHub Actions dipakai id commit, supaya bangun ulang harian (untuk api/pekan-ini.json) tidak memaksa halaman memuat ulang.
@@ -18,6 +21,12 @@ function terbit(): Plugin {
   return {
     name: 'terbit',
     configureServer(server) {
+      server.middlewares.use('/berkas', (q, r, lanjut) => {
+        const nama = (q.url ?? '').split('?')[0]!.replace(/^\//, '');
+        if (!NAMA_BERKAS.test(nama) || !existsSync(`${FOLDER_BERKAS}/${nama}`)) return lanjut();
+        r.setHeader('content-type', nama.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+        r.end(readFileSync(`${FOLDER_BERKAS}/${nama}`));
+      });
       server.middlewares.use('/terbit/jadwal.json', (_q, r) => {
         if (!existsSync(BERKAS_TERBIT)) {
           r.statusCode = 404;
@@ -29,6 +38,8 @@ function terbit(): Plugin {
       });
     },
     generateBundle() {
+      if (existsSync(FOLDER_BERKAS))
+        for (const nama of readdirSync(FOLDER_BERKAS).filter((n) => NAMA_BERKAS.test(n))) this.emitFile({ type: 'asset', fileName: `berkas/${nama}`, source: readFileSync(`${FOLDER_BERKAS}/${nama}`) });
       this.emitFile({ type: 'asset', fileName: 'versi.json', source: JSON.stringify({ id: ID_BUILD }) });
       if (!existsSync(BERKAS_TERBIT)) return;
       const teks = readFileSync(BERKAS_TERBIT, 'utf8');

@@ -84,6 +84,7 @@ export function namaOp(ins: Instruksi): string {
     case 'hapusGuruTidakTersedia': return 'Hapus aturan guru tidak tersedia';
     case 'kosongkanJadwal': return 'Kosongkan jadwal';
     case 'identitas': return 'Ubah nama sekolah atau aplikasi';
+    case 'denah': return 'Ganti denah sekolah';
     case 'tambahSemester': return 'Tambah semester';
     case 'ubahSemester': return 'Ubah semester';
     case 'hapusSemester': return 'Hapus semester';

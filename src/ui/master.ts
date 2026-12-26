@@ -2,6 +2,7 @@ import { hapusMaster, pemakaiMaster } from '../model/pemakaiMaster';
 import { terapkanRuangSekolah } from '../model/ruangSekolah';
 import { KATEGORI_BAWAAN, kategoriRuang } from '../model/ruang';
 import { denahHtml } from './denahHtml';
+import { denahEfektif } from '../model/denah';
 import { KATEGORI_MAPEL_BAWAAN, kategoriMapel } from '../model/kategoriMapel';
 import type { Mapel, Proyek } from '../model/tipe';
 import { kodeGuruBerikut, usulKodeMapel } from '../model/kode';
@@ -143,7 +144,7 @@ function kartuTabel(k: Konteks, t: Tabel): string {
   const kategoriM = t === 'mapel' ? `<datalist id="daftarKategoriMapel">${[...new Set([...KATEGORI_MAPEL_BAWAAN, ...p.master.rombel.map((r) => `Jurusan ${r.jurusan}`), ...p.master.mapel.map((m) => kategoriMapel(m, p.master.mapel))])].map((x) => `<option value="${esc(x)}">`).join('')}</datalist>` : '';
   return `<div class="kartu p-3"><div class="mb-1 flex items-baseline gap-2"><h3 class="text-base font-semibold">${JUDUL[t]}</h3><span class="text-xs text-slate-500">${rows.length} data</span></div>
     <div class="mb-2 text-xs text-slate-500">${KETERANGAN[t]}</div>${kategori}${kategoriM}
-    ${t === 'ruang' ? `<details class="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-2"><summary class="cursor-pointer select-none text-sm font-semibold text-slate-700">Denah sekolah dan ruang per gedung</summary><div class="mt-2">${denahHtml(p.master.ruang)}</div></details>` : ''}
+    ${t === 'ruang' ? `<details class="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-2"><summary class="cursor-pointer select-none text-sm font-semibold text-slate-700">Denah sekolah dan ruang per gedung</summary><div class="mt-2">${denahHtml(p.master.ruang, undefined, false, true, '', denahEfektif(p))}</div></details>` : ''}
     <div class="space-y-2 pb-1 sm:space-y-1.5 sm:overflow-x-auto">
       <div class="hidden gap-2 text-[11px] font-medium text-slate-500 sm:flex">${kol.map((c) => `<div class="${c.lebar}">${c.judul}</div>`).join('')}<div class="w-8"></div></div>
       ${rows.map((b) => `<div class="flex flex-wrap items-end gap-x-1.5 gap-y-1 rounded-lg border border-slate-200 p-1.5 sm:flex-nowrap sm:items-center sm:gap-2 sm:rounded-none sm:border-0 sm:p-0">${kol.map((c, i) => `<div class="min-w-0 ${lebarHp(c, i)} ${i < 2 ? 'order-1' : 'order-3'} sm:order-none ${c.lebar}"><div class="mb-0.5 text-[9px] font-medium leading-none text-slate-500 sm:hidden">${c.judul}</div>${sel(p, t, b, c)}</div>`).join('')}<button class="order-2 ml-auto grid h-8 w-8 shrink-0 place-items-center rounded text-base text-red-600 hover:bg-red-50 sm:order-none sm:ml-0" data-aksi="mhapus" data-t="${t}" data-id="${esc(b.id)}" title="Hapus" aria-label="Hapus"><span>✕</span></button></div>`).join('')}

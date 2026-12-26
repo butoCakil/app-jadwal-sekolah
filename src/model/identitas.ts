@@ -7,6 +7,23 @@ export interface Identitas {
   /** Data URL gambar (png, jpeg, atau svg). */
   logo?: string;
   favicon?: string;
+  /** Denah unggahan; kosong = denah bawaan aplikasi. Gambarnya berkas tersendiri di repo, di sini hanya rujukannya. */
+  denah?: DenahUnggahan;
+}
+
+export interface DenahUnggahan {
+  /** `berkas/denah-<sidik>.jpg`: di repo berada di `data/terbit/`, di situs di akar aplikasi. */
+  berkas: string;
+  lebar: number;
+  tinggi: number;
+}
+
+const POLA_BERKAS_DENAH = /^berkas\/denah-[0-9a-f]{12}\.jpg$/;
+
+export function denahSah(x: unknown): x is DenahUnggahan {
+  const d = x as DenahUnggahan | null;
+  const sisi = (n: unknown) => Number.isInteger(n) && (n as number) > 0 && (n as number) <= 20000;
+  return !!d && typeof d === 'object' && typeof d.berkas === 'string' && POLA_BERKAS_DENAH.test(d.berkas) && sisi(d.lebar) && sisi(d.tinggi);
 }
 
 export const SEKOLAH_BAWAAN = 'SMK Negeri Bansari';
@@ -98,6 +115,7 @@ export function bersihkanIdentitas(x: unknown): Identitas | undefined {
   if (a) h.aplikasi = a;
   if (dataUrlGambarSah(o.logo)) h.logo = o.logo;
   if (dataUrlGambarSah(o.favicon)) h.favicon = o.favicon;
+  if (denahSah(o.denah)) h.denah = { berkas: o.denah.berkas, lebar: o.denah.lebar, tinggi: o.denah.tinggi };
   return Object.keys(h).length ? h : undefined;
 }
 

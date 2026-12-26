@@ -35,7 +35,7 @@ const unit = (kunci: string, bagian: Bagian, label: string, nilai: unknown): Uni
 export function urai(p: Proyek): Unit[] {
   const u: Unit[] = [];
   u.push(unit('meta', 'Lainnya', 'Nama proyek dan versi data', { nama: p.nama, versiSkemaData: p.versiSkemaData }));
-  u.push(unit('identitas', 'Lainnya', 'Identitas (nama sekolah, nama aplikasi, logo, favicon)', p.identitas ?? null));
+  u.push(unit('identitas', 'Lainnya', 'Identitas (nama sekolah, nama aplikasi, logo, favicon, denah)', p.identitas ?? null));
   u.push(unit('akses:master', 'Ruang', 'Akses ruang tingkat Master', p.akses ?? null));
   u.push(unit('preferensi', 'Lainnya', 'Kerapian yang diutamakan (preferensi penyusun)', p.preferensiSusun ?? null));
   for (const x of p.profilRuang ?? []) u.push(unit(`profilRuang:${x.id}`, 'Ruang', `Profil ruang: ${x.nama}`, x));
