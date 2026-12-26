@@ -53,6 +53,10 @@ export interface KeadaanSambutan {
   cari?: string;
   /** Lainnya › Ruang tertentu */
   pilihRuang?: boolean;
+  /** dibuka lewat bintang kosong: nama halaman yang sedang tampil, ditawarkan paling atas */
+  ini?: string;
+  /** dibuka lewat bintang menyala: konfirmasi melepas bintang halaman ini */
+  hapus?: string;
 }
 
 /** Hasil pilihan: tab Kelas/Guru/Ruang dengan id, atau tab Semua dengan jenis baris. */
@@ -82,11 +86,16 @@ const tombolPilih = (atr: string, label: string, kelas = 'rounded-lg border bord
 
 /** Isi modal sambutan sesuai langkah. */
 export function htmlSambutan(p: Proyek, s: KeadaanSambutan, otomatis: boolean): string {
+  if (s.hapus !== undefined) return htmlHapusBintang(s.hapus);
   let isi = '';
   if (!s.peran) {
     const kartu = (peran: Peran, judul: string, sub: string) => `<button type="button" data-sambut="peran" data-peran="${peran}" class="${KARTU}"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-blue-50 text-navy-700">${IKON[peran]}</span><span class="min-w-0 flex-1"><span class="block text-[15px] font-bold text-tinta">${judul}</span><span class="block text-xs text-abu">${sub}</span></span><span class="text-slate-400" aria-hidden="true">›</span></button>`;
-    isi = `<p class="text-sm text-slate-600">Pilih peran Anda. Jadwal yang Anda pilih langsung tampil setiap kali halaman ini dibuka di perangkat ini.</p>
-      <div class="mt-3 space-y-2">${kartu('siswa', 'Siswa', 'Pilih jurusan, tingkat, lalu kelas Anda')}${kartu('guru', 'Guru', 'Cari nama atau kode Anda')}${kartu('lainnya', 'Lainnya', 'Semua kelas, semua guru, semua ruang, atau satu ruang')}</div>`;
+    const ini = s.ini
+      ? `<button type="button" data-sambut="ini" class="flex w-full items-center gap-3 rounded-xl bg-navy-800 px-4 py-3 text-left text-white"><span class="text-xl text-kuning" aria-hidden="true">★</span><span class="min-w-0 flex-1"><span class="block text-[15px] font-bold">Pilih halaman ini</span><span class="block truncate text-xs text-white/80">${esc(s.ini)}</span></span></button>
+      <div class="my-3 flex items-center gap-2 text-xs font-semibold text-abu"><span class="h-px flex-1 bg-garis"></span>atau pilih halaman lain<span class="h-px flex-1 bg-garis"></span></div>`
+      : '<p class="text-sm text-slate-600">Pilih peran Anda. Jadwal yang Anda pilih langsung tampil setiap kali halaman ini dibuka di perangkat ini.</p>';
+    isi = `${ini}
+      <div class="${s.ini ? '' : 'mt-3 '}space-y-2">${kartu('siswa', 'Siswa', 'Pilih jurusan, tingkat, lalu kelas Anda')}${kartu('guru', 'Guru', 'Cari nama atau kode Anda')}${kartu('lainnya', 'Lainnya', 'Semua kelas, semua guru, semua ruang, atau satu ruang')}</div>`;
   } else if (s.peran === 'siswa') {
     const rombel = p.master.rombel;
     const jurusan = [...new Set(rombel.map((r) => r.jurusan))].sort((a, b) => a.localeCompare(b));
@@ -113,16 +122,25 @@ export function htmlSambutan(p: Proyek, s: KeadaanSambutan, otomatis: boolean): 
       <button type="button" data-sambut="ruangTukar" aria-expanded="${!!s.pilihRuang}" class="${KARTU}${s.pilihRuang ? ' !border-navy-600 !bg-blue-50' : ''}">${isiKartu(IKON_LAIN.satuRuang, 'Pilih satu ruang', 'Jadwal satu ruang saja, mis. lab atau bengkel', panahBuka(!!s.pilihRuang))}</button></div>
       ${s.pilihRuang ? `<div class="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">${ruang.length ? kelompokRuangHtml(ruang, kartuRuang) : '<p class="text-sm text-abu">Belum ada ruang yang dijadwalkan.</p>'}</div>` : ''}`;
   }
-  const judul = !s.peran ? 'Selamat datang' : s.peran === 'siswa' ? 'Saya siswa' : s.peran === 'guru' ? 'Saya guru' : 'Tampilan lain';
+  const judul = !s.peran ? (s.ini ? 'Halaman bintang' : 'Selamat datang') : s.peran === 'siswa' ? 'Saya siswa' : s.peran === 'guru' ? 'Saya guru' : 'Tampilan lain';
   const kembali = s.peran ? '<button type="button" data-sambut="kembali" class="pk-btn !h-8 !px-3 text-xs">‹ Kembali</button>' : '';
   const tunda = JEDA_HARI_SAMBUTAN === 1 ? 'besok' : `${JEDA_HARI_SAMBUTAN} hari lagi`;
   const kaki = `<div class="border-t border-garis px-4 py-3">
-      <div class="flex items-center gap-3"><button type="button" data-sambut="nanti" class="pk-btn !h-9 !px-4 text-sm">Nanti saja</button></div>
+      <div class="flex items-center gap-3"><button type="button" data-sambut="${s.ini ? 'batal' : 'nanti'}" class="pk-btn !h-9 !px-4 text-sm">${s.ini ? 'Batal' : 'Nanti saja'}</button></div>
       <p class="mt-2 text-[11px] leading-snug text-abu">${otomatis ? `Bila dilewati, pengingat ini muncul lagi ${tunda}. ` : ''}Bisa diubah kapan saja lewat ikon bintang <b>☆</b> di bilah tab.</p></div>`;
   return `<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" data-sambut-latar>
     <div class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" role="dialog" aria-modal="true" aria-label="Pilih peran">
       <div class="flex items-center gap-2 border-b border-garis px-4 py-3">${kembali}<h2 class="flex-1 text-base font-bold text-tinta">${judul}</h2></div>
       <div class="overflow-y-auto px-4 py-3">${isi}</div>${kaki}</div></div>`;
+}
+
+/** Konfirmasi melepas bintang, supaya tidak terlepas hanya karena tersentuh. */
+function htmlHapusBintang(nama: string): string {
+  return `<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-6" data-sambut-latar>
+    <div class="w-full max-w-sm rounded-2xl bg-white p-4 shadow-xl" role="alertdialog" aria-modal="true" aria-label="Hapus bintang">
+      <h2 class="text-base font-bold text-tinta">Hapus bintang?</h2>
+      <p class="mt-1 text-sm text-slate-600"><b>${esc(nama)}</b> tidak lagi terbuka otomatis saat halaman jadwal dibuka.</p>
+      <div class="mt-4 flex gap-2"><button type="button" data-sambut="batal" class="pk-btn !h-11 flex-1 !justify-center">Batal</button><button type="button" data-sambut="lepas" class="h-11 flex-1 rounded-lg bg-red-700 text-sm font-semibold text-white">Hapus bintang</button></div></div></div>`;
 }
 
 /** Daftar guru hasil pencarian (dibatasi agar ringan di ponsel). */

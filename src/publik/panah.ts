@@ -8,3 +8,6 @@ export function panahBuka(buka: boolean, besar = true): string {
 export function pilPerbesar(kelas = ''): string {
   return `<span class="${kelas} inline-flex items-center gap-1.5 rounded-full bg-navy-800 px-3 py-1 text-[11px] font-semibold text-white shadow-sm ring-1 ring-white/30 transition group-hover:bg-navy-600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg>Perbesar</span>`;
 }
+
+/** Kelas untuk judul bagian yang sedang terbuka: menempel di atas layar selagi isinya digulir (--atas = tinggi denah yang juga menempel). */
+export const BILAH_TEMPEL = 'sticky top-[var(--atas,0px)] z-10 bg-white';

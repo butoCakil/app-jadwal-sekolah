@@ -47,8 +47,9 @@ describe('wali kelas & guru wali', () => {
     expect(blokWaliSemua(p, false)).not.toContain(g2.nama);
     expect(blokWaliSemua(p, true)).toContain(g2.nama);
     expect(blokWaliKelas(p, r1!.id)).toContain('Guru wali');
-    expect(blokWaliKelas(p, r1!.id)).toContain(`wali kelas ${p.master.rombel[1]!.kode}`);
-    expect(blokWaliGuru(p, g2.id)).toContain('guru wali');
+    expect(blokWaliKelas(p, r1!.id)).toContain('juga wali kelas');
+    expect(blokWaliKelas(p, r1!.id)).toContain(`>${p.master.rombel[1]!.kode}</span>`);
+    expect(blokWaliGuru(p, g2.id)).toContain('Guru wali');
     expect(blokWaliSemua(dasar, true)).toBe('');
     expect(blokWaliKelas(dasar, r1!.id)).toBe('');
   });

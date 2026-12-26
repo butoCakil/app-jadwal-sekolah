@@ -1,6 +1,7 @@
 // Kalender akademik di halaman publik: grid bulanan, rincian satu tanggal, dan daftar agenda bulan itu.
 // Hanya membaca data terbit; tidak memuat kode admin.
 
+import { lencana } from './lencana';
 import { dalamRentang, hariPekan, liburUmum } from '../model/kalender';
 import type { Kegiatan, Proyek } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
@@ -37,6 +38,12 @@ const liburPenuh = liburUmum;
 /** Akronim penanda kegiatan (TKA, ASAJ, PKL, ...); label tingkat kelas (XI, XII) tidak dihitung. */
 /** Nama lain untuk kegiatan yang sama pada kalender akademik: UK3 = UKK (uji kompetensi keahlian), PSAS = ASAS (sumatif akhir semester). */
 const SAMA: Record<string, string> = { UK3: 'UKK', PSAS: 'ASAS' };
+/** Sasaran beberapa tingkat/kelas sekaligus (mis. "X, XI") ditampilkan sebagai lencana. */
+function sasaranHtml(g: Kegiatan): string {
+  const daftar = g.agenda && g.untuk && g.untuk !== 'semua' ? g.untuk.split(',').map((x) => x.trim()).filter(Boolean) : [];
+  return daftar.length > 1 ? `<span class="inline-flex flex-wrap items-center gap-1">Kelas ${daftar.map((x) => lencana(x.toUpperCase())).join('')}</span>` : esc(sasaran(g));
+}
+
 const akronim = (nama: string): Set<string> => new Set((nama.match(/\b[A-Z][A-Z0-9]{2,}\b/g) ?? []).filter((x) => x !== 'XII' && x !== 'XI').map((x) => SAMA[x] ?? x));
 const beririsan = (a: Kegiatan, b: Kegiatan): number => {
   const mulai = a.mulai > b.mulai ? a.mulai : b.mulai;
@@ -84,7 +91,7 @@ function barisButir(g: Kegiatan, aksiJadwal: boolean, rincian: Kegiatan[] = []):
   return `<div class="flex items-start gap-2 py-2">
       <i class="mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full" style="background:${w.titik}"></i>
       <div class="min-w-0 flex-1"><div class="text-sm font-semibold leading-snug">${esc(g.nama)}</div>
-        <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500"><span>${esc(rentang(g))}</span><span class="rounded px-1.5 py-px text-[10px] font-semibold ${w.chip}">${esc(g.jenis)}</span><span>${esc(sasaran(g))}</span></div>${g.keteranganPublik ? `<div class="mt-1 whitespace-pre-line text-xs text-slate-600">${esc(g.keteranganPublik)}</div>` : ''}${tambahan}</div>
+        <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500"><span>${esc(rentang(g))}</span><span class="rounded px-1.5 py-px text-[10px] font-semibold ${w.chip}">${esc(g.jenis)}</span><span>${sasaranHtml(g)}</span></div>${g.keteranganPublik ? `<div class="mt-1 whitespace-pre-line text-xs text-slate-600">${esc(g.keteranganPublik)}</div>` : ''}${tambahan}</div>
       ${aksiJadwal && !g.agenda ? `<button data-aksi="kalKeJadwal" data-tgl="${g.mulai}" class="shrink-0 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium">Lihat jadwal ›</button>` : ''}</div>`;
 }
 

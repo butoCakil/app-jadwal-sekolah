@@ -32,6 +32,8 @@ export interface Jawaban {
   /** ada = ada jadwal/kegiatan; kosong = tidak ada; info = keterangan biasa */
   status: 'ada' | 'kosong' | 'info';
   baris: string[];
+  /** daftar nama/kode pendek, ditampilkan sebagai lencana di bawah baris */
+  lencana?: string[];
   tautan?: Tautan;
 }
 
@@ -393,8 +395,9 @@ function daftarKosong(p: Proyek, mode: 'guru' | 'ruang', w: Waktu): Jawaban {
     status: sedia.length ? 'ada' : 'kosong',
     baris: [
       `${sedia.length} ${mode === 'guru' ? 'guru (yang hari itu punya jadwal)' : 'ruang'} kosong, ${terpakai.length} sedang dipakai.`,
-      ...(sedia.length ? [sedia.slice(0, batas).join(', ') + (sedia.length > batas ? ` … (+${sedia.length - batas} lagi)` : '')] : []),
+      ...(sedia.length > batas ? [`${sedia.length - batas} lainnya tidak ditampilkan.`] : []),
     ],
+    lencana: sedia.slice(0, batas),
   };
 }
 

@@ -8,7 +8,7 @@ import { pilPerbesar } from '../publik/panah';
  * `sorot` = kode ruang yang digarisbawahi beserta gedungnya (mis. ruang yang sedang dilihat).
  * Tab Semua di halaman publik memakai `daftar = false` karena nama ruang sudah ada di keterangan di atasnya.
  */
-export function denahHtml(ruang: Ruang[], sorot?: string, penampil = false, daftar = true): string {
+export function denahHtml(ruang: Ruang[], sorot?: string, penampil = false, daftar = true, tempel = ''): string {
   const blokSorot = sorot ? blokRuang(sorot) : '';
   const gedung = ruangPerBlok(ruang)
     .map(
@@ -19,12 +19,13 @@ export function denahHtml(ruang: Ruang[], sorot?: string, penampil = false, daft
           .join('')}</ul></div>`,
     )
     .join('');
-  const gambar = `<img src="${BERKAS_DENAH}" alt="Denah dan blok gedung SMK Negeri 1 Bansari (site plan 2026)" loading="lazy" class="mx-auto block h-auto w-full lg:max-w-md">`;
+  const gambar = `<img src="${BERKAS_DENAH}" alt="Denah dan blok gedung SMK Negeri 1 Bansari (site plan 2026)" loading="lazy" class="mx-auto block h-auto ${tempel ? 'max-h-[34vh] w-auto max-w-full' : 'w-full lg:max-w-md'}">`;
   const bingkai = penampil
     ? `<button type="button" data-aksi="denahBuka" class="group relative block w-full overflow-hidden rounded-xl border lg:max-w-md border-slate-200 bg-white text-left" title="Buka layar penuh, geser dan zoom" aria-label="Buka denah layar penuh">${gambar}${pilPerbesar('pointer-events-none absolute bottom-2 right-2')}</button>`
     : `<a href="${BERKAS_DENAH}" target="_blank" rel="noopener" class="block overflow-hidden rounded-xl border border-slate-200 bg-white lg:max-w-md" title="Buka gambar penuh untuk memperbesar">${gambar}</a>`;
   // penampil: label di atas gambar sudah menjelaskan cara membuka layar penuh
-  return `${bingkai}${penampil ? '' : '<div class="mt-1 text-[11px] text-slate-500">Sentuh gambar untuk membukanya penuh, lalu perbesar.</div>'}
+  // menempel: gambar tetap terlihat selagi daftar gedung di bawahnya digulir
+  return `${tempel ? `<div class="${tempel}">${bingkai}</div>` : bingkai}${penampil ? '' : '<div class="mt-1 text-[11px] text-slate-500">Sentuh gambar untuk membukanya penuh, lalu perbesar.</div>'}
     ${daftar ? `<div class="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">${gedung}</div>` : ''}`;
 }
 
