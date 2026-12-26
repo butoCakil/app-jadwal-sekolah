@@ -61,9 +61,9 @@ export function aturPratinjau(): void {
 }
 
 export interface TampilanAwal {
-  /** tab Kelas/Guru/Ruang dengan satu kelas/guru/ruang, atau tab Semua dengan jenis baris tertentu */
-  tab: 'rombel' | 'guru' | 'ruang' | 'semua';
-  /** kosong untuk tab Semua */
+  /** tab Kelas/Guru/Ruang dengan satu kelas/guru/ruang, tab Semua dengan jenis baris tertentu, atau tab Kalender */
+  tab: 'rombel' | 'guru' | 'ruang' | 'semua' | 'kalender';
+  /** kosong untuk tab Semua dan Kalender */
   id: string;
   /** jenis baris tab Semua */
   baris?: ModeP;
@@ -76,6 +76,7 @@ export function bacaAwal(): TampilanAwal | undefined {
     const a = JSON.parse(localStorage.getItem(KUNCI_AWAL) ?? 'null') as Partial<TampilanAwal> | null;
     if (!a) return undefined;
     const zoom: Zoom = a.zoom === 'peta' || a.zoom === 'besar' ? a.zoom : 'sedang';
+    if (a.tab === 'kalender') return { tab: 'kalender', id: '', tata: 'pekan', zoom };
     if (a.tab === 'semua') {
       if (a.baris === 'rombel') return { tab: 'semua', id: '', baris: 'rombel', tata: 'pekan', zoom };
       // tampilan awal lama "semua guru/ruang" di tab Semua = pilihan "Semua guru/ruang" di tab Guru/Ruang
@@ -86,6 +87,13 @@ export function bacaAwal(): TampilanAwal | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** Apakah halaman yang sedang tampil adalah halaman berbintang. */
+function halamanBerbintang(a: TampilanAwal | undefined, k: Keadaan): boolean {
+  if (!a || a.tab !== k.tab) return false;
+  if (k.tab === 'kalender') return true;
+  return k.tab === 'semua' ? a.baris === k.baris : a.id === k.id;
 }
 
 export function simpanAwal(a: TampilanAwal | undefined): void {
@@ -171,6 +179,8 @@ function bacaPilihan(): Partial<Keadaan> {
     const simpan: Partial<Keadaan> = awal
       ? awal.tab === 'semua'
         ? { ...terakhir, tab: 'semua', baris: awal.baris ?? 'rombel', zoom: awal.zoom }
+        : awal.tab === 'kalender'
+        ? { ...terakhir, tab: 'kalender', zoom: awal.zoom }
         : { ...terakhir, tab: awal.tab, baris: awal.tab, id: awal.id, tata: awal.tata, zoom: awal.zoom }
       : terakhir;
     const ambil = (kunci: string, lama: unknown): string | undefined => dariHash.get(kunci) ?? (typeof lama === 'string' ? lama : undefined);
@@ -535,7 +545,7 @@ function bagianKode(p: Proyek, k: Keadaan, jenis: 'm' | 'g', daftar: Map<string,
   if (!daftar.size) return '';
   const buka = jenis === 'm' ? !!k.ketMapel : !!k.ketGuru;
   const judul = jenis === 'm' ? 'Mapel' : 'Guru';
-  const tombol = `<button type="button" data-aksi="ketToggle" data-v="${jenis}" aria-expanded="${buka}" class="${buka ? BILAH_TEMPEL : ''} flex min-h-10 w-full items-center gap-2 text-left text-sm font-bold text-slate-800">${panahBuka(buka)}${judul} <span class="font-normal text-slate-500">(${daftar.size})</span><span class="ml-auto text-xs font-normal text-slate-500">${buka ? 'sembunyikan' : 'tampilkan'}</span></button>`;
+  const tombol = `<button type="button" data-aksi="ketToggle" data-v="${jenis}" aria-expanded="${buka}" class="${buka ? BILAH_TEMPEL : ''} flex min-h-10 w-full items-center gap-2 text-left text-sm font-bold text-slate-800">${judul} <span class="font-normal text-slate-500">(${daftar.size})</span><span class="ml-auto text-xs font-normal text-slate-500">${buka ? 'sembunyikan' : 'tampilkan'}</span>${panahBuka(buka)}</button>`;
   if (!buka) return `<div class="mt-2 border-t border-slate-100 pt-2">${tombol}</div>`;
   const pg = pengampuPekan(p, k.tanggal);
   const grup = new Map<GrupKode, [string, string][]>();
@@ -548,7 +558,7 @@ function bagianKode(p: Proyek, k: Keadaan, jenis: 'm' | 'g', daftar: Map<string,
     const rows = xs.map(([kode, nama]) => {
       const id = `${jenis}:${kode}`;
       const o = terbuka.has(id);
-      return `<div class="border-t border-slate-100"><button type="button" data-aksi="ketDetail" data-v="${esc(id)}" aria-expanded="${o}" class="flex min-h-9 w-full items-center gap-2 py-0.5 text-left text-xs"><span class="inline-flex shrink-0">${panahBuka(o, false)}</span><span class="${jenis === 'm' ? 'w-14' : 'w-12'} shrink-0 whitespace-nowrap text-[13px] font-bold text-slate-800">${esc(kode)}</span><span class="min-w-0 text-[13px] text-slate-600 ${o ? 'font-semibold text-slate-800' : ''}">${esc(nama)}</span></button>${o ? `<div class="mb-1 ml-5 rounded-lg bg-slate-50 px-2 py-1 text-[11px]">${detailKode(p, pg, jenis, kode)}</div>` : ''}</div>`;
+      return `<div class="border-t border-slate-100"><button type="button" data-aksi="ketDetail" data-v="${esc(id)}" aria-expanded="${o}" class="flex min-h-9 w-full items-center gap-2 py-0.5 text-left text-xs"><span class="${jenis === 'm' ? 'w-14' : 'w-12'} shrink-0 whitespace-nowrap text-[13px] font-bold text-slate-800">${esc(kode)}</span><span class="min-w-0 text-[13px] text-slate-600 ${o ? 'font-semibold text-slate-800' : ''}">${esc(nama)}</span><span class="ml-auto inline-flex shrink-0">${panahBuka(o, false)}</span></button>${o ? `<div class="mb-1 rounded-lg bg-slate-50 px-2 py-1 text-[11px]">${detailKode(p, pg, jenis, kode)}</div>` : ''}</div>`;
     }).join('');
     return `<div class="mt-1.5"><div class="text-[10.5px] font-bold uppercase tracking-wide text-navy-600">${g} <span class="font-normal normal-case text-slate-400">(${xs.length})</span></div><div>${rows}</div></div>`;
   }).join('');
@@ -816,8 +826,8 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
   const segTata = (v: 'hari' | 'pekan', label: string) => seg('tata', `data-tata="${v}"`, k.tata === v, denganIkon(v === 'hari' ? 'hariIni' : 'kalender', label, 14));
   const panah = (aksi: string, simbol: string, label: string) => `<button data-aksi="${aksi}" class="pk-nav" aria-label="${label}">${simbol}</button>`;
   const awal = bacaAwal();
-  const jadiAwal = !!awal && awal.tab === k.tab && (k.tab === 'semua' ? awal.baris === k.baris : awal.id === k.id);
-  const namaAwal = semua ? `semua ${NAMA_MODE[mode].toLowerCase()}` : `${NAMA_MODE[mode]} ini`;
+  const jadiAwal = halamanBerbintang(awal, k);
+  const namaAwal = kalender ? 'kalender' : semua ? `semua ${NAMA_MODE[mode].toLowerCase()}` : `${NAMA_MODE[mode]} ini`;
   // Bintang = tampilan awal. Menyala: sentuh untuk melepas. Mati: sentuh membuka jendela pilih peran, yang lalu menyalakannya.
   const IKON_NAV = 'inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-white/10'
   const tombolBintang = `<button data-aksi="bintang" aria-pressed="${jadiAwal}" class="${IKON_NAV} ${jadiAwal ? 'text-kuning' : 'text-white/75'}" aria-label="${jadiAwal ? 'Tampilan awal aktif, sentuh untuk melepas' : 'Atur tampilan awal: pilih peran'}" title="${jadiAwal ? `Tampilan awal aktif (${esc(namaAwal)}). Sentuh untuk melepas.` : 'Atur tampilan awal: pilih peran'}"><svg viewBox="0 0 24 24" width="19" height="19" fill="${jadiAwal ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/></svg></button>`;
@@ -825,7 +835,7 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
   const pekanLain = seninPekan(k.tanggal, n) !== seninPekan(hariKerjaTerdekat(hariIni, n), n);
   const tombolKal = `<label class="${IKON_NAV} relative cursor-pointer ${pekanLain ? 'bg-white/15 text-kuning' : 'text-white/75'}" title="Lihat pekan atau tanggal lain" aria-label="Pilih tanggal"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input id="tgl" type="date" value="${k.tanggal}" class="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Pilih tanggal"></label>`;
   const kembaliPekan = pekanLain ? `<button data-aksi="hariIni" class="pk-btn !h-9 !px-2.5 text-xs text-navy-700">${denganIkon('pekanIni', `${esc(rentangPekan)} · kembali ke pekan ini`, 14)}</button>` : '';
-  const navTab = `<nav class="bg-navy-800"><div class="mx-auto flex ${LEBAR_ISI} items-center px-2 sm:px-6"><div class="flex min-w-0 flex-1 overflow-x-auto" role="tablist" aria-label="Tampilan jadwal">${segTab('semua', 'Semua')}${segTab('rombel', 'Kelas')}${segTab('guru', 'Guru')}${segTab('ruang', 'Ruang')}${segTab('kalender', 'Kalender')}</div>${kalender ? '' : `<div class="flex shrink-0 items-center gap-0.5 pl-1">${tombolKal}${tombolBintang}</div>`}</div></nav>`;
+  const navTab = `<nav class="bg-navy-800"><div class="mx-auto flex ${LEBAR_ISI} items-center px-2 sm:px-6"><div class="flex min-w-0 flex-1 overflow-x-auto" role="tablist" aria-label="Tampilan jadwal">${segTab('semua', 'Semua')}${segTab('rombel', 'Kelas')}${segTab('guru', 'Guru')}${segTab('ruang', 'Ruang')}${segTab('kalender', 'Kalender')}</div><div class="flex shrink-0 items-center gap-0.5 pl-1">${kalender ? '' : tombolKal}${tombolBintang}</div></div></nav>`;
   const judulTgl = k.tata === 'hari' && !k.semuaHari ? `${NAMA_HARI[hariPekan(k.tanggal)] ?? ''}, ${tglPanjang(k.tanggal)}` : rentangPekan;
   const barisPilih = `<div class="flex items-center gap-1.5">${semuaKhusus ? '' : panah('sebelumnya', '‹', `${NAMA_MODE[mode]} sebelumnya`)}<button type="button" id="pilih" data-aksi="pemilihBuka" class="pk-isian flex min-w-0 flex-1 items-center gap-2 py-2.5 text-left" aria-haspopup="dialog" aria-label="Pilih ${NAMA_MODE[mode]} (sekarang: ${esc(labelDipilih)})"><span class="min-w-0 flex-1 truncate font-semibold">${esc(labelDipilih)}</span><span class="shrink-0 text-xs text-abu" aria-hidden="true">Ganti ▾</span></button>${semuaKhusus ? '' : panah('berikutnya', '›', `${NAMA_MODE[mode]} berikutnya`)}</div>`;
   const kontrol = kalender || k.tab === 'semua'
@@ -1162,6 +1172,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   };
   /** Sebutan halaman yang sedang tampil untuk jendela bintang. */
   const namaHalaman = (): string => {
+    if (k.tab === 'kalender') return 'Kalender';
     if (k.tab === 'semua') return `Semua ${k.baris === 'rombel' ? 'kelas' : k.baris}`;
     const mode = k.tab as ModeP;
     const sebutan = mode === 'rombel' ? 'kelas' : mode;
@@ -1190,7 +1201,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         return;
       case 'ini':
         if (k.tab === 'semua') simpanAwal({ tab: 'semua', id: '', baris: k.baris, tata: 'pekan', zoom: k.zoom });
-        else if (k.tab !== 'kalender') simpanAwal({ tab: k.tab, id: k.id, tata: k.tata, zoom: k.zoom });
+        else simpanAwal({ tab: k.tab, id: k.id, tata: k.tata, zoom: k.zoom });
         tutupSambutan(false);
         gambar();
         return;
@@ -1199,7 +1210,11 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       case 'ruangTukar': sambut = { ...sambut, pilihRuang: !sambut.pilihRuang }; break;
       case 'nanti': return tutupSambutan(true);
       case 'pilih': {
-        if (d.tab === 'semua') {
+        if (d.tab === 'kalender') {
+          simpanAwal({ tab: 'kalender', id: '', tata: 'pekan', zoom: k.zoom });
+          k.tab = 'kalender';
+          k.bulan = (k.kalTgl ?? k.tanggal).slice(0, 7);
+        } else if (d.tab === 'semua') {
           const baris = d.baris as ModeP;
           if (baris === 'rombel') {
             simpanAwal({ tab: 'semua', id: '', baris, tata: 'pekan', zoom: k.zoom });
@@ -1401,8 +1416,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         break;
       case 'pasangTutup': delete k.petunjukPasang; break;
       case 'bintang': {
-        const a = bacaAwal();
-        if (a && a.tab === k.tab && (k.tab === 'semua' ? a.baris === k.baris : a.id === k.id)) {
+        if (halamanBerbintang(bacaAwal(), k)) {
           sambut = { hapus: namaHalaman() };
           gambarSambutan();
           return;

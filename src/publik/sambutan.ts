@@ -79,6 +79,7 @@ const IKON_LAIN = {
   kelas: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.5h18M9 4v16"/>'),
   guru: svg('<circle cx="9" cy="8" r="3"/><path d="M3.5 19c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/><circle cx="17" cy="9" r="2.3"/><path d="M16 13.6c2.6.2 4.5 2.4 4.5 5"/>'),
   ruang: svg('<path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5M9 10h.01M15 10h.01"/>'),
+  kalender: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
   satuRuang: svg('<path d="M4 21h16"/><path d="M6 21V4h9l3 2v15"/><circle cx="13.5" cy="12.5" r=".6" fill="currentColor"/>'),
 };
 
@@ -95,7 +96,7 @@ export function htmlSambutan(p: Proyek, s: KeadaanSambutan, otomatis: boolean): 
       <div class="my-3 flex items-center gap-2 text-xs font-semibold text-abu"><span class="h-px flex-1 bg-garis"></span>atau pilih halaman lain<span class="h-px flex-1 bg-garis"></span></div>`
       : '<p class="text-sm text-slate-600">Pilih peran Anda. Jadwal yang Anda pilih langsung tampil setiap kali halaman ini dibuka di perangkat ini.</p>';
     isi = `${ini}
-      <div class="${s.ini ? '' : 'mt-3 '}space-y-2">${kartu('siswa', 'Siswa', 'Pilih jurusan, tingkat, lalu kelas Anda')}${kartu('guru', 'Guru', 'Cari nama atau kode Anda')}${kartu('lainnya', 'Lainnya', 'Semua kelas, semua guru, semua ruang, atau satu ruang')}</div>`;
+      <div class="${s.ini ? '' : 'mt-3 '}space-y-2">${kartu('siswa', 'Siswa', 'Pilih jurusan, tingkat, lalu kelas Anda')}${kartu('guru', 'Guru', 'Cari nama atau kode Anda')}${kartu('lainnya', 'Lainnya', 'Semua kelas, guru, atau ruang, satu ruang, dan kalender')}</div>`;
   } else if (s.peran === 'siswa') {
     const rombel = p.master.rombel;
     const jurusan = [...new Set(rombel.map((r) => r.jurusan))].sort((a, b) => a.localeCompare(b));
@@ -119,7 +120,8 @@ export function htmlSambutan(p: Proyek, s: KeadaanSambutan, otomatis: boolean): 
     const kartuSemua = (baris: ModeP, ikon: string, judulK: string, sub: string) => tombolPilih(`data-tab="semua" data-baris="${baris}"`, isiKartu(ikon, judulK, sub, ekorPanah), KARTU);
     const kartuRuang = (r: Ruang) => tombolPilih(`data-tab="ruang" data-id="${esc(r.id)}"`, `<span class="block font-mono text-[13px]">${esc(r.kode)}</span><span class="block truncate text-[10px] font-normal text-abu">${esc(r.nama)}</span>`, 'w-[5.6rem] min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-center text-sm font-semibold text-tinta hover:border-navy-600 hover:bg-blue-50');
     isi = `<div class="space-y-2">${kartuSemua('rombel', IKON_LAIN.kelas, 'Semua kelas', 'Tabel jadwal semua kelas pekan ini')}${kartuSemua('guru', IKON_LAIN.guru, 'Semua guru', 'Tabel jadwal semua guru pekan ini')}${kartuSemua('ruang', IKON_LAIN.ruang, 'Semua ruang', 'Tabel pemakaian semua ruang pekan ini')}
-      <button type="button" data-sambut="ruangTukar" aria-expanded="${!!s.pilihRuang}" class="${KARTU}${s.pilihRuang ? ' !border-navy-600 !bg-blue-50' : ''}">${isiKartu(IKON_LAIN.satuRuang, 'Pilih satu ruang', 'Jadwal satu ruang saja, mis. lab atau bengkel', panahBuka(!!s.pilihRuang))}</button></div>
+      <button type="button" data-sambut="ruangTukar" aria-expanded="${!!s.pilihRuang}" class="${KARTU}${s.pilihRuang ? ' !border-navy-600 !bg-blue-50' : ''}">${isiKartu(IKON_LAIN.satuRuang, 'Pilih satu ruang', 'Jadwal satu ruang saja, mis. lab atau bengkel', panahBuka(!!s.pilihRuang))}</button>
+      ${tombolPilih('data-tab="kalender"', isiKartu(IKON_LAIN.kalender, 'Kalender', 'Kalender akademik dan agenda sekolah', ekorPanah), KARTU)}</div>
       ${s.pilihRuang ? `<div class="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">${ruang.length ? kelompokRuangHtml(ruang, kartuRuang) : '<p class="text-sm text-abu">Belum ada ruang yang dijadwalkan.</p>'}</div>` : ''}`;
   }
   const judul = !s.peran ? (s.ini ? 'Halaman bintang' : 'Selamat datang') : s.peran === 'siswa' ? 'Saya siswa' : s.peran === 'guru' ? 'Saya guru' : 'Tampilan lain';

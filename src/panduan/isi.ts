@@ -578,7 +578,7 @@ export const KATEGORI: KategoriTanya[] = [
     pembaca: 'umum',
     butir: [
       { t: 'Bagaimana melihat jadwal kelas saya?', j: 'Tab **Kelas**, lalu pilih kelas Anda.' },
-      { t: 'Bagaimana agar kelas saya langsung tampil?', j: 'Sentuh bintang **☆** di bilah tab, lalu pilih peran dan kelas. Sentuh bintang **★** untuk melepasnya (ada konfirmasi). Tersimpan di perangkat itu saja.' },
+      { t: 'Bagaimana agar kelas saya langsung tampil?', j: 'Sentuh bintang **☆** di bilah tab, lalu pilih peran dan kelas. Sentuh bintang **★** untuk melepasnya (ada konfirmasi). Tab **Kalender** juga bisa dibintangi. Tersimpan di perangkat itu saja.' },
       { t: 'Jendela "Selamat datang" muncul terus.', j: 'Pilih peran Anda. **Nanti saja** hanya menunda sampai besok.' },
       { t: 'Saya bukan siswa atau guru. Pilih apa?', j: '**Lainnya**: semua kelas, semua guru, semua ruang, atau satu ruang.' },
       { t: 'Bagaimana melihat jadwal guru tertentu?', j: 'Tab **Guru**, ketik nama atau kodenya.' },

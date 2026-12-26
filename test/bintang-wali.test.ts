@@ -33,3 +33,15 @@ describe('wali kelas & guru wali', () => {
     expect(gambar({ tab: 'ruang', tanggal: '2040-03-05' })).not.toContain(judul);
   });
 });
+
+describe('Kalender dan panah buka-tutup', () => {
+  it('tab Kalender punya bintang tanpa pemilih tanggal', () => {
+    const html = gambar({ tab: 'kalender' });
+    expect(html).toContain('data-aksi="bintang"');
+    expect(html).not.toContain('id="tgl"');
+  });
+
+  it('panah bagian wali ada di kanan judul', () => {
+    expect(gambar({})).toMatch(/Wali kelas &amp; guru wali<span[^>]*>tampilkan<\/span><span aria-hidden="true"/);
+  });
+});
