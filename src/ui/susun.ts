@@ -1,3 +1,4 @@
+import { namaKelas } from './namaKelas';
 import { aturanEfektif } from '../model/aturanKegiatan';
 import { selisihJadwal, teksSelisih } from '../mesin/selisih';
 import { ruangDiluarPrioritas, type HasilSusun, type Kemajuan } from '../mesin/solver';
@@ -167,7 +168,7 @@ export function renderSusun(k: Konteks): string {
     const pindahHtml = pindah.length
       ? `<div class="mt-3"><div class="mb-1 text-sm font-semibold">${pindah.length} beban memakai ruang di luar prioritas (${pindahJp} JP) — mohon diperiksa</div>
         <div class="max-h-60 overflow-auto rounded-lg border border-slate-200"><table class="w-full text-xs">${pindah
-          .map(({ x, b }) => `<tr class="border-t border-slate-100 first:border-0"><td class="px-2 py-1 font-semibold">${esc(rb.get(b?.rombelId ?? '') ?? '?')}</td><td class="px-2 py-1 font-mono">${esc(mp.get(b?.mapelId ?? '') ?? '?')}</td><td class="px-2 py-1 font-mono text-slate-500">${esc(gr.get(b?.guruId ?? '') ?? '?')}</td><td class="px-2 py-1 text-right">${x.jp} JP</td><td class="px-2 py-1 text-slate-600">prioritas ${esc(kodeRuang(b?.ruangPrioritas ?? []))} → dipakai ${esc(kodeRuang(x.ruangIds))}</td></tr>`)
+          .map(({ x, b }) => `<tr class="border-t border-slate-100 first:border-0"><td class="px-2 py-1 font-semibold">${namaKelas(p, rb.get(b?.rombelId ?? '') ?? '?')}</td><td class="px-2 py-1 font-mono">${esc(mp.get(b?.mapelId ?? '') ?? '?')}</td><td class="px-2 py-1 font-mono text-slate-500">${esc(gr.get(b?.guruId ?? '') ?? '?')}</td><td class="px-2 py-1 text-right">${x.jp} JP</td><td class="px-2 py-1 text-slate-600">prioritas ${esc(kodeRuang(b?.ruangPrioritas ?? []))} → dipakai ${esc(kodeRuang(x.ruangIds))}</td></tr>`)
           .join('')}</table></div></div>`
       : '';
     const baris = h.sisa
@@ -181,7 +182,7 @@ export function renderSusun(k: Konteks): string {
     const sisa = baris.length
       ? `<div class="mt-3"><div class="mb-1 text-sm font-semibold">${baris.length} beban belum penuh (${h.total - h.terjadwal} JP) — perlu keputusan Anda</div>
         <div class="max-h-80 overflow-auto rounded-lg border border-slate-200"><table class="w-full text-xs">${baris
-          .map(({ s, b }) => `<tr class="border-t border-slate-100 first:border-0"><td class="px-2 py-1 font-semibold">${esc(rb.get(b?.rombelId ?? '') ?? '?')}</td><td class="px-2 py-1 font-mono">${esc(mp.get(b?.mapelId ?? '') ?? '?')}</td><td class="px-2 py-1 font-mono text-slate-500">${esc(gr.get(b?.guruId ?? '') ?? '?')}</td><td class="px-2 py-1 text-right">${s.jpSisa} JP</td><td class="px-2 py-1 text-slate-600">${esc(s.alasan)}</td></tr>`)
+          .map(({ s, b }) => `<tr class="border-t border-slate-100 first:border-0"><td class="px-2 py-1 font-semibold">${namaKelas(p, rb.get(b?.rombelId ?? '') ?? '?')}</td><td class="px-2 py-1 font-mono">${esc(mp.get(b?.mapelId ?? '') ?? '?')}</td><td class="px-2 py-1 font-mono text-slate-500">${esc(gr.get(b?.guruId ?? '') ?? '?')}</td><td class="px-2 py-1 text-right">${s.jpSisa} JP</td><td class="px-2 py-1 text-slate-600">${esc(s.alasan)}</td></tr>`)
           .join('')}</table></div></div>`
       : '<div class="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Semua JP tertempatkan.</div>';
     bagian += `<div class="mt-5 rounded-xl border border-slate-200 p-4">

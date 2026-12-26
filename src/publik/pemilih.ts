@@ -1,6 +1,7 @@
 // Jendela pemilih kelas/guru/ruang (pengganti daftar tarik-turun): kartu berkelompok yang dipilih sekali sentuh.
 // Kelas per tingkat, ruang per jenis (dengan penanda jenis dari Master Data), guru dengan saringan huruf awal dan pencarian.
 
+import { namaKelas } from '../ui/namaKelas';
 import { denganIkon } from '../ui/ikon';
 import type { Proyek } from '../model/tipe';
 import { ruangDijadwalkan } from '../model/ruang';
@@ -58,7 +59,7 @@ export function htmlPemilih(p: Proyek, s: KeadaanPemilih, idAktif: string): stri
       if (!rombel.length) return '';
       const jurusan = [...new Set(rombel.map((r) => r.jurusan))].sort((a, b) => a.localeCompare(b));
       return `${judul(`Kelas ${t}`)}${jurusan
-        .map((j) => baris(j, `Jurusan ${j}`, rombel.filter((r) => r.jurusan === j).sort((a, b) => a.nomor - b.nomor).map((r) => kartu(r.id, r.id === idAktif, `${esc(r.jurusan)} ${r.nomor}`, r.kode, 'w-[4.6rem]')).join('')))
+        .map((j) => baris(j, `Jurusan ${j}`, rombel.filter((r) => r.jurusan === j).sort((a, b) => a.nomor - b.nomor).map((r) => kartu(r.id, r.id === idAktif, namaKelas(p, `${r.jurusan} ${r.nomor}`, r.id), r.kode, 'w-[4.6rem]')).join('')))
         .join('')}`;
     }).join('');
   } else if (s.mode === 'ruang') {

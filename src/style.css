@@ -47,6 +47,7 @@ body {
 }
 
 /* Komponen halaman publik */
+.pk-kls { display: inline-block; max-width: 100%; border-radius: 0.25rem; padding: 0 0.3rem; white-space: nowrap; }
 .pk-seg { display: inline-flex; overflow: hidden; border-radius: 0.5rem; border: 1px solid var(--color-garis); background: #fff; }
 .pk-seg > button { padding: 0.45rem 0.8rem; font-size: 0.8125rem; font-weight: 600; line-height: 1.25rem; color: var(--color-abu); white-space: nowrap; }
 .pk-seg > button + button { border-left: 1px solid var(--color-garis); }

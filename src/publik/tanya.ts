@@ -52,6 +52,8 @@ export interface HariJawab {
 export interface Butir {
   judul: string;
   rinci?: string;
+  /** id kelas bila `rinci` berupa nama kelas (ditampilkan berwarna) */
+  kelas?: string;
 }
 
 export interface Jawaban {
@@ -463,7 +465,7 @@ function jawabanWali(p: Proyek, kelas: Ditemukan[], guru: Ditemukan[], kini: Kin
       return { judul: e.nama, status: peran.waliDi.length || peran.guruWaliDi.length ? 'ada' : 'kosong', baris: [], butir: [{ judul: daftar(peran.waliDi), rinci: 'Wali kelas di' }, { judul: daftar(peran.guruWaliDi), rinci: 'Guru wali di' }], tautan: { label: `Buka jadwal ${e.nama}`, tab: 'guru', id: e.id, tanggal: kini.tanggal } };
     });
   }
-  const butir = daftarEntitasP(p, 'rombel').map((e) => ({ judul: waliKelasRombel(p, p.master.rombel.find((r) => r.id === e.id)!)?.nama ?? 'Belum diisi', rinci: e.label }));
+  const butir = daftarEntitasP(p, 'rombel').map((e) => ({ judul: waliKelasRombel(p, p.master.rombel.find((r) => r.id === e.id)!)?.nama ?? 'Belum diisi', rinci: e.label, kelas: e.id }));
   return [{ judul: 'Wali kelas', status: 'ada', baris: [], butir }];
 }
 

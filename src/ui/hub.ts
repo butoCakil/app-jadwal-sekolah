@@ -1,5 +1,6 @@
 // Halaman inti "Periode & Jadwal": pohon semester (induk) dan kegiatan di dalamnya, dengan sub-tab Info, Kelas, Beban, Grid.
 
+import { namaKelas } from './namaKelas';
 import { selesaikanAkses } from '../model/akses';
 import { ubahSel } from '../model/petaAkses';
 import { ruangDijadwalkan } from '../model/ruang';
@@ -341,7 +342,7 @@ function kelasInduk(k: Konteks, sem: Semester | undefined): string {
     const off = tdk.has(r.id);
     const jp = jpRombel(beban.filter((b) => b.rombelId === r.id));
     const slot = reg?.slots.filter((s) => rb.get(s.bebanId) === r.id).length ?? 0;
-    return `<tr class="border-t border-slate-100"><td class="px-2 py-1.5 font-medium">${esc(r.kode)}</td>
+    return `<tr class="border-t border-slate-100"><td class="px-2 py-1.5 font-medium">${namaKelas(k.p, r.kode)}</td>
       <td class="px-2 py-1.5"><div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs">${segmen(!off, 'Aktif', 'kelasInduk', r.id, 'aktif')}${segmen(off, 'Tidak di sekolah', 'kelasInduk', r.id, 'off')}</div></td>
       <td class="px-2 py-1.5 text-xs text-slate-500">${off ? (sem ? pilihAlasan(r, sem.alasanKelas?.[r.id], sem.keteranganTingkat?.[r.tingkat], alasanOpsi, data) : '—') : `${slot} dari ${jp} JP terjadwal`}</td></tr>`;
   };
@@ -470,7 +471,7 @@ function kelasKegiatan(k: Konteks, g: Kegiatan): string {
       : '';
     const cekTanpa = off || sekolah ? '' : `<label class="flex items-center gap-1 whitespace-nowrap text-xs text-slate-600" title="Belajar tanpa ruang (mis. daring): jadwalnya tidak dilaporkan belum punya ruang"><input type="checkbox" data-aksi="tanpaRuangKelas" data-keg="${esc(g.id)}" data-id="${esc(r.id)}" ${tanpa.has(r.id) ? 'checked' : ''}>tanpa ruang</label>`;
     const latar = sekolah ? 'bg-teal-50/60' : khusus && !off ? 'bg-amber-50/60' : '';
-    return `<tr class="border-t border-slate-100 ${latar}"><td class="w-28 px-2 py-1.5 font-medium">${esc(r.kode)}</td>
+    return `<tr class="border-t border-slate-100 ${latar}"><td class="w-28 px-2 py-1.5 font-medium">${namaKelas(k.p, r.kode)}</td>
       <td class="px-2 py-1.5"><div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs">${tombol}</div></td>
       <td class="px-2 py-1.5 text-xs text-slate-500">${ket}</td><td class="px-2 py-1.5">${cekTanpa}</td><td class="whitespace-nowrap px-2 py-1.5 text-right">${aksiLain}</td></tr>`;
   };

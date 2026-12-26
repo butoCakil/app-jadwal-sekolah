@@ -262,7 +262,7 @@ Cara cepat: [[Master Data › Data]] › **Buat semester baru dari draf ini** me
     isi: `![Daftar kegiatan di bawah semester induk](admin-periode.jpg)
 ![Skema & Kalender: kalender akademik](admin-kalender.jpg)
 
-**Warna kolom kelas**: di [[Master Data › Rombel]] pilih warna menurut tingkat atau jurusan, gaya Penuh, Gradasi, atau Palet (garis warna). Sentuh kelompok untuk membuka pemilih warna (pilihan cepat serta penggeser Rona, Saturasi, Terang yang mulai dari warna tersimpan). Memilih Tanpa warna hanya mematikan; warnanya tetap diingat. Dipakai pada tabel semua kelas di halaman publik dan PDF rekap; publik berubah setelah Terapkan. Bisa juga lewat Asisten.
+**Warna kolom kelas**: di [[Master Data › Rombel]] pilih warna menurut tingkat atau jurusan, gaya Penuh, Gradasi, atau Palet (garis warna). Sentuh kelompok untuk membuka pemilih warna (pilihan cepat serta penggeser Rona, Saturasi, Terang yang mulai dari warna tersimpan). Memilih Tanpa warna hanya mematikan; warnanya tetap diingat. Warna ikut di mana pun nama kelas tampil di layar (tabel jadwal, pemilih, wali kelas, pengampu, penugasan, beban, grid admin) dan pada PDF rekap; publik berubah setelah Terapkan. Bisa juga lewat Asisten.
 
 **Kalender pendidikan (kaldik)**: di [[Skema & Kalender › Kalender akademik & periode]] ada kartu untuk mengunggah kaldik asli (PDF, JPG, PNG; maksimal 8 MB; perlu token GitHub) dan mengisi hari/minggu efektif (HEB/MEB) per bulan per tingkat. Sensor NIP dan tanda tangan sebelum mengunggah karena repo publik. **Versi aplikasi** dibuat otomatis dari daftar kegiatan; hari efektif hanya tampil bila diisi. Publik berubah setelah Terapkan. Lewat Asisten: lampirkan berkas lalu minta memasangnya sebagai kaldik asli, atau minta mengisi hari efektif.
 
@@ -537,6 +537,8 @@ Asisten tidak pernah menulis jadwal langsung: usulannya diperiksa kode dulu, lal
     ringkas: 'Guru, mapel, rombel, ruang, akses, penugasan, aturan, identitas, data.',
     pembaca: 'admin',
     isi: `![Master Data, tab Mapel & elemen](admin-master.jpg)
+
+Daftar Guru, Mapel, Penugasan guru, Beban, dan kartu Pengampu dikelompokkan menurut kategori mapel (Normatif, Adaptif, Produktif …). Kategori guru ditentukan hanya dari **Mapel yang diampu**; tanpa isian masuk Belum dikategorikan, dan guru dengan lebih dari satu kategori ditaruh di kategori pertama.
 
 Sub-tab di [[Master Data]] (di HP tampil sebagai tombol berpetak, semuanya terlihat tanpa digeser):
 

@@ -1,4 +1,7 @@
-import type { Beban } from '../model/tipe';
+import { BELUM_DIKATEGORIKAN } from '../model/kategoriMapel';
+import { grupUtamaGuru, grupUtamaMapel, optgroupGrup, perGrup } from '../model/kategoriGuru';
+import { gayaKelas, namaKelas } from './namaKelas';
+import type { Beban, Mapel } from '../model/tipe';
 import { warnaMapel, esc, opsi } from './util';
 import { ringkasKode, tombolPemilih } from './pemilih';
 import type { Guru, Proyek } from '../model/tipe';
@@ -29,10 +32,14 @@ export function opsiGuru(p: Proyek, mapelId: string, terpilih: string, kosong?: 
   const label = (g: Guru) => `${g.kode} · ${g.nama}`;
   const awal = kosong !== undefined ? `<option value="">${esc(kosong)}</option>` : '';
   const ampu = mapelId ? p.master.guru.filter(cocok) : [];
-  if (ampu.length === 0) return awal + opsi(p.master.guru, terpilih, (g) => g.id, label);
+  if (ampu.length === 0) return awal + optgroupGrup(p, p.master.guru, (g) => grupUtamaGuru(p, g), (isi) => opsi(isi, terpilih, (g) => g.id, label), esc);
   const lain = p.master.guru.filter((g) => !cocok(g));
   return `${awal}<optgroup label="Mengampu ${esc(mapel?.kode ?? '')}">${opsi(ampu, terpilih, (g) => g.id, label)}</optgroup><optgroup label="Guru lain">${opsi(lain, terpilih, (g) => g.id, label)}</optgroup>`;
 }
+
+/** Pilihan mapel dikelompokkan menurut kategori. */
+export const opsiMapel = (p: Proyek, terpilih: string, label: (m: Mapel) => string): string =>
+  optgroupGrup(p, p.master.mapel, (m) => grupUtamaMapel(p, m), (isi) => opsi(isi, terpilih, (m) => m.id, label), esc);
 
 /** Tanda asal beban dalam kegiatan model warisan: dari induk, diubah khusus kegiatan, atau tambahan kegiatan. */
 function tandaKhusus(k: Konteks, b: Beban): string {
@@ -157,7 +164,7 @@ function barisBeban(k: Konteks, b: Beban): string {
     : '<span class="text-slate-400">otomatis</span>';
   return `<div class="grid items-center gap-1.5 border-b border-slate-100 px-1 py-1 ${aktif ? 'bg-sky-50' : 'hover:bg-slate-50'}" style="${KOLOM_BEBAN}" data-baris-beban="${esc(b.id)}">
     <i class="block h-7 w-1 rounded" style="background:${w.garis}"></i>
-    <select class="isian-tipis min-w-0" data-aksi="bf" data-f="mapelId" data-id="${esc(b.id)}" title="Ganti mapel">${opsi(p.master.mapel, b.mapelId, (m) => m.id, (m) => `${m.induk ? '↳ ' : ''}${m.kode} · ${m.nama}`)}</select>
+    <select class="isian-tipis min-w-0" data-aksi="bf" data-f="mapelId" data-id="${esc(b.id)}" title="Ganti mapel">${opsiMapel(p, b.mapelId, (m) => `${m.induk ? '↳ ' : ''}${m.kode} · ${m.nama}`)}</select>
     <select class="isian-tipis min-w-0" data-aksi="bf" data-f="guruId" data-id="${esc(b.id)}" title="Ganti guru">${opsiGuru(p, b.mapelId, b.guruId)}</select>
     <input type="number" min="0" class="isian w-14 !px-1 text-center" value="${b.jp}" data-aksi="bf" data-f="jp" data-id="${esc(b.id)}" title="JP per pekan">
     <div class="relative" data-beban-pop><button class="flex w-full items-center justify-between gap-1 rounded-md border ${b.pola?.length ? 'border-slate-300' : 'border-dashed border-slate-300'} bg-white px-2 py-1 text-left text-sm" data-aksi="bebanPopPola" data-id="${esc(b.id)}" title="${esc(st?.teks ?? 'Pola pertemuan: kosong = penyusun memecah sendiri')}">${tPola}<span class="text-[10px] text-slate-400">▾</span></button>${pop === 'pola' ? popPola(k, b) : ''}</div>
@@ -252,7 +259,7 @@ function tabRombel(k: Konteks, aktif: string): string {
     const pilih = r.id === aktif;
     const g = fokusInduk(k.ui.fokus) ? undefined : k.turunan.periode;
     const khusus = !!g && modelWarisan(g) && terdampak(g, r.id) && !tdkAktif;
-    return `<button data-aksi="bebanTab" data-id="${esc(r.id)}" class="shrink-0 rounded-md border px-2 py-0.5 text-xs font-medium ${khusus ? 'underline decoration-amber-500 decoration-2 underline-offset-2' : ''} ${pilih ? 'border-navy-600 bg-navy-600 text-white' : `border-slate-200 bg-slate-50 hover:bg-slate-100 ${tdkAktif ? 'text-slate-400' : 'text-slate-700'}`}" title="${esc(r.kode)} · ${total} JP${tdkAktif ? ' · tidak aktif' : ''}${khusus ? ' · beban/jadwal khusus kegiatan ini' : ''}">${esc(String(r.nomor))}</button>`;
+    return `<button data-aksi="bebanTab" data-id="${esc(r.id)}" class="shrink-0 rounded-md border px-2 py-0.5 text-xs font-medium ${khusus ? 'underline decoration-amber-500 decoration-2 underline-offset-2' : ''} ${pilih ? 'border-navy-600 bg-navy-600 text-white' : `border-slate-200 bg-slate-50 hover:bg-slate-100 ${tdkAktif ? 'text-slate-400' : 'text-slate-700'}`}" ${pilih || !gayaKelas(p, r.id, true) ? '' : `style="${gayaKelas(p, r.id, true)}"`} title="${esc(r.kode)} · ${total} JP${tdkAktif ? ' · tidak aktif' : ''}${khusus ? ' · beban/jadwal khusus kegiatan ini' : ''}">${esc(String(r.nomor))}</button>`;
   };
   const baris = (['X', 'XI', 'XII'] as const)
     .map((tingkat) => {
@@ -269,7 +276,7 @@ function tabRombel(k: Konteks, aktif: string): string {
   const sesudah = idx >= 0 && idx < urut.length - 1 ? urut[idx + 1] : undefined;
   const panah = (arah: -1 | 1, tujuan: typeof r | undefined, simbol: string) =>
     `<button class="tombol !px-2" data-aksi="bebanGeser" data-arah="${arah}" ${tujuan ? `title="${esc(tujuan.kode)}"` : 'disabled'}>${simbol}</button>`;
-  return `<div class="kartu mb-3 p-2.5"><div class="mb-2 flex items-center gap-2">${panah(-1, sebelum, '◀')}<span class="min-w-24 text-center text-sm font-semibold">${r ? esc(r.kode) : '—'}</span>${panah(1, sesudah, '▶')}<span class="text-[11px] text-slate-400">klik nomor rombel atau gunakan panah</span></div>
+  return `<div class="kartu mb-3 p-2.5"><div class="mb-2 flex items-center gap-2">${panah(-1, sebelum, '◀')}<span class="min-w-24 text-center text-sm font-semibold">${r ? namaKelas(p, r.kode) : '—'}</span>${panah(1, sesudah, '▶')}<span class="text-[11px] text-slate-400">klik nomor rombel atau gunakan panah</span></div>
     <div class="space-y-1">${baris}</div></div>`;
 }
 
@@ -285,14 +292,14 @@ export function renderBeban(k: Konteks): string {
         const jadi = daftar.filter((b) => !b.nonTatapMuka).reduce((a, b) => a + Math.min(b.jp, k.turunan.slots.filter((s) => s.bebanId === b.id).length), 0);
         const ket = r.jpButuh !== undefined ? ` · data sumber: ${r.jpButuh} JP${r.jpButuh !== total ? ` <span class="text-red-600">(selisih ${total - r.jpButuh >= 0 ? '+' : ''}${total - r.jpButuh})</span>` : ''}` : '';
         const nonaktif = k.turunan.rombelTidakAktif.has(r.id) ? ' <span class="lencana bg-amber-100 text-amber-800">tidak aktif pada tanggal acuan (mis. PKL)</span>' : '';
-        return `<div class="kartu p-3"><div class="mb-2 flex flex-wrap items-baseline gap-2"><h3 class="text-base font-semibold">${esc(r.kode)}</h3>
+        return `<div class="kartu p-3"><div class="mb-2 flex flex-wrap items-baseline gap-2"><h3 class="text-base font-semibold">${namaKelas(p, r.kode)}</h3>
         <span class="text-sm text-slate-500">Beban ${total} JP · terjadwal ${jadi}${ket} · tersimpan otomatis</span>${nonaktif}</div>
         <div class="overflow-x-auto pb-1"><div class="min-w-[780px]">
           <div class="grid items-end gap-1.5 border-b border-slate-200 px-1 pb-1 text-[11px] font-semibold text-slate-500" style="${KOLOM_BEBAN}"><span></span><span class="px-1.5">Mapel</span><span class="px-1.5">Guru</span><span class="text-center">JP</span><span>Pola pertemuan</span><span>Terjadwal</span><span>Lainnya</span><span></span></div>
-          ${daftar.map((b) => barisBeban(k, b)).join('') || '<div class="px-2 py-3 text-sm text-slate-500">Belum ada beban.</div>'}
+          ${perGrup(p, daftar, (b) => { const m = p.master.mapel.find((x) => x.id === b.mapelId); return m ? grupUtamaMapel(p, m) : BELUM_DIKATEGORIKAN; }).map((g) => `<div class="px-1 pt-2 text-[11px] font-bold text-navy-800">${esc(g.nama)}</div>${g.isi.map((b) => barisBeban(k, b)).join('')}`).join('') || '<div class="px-2 py-3 text-sm text-slate-500">Belum ada beban.</div>'}
           <div class="grid items-center gap-1.5 rounded-b-lg bg-slate-50 px-1 py-1.5" style="${KOLOM_BEBAN}" data-form="${esc(r.id)}">
             <span class="text-center text-slate-400">+</span>
-            <select class="isian min-w-0" data-nb="mapel">${opsi(p.master.mapel, '', (m) => m.id, (m) => `${m.induk ? '↳ ' : ''}${m.kode} · ${m.nama}`, '— mapel baru —')}</select>
+            <select class="isian min-w-0" data-nb="mapel"><option value="">— mapel baru —</option>${opsiMapel(p, '', (m) => `${m.induk ? '↳ ' : ''}${m.kode} · ${m.nama}`)}</select>
             <select class="isian min-w-0" data-nb="guru">${opsiGuru(p, '', '', '— guru —')}</select>
             <input type="number" min="0" value="2" class="isian w-14 !px-1 text-center" data-nb="jp" title="JP per pekan">
             <button class="tombol-utama col-span-2 justify-center !py-1" data-aksi="bebanTambah" data-rombel="${esc(r.id)}">+ Tambah beban</button>
@@ -336,7 +343,7 @@ export function renderBeban(k: Konteks): string {
     <div class="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1fr)_300px]"><div class="min-w-0 space-y-3">${kartu || '<div class="kartu p-6 text-center text-sm text-slate-500">Belum ada rombel. Tambahkan di Master Data.</div>'}</div>
     ${detail ? panelDetail(k, detail) : `<aside class="kartu h-fit min-w-0 p-3"><div class="mb-2 text-sm font-semibold">Rekap JP per guru</div>
       <table class="w-full text-sm"><thead class="text-left text-xs text-slate-500"><tr><th>Guru</th><th class="text-right">JP</th><th class="text-right">Non-tatap</th><th class="text-right">Rombel</th></tr></thead>
-      <tbody>${guruRekap.map((x) => `<tr class="border-t border-slate-100"><td class="py-1">${esc(x.g.kode)} · ${esc(x.g.nama)}</td><td class="text-right font-semibold">${x.tatap}</td><td class="text-right text-slate-500">${x.non || ''}</td><td class="text-right text-slate-500">${x.rombel}</td></tr>`).join('') || '<tr><td colspan="4" class="py-2 text-slate-500">Belum ada.</td></tr>'}</tbody></table></aside>`}</div>${dlg}`;
+      <tbody>${perGrup(p, guruRekap, (x) => grupUtamaGuru(p, x.g)).map((gr) => `<tr><th colspan="4" class="pt-2 text-left text-[11px] font-bold text-navy-800">${esc(gr.nama)}</th></tr>${gr.isi.map((x) => `<tr class="border-t border-slate-100"><td class="py-1">${esc(x.g.kode)} · ${esc(x.g.nama)}</td><td class="text-right font-semibold">${x.tatap}</td><td class="text-right text-slate-500">${x.non || ''}</td><td class="text-right text-slate-500">${x.rombel}</td></tr>`).join('')}`).join('') || '<tr><td colspan="4" class="py-2 text-slate-500">Belum ada.</td></tr>'}</tbody></table></aside>`}</div>${dlg}`;
 }
 
 export function klikBeban(k: Konteks, el: HTMLElement): boolean {

@@ -4,7 +4,9 @@ import { KATEGORI_BAWAAN, kategoriRuang } from '../model/ruang';
 import { denahHtml } from './denahHtml';
 import { denahEfektif } from '../model/denah';
 import { KATEGORI_MAPEL_BAWAAN, kategoriMapel } from '../model/kategoriMapel';
-import type { Mapel, Proyek } from '../model/tipe';
+import { grupUtamaGuru, grupUtamaMapel, perGrup } from '../model/kategoriGuru';
+import { gayaKelas } from './namaKelas';
+import type { Mapel, Proyek, Guru } from '../model/tipe';
 import { kodeGuruBerikut, usulKodeMapel } from '../model/kode';
 import { renderDataTab } from './dataset';
 import { renderPetaRuang } from './petaRuang';
@@ -114,6 +116,7 @@ function urutTampil(p: Proyek, t: Tabel): Baris[] {
 function sel(p: Proyek, t: Tabel, baris: Baris, c: Kolom): string {
   const nilai = baris[c.f];
   const attr = `data-aksi="mf" data-t="${t}" data-id="${esc(baris.id)}" data-f="${c.f}"`;
+  const warna = t === 'rombel' && c.f === 'kode' ? gayaKelas(p, baris.id) : '';
   if (c.tipe === 'cek') return `<input type="checkbox" ${(nilai ?? c.bawaan) ? 'checked' : ''} ${attr}>`;
   if (c.tipe === 'banyak') return tombolPemilih(c.sasaran as 'guruMapel', baris.id, c.ringkas?.(p, baris) ?? '', 'Semua / belum diatur', 'w-full');
   if (c.tipe === 'pilih') {
@@ -123,7 +126,7 @@ function sel(p: Proyek, t: Tabel, baris: Baris, c: Kolom): string {
   if (c.tipe === 'kategori') return `<input class="isian w-full" list="daftarKategori${t === 'mapel' ? 'Mapel' : ''}" placeholder="${esc(t === 'mapel' ? kategoriMapel(baris as never, p.master.mapel) : kategoriRuang(baris as never))}" value="${esc(nilai === undefined ? '' : String(nilai))}" ${attr}>`;
   if (c.f === 'jenisRuang') return `<input class="isian w-full" placeholder="bawaan" value="${esc(Array.isArray(nilai) ? nilai.join(', ') : '')}" ${attr}>`;
   const indukTebal = t === 'mapel' && c.f === 'nama' && (baris as unknown as Mapel).induk ? 'ml-4 w-[calc(100%-1rem)]' : 'w-full';
-  return `<input class="isian ${indukTebal}" ${c.tipe === 'angka' ? 'type="number" min="0"' : ''} value="${esc(nilai === undefined ? '' : String(nilai))}" ${attr}>`;
+  return `<input class="isian ${indukTebal}" ${warna ? `style="${warna}"` : ''} ${c.tipe === 'angka' ? 'type="number" min="0"' : ''} value="${esc(nilai === undefined ? '' : String(nilai))}" ${attr}>`;
 }
 
 function kartuTabel(k: Konteks, t: Tabel): string {
@@ -134,12 +137,16 @@ function kartuTabel(k: Konteks, t: Tabel): string {
   const rows = urutTampil(p, t);
   const kategori = t === 'ruang' ? `<datalist id="daftarKategori">${[...new Set([...KATEGORI_BAWAAN, ...p.master.ruang.map(kategoriRuang)])].map((x) => `<option value="${esc(x)}">`).join('')}</datalist>` : '';
   const kategoriM = t === 'mapel' ? `<datalist id="daftarKategoriMapel">${[...new Set([...KATEGORI_MAPEL_BAWAAN, ...p.master.rombel.map((r) => `Jurusan ${r.jurusan}`), ...p.master.mapel.map((m) => kategoriMapel(m, p.master.mapel))])].map((x) => `<option value="${esc(x)}">`).join('')}</datalist>` : '';
+  const isiBaris = (b: Baris): string => `<div class="grid grid-cols-[repeat(6,minmax(0,1fr))_2rem] items-end gap-x-1.5 gap-y-1.5 rounded-lg border border-slate-200 p-2 sm:flex sm:items-center sm:gap-2 sm:rounded-none sm:border-0 sm:p-0">${kol.map((c) => `<div class="min-w-0 ${c.hp} ${c.tipe === 'cek' ? 'flex flex-row-reverse items-center justify-end gap-2 sm:block' : ''} ${c.lebar}"><div class="${c.tipe === 'cek' ? '' : 'mb-0.5'} text-[10px] font-medium leading-tight text-slate-500 sm:hidden">${c.judul}</div>${sel(p, t, b, c)}</div>`).join('')}<button class="col-start-7 row-start-1 grid h-9 w-8 shrink-0 place-items-center self-end rounded text-base text-red-600 hover:bg-red-50 sm:h-8 sm:self-auto" data-aksi="mhapus" data-t="${t}" data-id="${esc(b.id)}" title="Hapus" aria-label="Hapus"><span>✕</span></button></div>`;
+  // guru dan mapel dikelompokkan menurut kategori, sama dengan keterangan di halaman publik
+  const kelompok = t === 'guru' ? perGrup(p, rows, (b) => grupUtamaGuru(p, b as unknown as Guru))
+    : t === 'mapel' ? perGrup(p, rows, (b) => grupUtamaMapel(p, b as unknown as Mapel)) : [{ nama: '', isi: rows }];
   return `<div class="kartu p-3"><div class="mb-1 flex items-baseline gap-2"><h3 class="text-base font-semibold">${JUDUL[t]}</h3><span class="text-xs text-slate-500">${rows.length} data</span></div>
     <div class="mb-2 text-xs text-slate-500">${KETERANGAN[t]}</div>${kategori}${kategoriM}
     ${t === 'ruang' ? `<details class="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-2"><summary class="cursor-pointer select-none text-sm font-semibold text-slate-700">Denah sekolah dan ruang per gedung</summary><div class="mt-2">${denahHtml(p.master.ruang, undefined, false, true, '', denahEfektif(p))}</div></details>` : ''}
     <div class="space-y-2 pb-1 sm:space-y-1.5 sm:overflow-x-auto">
       <div class="hidden gap-2 text-[11px] font-medium text-slate-500 sm:flex">${kol.map((c) => `<div class="${c.lebar}">${c.judul}</div>`).join('')}<div class="w-8"></div></div>
-      ${rows.map((b) => `<div class="grid grid-cols-[repeat(6,minmax(0,1fr))_2rem] items-end gap-x-1.5 gap-y-1.5 rounded-lg border border-slate-200 p-2 sm:flex sm:items-center sm:gap-2 sm:rounded-none sm:border-0 sm:p-0">${kol.map((c) => `<div class="min-w-0 ${c.hp} ${c.tipe === 'cek' ? 'flex flex-row-reverse items-center justify-end gap-2 sm:block' : ''} ${c.lebar}"><div class="${c.tipe === 'cek' ? '' : 'mb-0.5'} text-[10px] font-medium leading-tight text-slate-500 sm:hidden">${c.judul}</div>${sel(p, t, b, c)}</div>`).join('')}<button class="col-start-7 row-start-1 grid h-9 w-8 shrink-0 place-items-center self-end rounded text-base text-red-600 hover:bg-red-50 sm:h-8 sm:self-auto" data-aksi="mhapus" data-t="${t}" data-id="${esc(b.id)}" title="Hapus" aria-label="Hapus"><span>✕</span></button></div>`).join('')}
+      ${kelompok.map((g) => `${g.nama ? `<div class="pt-2 text-xs font-bold text-navy-800">${esc(g.nama)} <span class="font-normal text-slate-500">${g.isi.length}</span></div>` : ''}${g.isi.map(isiBaris).join('')}`).join('')}
     </div>
     <button class="tombol mt-3" data-aksi="mtambah" data-t="${t}">+ Tambah</button></div>`;
 }

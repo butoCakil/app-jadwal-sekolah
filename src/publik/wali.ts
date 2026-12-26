@@ -1,3 +1,4 @@
+import { gayaKelas, namaKelas } from '../ui/namaKelas';
 import type { Guru, Proyek, Rombel } from '../model/tipe';
 import { guruWaliRombel, peranWali, waliKelasRombel } from '../model/wali';
 import { esc } from '../ui/util';
@@ -12,7 +13,7 @@ function peranLain(p: Proyek, g: Guru, kecuali?: string): string {
   const baris = ([['Wali kelas', waliDi], ['Guru wali', guruWaliDi]] as const)
     .map(([peran, rs]) => [peran, rs.filter((r) => r.id !== kecuali).map((r) => r.kode)] as const)
     .filter(([, kode]) => kode.length)
-    .map(([peran, kode]) => `<div class="flex items-start gap-2 py-0.5"><span class="w-[4.8rem] shrink-0 pt-0.5">${kecuali ? 'juga ' : ''}${kecuali ? peran.toLowerCase() : peran}</span>${daftarLencana(kode, '!mt-0 min-w-0 flex-1')}</div>`);
+    .map(([peran, kode]) => `<div class="flex items-start gap-2 py-0.5"><span class="w-[4.8rem] shrink-0 pt-0.5">${kecuali ? 'juga ' : ''}${kecuali ? peran.toLowerCase() : peran}</span>${daftarLencana(kode, '!mt-0 min-w-0 flex-1', (x) => gayaKelas(p, x))}</div>`);
   return baris.length ? `<div class="text-[11px] text-slate-500">${baris.join('')}</div>` : '';
 }
 
@@ -21,7 +22,7 @@ export function blokWaliSemua(p: Proyek, buka: boolean): string {
   if (!adaWali(p)) return '';
   const tombol = tombolLipat('Wali kelas &amp; guru wali', buka, 'data-aksi="ketToggle" data-v="w"');
   if (!buka) return `<div class="mt-2 rounded-xl border border-slate-200 bg-white px-3 py-1">${tombol}</div>`;
-  const kartu = p.master.rombel.map((r) => `<div class="overflow-hidden rounded-lg border border-slate-200"><div class="bg-slate-100 px-2.5 py-1 text-[13px] font-bold text-navy-800">${esc(r.kode)}</div>${daftarWali(p, r)}</div>`).join('');
+  const kartu = p.master.rombel.map((r) => `<div class="overflow-hidden rounded-lg border border-slate-200"><div class="bg-slate-100 px-2.5 py-1 text-[13px] font-bold text-navy-800">${namaKelas(p, r.kode)}</div>${daftarWali(p, r)}</div>`).join('');
   return `<div class="mt-2 rounded-xl border border-slate-200 bg-white px-3 pb-3 pt-1">${tombol}<div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] items-start gap-2">${kartu}</div></div>`;
 }
 

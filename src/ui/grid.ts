@@ -1,3 +1,5 @@
+import { grupUtamaGuru, perGrup } from '../model/kategoriGuru';
+import { namaKelas } from './namaKelas';
 import { ruangKegiatan } from '../model/diSekolah';
 import { berlakuPada } from '../model/kalender';
 import type { Beban, KantongItem, Proyek, Slot } from '../model/tipe';
@@ -427,8 +429,7 @@ function tabelSemua(k: Konteks, pk: Peta, entitas: { id: string; label: string }
     if (warisan && terdampak(g, id)) return ' <span class="text-[9px] font-bold text-amber-600" title="Jadwal khusus kegiatan ini">●</span>';
     return '';
   };
-  const barisHtml = entitas
-    .map((e) => {
+  const satuBaris = (e: { id: string; label: string }): string => {
       const fokus = false;
       const sel = ih
         .map((x, i) => {
@@ -486,7 +487,7 @@ function tabelSemua(k: Konteks, pk: Peta, entitas: { id: string; label: string }
                 const r = rujuk(k, pk, grup);
                 if (!r) return '';
                 if (terkunci) return `<div class="chip chip-mini opacity-50" style="--bg:${r.warna.bg};--garis:${r.warna.garis}" title="Di luar kegiatan ini (hanya dilihat). ${esc(r.judul)}"><b>${esc(r.mapel)}</b><span>${esc(r.kedua)}</span><span class="text-slate-500">${esc(r.lencana)}</span></div>`;
-                return `<div class="chip chip-mini ${r.cls}" style="--bg:${r.warna.bg};--garis:${r.warna.garis}" title="${esc(r.judul)}" data-aksi="slotDetail" data-slot="${esc(grup[0]?.id ?? '')}" ${atrSeret(s0 && blok ? bagian : grup)}><b>${esc(r.mapel)}</b><span>${esc(r.kedua)}</span><span class="text-slate-500">${esc(r.lencana)}</span>${r.tanda ? '<span class="text-red-600">⚠</span>' : r.info ? '<span class="text-sky-600" title="Diterima (keputusan lapangan)">ℹ</span>' : ''}</div>`;
+                return `<div class="chip chip-mini ${r.cls}" style="--bg:${r.warna.bg};--garis:${r.warna.garis}" title="${esc(r.judul)}" data-aksi="slotDetail" data-slot="${esc(grup[0]?.id ?? '')}" ${atrSeret(s0 && blok ? bagian : grup)}><b>${esc(r.mapel)}</b><span>${k.ui.mode === 'rombel' ? esc(r.kedua) : namaKelas(k.p, r.kedua, r.kedua, true)}</span><span class="text-slate-500">${esc(r.lencana)}</span>${r.tanda ? '<span class="text-red-600">⚠</span>' : r.info ? '<span class="text-sky-600" title="Diterima (keputusan lapangan)">ℹ</span>' : ''}</div>`;
               })
               .join('');
             out.push(`<td ${lebar > 1 ? `colspan="${lebar}"` : ''} class="sel-mx ${pertama} ${terkunci ? 'bg-slate-100/70' : ''}" ${lebar > 1 ? 'style="max-width:none;width:auto"' : ''} ${terkunci ? '' : `data-sel="1" data-hari="${i}" data-jam="${c.n}" data-baris="${esc(e.id)}"`}>${chips}</td>`);
@@ -495,9 +496,13 @@ function tabelSemua(k: Konteks, pk: Peta, entitas: { id: string; label: string }
           return out.join('');
         })
         .join('');
-      return `<tr class="border-t border-slate-200 ${fokus ? 'bg-sky-50' : ''}"><th class="label-baris ${fokus ? '!bg-sky-100' : ''}" data-aksi="fokus" data-id="${esc(e.id)}" title="Klik untuk membuka tampilan per ${NAMA_ENTITAS[k.ui.mode].per} ini" data-buka="1">${esc(e.label)}${tanda(e.id)}</th>${sel}</tr>`;
-    })
-    .join('');
+      return `<tr class="border-t border-slate-200 ${fokus ? 'bg-sky-50' : ''}"><th class="label-baris ${fokus ? '!bg-sky-100' : ''}" data-aksi="fokus" data-id="${esc(e.id)}" title="Klik untuk membuka tampilan per ${NAMA_ENTITAS[k.ui.mode].per} ini" data-buka="1">${k.ui.mode === 'rombel' ? namaKelas(k.p, e.label) : esc(e.label)}${tanda(e.id)}</th>${sel}</tr>`;
+    };
+  // baris guru dikelompokkan menurut kategori mapel
+  const petaGuru = k.ui.mode === 'guru' ? new Map(k.p.master.guru.map((x) => [x.id, x])) : null;
+  const barisHtml = petaGuru
+    ? perGrup(k.p, entitas, (e) => grupUtamaGuru(k.p, petaGuru.get(e.id)!)).map((gr) => `<tr><th class="label-baris !bg-slate-100 text-navy-800">${esc(gr.nama)}</th><td colspan="200" class="bg-slate-100"></td></tr>${gr.isi.map(satuBaris).join('')}`).join('')
+    : entitas.map(satuBaris).join('');
   return `<div class="kartu max-h-[72vh] overflow-auto" data-gulir="matriks"><table class="border-collapse">
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 bg-slate-800 px-2 text-left text-xs font-semibold text-white">${MODE.find((m) => m.id === k.ui.mode)?.label}</th>${kepala1}</tr><tr>${kepala2}</tr></thead>
     <tbody>${barisHtml}</tbody></table></div>`;

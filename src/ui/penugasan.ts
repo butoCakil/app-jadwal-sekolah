@@ -1,8 +1,11 @@
+import { BELUM_DIKATEGORIKAN } from '../model/kategoriMapel';
+import { grupUtamaGuru, perGrup } from '../model/kategoriGuru';
+import { namaKelas } from './namaKelas';
 import type { Beban, Proyek, Semester } from '../model/tipe';
 import { bebanInduk, daftarSemester, tandaBebanInduk, ubahBebanWaris } from '../model/simpul';
 import { jpRombel } from '../model/jp';
 import type { Konteks } from './konteks';
-import { opsiGuru } from './beban';
+import { opsiGuru, opsiMapel } from './beban';
 import { esc, idBaru, opsi } from './util';
 
 /**
@@ -33,7 +36,7 @@ export function renderPenugasan(k: Konteks): string {
     const r = rombel.get(b.rombelId);
     const m = mapel.get(b.mapelId);
     const tim = b.timGuruIds.map((i) => guru.get(i)?.kode ?? '?').join('+');
-    const kiri = tampil === 'guru' ? `<span class="w-24 shrink-0 font-semibold">${esc(r?.kode ?? '?')}</span><span class="w-20 shrink-0 font-mono text-xs">${esc(m?.kode ?? '?')}</span>` : `<span class="w-20 shrink-0 font-mono text-xs">${esc(m?.kode ?? '?')}</span><span class="min-w-0 flex-1 truncate text-xs text-slate-500 sm:max-w-48">${esc(m?.nama ?? '')}</span>`;
+    const kiri = tampil === 'guru' ? `<span class="w-24 shrink-0 font-semibold">${namaKelas(p, r?.kode ?? '?')}</span><span class="w-20 shrink-0 font-mono text-xs">${esc(m?.kode ?? '?')}</span>` : `<span class="w-20 shrink-0 font-mono text-xs">${esc(m?.kode ?? '?')}</span><span class="min-w-0 flex-1 truncate text-xs text-slate-500 sm:max-w-48">${esc(m?.nama ?? '')}</span>`;
     return `<div class="flex flex-wrap items-center gap-2 border-t border-slate-100 py-1 text-sm first:border-0">${kiri}
       <select class="isian !w-auto !py-0.5 text-xs" data-aksi="pnGuru" data-id="${esc(b.id)}">${opsiGuru(p, b.mapelId, b.guruId)}</select>
       <input class="isian !w-16 !py-0.5 text-xs" type="number" min="0" max="20" value="${b.jp}" data-aksi="pnJp" data-id="${esc(b.id)}" title="JP per pekan">
@@ -44,14 +47,15 @@ export function renderPenugasan(k: Konteks): string {
     const per = new Map<string, Beban[]>();
     for (const b of daftar) per.set(b.guruId, [...(per.get(b.guruId) ?? []), b]);
     const urut = [...per].sort((a, b) => (guru.get(a[0])?.nama ?? '').localeCompare(guru.get(b[0])?.nama ?? ''));
-    isi = urut
-      .map(([gid, l]) => {
+    const kartuGuru = ([gid, l]: [string, Beban[]]): string => {
         const rb = [...l].sort((a, b) => (rombel.get(a.rombelId)?.kode ?? '').localeCompare(rombel.get(b.rombelId)?.kode ?? '') || (mapel.get(a.mapelId)?.kode ?? '').localeCompare(mapel.get(b.mapelId)?.kode ?? ''));
         const jp = l.filter((x) => !x.nonTatapMuka).reduce((a, x) => a + x.jp, 0);
         const kelas = [...new Set(l.map((x) => rombel.get(x.rombelId)?.kode ?? '?'))];
         return `<details class="rounded-lg border border-slate-200" ${cari ? 'open' : ''}><summary class="flex cursor-pointer flex-wrap items-center gap-2 px-3 py-2 text-sm"><b>${esc(guru.get(gid)?.kode ?? '?')}</b><span class="min-w-0 flex-1 truncate text-slate-600">${esc(guru.get(gid)?.nama ?? '')}</span><span class="lencana bg-slate-100 text-slate-700">${jp} JP</span><span class="text-xs text-slate-500">${kelas.length} kelas</span></summary>
           <div class="px-3 pb-2">${rb.map((b) => baris(b, 'guru')).join('')}</div></details>`;
-      })
+    };
+    isi = perGrup(p, urut, ([gid]) => { const g = guru.get(gid); return g ? grupUtamaGuru(p, g) : BELUM_DIKATEGORIKAN; })
+      .map((g) => `<div class="pt-1 text-xs font-bold text-navy-800">${esc(g.nama)} <span class="font-normal text-slate-500">${g.isi.length} guru</span></div>${g.isi.map(kartuGuru).join('')}`)
       .join('');
     const tanpa = p.master.guru.filter((g) => !per.has(g.id) && !cari).length;
     if (tanpa) isi += `<div class="text-xs text-slate-500">${tanpa} guru di master belum punya penugasan pada semester ini.</div>`;
@@ -62,7 +66,7 @@ export function renderPenugasan(k: Konteks): string {
       .filter((r) => per.has(r.id))
       .map((r) => {
         const l = (per.get(r.id) ?? []).sort((a, b) => (mapel.get(a.mapelId)?.kode ?? '').localeCompare(mapel.get(b.mapelId)?.kode ?? ''));
-        return `<details class="rounded-lg border border-slate-200" ${cari ? 'open' : ''}><summary class="flex cursor-pointer flex-wrap items-center gap-2 px-3 py-2 text-sm"><b>${esc(r.kode)}</b><span class="lencana bg-slate-100 text-slate-700">${jpRombel(l)} JP</span><span class="text-xs text-slate-500">${l.length} mapel</span></summary>
+        return `<details class="rounded-lg border border-slate-200" ${cari ? 'open' : ''}><summary class="flex cursor-pointer flex-wrap items-center gap-2 px-3 py-2 text-sm"><b>${namaKelas(p, r.kode)}</b><span class="lencana bg-slate-100 text-slate-700">${jpRombel(l)} JP</span><span class="text-xs text-slate-500">${l.length} mapel</span></summary>
           <div class="px-3 pb-2">${l.map((b) => baris(b, 'kelas')).join('')}</div></details>`;
       })
       .join('');
@@ -79,7 +83,7 @@ export function renderPenugasan(k: Konteks): string {
     <details class="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3" data-form><summary class="cursor-pointer text-sm font-semibold">+ Tambah penugasan</summary>
       <div class="mt-2 flex flex-wrap items-end gap-2 text-xs">
         <label>Kelas<br><select class="isian" data-pn="rombel">${opsi(p.master.rombel, '', (r) => r.id, (r) => r.kode)}</select></label>
-        <label>Mapel<br><select class="isian" data-pn="mapel" data-aksi="pnMapel"><option value="">— pilih —</option>${opsi(p.master.mapel, '', (m) => m.id, (m) => `${m.kode} · ${m.nama}`)}</select></label>
+        <label>Mapel<br><select class="isian" data-pn="mapel" data-aksi="pnMapel"><option value="">— pilih —</option>${opsiMapel(p, '', (m) => `${m.kode} · ${m.nama}`)}</select></label>
         <label>Guru<br><select class="isian" data-pn="guru">${opsiGuru(p, '', '', '— pilih guru —')}</select></label>
         <label>JP<br><input class="isian !w-16" type="number" min="0" max="20" value="2" data-pn="jp"></label>
         <button class="tombol-utama !py-1" data-aksi="pnTambah">Tambah</button></div></details></div>`;

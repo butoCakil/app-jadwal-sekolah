@@ -1,6 +1,7 @@
 // Modal sambutan: pengunjung memilih peran (Siswa, Guru, Lainnya) agar halaman langsung membuka jadwalnya.
 // Pilihan disimpan sebagai "tampilan awal" (bintang) di perangkat itu; "Nanti saja" menunda pengingat.
 
+import { namaKelas } from '../ui/namaKelas';
 import type { Proyek, Ruang } from '../model/tipe';
 import { esc } from '../ui/util';
 import { panahBuka } from './panah';
@@ -105,7 +106,7 @@ export function htmlSambutan(p: Proyek, s: KeadaanSambutan, otomatis: boolean): 
     isi = `<div class="text-xs font-semibold text-abu">1. Jurusan</div><div class="mt-1 flex flex-wrap gap-1.5">${jurusan.map((j) => `<button type="button" data-sambut="jurusan" data-nilai="${esc(j)}" aria-pressed="${s.jurusan === j}" class="${chip(s.jurusan === j)}">${esc(j)}</button>`).join('')}</div>
       <div class="mt-3 text-xs font-semibold text-abu">2. Tingkat</div><div class="mt-1 flex flex-wrap gap-1.5">${tingkat.map((t) => `<button type="button" data-sambut="tingkat" data-nilai="${t}" aria-pressed="${s.tingkat === t}" class="${chip(s.tingkat === t)}">Kelas ${t}</button>`).join('')}</div>
       <div class="mt-3 text-xs font-semibold text-abu">3. Kelas</div>
-      ${kelas.length ? `<div class="mt-1 flex flex-wrap gap-2">${kelas.map((r) => tombolPilih(`data-tab="rombel" data-id="${esc(r.id)}"`, esc(r.kode))).join('')}</div>` : `<p class="mt-1 text-sm text-abu">${s.jurusan && s.tingkat ? 'Tidak ada kelas untuk pilihan itu.' : 'Pilih jurusan dan tingkat dulu.'}</p>`}`;
+      ${kelas.length ? `<div class="mt-1 flex flex-wrap gap-2">${kelas.map((r) => tombolPilih(`data-tab="rombel" data-id="${esc(r.id)}"`, namaKelas(p, r.kode))).join('')}</div>` : `<p class="mt-1 text-sm text-abu">${s.jurusan && s.tingkat ? 'Tidak ada kelas untuk pilihan itu.' : 'Pilih jurusan dan tingkat dulu.'}</p>`}`;
   } else if (s.peran === 'guru') {
     const q = (s.cari ?? '').trim().toLowerCase();
     const semua = daftarEntitasP(p, 'guru');

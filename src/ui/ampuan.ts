@@ -1,6 +1,9 @@
 // Kartu "Pengampu": siapa mengampu mapel apa di kelas mana, beserta JP. Tampil di sub-tab Info tiap periode (induk dan kegiatan).
 // Dua sudut pandang: per mapel (guru dan kelas-kelasnya) dan per guru (mapel dan kelasnya); bisa dicari dan disaring per angkatan.
 
+import { BELUM_DIKATEGORIKAN } from '../model/kategoriMapel';
+import { grupUtamaGuru, grupUtamaMapel, perGrup } from '../model/kategoriGuru';
+import { namaKelas } from './namaKelas';
 import type { Beban, Proyek, Rombel } from '../model/tipe';
 import type { Konteks } from './konteks';
 import { esc } from './util';
@@ -24,10 +27,10 @@ function urutRombel(p: Proyek): Map<string, number> {
 }
 
 /** Kelas diringkas: JP sama untuk semua kelas ditulis sekali di belakang, JP berbeda ditulis per kelas. */
-function teksKelas(kelas: Baris['kelas']): string {
+function teksKelas(p: Proyek, kelas: Baris['kelas']): string {
   const jp = new Set(kelas.map((x) => x.jp));
-  if (jp.size === 1) return `${kelas.map((x) => esc(x.r.kode)).join(', ')} <span class="text-slate-400">· ${[...jp][0]} JP/kelas</span>`;
-  return kelas.map((x) => `${esc(x.r.kode)} <span class="text-slate-400">(${x.jp})</span>`).join(', ');
+  if (jp.size === 1) return `${kelas.map((x) => namaKelas(p, x.r.kode)).join(', ')} <span class="text-slate-400">· ${[...jp][0]} JP/kelas</span>`;
+  return kelas.map((x) => `${namaKelas(p, x.r.kode)} <span class="text-slate-400">(${x.jp})</span>`).join(', ');
 }
 
 export function renderAmpuan(k: Konteks, beban: Beban[], tidakAktif: ReadonlySet<string>): string {
@@ -63,7 +66,7 @@ export function renderAmpuan(k: Konteks, beban: Beban[], tidakAktif: ReadonlySet
   for (const e of peta.values()) if (cocok(e)) grup.set(e.utama, [...(grup.get(e.utama) ?? []), e]);
   const urutan = [...grup].sort(([a], [b]) => namaUtama(a).localeCompare(namaUtama(b), 'id', { numeric: true }));
 
-  const baris = urutan.map(([utama, daftar]) => {
+  const satu = ([utama, daftar]: [string, Baris[]]): string => {
     daftar.sort((a, b) => Number(a.tim) - Number(b.tim) || namaKedua(a.kedua).localeCompare(namaKedua(b.kedua), 'id', { numeric: true }));
     for (const e of daftar) e.kelas.sort((a, b) => (urut.get(a.r.id) ?? 0) - (urut.get(b.r.id) ?? 0));
     const totalJp = daftar.filter((e) => !e.tim).reduce((a, e) => a + e.kelas.filter((x) => !x.non).reduce((s, x) => s + x.jp, 0), 0);
@@ -71,9 +74,15 @@ export function renderAmpuan(k: Konteks, beban: Beban[], tidakAktif: ReadonlySet
     return daftar.map((e, i) => `<tr class="${i === 0 ? 'border-t-2 border-slate-200' : 'border-t border-slate-100'} align-top">
       ${i === 0 ? `<td class="py-1.5 pr-2 font-semibold" rowspan="${daftar.length}">${esc(namaUtama(utama))}<div class="text-[11px] font-normal text-slate-500">${nKelas} kelas${st.mode === 'guru' ? ` · ${totalJp} JP/pekan` : ''}</div></td>` : ''}
       <td class="py-1.5 pr-2">${esc(namaKedua(e.kedua))}${e.tim ? ' <span class="lencana bg-violet-100 text-violet-800">tim</span>' : ''}${e.kelas.some((x) => x.non) ? ' <span class="lencana bg-slate-200 text-slate-700">non-tatap</span>' : ''}</td>
-      <td class="py-1.5 pr-2">${teksKelas(e.kelas)}</td>
+      <td class="py-1.5 pr-2">${teksKelas(p, e.kelas)}</td>
       <td class="py-1.5 text-right font-semibold">${e.tim ? '' : e.kelas.filter((x) => !x.non).reduce((a, x) => a + x.jp, 0) || '–'}</td></tr>`).join('');
-  }).join('');
+  };
+  const grupUtama = (id: string): string => {
+    const m = st.mode === 'mapel' ? mapel.get(id) : undefined;
+    const g = st.mode === 'guru' ? guru.get(id) : undefined;
+    return m ? grupUtamaMapel(p, m) : g ? grupUtamaGuru(p, g) : BELUM_DIKATEGORIKAN;
+  };
+  const baris = perGrup(p, urutan, ([id]) => grupUtama(id)).map((g) => `<tr><th colspan="4" class="bg-slate-100 px-1 py-1 text-left text-xs font-bold text-navy-800">${esc(g.nama)}</th></tr>${g.isi.map(satu).join('')}`).join('');
 
   const tingkat = [...new Set(p.master.rombel.map((r) => r.tingkat))].sort((a, b) => URUT_TINGKAT.indexOf(a) - URUT_TINGKAT.indexOf(b));
   const seg = (aktifSeg: boolean, label: string, aksi: string, v: string) => `<button data-aksi="${aksi}" data-v="${esc(v)}" aria-pressed="${aktifSeg}" class="rounded-lg border px-2 py-1 text-xs font-bold ${aktifSeg ? 'border-navy-600 bg-navy-600 text-white' : 'border-slate-300 bg-white text-slate-700'}">${label}</button>`;
