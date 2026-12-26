@@ -21,13 +21,13 @@ import { BILAH_TEMPEL, panahBuka } from './panah';
 import { blokWaliGuru, blokWaliKelas, blokWaliSemua } from './wali';
 import { kartuPekanKosong, pekanKosong } from './kosong';
 import { bagikanTautan, htmlSekarang, peringatanCetak, tautanKelas, tombolBagikanKelas } from './lanjutan';
-import { bagikanBerkas, bisaBagikanBerkas, bukaPratinjauPdf, pratinjauPdfTerbuka, tutupPratinjauPdf } from './pratinjauPdf';
+import { bisaBagikanBerkas, bukaPratinjauPdf, pratinjauPdfTerbuka, tutupPratinjauPdf } from './pratinjauPdf';
 import { daftarLencana, lencana } from './lencana';
 import { infoLiburTingkat, kartuLiburKelas, kartuLiburSemua } from './libur';
 import { CONTOH_TANYA, kiniJakarta, tanya, type HasilTanya, type Jawaban } from './tanya';
 import { caraPasang, jalankanPasang, saatPasangBerubah } from './pasang';
 import { logoUntukPdf } from './logoPdf';
-import { jendelaKaldik } from './kaldikKartu';
+import { jendelaKaldik, type VersiKaldik } from './kaldikKartu';
 import { buatPdfKaldik } from './pdf/kaldik';
 import { ambilKaldik, kaldikTahun, tahunAjaranProyek } from '../model/kaldik';
 import { daftarGuruPemilih, guruTerpakai, htmlPemilih, htmlPemilihKelasCetak, ubahKelompokKelas, type KeadaanPemilih } from './pemilih';
@@ -129,6 +129,8 @@ export interface Keadaan {
   kalTahun?: boolean;
   /** tab Kalender: jendela unduh/bagikan kaldik sedang terbuka */
   kaldikBuka?: boolean;
+  /** tab Kalender: versi kaldik yang dipilih di jendela */
+  kalVersi?: VersiKaldik;
   /** tab Kalender: ukuran kertas unduhan kaldik versi aplikasi */
   kalKertas?: UkuranKertas;
   /** denah sekolah terbuka di tab Ruang */
@@ -904,7 +906,7 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
     ${kontrol ? `<div class="border-b border-garis bg-white"><div class="mx-auto ${LEBAR_ISI} space-y-2 px-4 py-3 sm:px-6">${kontrol}</div></div>` : ''}
     <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${infoLibur}${stripKini}${kalender || kosong ? '' : skemaBarHtml(p, k.tanggal)}${isi}${bagikanKelas}${blokDenah}</main>
     <footer class="mx-auto ${LEBAR_ISI} px-4 pb-8 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `Jadwal diperbarui ${esc(diperbarui)} WIB · ` : ''}<a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a><div class="mt-1 text-[10px]">TIM Kurikulum SMK Negeri Bansari</div></footer>
-    <div id="rincian"></div><div id="dialogCetak"></div>${kalender && k.kaldikBuka ? jendelaKaldik(p, hariIni, k.kalKertas ?? 'A4', bisaBagikanBerkas()) : ''}`;
+    <div id="rincian"></div><div id="dialogCetak"></div>${kalender && k.kaldikBuka ? jendelaKaldik(p, hariIni, k.kalKertas ?? 'A4', k.kalVersi ?? 'app', bisaBagikanBerkas()) : ''}`;
 }
 
 const denahCache = new Map<string, Uint8Array>();
@@ -1014,7 +1016,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   // unduhan kaldik di tab Kalender: PDF dibuka di pratinjau dalam aplikasi (bisa dibagikan dan diunduh)
   let urlKaldik = '';
   let kaldikSibuk = false;
-  const bukaKaldik = async (asli: boolean, cara: string): Promise<void> => {
+  const bukaKaldik = async (asli: boolean): Promise<void> => {
     if (kaldikSibuk) return;
     kaldikSibuk = true;
     const tahun = tahunAjaranProyek(p, hariIni);
@@ -1042,20 +1044,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       }
       if (urlKaldik) URL.revokeObjectURL(urlKaldik);
       urlKaldik = URL.createObjectURL(blob);
-      const bahan = { blob, url: urlKaldik, berkas };
-      const pdf = berkas.endsWith('.pdf');
-      const unduh = () => {
-        const a = document.createElement('a');
-        a.href = urlKaldik;
-        a.download = berkas;
-        a.click();
-      };
-      if (cara === 'unduh') unduh();
-      else if (cara === 'bagikan' && (await bagikanBerkas(bahan))) return;
-      // bagikan ditolak peramban: pratinjau punya tombol Bagikan sendiri
-      else if (pdf) bukaPratinjauPdf(bahan);
-      else if (cara === 'buka') bukaPenampil(urlKaldik, 'Kalender pendidikan asli');
-      else pesan('Berkas belum bisa dibagikan. Coba sekali lagi, atau pakai Unduh.');
+      bukaPratinjauPdf({ blob, url: urlKaldik, berkas });
     } catch (e) {
       pesan(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1360,9 +1349,9 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       case 'kaldikBuka': k.kaldikBuka = true; break;
       case 'kaldikTutup': delete k.kaldikBuka; break;
       case 'kaldikKertas': k.kalKertas = d.nilai as UkuranKertas; break;
-      case 'kaldikVersi':
-      case 'kaldikAsli':
-        void bukaKaldik(d.aksi === 'kaldikAsli', d.cara ?? 'buka');
+      case 'kaldikPilih': k.kalVersi = d.nilai as VersiKaldik; break;
+      case 'kaldikLihat':
+        void bukaKaldik(d.versi === 'asli');
         return;
       case 'kalBulan':
         k.bulan = d.bulan as string;
@@ -1435,14 +1424,6 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         });
         return;
       }
-      case 'cetakBagikan':
-        if (cetak?.blob && cetak.url) {
-          const bahan = { blob: cetak.blob, url: cetak.url, berkas: cetak.berkas ?? 'jadwal.pdf' };
-          void bagikanBerkas(bahan).then((ok) => {
-            if (!ok) bukaPratinjauPdf(bahan);
-          });
-        }
-        return;
       case 'cetakPratinjau':
         if (cetak?.blob && cetak.url) bukaPratinjauPdf({ blob: cetak.blob, url: cetak.url, berkas: cetak.berkas ?? 'jadwal.pdf' });
         return;
@@ -1482,6 +1463,8 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
             if (cetak.url) URL.revokeObjectURL(cetak.url);
             const blob = new Blob([byte], { type: 'application/pdf' });
             cetak = { ...cetak, status: 'selesai', blob, url: URL.createObjectURL(blob), berkas: namaBerkas(rencana.lingkup, mode, k.tanggal, !!rencana.ids), halaman: (new TextDecoder('latin1').decode(byte).match(/\/Type \/Page /g) ?? []).length };
+            // pratinjau langsung terbuka: Bagikan dan Unduh ada di sana
+            if (document.getElementById('dialogCetak')?.innerHTML) bukaPratinjauPdf({ blob, url: cetak.url as string, berkas: cetak.berkas as string });
           } catch (err) {
             cetak = { ...cetak, status: 'galat', galat: err instanceof Error ? err.message : String(err) };
           }

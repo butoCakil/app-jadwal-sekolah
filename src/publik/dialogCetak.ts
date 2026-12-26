@@ -1,7 +1,6 @@
 // Dialog "Cetak" pada halaman publik: pilih isi, tampilan, dan kertas, lalu buat PDF landscape (A4 atau F4) yang bisa dibuka atau diunduh.
 
 import { esc } from '../ui/util';
-import { tombolBerkas } from './pratinjauPdf';
 import { denganIkon } from '../ui/ikon';
 import type { Proyek } from '../model/tipe';
 import type { Gaya, Lingkup } from './pdf/buat';
@@ -117,19 +116,19 @@ export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek; peringatan?: st
         ? `<div class="rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800">PDF gagal dibuat: ${esc(c.galat ?? 'kesalahan tidak dikenal')}</div>`
         : c.status === 'selesai' && c.url
           ? `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><div class="mb-2 text-sm text-emerald-900">PDF siap · ${c.halaman ?? 1} halaman · landscape ${esc(c.kertas)}</div>
-              ${tombolBerkas('data-aksi="cetakBagikan"', 'data-aksi="cetakPratinjau"', (kelas, isi) => `<a href="${esc(c.url as string)}" download="${esc(c.berkas ?? 'jadwal.pdf')}" class="${kelas}">${isi}</a>`, !!o.bisaBagikan)}</div>`
+              <button type="button" data-aksi="cetakPratinjau" class="w-full rounded-xl bg-navy-800 px-3 py-2.5 text-center text-sm font-semibold text-white">Lihat pratinjau lagi</button></div>`
           : '';
   const judulDialog = o.bisaBagikan ? 'Cetak &amp; bagikan jadwal' : 'Cetak jadwal';
   const kelasTerlibat = c.sasaran === 'rombel' || (rekap && c.baris === 'rombel');
   return `<div class="fixed inset-0 z-40 bg-black/30" data-aksi="cetakTutup"></div>
     <div class="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[94vh] max-w-lg overflow-auto rounded-t-2xl bg-white px-4 pb-4 pt-3 shadow-2xl" role="dialog" aria-label="${judulDialog}">
-      <div class="flex items-center gap-2"><div class="min-w-0 flex-1"><div class="text-base font-bold">${judulDialog}</div><div class="text-[11px] text-slate-500">Hasilnya PDF: bisa ${o.bisaBagikan ? 'dibagikan (mis. ke WhatsApp), ' : ''}diunduh, atau dicetak.</div></div><button class="h-8 w-8 shrink-0 rounded-full bg-slate-100 text-slate-600" data-aksi="cetakTutup" aria-label="Tutup">✕</button></div>
+      <div class="flex items-center gap-2"><div class="min-w-0 flex-1"><div class="text-base font-bold">${judulDialog}</div><div class="text-[11px] text-slate-500">Lihat pratinjau dulu, lalu ${o.bisaBagikan ? 'bagikan atau unduh' : 'unduh'} PDF-nya.</div></div><button class="h-8 w-8 shrink-0 rounded-full bg-slate-100 text-slate-600" data-aksi="cetakTutup" aria-label="Tutup">✕</button></div>
       ${judul('Cetak')}${seg('sasaran', [['semua', 'Semua'], ['rombel', 'Kelas'], ['guru', 'Guru'], ['ruang', 'Ruang']], c.sasaran)}
       ${sub}
       <div class="mt-2.5 grid grid-cols-2 gap-x-3"><div>${judul('Tampilan')}${rekap ? '<div class="flex min-h-9 items-center text-[13px] text-slate-500">Bawaan (padat)</div>' : seg('gaya', [['bawaan', 'Bawaan'], ['asc', 'Timetable']], c.gaya)}</div><div>${judul('Kertas (mendatar)')}${seg('kertas', [['A4', 'A4'], ['F4', 'F4']], c.kertas)}</div></div>
       <div class="mt-2 space-y-0.5 border-t border-slate-100 pt-1.5">${kelasTerlibat ? cek('tidakAktif', !!c.tidakAktif, 'Sertakan kelas yang tidak belajar (PKL, PJJ, dll.)') : ''}${rekap ? '' : cek('lampiranRekap', c.lampiranRekap !== false, 'Lampiran: rekap semua kelas (1 lembar)')}${cek('lampiranKode', c.lampiranKode !== false, 'Lampiran: denah dan keterangan kode')}</div>
       ${o.peringatan ?? ''}
-      <button data-aksi="cetakBuat" ${c.status === 'membuat' ? 'disabled' : ''} class="mt-3 w-full rounded-xl bg-amber-500 px-4 py-3 text-base font-bold text-white disabled:opacity-50">${denganIkon('cetak', 'Buat PDF', 18)}</button>
+      <button data-aksi="cetakBuat" ${c.status === 'membuat' ? 'disabled' : ''} class="mt-3 w-full rounded-xl bg-amber-500 px-4 py-3 text-base font-bold text-white disabled:opacity-50">${denganIkon('cetak', 'Buat pratinjau PDF', 18)}</button>
       <div class="mt-2">${hasil}</div>
     </div>`;
 }

@@ -376,8 +376,9 @@ describe('halaman publik', () => {
     expect(rencanaCetak(p, keadaanCetakAwal(p, 'guru', 'rombel', g.id))).toEqual({ mode: 'guru', lingkup: 'satu', id: g.id });
     expect(htmlDialogCetak(keadaanCetakAwal(p, 'guru', 'rombel', g.id), { p })).toContain('data-aksi="cetakGuruBuka"');
     const siap = htmlDialogCetak({ ...k1, status: 'selesai', url: 'blob:x', berkas: 'a.pdf', halaman: 3 }, { p });
-    expect(siap).toContain('href="blob:x"');
-    expect(siap).toContain('download="a.pdf"');
+    // unduh dan bagikan hanya lewat pratinjau
+    expect(siap).toContain('data-aksi="cetakPratinjau"');
+    expect(siap).not.toContain('download=');
     expect(namaBerkas('rekap', 'rombel', '2026-11-23')).toBe('jadwal-rekap-kelas-2026-11-23.pdf');
     expect(namaBerkas('satu', 'guru', '2026-11-23')).toBe('jadwal-guru-2026-11-23.pdf');
     expect(namaBerkas('semua', 'rombel', '2026-11-23', true)).toBe('jadwal-pilihan-kelas-2026-11-23.pdf');

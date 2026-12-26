@@ -33,8 +33,8 @@ describe('wali kelas & guru wali', () => {
 
   it('unduh kaldik ada di jendela dari tombol bagikan, bukan di bawah kalender', () => {
     expect(gambar({ tab: 'kalender' })).toContain('data-aksi="kaldikBuka"');
-    expect(gambar({ tab: 'kalender' })).not.toContain('data-aksi="kaldikVersi"');
-    expect(gambar({ tab: 'kalender', kaldikBuka: true })).toContain('data-aksi="kaldikVersi"');
+    expect(gambar({ tab: 'kalender' })).not.toContain('data-aksi="kaldikLihat"');
+    expect(gambar({ tab: 'kalender', kaldikBuka: true })).toContain('data-aksi="kaldikLihat"');
     expect(gambar({ tab: 'semua' })).not.toContain('data-aksi="kaldikBuka"');
   });
 
