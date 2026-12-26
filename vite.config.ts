@@ -6,6 +6,8 @@ import { bacaTerbit } from './src/terbit/format';
 import { bangunApi } from './src/api/bangun';
 import { bangunPekanIni, JALUR_PEKAN_INI, tanggalWib } from './src/api/pekanIni';
 
+/** Nomor versi aplikasi (kaki halaman publik); satu-satunya sumber: package.json. */
+const VERSI = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version;
 const BERKAS_TERBIT = 'data/terbit/jadwal.json';
 /** Berkas unggahan admin (denah): disalin ke `berkas/` di situs. */
 const FOLDER_BERKAS = 'data/terbit/berkas';
@@ -58,7 +60,7 @@ function terbit(): Plugin {
 // base './' supaya jalan di GitHub Pages (subpath /app-jadwal-sekolah/) maupun lokal
 export default defineConfig({
   base: './',
-  define: { __BUILD_ID__: JSON.stringify(ID_BUILD) },
+  define: { __BUILD_ID__: JSON.stringify(ID_BUILD), __VERSI__: JSON.stringify(VERSI) },
   plugins: [tailwindcss(), terbit()],
   test: { environment: 'node', include: ['test/**/*.test.ts'], testTimeout: 60_000 },
 });

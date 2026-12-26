@@ -1,5 +1,6 @@
 // Halaman publik: hanya membaca data terbit (terbit/jadwal.json), tanpa login, dirancang untuk ponsel.
 
+import { versiAplikasi } from '../versi';
 import { gayaKelas, namaKelas } from '../ui/namaKelas';
 import type { Proyek, Ruang } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
@@ -903,7 +904,7 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
     ${navTab}
     ${kontrol ? `<div class="border-b border-garis bg-white"><div class="mx-auto ${LEBAR_ISI} space-y-2 px-4 py-3 sm:px-6">${kontrol}</div></div>` : ''}
     <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${infoLibur}${stripKini}${kalender || kosong ? '' : skemaBarHtml(p, k.tanggal)}${isi}${bagikanKelas}${blokDenah}</main>
-    <footer class="mx-auto ${LEBAR_ISI} px-4 pb-8 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `Jadwal diperbarui ${esc(diperbarui)} WIB · ` : ''}<a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a><div class="mt-1 text-[10px]">TIM Kurikulum SMK Negeri Bansari</div></footer>
+    <footer class="mx-auto ${LEBAR_ISI} space-y-1 px-4 pb-8 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `<div>Jadwal diperbarui ${esc(diperbarui)} WIB</div>` : ''}<div>Versi ${esc(versiAplikasi)} · <a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a></div><div class="text-[10px]">TIM Kurikulum SMK Negeri Bansari</div></footer>
     <div id="rincian"></div><div id="dialogCetak"></div>${kalender && k.kaldikBuka ? jendelaKaldik(p, hariIni, k.kalKertas ?? 'A4', k.kalVersi ?? 'app', bisaBagikanBerkas()) : ''}`;
 }
 

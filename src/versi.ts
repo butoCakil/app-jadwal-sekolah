@@ -3,8 +3,11 @@
 // build-nya dengan `versi.json` (selalu diminta ulang ke server) lalu memuat ulang bila berbeda.
 
 declare const __BUILD_ID__: string | undefined;
+declare const __VERSI__: string | undefined;
 
 export const idBuild: string = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev';
+/** Nomor versi aplikasi dari package.json (disisipkan saat build). */
+export const versiAplikasi: string = typeof __VERSI__ === 'string' ? __VERSI__ : 'dev';
 const KUNCI_COBA = 'jadwal-versi-dicoba';
 
 /** Versi terbaru di server, atau null bila tidak bisa dibaca (mis. mode dev atau offline). */
