@@ -226,8 +226,8 @@ describe('halaman publik', () => {
     const lajur = nomor(html);
     // satu lajur nomor di kiri saja (nomor skema 11/9: pembiasaan = 1); tidak ada baris istirahat, nomor berurutan
     expect(lajur).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
-    expect(html).toContain('Skema 10: mulai jam 1'); // Selasa/Rabu penomorannya beda dari lajur
-    expect(html.match(/mulai jam 1/g)?.length).toBeGreaterThanOrEqual(2);
+    // Selasa/Rabu tanpa pembiasaan mulai di baris pertama, jadi tidak perlu penanda "mulai jam 1"
+    expect(html).not.toContain('mulai jam');
     expect(html).not.toContain('>Pagi<');
     expect(/rowspan="[2-9]"/.test(html)).toBe(true);
     expect(html).toContain('Skema 11');

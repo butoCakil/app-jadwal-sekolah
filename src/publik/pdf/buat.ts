@@ -1,7 +1,7 @@
 // Perakit PDF jadwal: memilih isi (satu halaman per kelas/guru/ruang atau rekap), gaya (bawaan / aSc), dan ukuran kertas (A4 / F4), semuanya landscape.
 
 import type { Proyek } from '../../model/tipe';
-import { daftarEntitasP, rombelTidakAktifPekan, type ModeP } from '../tampil';
+import { daftarEntitasP, rombelTidakAktifPekan, tanpaLibur, type ModeP } from '../tampil';
 import { identitasEfektif } from '../../model/identitas';
 import { halamanAsc } from './asc';
 import { halamanBawaan } from './bawaan';
@@ -39,7 +39,9 @@ export interface OpsiPdf {
   lampiranKode?: boolean;
 }
 
-export function buatPdf(p: Proyek, o: OpsiPdf): Uint8Array<ArrayBuffer> {
+export function buatPdf(asli: Proyek, o: OpsiPdf): Uint8Array<ArrayBuffer> {
+  // cetak dan bagikan = jadwal utuh: hari libur tidak mengosongkan kolom (permintaan Benny)
+  const p = tanpaLibur(asli);
   const k = KERTAS[o.kertas];
   const ident = identitasEfektif(p);
   const pen = new PenulisPdf(k.lebar, k.tinggi, `Jadwal ${JUDUL_MODE[o.mode]} ${ident.sekolah}`);

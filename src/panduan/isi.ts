@@ -98,6 +98,7 @@ export const BAB: BabPanduan[] = [
 
 - Isi kotak dari atas: **mapel, guru, ruang**.
 - **Geser** ke samping untuk hari lain.
+- Hari libur tetap menampilkan jadwal dengan tanda kecil **libur**. PDF cetak atau bagikan memuat jadwal utuh tanpa tanggal di kepala tabel.
 - Di bawah tabel berurutan: arti kode (mis. PKL, P1), tombol **Mapel**, **Guru**, dan wali kelas, lalu denah dan daftar **Ruang**.`,
   },
   {

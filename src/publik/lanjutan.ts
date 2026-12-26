@@ -7,7 +7,7 @@ import { denganIkon } from '../ui/ikon';
 import { esc, tambahHari } from '../ui/util';
 import type { KeadaanCetak } from './dialogCetak';
 import { hariBerjadwalTerdekat, pekanKosong, type Sasaran } from './kosong';
-import { daftarEntitasP, jadwalHariP, type ElemenHari, type HariP, type ModeP } from './tampil';
+import { daftarEntitasP, jadwalHariP, type ElemenHari, type HariP, type ModeP, tanpaLibur } from './tampil';
 
 type Blok = Extract<ElemenHari, { jenis: 'blok' }>;
 
@@ -107,7 +107,7 @@ export function peringatanCetak(p: Proyek, c: KeadaanCetak, tanggal: string): st
     daftar = id ? [{ mode: c.sasaran, id }] : [];
   }
   const pertama = daftar[0];
-  if (!pertama || !daftar.every((s) => pekanKosong(p, tanggal, s))) return '';
+  if (!pertama || !daftar.every((s) => pekanKosong(tanpaLibur(p), tanggal, s))) return '';
   const tujuan = hariBerjadwalTerdekat(p, tanggal, pertama, 1) ?? hariBerjadwalTerdekat(p, tanggal, pertama, -1);
   return `<div class="mt-3 rounded-xl border border-garis border-l-4 border-l-kuning bg-white px-3 py-2.5 text-[13px] text-navy-900" role="alert"><b>Pekan ini tidak ada jadwal.</b> PDF akan berisi tabel kosong.${tujuan ? `<button type="button" data-aksi="cetakLompat" data-tgl="${tujuan}" class="mt-2 flex min-h-10 w-full items-center justify-center rounded-lg bg-navy-800 px-3 text-sm font-semibold text-white">${denganIkon('kalender', `Ganti ke pekan ${esc(tgl(tujuan))}`, 15)}</button>` : ''}</div>`;
 }

@@ -4,7 +4,7 @@
 import type { Proyek } from '../model/tipe';
 import { BELUM_DIKATEGORIKAN, kategoriMapel, urutKategori } from '../model/kategoriMapel';
 import { seninPekan } from '../ui/util';
-import { matriksP } from './tampil';
+import { matriksTampil } from './tampil';
 
 /** Kelompok = nama kategori mapel apa adanya (Normatif, Adaptif, Produktif, Produktif TE, …); yang belum diisi memakai BELUM_DIKATEGORIKAN. */
 export type GrupKode = string;
@@ -39,7 +39,7 @@ export function pengampuPekan(p: Proyek, tanggal: string): Pengampu {
   simpan.set(p, peta);
   const ada = peta.get(kunci);
   if (ada) return ada;
-  const mt = matriksP(p, tanggal, 'rombel');
+  const mt = matriksTampil(p, tanggal, 'rombel');
   const mapel: Pengampu['mapel'] = new Map();
   const guru: Pengampu['guru'] = new Map();
   const tambah = <T extends Map<string, Map<string, JpKelas>>>(m: T, a: string, b: string, kelas: string, jp: number) => {

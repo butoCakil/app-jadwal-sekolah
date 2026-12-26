@@ -45,8 +45,8 @@ export function halamanBawaan(pen: PenulisPdf, p: Proyek, mode: ModeP, id: strin
     pen.persegi(x, y0, wHari, tHead, { isi: h.warna ?? '#64748b', garis: '#ffffff', tebal: 0.6 });
     const k = { x, y: y0, w: wHari, h: tHead };
     tulisDi(pen, h.hari, k, 'tengahAtas', 10 * s, { tebal: true, warna: '#ffffff', pad: 3 * s });
-    const tgl = `${Number(h.tanggal.slice(8))} ${new Date(`${h.tanggal}T00:00:00Z`).toLocaleDateString('id-ID', { month: 'short', timeZone: 'UTC' })}${h.skema ? ` · ${h.skema}` : ''}`;
-    tulisDi(pen, tgl, { ...k, y: y0 + 15 * s, h: tHead - 15 * s }, 'tengahAtas', 7 * s, { warna: '#ffffff', pad: 1 });
+    // tanpa tanggal di kepala tabel: jadwal cetak berlaku sebagai jadwal utuh
+    if (h.skema) tulisDi(pen, h.skema, { ...k, y: y0 + 15 * s, h: tHead - 15 * s }, 'tengahAtas', 7 * s, { warna: '#ffffff', pad: 1 });
   });
 
   // label baris: hanya nomor jam

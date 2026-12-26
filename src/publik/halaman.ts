@@ -10,7 +10,7 @@ import { buatPdf, type Gaya } from './pdf/buat';
 import type { UkuranKertas } from './pdf/umum';
 import { gambarKalender } from './kalender';
 import { barHari, barisKotak, warnaAlasan } from './kotak';
-import { daftarEntitasP, jadwalHariP, jadwalPekanP, matriksP, type ElemenHari, type HariP, type ItemP, type ModeP } from './tampil';
+import { daftarEntitasP, jadwalHariTampil, jadwalPekanTampil, matriksTampil, type ElemenHari, type HariP, type ItemP, type ModeP } from './tampil';
 import { esc, isoLokal, seninPekan, tambahHari, warnaMapel } from '../ui/util';
 import { denahHtml, denahSemat } from '../ui/denahHtml';
 import { grupGuru, grupMapel, pengampuPekan, urutanGrup, type GrupKode, type JpKelas, type Pengampu } from './pengampu';
@@ -265,6 +265,9 @@ function elemenHtml(mode: ModeP, e: ElemenHari, sekarang: number | null, atr: st
     <div class="flex-1 rounded-full px-3 py-1 text-center text-xs ${e.jenis === 'istirahat' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'} ${sedang ? 'ring-2 ring-navy-600/50' : ''}">${teks} · ${esc(e.mulai)}–${esc(e.selesai)}</div></div>`;
 }
 
+/** Penanda kecil pada hari libur: jadwalnya tetap tampil. */
+const tandaLibur = (h: HariP, kelas = ''): string => (h.libur ? `<span class="${kelas} rounded bg-white px-1 text-[8px] font-bold uppercase leading-[11px] text-red-700 ring-1 ring-red-200" title="${esc(h.libur)}">libur</span>` : '');
+
 /** Keterangan hari tidak biasa; bila berisi beberapa kelas (ruang dipakai saat kegiatan), kelasnya dijadikan lencana. */
 function teksStatus(h: HariP): string {
   if (!h.kelas || h.kelas.length < 2) return esc(h.keterangan);
@@ -273,6 +276,7 @@ function teksStatus(h: HariP): string {
 
 function banner(h: HariP): string {
   const bagian: string[] = [];
+  if (h.libur) bagian.push(`<div class="text-xs text-slate-600"><span class="rounded bg-red-50 px-1.5 py-0.5 font-bold text-red-700 ring-1 ring-red-200">Libur</span> ${esc(h.libur)}</div>`);
   if (h.status !== 'normal') bagian.push(`<div class="rounded-xl border px-3 py-2 text-sm font-medium ${WARNA_STATUS[h.status] ?? ''}">${teksStatus(h)}</div>`);
   if (h.kegiatan) bagian.push(`<div class="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900"><b>${esc(h.kegiatan.nama)}</b>${h.kegiatan.keteranganPublik ? `<div class="mt-0.5 whitespace-pre-line text-xs text-blue-800">${esc(h.kegiatan.keteranganPublik)}</div>` : ''}</div>`);
   if (h.agenda.length) {
@@ -283,7 +287,7 @@ function banner(h: HariP): string {
 
 /** Penjelasan kode guru, ruang, dan mapel yang tampil pada halaman satu kelas/guru/ruang (hari terpilih, atau seluruh pekan). */
 function legendaEntitas(p: Proyek, k: Keadaan, mode: ModeP, n: number): string {
-  const pk = jadwalPekanP(p, k.tanggal, mode, k.id);
+  const pk = jadwalPekanTampil(p, k.tanggal, mode, k.id);
   const semuaHariTampil = k.tata !== 'hari' || !!k.semuaHari;
   const tampil = semuaHariTampil ? pk.hari.map((_, i) => i) : [hariPekan(k.tanggal)].filter((i) => i < n);
   return legendaKode(p, k, { baris: [{ hari: pk.hari }] }, tampil, mode) + (mode === 'rombel' ? blokWaliKelas(p, k.id) : mode === 'guru' ? blokWaliGuru(p, k.id) : '');
@@ -291,7 +295,7 @@ function legendaEntitas(p: Proyek, k: Keadaan, mode: ModeP, n: number): string {
 
 function tampilanHari(p: Proyek, k: Keadaan, hariIni: string): string {
   const mode = k.tab as ModeP;
-  const h = jadwalHariP(p, k.tanggal, mode, k.id);
+  const h = jadwalHariTampil(p, k.tanggal, mode, k.id);
   const now = new Date();
   const sekarang = k.tanggal === hariIni ? now.getHours() * 60 + now.getMinutes() : null;
   const daftar = h.elemen
@@ -321,6 +325,16 @@ function isiSel(mode: ModeP, it: ItemP): string {
   return baris.filter(([t]) => t).map(([t, j]) => `<div class="truncate ${kelas[j]}">${esc(t)}</div>`).join('');
 }
 
+/** Posisi (= nomor jam di poster) tiap pelajaran pada satu hari; pembiasaan ikut dihitung sehingga hari tanpa pembiasaan mulai di posisi 1. */
+const posisiJam = (h: HariP): ((nomor: number) => number) => {
+  const peta = new Map(h.kolom.flatMap((c) => (c.tipe === 'kbm' && c.nomor !== null ? [[c.nomor, Number(c.label)] as const] : [])));
+  return (nomor) => peta.get(nomor) ?? nomor;
+};
+
+/** Posisi terakhir yang terisi pada hari mana pun. */
+const posisiAkhir = (hari: HariP[]): number =>
+  Math.max(0, ...hari.flatMap((h) => h.elemen.map((e) => (e.jenis === 'blok' || e.jenis === 'kosong' ? posisiJam(h)(e.b) : e.jenis === 'nonKbm' ? Number(e.label) : 0))));
+
 /** Tabel satu pekan untuk satu kelas/guru/ruang. */
 /** Kartu penjelasan bila satu pekan tidak punya pelajaran untuk kelas/guru/ruang yang dipilih. */
 function infoTanpaJadwal(mode: ModeP, hari: HariP[]): string {
@@ -334,25 +348,18 @@ function infoTanpaJadwal(mode: ModeP, hari: HariP[]): string {
 
 export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
   const mode = k.tab as ModeP;
-  const pk = jadwalPekanP(p, k.tanggal, mode, k.id);
+  const pk = jadwalPekanTampil(p, k.tanggal, mode, k.id);
   const hari = pk.hari;
   // pekan tanpa satu pun pelajaran: jelaskan alasannya, bukan tabel kosong yang menciut
   if (!hari.some((h) => h.elemen.some((e) => e.jenis === 'blok'))) return infoTanpaJadwal(mode, hari);
-  const adaPagi = hari.some((h) => h.elemen.some((e) => e.jenis === 'nonKbm'));
-  const maks = Math.max(0, ...hari.flatMap((h) => h.elemen.map((e) => (e.jenis === 'blok' || e.jenis === 'kosong' ? e.b : 0))));
-  const baris: { t: 'pagi' | 'jam'; n: number }[] = [];
-  if (adaPagi) baris.push({ t: 'pagi', n: 0 });
-  for (let n = 1; n <= maks; n++) baris.push({ t: 'jam', n });
-  const idx = (t: 'pagi' | 'jam', n: number) => baris.findIndex((r) => r.t === t && r.n === n);
+  const maks = posisiAkhir(hari);
+  const baris = Array.from({ length: maks }, (_, i) => i + 1);
 
   const atr = (h: HariP, a: number) => `data-aksi="det" data-tgl="${h.tanggal}" data-a="${a}" data-id="${esc(k.id)}"`;
   const LAJUR = 'border border-white bg-slate-50 p-0 text-center align-middle text-[10px] font-bold tabular-nums text-slate-500';
   const kosongSel = '<td class="border border-white border-l-2 border-l-slate-600 bg-stone-200/50"></td>';
-  // tiap hari: nomor jam menurut poster skema hari itu (pembiasaan = 1 pada skema 11 dan 9) dan isi kotak
+  // isi kotak tiap hari; baris ke-i = nomor jam i+1 menurut poster skema hari itu
   const kolom = hari.map((h) => {
-    const nomorPoster = new Map<number, string>();
-    for (const c of h.kolom) if (c.tipe === 'kbm' && c.nomor !== null) nomorPoster.set(c.nomor, c.label);
-    const guter = new Map<number, string>();
     const sel = new Map<number, string>();
     const lewat = new Set<number>();
     if (h.status !== 'normal') {
@@ -361,21 +368,18 @@ export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
         for (let r = 1; r < baris.length; r++) lewat.add(r);
       }
     } else {
-      baris.forEach((r, ri) => {
-        if (r.t === 'jam') guter.set(ri, nomorPoster.get(r.n) ?? '');
-      });
+      const pos = posisiJam(h);
       h.elemen.forEach((e) => {
         if (e.jenis === 'nonKbm') {
-          const r = idx('pagi', 0);
+          const r = Number(e.label) - 1;
           if (r >= 0) {
-            guter.set(r, e.label);
             sel.set(r, `<td class="border border-white border-l-2 border-l-slate-600 bg-slate-200 text-center align-middle text-[10px] text-slate-700" title="${esc(`${e.nama} ${e.mulai}–${e.selesai}`)}"><b>${esc(e.kode)}</b></td>`);
           }
         } else if (e.jenis === 'istirahat') {
           // tidak ada baris sendiri
         } else {
-          const r1 = idx('jam', e.a);
-          const r2 = idx('jam', e.b);
+          const r1 = pos(e.a) - 1;
+          const r2 = pos(e.b) - 1;
           if (r1 < 0 || r2 < 0) return;
           for (let r = r1 + 1; r <= r2; r++) lewat.add(r);
           if (e.jenis === 'kosong') sel.set(r1, `<td rowspan="${r2 - r1 + 1}" class="border border-white border-l-2 border-l-slate-600 bg-white"></td>`);
@@ -387,40 +391,26 @@ export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
         }
       });
     }
-    return { sel, lewat, guter, status: h.status !== 'normal' };
+    return { sel, lewat, status: h.status !== 'normal' };
   });
 
-  // satu lajur nomor di kiri: nomor yang dipakai paling banyak hari pada tiap baris; hari yang nomornya beda diberi penanda di kepalanya
-  const lajur = baris.map((_, ri) => {
-    const hitung = new Map<string, number>();
-    for (const c of kolom) {
-      const v = c.status ? '' : c.guter.get(ri);
-      if (v) hitung.set(v, (hitung.get(v) ?? 0) + 1);
-    }
-    return [...hitung.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? '';
-  });
-  const bedaNomor = kolom.map((c) => {
-    if (c.status) return undefined;
-    const ri = baris.findIndex((r, i) => r.t === 'jam' && !!c.guter.get(i) && c.guter.get(i) !== lajur[i]);
-    return ri >= 0 ? c.guter.get(ri) : undefined;
-  });
   const kepalaLajur = '<th class="px-0 py-1 text-center text-[9px] font-semibold text-slate-500" style="background:#f1f5f9" title="Jam ke-">No</th>';
-  const kepala = kepalaLajur + hari.map((h, i) => {
+  const kepala = kepalaLajur + hari.map((h) => {
     const bg = h.warna ?? '#64748b';
-    const beda = bedaNomor[i];
-    const penanda = beda ? `<div class="mx-auto mt-0.5 w-fit rounded bg-white/25 px-1 text-[9px] font-semibold leading-tight" title="Nomor jam hari ini berbeda dari lajur kiri: pelajaran pertama = jam ${esc(beda)}">${esc(skemaPendek(h.skema))}: mulai jam ${esc(beda)}</div>` : `<div class="text-[9px] font-normal opacity-80">${esc(skemaPendek(h.skema))}</div>`;
+    const penanda = `<div class="text-[9px] font-normal opacity-80">${esc(skemaPendek(h.skema))}</div>${tandaLibur(h)}`;
     return `<th class="px-0.5 py-1 text-center text-white border-l-2 border-l-slate-600 ${h.tanggal === hariIni ? 'outline outline-2 -outline-offset-2 outline-amber-300' : ''}" style="background:${esc(bg)}"><div class="text-xs font-bold">${esc(h.hari.slice(0, 3))}</div><div class="text-[10px] font-normal opacity-90">${esc(tglPendek(h.tanggal))}</div>${penanda}</th>`;
   }).join('');
 
-  const isi = baris.map((r, ri) => {
-    const tinggi = r.t === 'pagi' ? 34 : 46;
+  const isi = baris.map((nomor, ri) => {
+    // baris yang di semua hari hanya berisi pembiasaan dibuat rendah
+    const tinggi = hari.every((h) => h.status !== 'normal' || h.elemen.some((e) => e.jenis === 'nonKbm' && Number(e.label) === nomor)) ? 34 : 46;
     const td = kolom.map((c) => {
       const s = c.sel.get(ri);
       if (c.status) return c.lewat.has(ri) ? '' : (s ?? '');
       // isi kotak dilewati bila tertutup rowspan dari baris di atasnya
       return c.lewat.has(ri) ? '' : (s ?? kosongSel);
     }).join('');
-    return `<tr style="height:${tinggi}px"><td class="${LAJUR}">${esc(lajur[ri] ?? '')}</td>${td}</tr>`;
+    return `<tr style="height:${tinggi}px"><td class="${LAJUR}">${nomor}</td>${td}</tr>`;
   }).join('');
 
   const ciri = cirikanHari(hari);
@@ -430,8 +420,7 @@ export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="w-full table-fixed border-collapse"><colgroup><col style="width:4%">${hari.map(() => '<col>').join('')}</colgroup><thead><tr>${kepala}</tr></thead><tbody>${isi}${kosongSemua}</tbody></table></div>
     ${catatanTabel([
       ciri.blok && `Isi kotak dari atas: ${JUDUL_BARIS[mode]}.`,
-      baris.length > 0 && `Angka di lajur kiri = jam ke- menurut poster skema${adaPagi ? ' (baris paling atas = kegiatan sebelum pelajaran, lihat keterangan)' : ''}.`,
-      bedaNomor.some((x) => !!x) && 'Hari yang penomorannya berbeda diberi penanda di judul harinya.',
+      baris.length > 0 && 'Angka di lajur kiri = jam ke- menurut poster skema.',
       ciri.paralel && 'Kotak bergaris putus-putus = kelompok paralel (beberapa pelajaran pada jam yang sama).',
       ciri.gabung && 'Jam berurutan dengan guru dan mapel yang sama digabung; istirahat tidak diberi baris.',
       ciri.blok && 'Sentuh kotak untuk detail.',
@@ -441,47 +430,29 @@ export function tabelPekan(p: Proyek, k: Keadaan, hariIni: string): string {
 /** Semua hari satu kelas/guru/ruang dalam satu tabel: baris = hari, kolom = jam pelajaran (pembiasaan di kolom pertama); jam berurutan yang sama digabung. */
 export function tabelHariBaris(p: Proyek, k: Keadaan, hariIni: string): string {
   const mode = k.tab as ModeP;
-  const hari = jadwalPekanP(p, k.tanggal, mode, k.id).hari;
-  const adaPagi = hari.some((h) => h.elemen.some((e) => e.jenis === 'nonKbm'));
-  const maks = Math.max(0, ...hari.flatMap((h) => h.elemen.map((e) => (e.jenis === 'blok' || e.jenis === 'kosong' ? e.b : 0))));
-  const lajur: { t: 'pagi' | 'jam'; n: number }[] = [];
-  if (adaPagi) lajur.push({ t: 'pagi', n: 0 });
-  for (let n = 1; n <= maks; n++) lajur.push({ t: 'jam', n });
-  const idx = (t: 'pagi' | 'jam', n: number) => lajur.findIndex((r) => r.t === t && r.n === n);
+  const hari = jadwalPekanTampil(p, k.tanggal, mode, k.id).hari;
+  const maks = posisiAkhir(hari);
+  const lajur = Array.from({ length: maks }, (_, i) => i + 1);
   const SEKAT = 'border border-white';
-
-  // nomor kepala kolom = nomor poster yang dipakai paling banyak hari pada kolom itu
-  const hitung = lajur.map(() => new Map<string, number>());
-  hari.forEach((h) => {
-    if (h.status !== 'normal') return;
-    for (const c of h.kolom) {
-      if (c.tipe === 'kbm' && c.nomor !== null) {
-        const ci = idx('jam', c.nomor);
-        if (ci >= 0) hitung[ci]?.set(c.label, (hitung[ci]?.get(c.label) ?? 0) + 1);
-      }
-    }
-  });
-  const nomorKolom = lajur.map((r, ci) => (r.t === 'pagi' ? 'P1' : ([...(hitung[ci] ?? new Map<string, number>()).entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? String(r.n))));
-  // ada hari yang nomor jam pelajarannya tidak sama dengan nomor kepala kolom (mis. skema tanpa pembiasaan)
-  const bedaNomor = hari.some((h) => h.status === 'normal' && h.kolom.some((c) => c.tipe === 'kbm' && c.nomor !== null && nomorKolom[idx('jam', c.nomor)] !== c.label));
-  const kepala = `<th class="${SEKAT} sticky left-0 z-10 bg-slate-100 px-1 py-1 text-left text-[10px] font-semibold text-slate-500">Hari</th>${lajur.map((_, ci) => `<th class="${SEKAT} bg-slate-100 py-1 text-center text-[11px] font-bold tabular-nums ${lajur[ci]?.t === 'pagi' ? 'text-teal-700' : 'text-slate-600'}">${esc(nomorKolom[ci] ?? '')}</th>`).join('')}</tr>`;
+  const kepala = `<th class="${SEKAT} sticky left-0 z-10 bg-slate-100 px-1 py-1 text-left text-[10px] font-semibold text-slate-500">Hari</th>${lajur.map((n) => `<th class="${SEKAT} bg-slate-100 py-1 text-center text-[11px] font-bold tabular-nums text-slate-600">${n}</th>`).join('')}</tr>`;
 
   const baris = hari.map((h) => {
     const bg = h.warna ?? '#64748b';
     const sekarang = h.tanggal === hariIni;
-    const nama = `<th class="${SEKAT} sticky left-0 z-10 px-1.5 py-1 text-left text-white ${sekarang ? 'outline outline-2 -outline-offset-2 outline-amber-300' : ''}" style="background:${esc(bg)}"><div class="text-xs font-bold">${esc(h.hari.slice(0, 3))}</div><div class="text-[10px] font-normal opacity-90">${esc(tglPendek(h.tanggal))}</div><div class="text-[9px] font-semibold opacity-90">${esc(skemaPendek(h.skema))}</div></th>`;
+    const nama = `<th class="${SEKAT} sticky left-0 z-10 px-1.5 py-1 text-left text-white ${sekarang ? 'outline outline-2 -outline-offset-2 outline-amber-300' : ''}" style="background:${esc(bg)}"><div class="text-xs font-bold">${esc(h.hari.slice(0, 3))}</div><div class="text-[10px] font-normal opacity-90">${esc(tglPendek(h.tanggal))}</div><div class="text-[9px] font-semibold opacity-90">${esc(skemaPendek(h.skema))}</div>${tandaLibur(h)}</th>`;
     if (h.status !== 'normal') {
       return `<tr style="height:50px">${nama}<td colspan="${Math.max(1, lajur.length)}" class="${SEKAT} p-0.5"><div class="rounded-md border px-2 py-2.5 text-center text-xs ${WARNA_STATUS[h.status] ?? ''}">${teksStatus(h)}</div></td></tr>`;
     }
     const sel = new Map<number, string>();
     const lewat = new Set<number>();
+    const pos = posisiJam(h);
     h.elemen.forEach((e) => {
       if (e.jenis === 'nonKbm') {
-        const ci = idx('pagi', 0);
+        const ci = Number(e.label) - 1;
         if (ci >= 0) sel.set(ci, `<td class="${SEKAT} bg-teal-50 text-center align-middle text-[10px] font-bold text-teal-800" title="${esc(`${e.nama} ${e.mulai}–${e.selesai}`)}">${esc(e.kode)}</td>`);
       } else if (e.jenis !== 'istirahat') {
-        const c1 = idx('jam', e.a);
-        const c2 = idx('jam', e.b);
+        const c1 = pos(e.a) - 1;
+        const c2 = pos(e.b) - 1;
         if (c1 < 0 || c2 < 0) return;
         for (let c = c1 + 1; c <= c2; c++) lewat.add(c);
         if (e.jenis === 'kosong') sel.set(c1, `<td colspan="${c2 - c1 + 1}" class="${SEKAT} bg-white"></td>`);
@@ -503,7 +474,6 @@ export function tabelHariBaris(p: Proyek, k: Keadaan, hariIni: string): string {
     ${catatanTabel([
       lajur.length > 0 && 'Baris = hari, kolom = jam ke- menurut poster skema.',
       ciri.blok && `Isi kotak dari atas: ${JUDUL_BARIS[mode]}.`,
-      bedaNomor && 'Ada hari yang nomor jamnya berbeda dari kepala kolom, jadi kolom dibaca menurut urutan pelajaran, bukan menurut waktu.',
       ciri.gabung && 'Jam berurutan dengan guru dan mapel yang sama digabung; istirahat tidak diberi kolom.',
       ciri.blok && 'Sentuh kotak untuk detail.',
     ])}`;
@@ -555,7 +525,7 @@ function bagianKode(p: Proyek, k: Keadaan, jenis: 'm' | 'g', daftar: Map<string,
   const buka = jenis === 'm' ? !!k.ketMapel : !!k.ketGuru;
   const judul = jenis === 'm' ? 'Mapel' : 'Guru';
   const tombol = tombolLipat(`${judul} <span class="font-normal text-slate-500">(${daftar.size})</span>`, buka, `data-aksi="ketToggle" data-v="${jenis}"`);
-  if (!buka) return `<div class="mt-2 border-t border-slate-100 pt-2">${tombol}</div>`;
+  if (!buka) return `<div class="mt-2 rounded-xl border border-slate-200 bg-white px-3 py-1">${tombol}</div>`;
   const pg = pengampuPekan(p, k.tanggal);
   const grup = new Map<GrupKode, [string, string][]>();
   for (const [kode, nama] of daftar) {
@@ -571,7 +541,7 @@ function bagianKode(p: Proyek, k: Keadaan, jenis: 'm' | 'g', daftar: Map<string,
     }).join('');
     return `<div class="mt-1.5"><div class="text-[10.5px] font-bold uppercase tracking-wide text-navy-600">${g} <span class="font-normal normal-case text-slate-400">(${xs.length})</span></div><div>${rows}</div></div>`;
   }).join('');
-  return `<div class="mt-2 border-t border-slate-100 pt-2">${tombol}${baris}<div class="mt-1.5 text-[10px] text-slate-400">Sentuh nama untuk melihat pengampu dan kelasnya (JP menurut pekan yang tampil).</div></div>`;
+  return `<div class="mt-2 rounded-xl border border-slate-200 bg-white px-3 pb-3 pt-1">${tombol}${baris}<div class="mt-1.5 text-[10px] text-slate-400">Sentuh nama untuk melihat pengampu dan kelasnya (JP menurut pekan yang tampil).</div></div>`;
 }
 
 /** Penanda jenis ruang (huruf kecil berwarna) di keterangan; jenis diambil dari Master Data yang diterbitkan. */
@@ -586,14 +556,14 @@ function chipTanda(t: TandaRuang): string {
  */
 function legendaKode(p: Proyek, k: Keadaan, m: { baris: { hari: HariP[] }[] }, tampil: number[], mode: ModeP): string {
   const { atas, ruang } = bagianLegenda(p, k, m, tampil, mode);
-  return kartuLegenda(atas + ruang);
+  return atas + kartuLegenda(ruang);
 }
 
 function kartuLegenda(isi: string): string {
   return isi ? `<div class="mt-2 rounded-xl border border-slate-200 bg-white px-3 pb-2.5 pt-1">${isi}</div>` : '';
 }
 
-/** Isi keterangan dalam dua bagian: `atas` (alasan, non-KBM, mapel, guru) dan `ruang`; tab Semua menaruh denah di antaranya. */
+/** Keterangan dalam dua bagian: `atas` = kartu-kartu jadi (alasan dan non-KBM, Mapel, Guru) dan `ruang` = isi kartu Ruang; tab Semua menaruh denah di antaranya. */
 function bagianLegenda(p: Proyek, k: Keadaan, m: { baris: { hari: HariP[] }[] }, tampil: number[], mode: ModeP, ruangSelalu = false): { atas: string; ruang: string } {
   const alasan = new Map<string, string>();
   const nonKbm = new Map<string, string>();
@@ -644,8 +614,7 @@ function bagianLegenda(p: Proyek, k: Keadaan, m: { baris: { hari: HariP[] }[] },
   const tampilRuang = ruangSelalu || mode === 'rombel' || mode === 'guru';
   const htmlRuang = tampilRuang ? bagian('Ruang', ruang, chipRuang, kunci ? `<div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-slate-500">${kunci}</div>` : '') : '';
   const atas =
-    bagian('Kelas tidak ada KBM di sekolah', alasan, chipAlasan) +
-    bagian('Kegiatan di luar jam pelajaran', nonKbm, chipNonKbm) +
+    kartuLegenda(bagian('Kelas tidak ada KBM di sekolah', alasan, chipAlasan) + bagian('Kegiatan di luar jam pelajaran', nonKbm, chipNonKbm)) +
     bagianKode(p, k, 'm', mapel) +
     (mode === 'rombel' || mode === 'ruang' ? bagianKode(p, k, 'g', guru) : '');
   return { atas, ruang: htmlRuang };
@@ -677,7 +646,7 @@ function cirikanHari(hari: HariP[]): { paralel: boolean; gabung: boolean; blok: 
 /** Matriks semua kelas/guru/ruang x semua hari. */
 export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number): string {
   const mode = k.baris;
-  const m = matriksP(p, k.tanggal, mode);
+  const m = matriksTampil(p, k.tanggal, mode);
   const tampil = m.hari.map((_, i) => i).filter((i) => k.hariSemua < 0 || i === k.hariSemua);
   const lebarLabel = mode === 'rombel' ? 50 : 40;
   const bobot = (h: HariP) => (h.status === 'normal' ? kolomJam(h).length : 1.5);
@@ -722,7 +691,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
   const hurufBatas = [...batasHari, total].map((x) => `<div class="pointer-events-none absolute bottom-0 top-0 border-l-2 border-solid" style="left:calc(${ukur(x)} - 1px);z-index:6;border-color:rgb(51,65,85)"></div>`).join('');
   const cols = `<col style="width:${lebarLabel}px">${grupHari.flatMap((g) => g.lebar.map((x) => `<col style="width:${ukur(x)}">`)).join('')}`;
 
-  const kepala1 = grupHari.map((g) => `<th colspan="${g.jumlah}" class="sticky top-0 z-20 border-r border-white px-0.5 text-center text-white ${g.h.tanggal === hariIni ? 'outline outline-2 -outline-offset-2 outline-amber-300' : ''}" style="height:20px;background:${esc(g.h.warna ?? '#64748b')}"><span class="text-[10px] font-bold">${esc(g.h.hari.slice(0, 3))} ${Number(g.h.tanggal.slice(8))}</span>${g.h.status === 'normal' && w * g.jumlah > 90 ? `<span class="ml-1 text-[9px] opacity-80">${esc(skemaPendek(g.h.skema))}</span>` : ''}</th>`).join('');
+  const kepala1 = grupHari.map((g) => `<th colspan="${g.jumlah}" class="sticky top-0 z-20 border-r border-white px-0.5 text-center text-white ${g.h.tanggal === hariIni ? 'outline outline-2 -outline-offset-2 outline-amber-300' : ''}" style="height:20px;background:${esc(g.h.warna ?? '#64748b')}"><span class="text-[10px] font-bold">${esc(g.h.hari.slice(0, 3))} ${Number(g.h.tanggal.slice(8))}</span>${tandaLibur(g.h, 'ml-1')}${g.h.status === 'normal' && !g.h.libur && w * g.jumlah > 90 ? `<span class="ml-1 text-[9px] opacity-80">${esc(skemaPendek(g.h.skema))}</span>` : ''}</th>`).join('');
   const kepala2 = grupHari.flatMap((g) => (g.h.status === 'normal'
     ? kolomJam(g.h).map((c) => `<th class="sticky z-20 border-r border-slate-200 bg-slate-100 p-0 text-center text-[8px] font-semibold text-slate-500" style="top:20px;height:15px">${w >= 9 ? esc(c.label) : ''}</th>`)
     : [`<th class="sticky z-20 border-r border-slate-200 bg-slate-100 p-0 text-center text-[8px] text-slate-500" style="top:20px;height:15px" title="${esc(g.h.keterangan)}">${w >= 15 ? (g.h.status === 'libur' ? 'libur' : '–') : ''}</th>`])).join('');
@@ -762,9 +731,9 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
   return `<div id="matriks" data-awal="${awalHariIni}" data-kunci="${esc(`${k.tab}|${k.id}|${k.baris}|${k.tanggal}|${k.zoom}`)}" class="pk-matriks overflow-auto rounded-xl border border-slate-200 bg-white"><div class="relative" style="width:${lebarTabel}"><table class="border-separate border-spacing-0" style="table-layout:fixed;width:${lebarTabel}"><colgroup>${cols}</colgroup>
     <thead><tr><th rowspan="2" class="sticky left-0 top-0 z-30 border-b border-r border-slate-200 bg-slate-100 text-[9px] font-semibold text-slate-500" style="height:35px">${NAMA_MODE[mode]}</th>${kepala1}</tr><tr>${kepala2}</tr></thead><tbody>${isi}</tbody></table>${hurufBatas}</div></div>
     <div class="lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-4">
-    <div class="min-w-0 lg:col-start-2 lg:row-start-1">${paralel}${kartuLegenda(legenda.atas)}${mode === 'ruang' ? '' : blokWaliSemua(p, !!k.ketWali)}</div>
-    <div class="sticky top-0 z-20 -mx-4 mt-2 lg:col-start-1 lg:row-span-2 lg:row-start-1 border-b border-slate-200 bg-white/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-2 lg:mx-0 lg:rounded-xl lg:border lg:px-2 lg:py-2">${denahSemat(denahEfektif(p))}</div>
-    <div class="min-w-0 [--atas:calc(30vh+13px)] lg:col-start-2 lg:row-start-2 lg:[--atas:0px]">${kartuLegenda(legenda.ruang)}</div>
+    <div class="min-w-0 lg:col-start-2 lg:row-start-1">${paralel}${legenda.atas}${mode === 'ruang' ? '' : blokWaliSemua(p, !!k.ketWali)}</div>
+    <div class="sticky top-0 z-20 mt-2 bg-kertas lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:top-2"><div class="border border-slate-200 bg-white px-2 py-2 lg:rounded-xl ${legenda.ruang ? 'rounded-t-xl border-b-slate-100 lg:border-b-slate-200' : 'rounded-xl'}">${denahSemat(denahEfektif(p))}</div></div>
+    <div class="min-w-0 [--atas:calc(30vh+17px)] lg:col-start-2 lg:row-start-2 lg:[--atas:0px] ${legenda.ruang ? '[&>div]:mt-0 [&>div]:rounded-t-none [&>div]:border-t-0 lg:[&>div]:mt-2 lg:[&>div]:rounded-t-xl lg:[&>div]:border-t' : ''}">${kartuLegenda(legenda.ruang)}</div>
     </div>
     ${m.baris.length === 0 ? '<p class="mt-2 text-sm text-slate-500">Tidak ada data pada pekan ini.</p>' : ''}`;
 }
@@ -773,7 +742,7 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
 
 /** Isi lembar rincian satu kotak jadwal. */
 export function htmlRincian(p: Proyek, mode: ModeP, id: string, tanggal: string, a: number): string {
-  const h = jadwalHariP(p, tanggal, mode, id);
+  const h = jadwalHariTampil(p, tanggal, mode, id);
   const e = h.elemen.find((x) => (x.jenis === 'blok' || x.jenis === 'kosong') && a >= x.a && a <= x.b);
   const nama = daftarEntitasP(p, mode).find((x) => x.id === id)?.label ?? '';
   const judul = `${esc(nama)} · ${esc(h.hari)}, ${esc(tglPanjang(tanggal))}`;

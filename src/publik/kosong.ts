@@ -7,7 +7,7 @@ import { NAMA_HARI } from '../model/tipe';
 import { denganIkon } from '../ui/ikon';
 import { esc, seninPekan, tambahHari } from '../ui/util';
 import { liburTingkat } from './libur';
-import { jadwalPekanP, matriksP, type HariP, type ModeP } from './tampil';
+import { jadwalPekanP, matriksP, tanpaLibur, type HariP, type ModeP } from './tampil';
 
 const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const tgl = (iso: string): string => `${Number(iso.slice(8))} ${BULAN_PENDEK[Number(iso.slice(5, 7)) - 1] ?? ''}`;
@@ -22,6 +22,8 @@ export interface Sasaran {
 const barisPekan = (p: Proyek, tanggal: string, s: Sasaran): HariP[][] =>
   s.id === '*' ? matriksP(p, tanggal, s.mode).baris.map((b) => b.hari) : [jadwalPekanP(p, tanggal, s.mode, s.id).hari];
 
+const hariSekolah = (h: HariP): boolean => h.status === 'normal' || h.status === 'diSekolah' || h.status === 'tidakAktif';
+
 /**
  * Kosong = tidak ada satu pun pelajaran maupun kegiatan di sekolah. Pada tabel semua, status "tidak belajar di sekolah"
  * (PKL, PJJ) tetap informatif sehingga tabelnya dipertahankan.
@@ -29,7 +31,10 @@ const barisPekan = (p: Proyek, tanggal: string, s: Sasaran): HariP[][] =>
 export function pekanKosong(p: Proyek, tanggal: string, s: Sasaran): boolean {
   const informatif = (h: HariP): boolean =>
     h.status === 'diSekolah' || h.elemen.some((e) => e.jenis === 'blok') || (s.id === '*' && h.status === 'tidakAktif');
-  return !barisPekan(p, tanggal, s).some((hari) => hari.some(informatif));
+  const asli = barisPekan(p, tanggal, s).flat();
+  if (asli.some(informatif)) return false;
+  // pekan yang masih punya hari sekolah tetap menampilkan jadwal utuhnya (hari libur hanya ditandai); libur sepekan penuh = kartu libur
+  return !(asli.some(hariSekolah) && barisPekan(tanpaLibur(p), tanggal, s).some((hari) => hari.some(informatif)));
 }
 
 /** Hari berpelajaran pertama pada pekan-pekan sesudah (arah 1) atau sebelum (arah -1) `tanggal`; dicari paling jauh setahun. */
@@ -72,13 +77,12 @@ export function kartuPekanKosong(p: Proyek, tanggal: string, s: Sasaran): string
   const libur = liburPekan(p, senin, s);
   const hari = barisPekan(p, tanggal, s).flat();
   const alasan = [...new Set(hari.filter((h) => h.status === 'tidakAktif' || h.status === 'diluarSemester').map((h) => h.keterangan).filter(Boolean))];
-  // kelas yang sedang tidak belajar di sekolah (mis. PKL) pada pekan yang juga memuat libur: alasannya yang jadi pokok, bukan liburnya
-  const diLuarSekolah = hari.some((h) => h.status === 'tidakAktif');
-  const judul = libur.length && !diLuarSekolah ? 'Libur' : alasan.length ? 'Tidak ada jadwal pekan ini' : 'Belum ada jadwal pekan ini';
+  // "Libur" hanya bila tidak ada hari sekolah sama sekali pada pekan itu (satu tanggal merah bukan berarti sepekan libur)
+  const judul = libur.length && !hari.some(hariSekolah) ? 'Libur' : alasan.length ? 'Tidak ada jadwal pekan ini' : 'Belum ada jadwal pekan ini';
   const daftarLibur = libur.length
     ? `<ul class="mt-3 divide-y divide-garis border-y border-garis text-left">${libur.map((l) => `<li class="py-2"><div class="text-sm font-semibold text-navy-900">${esc(l.nama)}</div><div class="text-xs text-abu">${esc(rentang(l.mulai, l.selesai))} · ${esc(l.siapa)}</div></li>`).join('')}</ul>`
     : '';
-  const sebab = !libur.length || diLuarSekolah ? `<p class="mt-1 text-sm text-slate-600">${alasan.length ? esc(alasan.join(' · ')) : 'Jadwal untuk pekan ini belum diisi.'}</p>` : '';
+  const sebab = judul !== 'Libur' ? `<p class="mt-1 text-sm text-slate-600">${alasan.length ? esc(alasan.join(' · ')) : 'Jadwal untuk pekan ini belum diisi.'}</p>` : '';
   const isi = sebab + daftarLibur;
   const depan = hariBerjadwalTerdekat(p, tanggal, s, 1);
   const tujuan = depan ?? hariBerjadwalTerdekat(p, tanggal, s, -1);

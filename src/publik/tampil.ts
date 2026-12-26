@@ -64,6 +64,8 @@ export interface HariP {
   /** kegiatan yang mengatur hari itu (TKA, ASAS, ...), bila ada */
   kegiatan?: { nama: string; jenis: string; keteranganPublik?: string };
   agenda: { nama: string; jenis: string; untuk?: string }[];
+  /** nama libur pada hari yang jadwalnya tetap ditampilkan (hanya dari jadwalPekanTampil, matriksTampil, jadwalHariTampil) */
+  libur?: string;
   semester?: string;
   skema?: string;
   /** warna skema hari itu */
@@ -330,4 +332,40 @@ export function matriksP(p: Proyek, tanggal: string, mode: ModeP): MatriksP {
 export function rombelTidakAktifPekan(p: Proyek, tanggal: string): Set<string> {
   const mt = matriksP(p, tanggal, 'rombel');
   return new Set(mt.baris.filter((b) => b.hari.length > 0 && b.hari.every((h) => h.status === 'tidakAktif')).map((b) => b.id));
+}
+
+// ------------------------------------------------------------------ tampilan jadwal pada hari libur
+// Halaman publik dan PDF tetap menampilkan jadwal pada hari libur (permintaan Benny, sama dengan grid Periode di admin):
+// layar menandainya kecil, PDF mencetak jadwal utuh. API, "Sekarang/Berikutnya", dan Tanya tetap memakai jadwalHariP (libur = tidak ada KBM).
+
+const TANPA_LIBUR = new WeakMap<Proyek, Proyek>();
+/** Proyek yang sama tanpa agenda dan kegiatan libur. */
+export function tanpaLibur(p: Proyek): Proyek {
+  let q = TANPA_LIBUR.get(p);
+  if (!q) {
+    q = { ...p, kalender: p.kalender.filter((k) => k.jenis !== 'libur') };
+    TANPA_LIBUR.set(p, q);
+    TANPA_LIBUR.set(q, q);
+  }
+  return q;
+}
+
+const tandaiLibur = (utuh: HariP, asli: HariP): HariP => (asli.status === 'libur' && utuh.status !== 'libur' ? { ...utuh, libur: asli.keterangan } : utuh);
+
+export function jadwalHariTampil(p: Proyek, tanggal: string, mode: ModeP, id: string): HariP {
+  const asli = jadwalHariP(p, tanggal, mode, id);
+  return asli.status === 'libur' ? tandaiLibur(jadwalHariP(tanpaLibur(p), tanggal, mode, id), asli) : asli;
+}
+
+export function jadwalPekanTampil(p: Proyek, tanggal: string, mode: ModeP, id: string): PekanP {
+  const pk = jadwalPekanP(p, tanggal, mode, id);
+  return { senin: pk.senin, hari: pk.hari.map((h) => (h.status === 'libur' ? jadwalHariTampil(p, h.tanggal, mode, id) : h)) };
+}
+
+export function matriksTampil(p: Proyek, tanggal: string, mode: ModeP): MatriksP {
+  const asli = matriksP(p, tanggal, mode);
+  if (!asli.hari.some((h) => h.status === 'libur')) return asli;
+  const utuh = matriksP(tanpaLibur(p), tanggal, mode);
+  const tandai = (xs: HariP[]): HariP[] => xs.map((h, i) => tandaiLibur(h, infoHariUmum(p, (asli.hari[i] as HariP).tanggal)));
+  return { senin: utuh.senin, hari: tandai(utuh.hari), baris: utuh.baris.map((b) => ({ ...b, hari: tandai(b.hari) })) };
 }

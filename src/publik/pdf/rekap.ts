@@ -60,7 +60,7 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
       const xx = hx[hi] as number;
       const w = bobot(h) * unit;
       pen.persegi(xx, y0, w, 12, { isi: h.warna ?? '#64748b', garis: '#ffffff', tebal: 0.4 });
-      tulisDi(pen, `${h.hari} ${Number(h.tanggal.slice(8))}`, { x: xx, y: y0, w, h: 12 }, 'tengah', 7, { tebal: true, warna: '#ffffff' });
+      tulisDi(pen, h.hari, { x: xx, y: y0, w, h: 12 }, 'tengah', 7, { tebal: true, warna: '#ffffff' });
       if (h.status !== 'normal') {
         pen.persegi(xx, y0 + 12, w, tHead - 12, { isi: '#f1f5f9', garis: '#e2e8f0', tebal: 0.4 });
         tulisDi(pen, h.status === 'libur' ? 'libur' : '–', { x: xx, y: y0 + 12, w, h: tHead - 12 }, 'tengah', 5.5, { warna: '#64748b' });
