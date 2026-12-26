@@ -153,6 +153,8 @@ export interface Semester {
   rombelTidakAktif: string[];
   /** Alasan rombel tidak aktif per tingkat di luar kegiatan (mis. kelas XI = PKL). */
   keteranganTingkat?: KeteranganTingkat;
+  /** Alasan per kelas di luar kegiatan (rombelId → alasan); menimpa alasan tingkat semester. */
+  alasanKelas?: Record<string, KeteranganKelas>;
   /** Versi jadwal reguler semester ini; beban induknya bertanda versiId ini. Kosong = versi reguler pertama. */
   versiId?: string;
   /** Ruang yang tidak dipakai pelajaran pada jadwal induk (tab Ruang): satu entri per jendela waktu. Ruang tanpa entri = dipakai. */

@@ -2,7 +2,7 @@ import type { Proyek, Semester } from '../model/tipe';
 import { daftarSemester, semesterKegiatan, versiSemester, bebanInduk } from '../model/simpul';
 import { hapusSemester, salinBebanSemester, tambahSemester } from '../model/semester';
 import { kodeKelas, labelRentang, rombelDari, tanggalSah, type KelasTidakAktif } from './kalenderAi';
-import { gabungAlasan, teksAlasan, uraiAlasan, type IsiAlasan } from './alasanAi';
+import { gabungAlasan, teksAlasan, uraiAlasan, type IsiAlasan, alasanPerRombel, gabungAlasanKelas, uraiAlasanKelas, type IsiAlasanKelas } from './alasanAi';
 import type { HasilTerapkan, KonteksInstruksi } from './instruksi';
 
 /**
@@ -12,7 +12,7 @@ import type { HasilTerapkan, KonteksInstruksi } from './instruksi';
  */
 export type OpSemester =
   | { op: 'tambahSemester'; nama: string; mulai: string; selesai: string; salinBebanDari?: string }
-  | { op: 'ubahSemester'; semester: string; nama?: string; mulai?: string; selesai?: string; tidakAktif?: KelasTidakAktif; alasanTingkat?: IsiAlasan }
+  | { op: 'ubahSemester'; semester: string; nama?: string; mulai?: string; selesai?: string; tidakAktif?: KelasTidakAktif; alasanTingkat?: IsiAlasan; alasanKelas?: IsiAlasanKelas }
   | { op: 'hapusSemester'; semester: string }
   | { op: 'salinBebanSemester'; dari: string; ke: string };
 
@@ -64,7 +64,7 @@ export function uraiSemester(x: Record<string, unknown>, t: string, galat: strin
       return undefined;
     }
     case 'ubahSemester': {
-      tolak(['semester', 'nama', 'mulai', 'selesai', 'tidakAktif', 'alasanTingkat']);
+      tolak(['semester', 'nama', 'mulai', 'selesai', 'tidakAktif', 'alasanTingkat', 'alasanKelas']);
       const semester = teks('semester', true);
       const nama = teks('nama', false);
       const mulai = tgl('mulai', false);
@@ -84,9 +84,10 @@ export function uraiSemester(x: Record<string, unknown>, t: string, galat: strin
         }
       }
       const alasan = uraiAlasan(x.alasanTingkat, `${t} (${op})`, galat);
-      const ada = [nama, mulai, selesai, tidakAktif, alasan].some((v) => v !== undefined);
-      if (!ada && galat.length === awal) galat.push(`${t} (${op}): tidak ada yang diubah (isi minimal satu dari nama, mulai, selesai, tidakAktif, alasanTingkat).`);
-      if (semester && ada && galat.length === awal) return { op, semester, ...(nama ? { nama } : {}), ...(mulai ? { mulai } : {}), ...(selesai ? { selesai } : {}), ...(tidakAktif ? { tidakAktif } : {}), ...(alasan ? { alasanTingkat: alasan } : {}) };
+      const perKelas = uraiAlasanKelas(x.alasanKelas, `${t} (${op})`, galat);
+      const ada = [nama, mulai, selesai, tidakAktif, alasan, perKelas].some((v) => v !== undefined);
+      if (!ada && galat.length === awal) galat.push(`${t} (${op}): tidak ada yang diubah (isi minimal satu dari nama, mulai, selesai, tidakAktif, alasanTingkat, alasanKelas).`);
+      if (semester && ada && galat.length === awal) return { op, semester, ...(nama ? { nama } : {}), ...(mulai ? { mulai } : {}), ...(selesai ? { selesai } : {}), ...(tidakAktif ? { tidakAktif } : {}), ...(alasan ? { alasanTingkat: alasan } : {}), ...(perKelas ? { alasanKelas: perKelas } : {}) };
       return undefined;
     }
     case 'hapusSemester': {
@@ -176,6 +177,16 @@ export function terapkanSemester(p: Proyek, ins: OpSemester, t: string, hasil: H
           bagian.push(`alasan tidak di sekolah ${teksAlasan(s.keteranganTingkat)} → ${teksAlasan(baru)}`);
           if (Object.keys(baru).length) s.keteranganTingkat = baru;
           else delete s.keteranganTingkat;
+        }
+      }
+      if (ins.alasanKelas) {
+        const isi = alasanPerRombel(p, ins.alasanKelas, s.rombelTidakAktif, t, hasil.galat);
+        const baru = gabungAlasanKelas(s.alasanKelas, isi);
+        const teks = (m: typeof baru) => Object.entries(m).map(([id, a]) => `${kodeKelas(p, [id])} ${a.kode}`).sort().join(', ') || '—';
+        if (teks(baru) !== teks(s.alasanKelas ?? {}) || JSON.stringify(baru) !== JSON.stringify(s.alasanKelas ?? {})) {
+          bagian.push(`alasan per kelas ${teks(s.alasanKelas ?? {})} → ${teks(baru)}`);
+          if (Object.keys(baru).length) s.alasanKelas = baru;
+          else delete s.alasanKelas;
         }
       }
       if (!bagian.length) return void hasil.peringatan.push(`${t}: semester ${s.nama} sudah sesuai, tidak ada yang berubah.`);

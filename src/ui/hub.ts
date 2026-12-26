@@ -335,16 +335,27 @@ function kelasInduk(k: Konteks, sem: Semester | undefined): string {
   const reg = versiSemester(p, sem);
   const rb = new Map(p.beban.map((b) => [b.id, b.rombelId]));
   const beban = bebanInduk(p, sem);
+  const alasanOpsi = daftarAlasan(p);
+  const data = `data-sem="${esc(sem?.id ?? '')}"`;
   const baris = (r: Rombel) => {
     const off = tdk.has(r.id);
     const jp = jpRombel(beban.filter((b) => b.rombelId === r.id));
     const slot = reg?.slots.filter((s) => rb.get(s.bebanId) === r.id).length ?? 0;
     return `<tr class="border-t border-slate-100"><td class="px-2 py-1.5 font-medium">${esc(r.kode)}</td>
       <td class="px-2 py-1.5"><div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs">${segmen(!off, 'Aktif', 'kelasInduk', r.id, 'aktif')}${segmen(off, 'Tidak di sekolah', 'kelasInduk', r.id, 'off')}</div></td>
-      <td class="px-2 py-1.5 text-xs text-slate-500">${off ? '—' : `${slot} dari ${jp} JP terjadwal`}</td></tr>`;
+      <td class="px-2 py-1.5 text-xs text-slate-500">${off ? (sem ? pilihAlasan(r, sem.alasanKelas?.[r.id], sem.keteranganTingkat?.[r.tingkat], alasanOpsi, data) : '—') : `${slot} dari ${jp} JP terjadwal`}</td></tr>`;
+  };
+  // alasan bawaan tingkat (isian yang sama dengan di sub-tab Info semester)
+  const alasan = (t: string, rs: Rombel[]) => {
+    if (!sem || !rs.some((r) => tdk.has(r.id))) return '';
+    const v0 = sem.keteranganTingkat?.[t as 'X' | 'XI' | 'XII'] ?? { kode: '', nama: '' };
+    return `<div class="mt-1.5 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-2 py-1.5 text-xs"><span class="font-semibold text-slate-600">Alasan bawaan kelas ${esc(t)} tidak di sekolah</span>
+      <input class="isian !w-20 !py-0.5 !text-xs" maxlength="6" value="${esc(v0.kode)}" placeholder="Kode" aria-label="Kode alasan kelas ${esc(t)}" data-aksi="semKet" ${data} data-tkt="${esc(t)}" data-f="kode">
+      <input class="isian !py-0.5 !text-xs min-w-[12rem] flex-1" value="${esc(v0.nama)}" placeholder="Nama alasan" aria-label="Nama alasan kelas ${esc(t)}" data-aksi="semKet" ${data} data-tkt="${esc(t)}" data-f="nama">
+      <span class="text-slate-400">kode = tulisan di kotak jadwal (mis. PKL); dipakai kelas yang alasannya "Bawaan tingkat"</span></div>`;
   };
   return `<div class="kartu p-3"><div class="mb-2 text-sm text-slate-600">Kelas yang tidak aktif sepanjang semester di luar kegiatan (mis. PKL). Tiap kegiatan punya daftar kelasnya sendiri.</div>
-    ${tabelKelas(k, baris)}</div>`;
+    ${tabelKelas(k, baris, undefined, alasan)}</div>`;
 }
 
 function segmen(aktif: boolean, label: string, aksi: string, id: string, st: string, judul = '', warnaAktif = 'bg-slate-900'): string {
@@ -381,24 +392,42 @@ function isiAlasanAwal(p: Proyek, g: Kegiatan, rombelIds: string[]): void {
   }
 }
 
-/** Semua alasan tidak di sekolah yang pernah dipakai (semester, kegiatan, per kelas): pilihan siap pakai, tanpa mengetik ulang. */
+/**
+ * Semua alasan tidak di sekolah yang pernah dipakai (semester, kegiatan, per kelas): pilihan siap pakai, tanpa mengetik ulang.
+ * Hanya yang lengkap: "Alasan lain" yang baru separuh diisi tidak boleh dianggap pilihan jadi, nanti kolom isiannya hilang.
+ */
 function daftarAlasan(p: Proyek): { kode: string; nama: string }[] {
   const semua = [
-    ...(p.semesters ?? []).flatMap((s) => Object.values(s.keteranganTingkat ?? {})),
+    ...(p.semesters ?? []).flatMap((s) => [...Object.values(s.keteranganTingkat ?? {}), ...Object.values(s.alasanKelas ?? {})]),
     ...p.kalender.flatMap((g) => [...Object.values(g.keteranganTingkat ?? {}), ...Object.values(g.alasanKelas ?? {})]),
-  ].filter((a): a is { kode: string; nama: string } => !!a && !!(a.kode || a.nama));
+  ].filter((a): a is { kode: string; nama: string } => !!a?.kode && !!a.nama);
   const peta = new Map(semua.map((a) => [`${a.kode}|${a.nama}`, a]));
   return [...peta.values()].sort((x, y) => x.kode.localeCompare(y.kode));
 }
 
 /** Alasan bawaan kelas (bila tidak diatur per kelas): tingkat di kegiatan ini, lalu semester. */
 function alasanBawaan(p: Proyek, g: Kegiatan, r: Rombel): { kode: string; nama: string } | undefined {
-  return g.keteranganTingkat?.[r.tingkat] ?? semesterKegiatan(p, g)?.keteranganTingkat?.[r.tingkat];
+  const sem = semesterKegiatan(p, g);
+  return g.keteranganTingkat?.[r.tingkat] ?? sem?.alasanKelas?.[r.id] ?? sem?.keteranganTingkat?.[r.tingkat];
 }
 
 /** Ruang Utama kelas pada lapisan kegiatan ini (warisan induk ikut terhitung). */
 function ruangUtamaKegiatan(p: Proyek, g: Kegiatan, rombelId: string): string {
   return [...(selesaikanAkses(p, semesterKegiatan(p, g), g).sel.get(rombelId) ?? [])].find(([, st]) => st === 'utama')?.[0] ?? '';
+}
+
+/** Pilihan alasan "tidak di sekolah" untuk satu kelas (periode induk maupun kegiatan). `data` = atribut pemilik (kegiatan atau semester). */
+function pilihAlasan(r: Rombel, sendiri: { kode: string; nama: string } | undefined, bawaan: { kode: string; nama: string } | undefined, alasanOpsi: { kode: string; nama: string }[], data: string): string {
+  const kunci = sendiri ? `${sendiri.kode}|${sendiri.nama}` : '';
+  const dikenal = !sendiri || alasanOpsi.some((a) => `${a.kode}|${a.nama}` === kunci);
+  const pilih = `<select class="isian !w-auto !py-0.5 !text-xs ${sendiri ? '!border-amber-400 !bg-amber-50' : ''}" data-aksi="alasanKelas" ${data} data-id="${esc(r.id)}" title="Alasan ${esc(r.kode)} tidak di sekolah (tampil di halaman publik)">
+        <option value="" ${sendiri ? '' : 'selected'}>Bawaan tingkat${bawaan ? `: ${esc(bawaan.kode)} · ${esc(bawaan.nama)}` : ' (belum diisi)'}</option>
+        ${alasanOpsi.map((a) => `<option value="${esc(`${a.kode}|${a.nama}`)}" ${sendiri && dikenal && kunci === `${a.kode}|${a.nama}` ? 'selected' : ''}>${esc(a.kode)} · ${esc(a.nama)}</option>`).join('')}
+        <option value="*" ${sendiri && !dikenal ? 'selected' : ''}>+ Alasan lain…</option></select>`;
+  const isian = sendiri && !dikenal
+    ? ` <input class="isian !w-16 !py-0.5 !text-xs" maxlength="6" placeholder="Kode" value="${esc(sendiri.kode)}" data-aksi="alasanKelasIsi" ${data} data-id="${esc(r.id)}" data-f="kode"><input class="isian !w-48 !py-0.5 !text-xs" placeholder="Nama alasan" value="${esc(sendiri.nama)}" data-aksi="alasanKelasIsi" ${data} data-id="${esc(r.id)}" data-f="nama">`
+    : '';
+  return `${pilih}${isian}`;
 }
 
 function kelasKegiatan(k: Konteks, g: Kegiatan): string {
@@ -427,18 +456,7 @@ function kelasKegiatan(k: Konteks, g: Kegiatan): string {
       : `${segmen(st === 'khusus' || st === 'induk', 'Aktif', 'kelasSet', r.id, 'khusus')}${segSekolah}${segOff}`;
     let ket: string;
     if (off) {
-      const sendiri = g.alasanKelas?.[r.id];
-      const bawaan = alasanBawaan(p, g, r);
-      const kunci = sendiri ? `${sendiri.kode}|${sendiri.nama}` : '';
-      const dikenal = !sendiri || alasanOpsi.some((a) => `${a.kode}|${a.nama}` === kunci);
-      const pilih = `<select class="isian !w-auto !py-0.5 !text-xs ${sendiri ? '!border-amber-400 !bg-amber-50' : ''}" data-aksi="alasanKelas" data-keg="${esc(g.id)}" data-id="${esc(r.id)}" title="Alasan ${esc(r.kode)} tidak di sekolah (tampil di halaman publik)">
-        <option value="" ${sendiri ? '' : 'selected'}>Bawaan tingkat${bawaan ? `: ${esc(bawaan.kode)} · ${esc(bawaan.nama)}` : ' (belum diisi)'}</option>
-        ${alasanOpsi.map((a) => `<option value="${esc(`${a.kode}|${a.nama}`)}" ${sendiri && dikenal && kunci === `${a.kode}|${a.nama}` ? 'selected' : ''}>${esc(a.kode)} · ${esc(a.nama)}</option>`).join('')}
-        <option value="*" ${sendiri && !dikenal ? 'selected' : ''}>+ Alasan lain…</option></select>`;
-      const isian = sendiri && !dikenal
-        ? ` <input class="isian !w-16 !py-0.5 !text-xs" maxlength="6" placeholder="Kode" value="${esc(sendiri.kode)}" data-aksi="alasanKelasIsi" data-keg="${esc(g.id)}" data-id="${esc(r.id)}" data-f="kode"><input class="isian !w-48 !py-0.5 !text-xs" placeholder="Nama alasan" value="${esc(sendiri.nama)}" data-aksi="alasanKelasIsi" data-keg="${esc(g.id)}" data-id="${esc(r.id)}" data-f="nama">`
-        : '';
-      ket = `${pilih}${isian}`;
+      ket = pilihAlasan(r, g.alasanKelas?.[r.id], alasanBawaan(p, g, r), alasanOpsi, `data-keg="${esc(g.id)}"`);
     } else if (sekolah) {
       const utama = tanpa.has(r.id) ? '' : ruangUtamaKegiatan(p, g, r.id);
       const kode = p.master.ruang.find((u) => u.id === utama)?.kode;
@@ -758,7 +776,11 @@ export function klikHub(k: Konteks, el: HTMLElement): boolean {
         const sem = pastikanSemester(x, semId);
         const s = new Set(sem.rombelTidakAktif);
         if (d.st === 'off') s.add(id);
-        else s.delete(id);
+        else {
+          s.delete(id);
+          delete sem.alasanKelas?.[id];
+          if (sem.alasanKelas && !Object.keys(sem.alasanKelas).length) delete sem.alasanKelas;
+        }
         sem.rombelTidakAktif = [...s];
       });
       return true;
@@ -821,7 +843,8 @@ export function ubahHub(k: Konteks, el: HTMLInputElement): boolean {
     const id = el.dataset.id ?? '';
     const nilai = el.value;
     k.ubah((x) => {
-      const kg = x.kalender.find((y) => y.id === el.dataset.keg);
+      // pemiliknya kegiatan (data-keg) atau periode induk (data-sem)
+      const kg = el.dataset.sem ? pastikanSemester(x, el.dataset.sem) : x.kalender.find((y) => y.id === el.dataset.keg);
       if (!kg) return;
       const peta = { ...(kg.alasanKelas ?? {}) };
       if (el.dataset.aksi === 'alasanKelasIsi') {

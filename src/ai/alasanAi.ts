@@ -1,4 +1,4 @@
-import type { KeteranganKelas, KeteranganTingkat } from '../model/tipe';
+import type { KeteranganKelas, KeteranganTingkat, Proyek } from '../model/tipe';
 
 /**
  * Alasan kelas tidak belajar di sekolah per tingkat (dipakai halaman publik), sebagai bidang "alasanTingkat" pada ubahSemester dan
@@ -56,6 +56,54 @@ export function gabungAlasan(lama: KeteranganTingkat | undefined, isi: IsiAlasan
     else h[T] = { kode: v.kode ?? h[T]?.kode ?? saran.kode, nama: v.nama ?? h[T]?.nama ?? saran.nama };
   }
   return h;
+}
+
+/** Alasan per kelas: {"XII TE 1": {"kode": "PJJ", "nama": "..."}, "XII TE 2": null} (null = kembali ke alasan tingkat). */
+export type IsiAlasanKelas = Record<string, { kode: string; nama: string } | null>;
+
+export function uraiAlasanKelas(v: unknown, t: string, galat: string[]): IsiAlasanKelas | undefined {
+  if (v === undefined) return undefined;
+  const awal = galat.length;
+  const contoh = '{"XII TE 1":{"kode":"PJJ","nama":"Pembelajaran Jarak Jauh"}} (null = ikut alasan tingkat)';
+  if (!adaObjek(v) || Object.keys(v).length === 0) {
+    galat.push(`${t}: alasanKelas harus objek per kelas, mis. ${contoh}.`);
+    return undefined;
+  }
+  const h: IsiAlasanKelas = {};
+  for (const [kelas, isi] of Object.entries(v)) {
+    if (isi === null) {
+      h[kelas] = null;
+      continue;
+    }
+    const kode = adaObjek(isi) && typeof isi.kode === 'string' ? isi.kode.trim() : '';
+    const nama = adaObjek(isi) && typeof isi.nama === 'string' ? isi.nama.trim() : '';
+    if (!kode || !nama) galat.push(`${t}: alasan ${kelas} harus berisi kode dan nama, mis. ${contoh}.`);
+    else if (kode.length > BATAS_KODE_ALASAN) galat.push(`${t}: kode alasan ${kelas} "${kode}" lebih dari ${BATAS_KODE_ALASAN} karakter.`);
+    else h[kelas] = { kode, nama };
+  }
+  return galat.length > awal ? undefined : h;
+}
+
+/** Menerapkan alasan per kelas (kunci = id rombel). */
+export function gabungAlasanKelas(lama: Record<string, KeteranganKelas> | undefined, isi: [string, KeteranganKelas | null][]): Record<string, KeteranganKelas> {
+  const h = structuredClone(lama ?? {});
+  for (const [id, v] of isi) {
+    if (v) h[id] = v;
+    else delete h[id];
+  }
+  return h;
+}
+
+/** Kode kelas → id rombel; kelas yang tidak dikenal atau tidak sedang "tidak di sekolah" dilaporkan. */
+export function alasanPerRombel(p: Proyek, isi: IsiAlasanKelas, tidakAktif: string[], t: string, galat: string[]): [string, KeteranganKelas | null][] {
+  const rapat = (x: string) => x.replace(/\s+/g, '').toUpperCase();
+  return Object.entries(isi).flatMap(([kode, v]): [string, KeteranganKelas | null][] => {
+    const r = p.master.rombel.find((x) => rapat(x.kode) === rapat(kode));
+    if (!r) galat.push(`${t}: kelas "${kode}" tidak ada di Master Data.`);
+    else if (v && !tidakAktif.includes(r.id)) galat.push(`${t}: ${r.kode} masih aktif, jadi tidak perlu alasan (jadikan tidak di sekolah dulu lewat "tidakAktif").`);
+    else return [[r.id, v]];
+    return [];
+  });
 }
 
 export const teksAlasan = (k: KeteranganTingkat | undefined): string =>

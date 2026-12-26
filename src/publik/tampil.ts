@@ -1,7 +1,7 @@
 // Logika tampilan publik (tanpa DOM, bisa diuji): jadwal satu hari, satu pekan, dan matriks semua kelas/guru/ruang.
 
 import { ruangKegiatan } from '../model/diSekolah';
-import type { Beban, Kegiatan, KeteranganTingkat, Proyek, Skema } from '../model/tipe';
+import type { Beban, Kegiatan, Proyek, Semester, Skema } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { dalamRentang, hariPekan, skemaUntukTanggal } from '../model/kalender';
 import { hitungSkema } from '../model/skema';
@@ -111,8 +111,8 @@ interface InfoHari {
   skema?: Skema;
   jp?: JadwalPekan;
   tdk: Set<string>;
-  /** alasan tidak aktif per tingkat pada hari itu (kegiatan lebih dulu, lalu semester) */
-  ket: KeteranganTingkat;
+  /** semester yang berlaku: alasan bawaannya dipakai bila kegiatan tidak menyebut alasan */
+  sem?: Semester;
   kegiatan?: Kegiatan;
 }
 interface Cache {
@@ -162,7 +162,7 @@ function hitungInfo(p: Proyek, tanggal: string, c: Cache): InfoHari {
   const n = p.polaReguler.length;
   const h = hariPekan(tanggal);
   const agenda = p.kalender.filter((g) => g.agenda && dalamRentang(tanggal, g.mulai, g.selesai)).map((g) => ({ nama: g.nama, jenis: g.jenis, ...(g.untuk ? { untuk: g.untuk } : {}) }));
-  const tanpa = (d: HariP): InfoHari => ({ dasar: { ...d, agenda }, tdk: new Set(), ket: {} });
+  const tanpa = (d: HariP): InfoHari => ({ dasar: { ...d, agenda }, tdk: new Set() });
   if (h >= n) return tanpa(kosongHari(tanggal, 'akhirPekan', 'Akhir pekan'));
   const info = skemaUntukTanggal(tanggal, p);
   if (info.alasan === 'libur') return tanpa(kosongHari(tanggal, 'libur', info.kegiatanLibur ?? 'Libur'));
@@ -181,9 +181,9 @@ function hitungInfo(p: Proyek, tanggal: string, c: Cache): InfoHari {
     ...(sem ? { semester: sem.nama } : {}),
     ...(g ? { kegiatan: { nama: g.nama, jenis: g.jenis, ...(g.keteranganPublik ? { keteranganPublik: g.keteranganPublik } : {}) } } : {}),
   };
-  if (!g && !sem) return { dasar: { ...dasar, status: 'diluarSemester', keterangan: 'Di luar semester berjalan' }, tdk: new Set(), ket: {} };
+  if (!g && !sem) return { dasar: { ...dasar, status: 'diluarSemester', keterangan: 'Di luar semester berjalan' }, tdk: new Set() };
   const skema = p.skema.find((s) => s.id === info.skemaId);
-  if (!skema) return { dasar: { ...dasar, status: 'libur', keterangan: 'Tidak ada KBM' }, tdk: new Set(), ket: {} };
+  if (!skema) return { dasar: { ...dasar, status: 'libur', keterangan: 'Tidak ada KBM' }, tdk: new Set() };
   const kolom: KolomP[] = hitungSkema(skema).map((r) => ({
     tipe: r.nomorKbm === null ? 'istirahat' : r.nomorKbm === 0 ? 'nonKbm' : 'kbm',
     label: r.label,
@@ -193,7 +193,7 @@ function hitungInfo(p: Proyek, tanggal: string, c: Cache): InfoHari {
     nama: r.baris.kegiatan,
     ...(r.nomorKbm === 0 ? { kode: kodeNonKbm(r.baris.kegiatan) } : {}),
   }));
-  return { dasar: { ...dasar, skema: skema.nama, warna: skema.warna, kolom }, skema, jp, tdk: tidakAktifPada(p, g, sem), ket: { ...(sem?.keteranganTingkat ?? {}), ...(g?.keteranganTingkat ?? {}) }, ...(g ? { kegiatan: g } : {}) };
+  return { dasar: { ...dasar, skema: skema.nama, warna: skema.warna, kolom }, skema, jp, tdk: tidakAktifPada(p, g, sem), ...(sem ? { sem } : {}), ...(g ? { kegiatan: g } : {}) };
 }
 
 /** Keadaan umum satu tanggal (status, skema, kegiatan) yang tidak bergantung pada kelas/guru/ruang. */
@@ -209,8 +209,9 @@ export function jadwalHariP(p: Proyek, tanggal: string, mode: ModeP, id: string)
   if (dasar.status !== 'normal' || !info.skema || !info.jp) return dasar;
   const g = info.kegiatan;
   if (mode === 'rombel' && info.tdk.has(id)) {
-    // alasan: per kelas di kegiatan ini, lalu per tingkat (kegiatan, lalu semester)
-    const dari = g?.alasanKelas?.[id] ?? info.ket[c.tingkat.get(id) as 'X' | 'XI' | 'XII'];
+    // alasan: kegiatan (per kelas, lalu per tingkat), lalu semester (per kelas, lalu per tingkat)
+    const tkt = c.tingkat.get(id) as 'X' | 'XI' | 'XII';
+    const dari = g?.alasanKelas?.[id] ?? g?.keteranganTingkat?.[tkt] ?? info.sem?.alasanKelas?.[id] ?? info.sem?.keteranganTingkat?.[tkt];
     const alasan = dari ?? (g ? { kode: g.jenis, nama: g.nama } : { kode: 'Lain', nama: 'Tidak belajar di sekolah' });
     return { ...dasar, status: 'tidakAktif', alasan, keterangan: `${alasan.nama}${g && g.nama !== alasan.nama ? ` (${g.nama})` : ''}` };
   }
