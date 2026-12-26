@@ -44,9 +44,8 @@ export function halamanBawaan(pen: PenulisPdf, p: Proyek, mode: ModeP, id: strin
     const x = m + wLabel + hi * wHari;
     pen.persegi(x, y0, wHari, tHead, { isi: h.warna ?? '#64748b', garis: '#ffffff', tebal: 0.6 });
     const k = { x, y: y0, w: wHari, h: tHead };
-    tulisDi(pen, h.hari, k, 'tengahAtas', 10 * s, { tebal: true, warna: '#ffffff', pad: 3 * s });
-    // tanpa tanggal di kepala tabel: jadwal cetak berlaku sebagai jadwal utuh
-    if (h.skema) tulisDi(pen, h.skema, { ...k, y: y0 + 15 * s, h: tHead - 15 * s }, 'tengahAtas', 7 * s, { warna: '#ffffff', pad: 1 });
+    // hanya nama hari: tanpa tanggal dan tanpa nama skema (permintaan Benny; jam tiap skema ada di halaman poster)
+    tulisDi(pen, h.hari, k, 'tengah', 11 * s, { tebal: true, warna: '#ffffff' });
   });
 
   // label baris: hanya nomor jam
