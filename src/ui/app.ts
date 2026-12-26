@@ -28,6 +28,7 @@ import { klikBawaan, renderBawaan, tutupBawaan } from './bawaan';
 import { klikCadangan, imporBerkas, renderCadangan, tutupCadangan } from './cadangan';
 import { aturKeadaanDraf, klikSinkron, renderSinkron, spandukSinkron, tutupSinkron, ubahSinkron } from './sinkron';
 import { klikIdentitas, ubahIdentitas } from './identitas';
+import { klikKaldik, ubahKaldikAdmin } from './kaldikAdmin';
 import { klikDataset, muatDaftarDataset, ubahDataset } from './dataset';
 import { bulanDari, renderDlgKegiatan, tanggalUntukPeriode } from './kalenderTab';
 import { esc, isoLokal } from './util';
@@ -386,12 +387,12 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
         return ctx.ganti(pertahankanIdentitas(set === 'contoh' ? migrasiPola(proyekContoh()) : proyekSekolah(set), p));
       }
     }
-    void (klikBawaan(ctx, el) || klikIdentitas(ctx, el) || klikCadangan(ctx, el) || klikSinkron(ctx, el) || klikPemilih(ctx, el) || klikHub(ctx, el) || klikDataset(ctx, el) || klikGrid(ctx, el) || klikInspektur(ctx, el) || klikBeban(ctx, el) || klikMaster(ctx, el) || klikImpor(ctx, el) || klikSusun(ctx, el) || klikTerapkan(ctx, el) || klikSkema(ctx, el));
+    void (klikBawaan(ctx, el) || klikIdentitas(ctx, el) || klikKaldik(ctx, el) || klikCadangan(ctx, el) || klikSinkron(ctx, el) || klikPemilih(ctx, el) || klikHub(ctx, el) || klikDataset(ctx, el) || klikGrid(ctx, el) || klikInspektur(ctx, el) || klikBeban(ctx, el) || klikMaster(ctx, el) || klikImpor(ctx, el) || klikSusun(ctx, el) || klikTerapkan(ctx, el) || klikSkema(ctx, el));
   });
 
   akar.addEventListener('change', (e) => {
     const el = e.target as HTMLInputElement & HTMLSelectElement;
-    void (ubahSinkron(ctx, el) || ubahPemilih(ctx, el) || ubahHub(ctx, el) || ubahDataset(ctx, el) || ubahGrid(ctx, el) || ubahBeban(ctx, el) || ubahIdentitas(ctx, el) || ubahMaster(ctx, el) || ubahImpor(ctx, el) || ubahSusun(ctx, el) || ubahTerapkan(ctx, el) || ubahSkema(ctx, el));
+    void (ubahSinkron(ctx, el) || ubahPemilih(ctx, el) || ubahHub(ctx, el) || ubahDataset(ctx, el) || ubahGrid(ctx, el) || ubahBeban(ctx, el) || ubahIdentitas(ctx, el) || ubahKaldikAdmin(ctx, el) || ubahMaster(ctx, el) || ubahImpor(ctx, el) || ubahSusun(ctx, el) || ubahTerapkan(ctx, el) || ubahSkema(ctx, el));
   });
 
   akar.addEventListener('input', (e) => {

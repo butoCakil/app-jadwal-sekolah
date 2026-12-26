@@ -7,6 +7,7 @@ import { MODEL_REKOMENDASI, PENGATURAN_BAWAAN, PengaturRotasi, statusKosong, typ
 import { SesiAi, type Giliran } from '../ai/sesi';
 import { ringkasSelisihUntukAi, ringkasSisaSusun } from '../ai/prompt';
 import { unggahDenah } from './unggahDenah';
+import { unggahKaldik } from './unggahKaldik';
 import { rencanakan, terapkanInstruksi, type KonteksInstruksi } from '../ai/instruksi';
 import { batuNisan, buangSalinanProyek, daftarAktif, gabungPercakapan, jumlahMenunggu, judulTampil, percakapanBaru, type Percakapan, type SasaranAi } from '../ai/percakapan';
 import { sinkronkanAi } from '../ai/sinkronAi';
@@ -875,10 +876,10 @@ function terapkan(k: Konteks, g: Giliran): void {
     gambarAi();
     return;
   }
-  // denah dari lampiran: unggah dulu berkasnya, lalu terapkan lagi dengan rujukannya
-  const denah = pilih.find((x): x is Extract<Instruksi, { op: 'denah' }> => x.op === 'denah' && x.dari === 'lampiran' && !x.unggahan);
-  if (denah) {
-    void unggahLampiranDenah(k, g, denah);
+  // denah/kaldik dari lampiran: unggah dulu berkasnya, lalu terapkan lagi dengan rujukannya
+  const unggah = pilih.find((x): x is OpBerkas => (x.op === 'denah' || x.op === 'kaldik') && x.dari === 'lampiran' && !x.unggahan);
+  if (unggah) {
+    void unggahLampiranOp(k, g, unggah);
     return;
   }
   const adaDataBerubah = pilih.some((x) => x.op !== 'susun');
@@ -894,28 +895,39 @@ function terapkan(k: Konteks, g: Giliran): void {
   gambarAi();
 }
 
-async function unggahLampiranDenah(k: Konteks, g: Giliran, op: Extract<Instruksi, { op: 'denah' }>): Promise<void> {
-  if (mengunggahDenah) return;
+type OpBerkas = Extract<Instruksi, { op: 'denah' | 'kaldik' }>;
+
+async function unggahLampiranOp(k: Konteks, g: Giliran, op: OpBerkas): Promise<void> {
+  if (mengunggahBerkas) return;
   const berkas = lampiranUsulan.get(`${st.aktifId}:${g.id}`)?.[0];
   if (!berkas) {
-    g.galat = ['Berkas lampiran usulan ini sudah tidak ada di memori. Lampirkan lagi lalu kirim ulang perintahnya, atau unggah di Master Data › Identitas.'];
+    g.galat = [`Berkas lampiran usulan ini sudah tidak ada di memori. Lampirkan lagi lalu kirim ulang perintahnya, atau unggah di ${op.op === 'denah' ? 'Master Data › Identitas' : 'Skema & Kalender'}.`];
     gambarAi();
     return;
   }
-  mengunggahDenah = true;
-  k.lapor('Mengunggah denah…');
+  mengunggahBerkas = true;
+  k.lapor(op.op === 'denah' ? 'Mengunggah denah…' : 'Mengunggah kaldik…');
   try {
     const isi = Uint8Array.from(atob(berkas.data), (c) => c.charCodeAt(0));
-    const h = await unggahDenah(new File([isi], berkas.nama, { type: berkas.mime }));
-    if (!h.ok) {
-      g.galat = [h.pesan];
+    const f = new File([isi], berkas.nama, { type: berkas.mime });
+    let galat: string | null = null;
+    if (op.op === 'denah') {
+      const h = await unggahDenah(f);
+      if (h.ok) op.unggahan = h.denah;
+      else galat = h.pesan;
+    } else {
+      const h = await unggahKaldik(f);
+      if (h.ok) op.unggahan = h.asli;
+      else galat = h.pesan;
+    }
+    if (galat) {
+      g.galat = [galat];
       gambarAi();
       return;
     }
-    op.unggahan = h.denah;
     terapkan(k, g);
   } finally {
-    mengunggahDenah = false;
+    mengunggahBerkas = false;
   }
 }
 
@@ -942,9 +954,9 @@ interface KerjaSusun {
   mulai: number;
 }
 const kerja = new Map<string, KerjaSusun>();
-/** Lampiran milik tiap usulan, untuk op yang memakai berkasnya (denah). Hanya di memori: hilang bila halaman dimuat ulang. */
+/** Lampiran milik tiap usulan, untuk op yang memakai berkasnya (denah, kaldik). Hanya di memori: hilang bila halaman dimuat ulang. */
 const lampiranUsulan = new Map<string, Lampiran[]>();
-let mengunggahDenah = false;
+let mengunggahBerkas = false;
 const kunciKerja = (gid: number, pid = st.aktifId) => `${pid}:${gid}`;
 const kerjaJalan = (): boolean => [...kerja.values()].some((x) => x.fase === 'jalan');
 const kerjaMenunggu = (): number => [...kerja.values()].filter((x) => x.fase === 'selesai').length;

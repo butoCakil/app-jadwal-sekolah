@@ -15,7 +15,7 @@ let mengunggah = false;
 
 export function renderIdentitas(k: Konteks): string {
   const i = identitasEfektif(k.p);
-  const berubah = !!k.p.identitas;
+  const berubah = Object.keys(k.p.identitas ?? {}).some((x) => x !== 'kaldik');
   const ada = k.p.identitas ?? {};
   const pratinjau = `<div class="overflow-hidden rounded-xl border border-garis"><div class="flex items-center gap-3 border-b-[3px] border-navy-600 bg-navy-900 px-4 py-3 text-white">${logoHtml(i, 'publik')}
       <div class="min-w-0"><div class="truncate text-[10px] font-bold tracking-[0.14em] text-kuning">${namaSekolahKapital(i)}</div><div class="truncate text-base font-bold leading-tight">${esc(i.aplikasi)}</div></div></div>
@@ -81,7 +81,12 @@ export function klikIdentitas(k: Konteks, el: HTMLElement): boolean {
   if (el.dataset.aksi !== 'idReset') return false;
   const f = el.dataset.f as Bidang | 'semua';
   k.ubah((p) => {
-    if (f === 'semua') delete p.identitas;
+    // kaldik diatur di Skema & Kalender, jadi tidak ikut dikembalikan
+    if (f === 'semua') {
+      const kaldik = p.identitas?.kaldik;
+      if (kaldik) p.identitas = { kaldik };
+      else delete p.identitas;
+    }
     else simpanIdentitas(p, (i) => delete i[f]);
   });
   k.lapor(f === 'semua' ? 'Identitas dikembalikan ke bawaan.' : `${NAMA_BIDANG[f as keyof typeof NAMA_BIDANG]} dikembalikan ke bawaan.`);

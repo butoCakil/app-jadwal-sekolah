@@ -85,6 +85,8 @@ export function namaOp(ins: Instruksi): string {
     case 'kosongkanJadwal': return 'Kosongkan jadwal';
     case 'identitas': return 'Ubah nama sekolah atau aplikasi';
     case 'denah': return 'Ganti denah sekolah';
+    case 'kaldik': return ins.dari === 'hapus' ? 'Lepas kaldik asli' : 'Pasang kaldik asli';
+    case 'hariEfektif': return 'Isi hari efektif kaldik';
     case 'tambahSemester': return 'Tambah semester';
     case 'ubahSemester': return 'Ubah semester';
     case 'hapusSemester': return 'Hapus semester';

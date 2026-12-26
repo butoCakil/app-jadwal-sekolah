@@ -1,4 +1,5 @@
 import { bacaBerkasKalender } from '../io/imporKalender';
+import { kartuKaldik } from './kaldikAdmin';
 import { dalamRentang, daftarPola, hariPekan, jumlahHariKerja, kapasitasPola, periodeUntukTanggal, rombelTidakAktifIds, skemaUntukTanggal, versiUntukTanggal } from '../model/kalender';
 import type { JenisKegiatan, Kegiatan, PolaMinggu, Proyek } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
@@ -202,6 +203,7 @@ export function renderKalender(k: Konteks): string {
         <button class="tombol-utama" data-aksi="kegBaru" data-tgl="${esc(k.ui.kalTanggal)}">+ Kegiatan</button></div></div>
     <div class="grid gap-4 lg:grid-cols-2"><div class="kartu p-3">${kotakBulan(k, bulan)}</div>
       <div class="kartu p-3">${infoTanggal(k, k.ui.kalTanggal)}</div></div>
+    ${kartuKaldik(k)}
     <h3 class="mb-2 mt-5 text-base font-semibold">Semua kegiatan <span class="text-xs font-normal text-slate-500">${p.kalender.length} data, diurutkan menurut tanggal mulai</span></h3>
     ${daftarKegiatan(k)}
     <div class="mt-2 text-xs text-slate-500">Kalender akademik dari berkas dibaca dari kolom “Kegiatan” dan “Tanggal” (atau “Mulai” dan “Selesai”); jenis ditebak dari namanya dan bisa diubah. Kegiatan yang sama persis (nama dan tanggal) tidak ditambahkan dua kali.</div>`;

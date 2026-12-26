@@ -1,6 +1,8 @@
 // Identitas aplikasi: nama sekolah, nama aplikasi, logo, dan favicon. Disimpan di `Proyek.identitas` (jadi ikut Terapkan dan Sinkron);
 // yang kosong memakai bawaan. Modul ini tanpa DOM sehingga bisa diuji; pengubahan ukuran gambar ada di `ui/unggahGambar.ts`.
 
+import { bersihkanKaldik, type KaldikTahun } from './kaldik';
+
 export interface Identitas {
   sekolah?: string;
   aplikasi?: string;
@@ -9,6 +11,8 @@ export interface Identitas {
   favicon?: string;
   /** Denah unggahan; kosong = denah bawaan aplikasi. Gambarnya berkas tersendiri di repo, di sini hanya rujukannya. */
   denah?: DenahUnggahan;
+  /** Kalender pendidikan per tahun ajaran (berkas asli dan hari efektif). */
+  kaldik?: KaldikTahun[];
 }
 
 export interface DenahUnggahan {
@@ -116,6 +120,8 @@ export function bersihkanIdentitas(x: unknown): Identitas | undefined {
   if (dataUrlGambarSah(o.logo)) h.logo = o.logo;
   if (dataUrlGambarSah(o.favicon)) h.favicon = o.favicon;
   if (denahSah(o.denah)) h.denah = { berkas: o.denah.berkas, lebar: o.denah.lebar, tinggi: o.denah.tinggi };
+  const kaldik = bersihkanKaldik(o.kaldik);
+  if (kaldik) h.kaldik = kaldik;
   return Object.keys(h).length ? h : undefined;
 }
 

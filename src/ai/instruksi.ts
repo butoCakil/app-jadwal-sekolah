@@ -386,7 +386,9 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
       case 'aturPreferensi':
       case 'jenisRuangMapel':
       case 'identitas':
-      case 'denah': {
+      case 'denah':
+      case 'kaldik':
+      case 'hariEfektif': {
         const pg = uraiPengaturan(x, t, galat);
         if (pg) hasil.push(pg);
         break;
@@ -1093,7 +1095,9 @@ export function terapkanInstruksi(p: Proyek, ktx: KonteksInstruksi, daftar: Inst
       case 'aturPreferensi':
       case 'jenisRuangMapel':
       case 'identitas':
-      case 'denah': {
+      case 'denah':
+      case 'kaldik':
+      case 'hariEfektif': {
         const baris = terapkanPengaturan(p, ins, t, hasil.galat);
         hasil.perubahan.push(...baris);
         break;

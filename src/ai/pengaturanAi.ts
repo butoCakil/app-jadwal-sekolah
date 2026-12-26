@@ -1,5 +1,6 @@
 import type { Proyek, Ruang } from '../model/tipe';
 import { APLIKASI_BAWAAN, SEKOLAH_BAWAAN, identitasEfektif, periksaNama, simpanIdentitas, type DenahUnggahan } from '../model/identitas';
+import { TINGKAT_KALDIK, bulanDariTahun, efektifSah, kaldikTahun, tahunSah, totalEfektif, ubahKaldik, type BerkasKaldik, type HariBulan } from '../model/kaldik';
 import { KUNCI_BOBOT, NAMA_TINGKAT, PREFERENSI_BAWAAN, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot, type PreferensiSusun } from '../mesin/preferensi';
 
 /**
@@ -12,12 +13,16 @@ export type OpPengaturan =
   /** Nama sekolah dan nama aplikasi (judul halaman publik dan aplikasi); "" atau null = kembali ke bawaan. Logo dan favicon diunggah di layar. */
   | { op: 'identitas'; sekolah?: string | null; aplikasi?: string | null }
   /** `lampiran` = pakai berkas yang dilampirkan di chat; `unggahan` diisi aplikasi (bukan AI) setelah berkas itu diunggah. */
-  | { op: 'denah'; dari: 'lampiran' | 'bawaan'; unggahan?: DenahUnggahan };
+  | { op: 'denah'; dari: 'lampiran' | 'bawaan'; unggahan?: DenahUnggahan }
+  /** Kaldik asli satu tahun ajaran; `unggahan` diisi aplikasi setelah berkas lampiran diunggah. */
+  | { op: 'kaldik'; tahun: string; dari: 'lampiran' | 'hapus'; unggahan?: BerkasKaldik }
+  /** Hari efektif (HEB) dan minggu efektif (MEB) per bulan per tingkat, menurut kaldik asli. */
+  | { op: 'hariEfektif'; tahun: string; bulan: HariBulan[] };
 
 /** Tingkat: nama (abaikan, rendah, sedang, tinggi) atau nomor 0..3. */
 export type Tingkat = string | number;
 
-export const DAFTAR_OP_PENGATURAN = ['aturPreferensi', 'jenisRuangMapel', 'identitas', 'denah'] as const;
+export const DAFTAR_OP_PENGATURAN = ['aturPreferensi', 'jenisRuangMapel', 'identitas', 'denah', 'kaldik', 'hariEfektif'] as const;
 const JENIS_RUANG: Ruang['jenis'][] = ['teori', 'praktik', 'lab', 'lapangan'];
 const KUNCI: KunciBobot[] = KUNCI_BOBOT;
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -69,6 +74,41 @@ export function uraiPengaturan(x: Record<string, unknown>, t: string, galat: str
     if (x.dari !== 'lampiran' && x.dari !== 'bawaan') galat.push(`${t} (denah): dari harus "lampiran" (berkas yang dilampirkan admin) atau "bawaan".`);
     return galat.length > n ? null : { op: 'denah', dari: x.dari as 'lampiran' | 'bawaan' };
   }
+  if (x.op === 'kaldik') {
+    tolak(['tahun', 'dari']);
+    if (!tahunSah(x.tahun)) galat.push(`${t} (kaldik): tahun harus tahun ajaran, mis. "2026/2027".`);
+    if (x.dari !== 'lampiran' && x.dari !== 'hapus') galat.push(`${t} (kaldik): dari harus "lampiran" (berkas yang dilampirkan admin) atau "hapus".`);
+    return galat.length > n ? null : { op: 'kaldik', tahun: x.tahun as string, dari: x.dari as 'lampiran' | 'hapus' };
+  }
+  if (x.op === 'hariEfektif') {
+    tolak(['tahun', 'bulan']);
+    if (!tahunSah(x.tahun)) {
+      galat.push(`${t} (hariEfektif): tahun harus tahun ajaran, mis. "2026/2027".`);
+      return null;
+    }
+    const sah = bulanDariTahun(x.tahun);
+    const bulan: HariBulan[] = [];
+    if (!Array.isArray(x.bulan) || !x.bulan.length) galat.push(`${t} (hariEfektif): bulan harus daftar, minimal satu.`);
+    else {
+      for (const b of x.bulan as Record<string, unknown>[]) {
+        const nama = String(b?.bulan);
+        if (!sah.includes(nama)) {
+          galat.push(`${t} (hariEfektif): bulan "${nama}" bukan YYYY-MM pada tahun ajaran ${x.tahun}.`);
+          continue;
+        }
+        const h: HariBulan = { bulan: nama };
+        for (const [kunci, v] of Object.entries(b)) {
+          if (kunci === 'bulan') continue;
+          const tk = TINGKAT_KALDIK.find((y) => y === kunci);
+          if (!tk || !efektifSah(v)) galat.push(`${t} (hariEfektif): ${nama} ${kunci}: isi {"heb":0..31,"meb":0..6} untuk ${TINGKAT_KALDIK.join(', ')}.`);
+          else h[tk] = { heb: v.heb, meb: v.meb };
+        }
+        if (Object.keys(h).length > 1) bulan.push(h);
+        else galat.push(`${t} (hariEfektif): ${nama} tidak berisi angka.`);
+      }
+    }
+    return galat.length > n ? null : { op: 'hariEfektif', tahun: x.tahun, bulan };
+  }
   if (x.op === 'identitas') {
     tolak(['sekolah', 'aplikasi']);
     const hasil: Extract<OpPengaturan, { op: 'identitas' }> = { op: 'identitas' };
@@ -109,6 +149,25 @@ export function terapkanPengaturan(p: Proyek, ins: OpPengaturan, t: string, gala
     }
     if (ins.unggahan) simpanIdentitas(p, (i) => (i.denah = ins.unggahan));
     return [{ teks: 'Denah sekolah diganti dengan berkas lampiran (diunggah ke repo saat diterapkan)', jenis: 'ubah' }];
+  }
+  if (ins.op === 'kaldik') {
+    if (ins.dari === 'hapus') {
+      if (!kaldikTahun(p, ins.tahun)?.asli) return [];
+      ubahKaldik(p, ins.tahun, (x) => delete x.asli);
+      return [{ teks: `Kaldik asli ${ins.tahun} dilepas dari daftar unduhan`, jenis: 'ubah' }];
+    }
+    if (ins.unggahan) ubahKaldik(p, ins.tahun, (x) => (x.asli = ins.unggahan));
+    return [{ teks: `Kaldik asli ${ins.tahun} dipasang dari berkas lampiran. Berkas diunggah ke repo publik saat diterapkan, jadi pastikan NIP dan tanda tangan sudah disensor`, jenis: 'ubah' }];
+  }
+  if (ins.op === 'hariEfektif') {
+    ubahKaldik(p, ins.tahun, (x) => {
+      const peta = new Map((x.hari ?? []).map((h) => [h.bulan, h]));
+      for (const b of ins.bulan) peta.set(b.bulan, { ...peta.get(b.bulan), ...b });
+      x.hari = [...peta.values()];
+    });
+    const baris = ins.bulan.map((b) => ({ teks: `${b.bulan}: ${TINGKAT_KALDIK.flatMap((tk) => (b[tk] ? [`${tk} ${b[tk]!.heb} hari/${b[tk]!.meb} minggu`] : [])).join(', ')}`, jenis: 'ubah' as const }));
+    const total = totalEfektif(kaldikTahun(p, ins.tahun)).map(([tk, e]) => `${tk} ${e.heb} hari/${e.meb} minggu`).join(', ');
+    return [...baris, { teks: `Jumlah setahun ${ins.tahun} sesudahnya (cocokkan dengan kaldik asli): ${total}`, jenis: 'ubah' }];
   }
   if (ins.op === 'identitas') {
     const sebelum = identitasEfektif(p);

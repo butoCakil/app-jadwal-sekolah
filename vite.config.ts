@@ -9,7 +9,7 @@ import { bangunPekanIni, JALUR_PEKAN_INI, tanggalWib } from './src/api/pekanIni'
 const BERKAS_TERBIT = 'data/terbit/jadwal.json';
 /** Berkas unggahan admin (denah): disalin ke `berkas/` di situs. */
 const FOLDER_BERKAS = 'data/terbit/berkas';
-const NAMA_BERKAS = /^[a-z0-9-]+\.(jpg|pdf)$/;
+const NAMA_BERKAS = /^[a-z0-9-]+\.(jpg|png|pdf)$/;
 /**
  * Penanda versi build; halaman memeriksanya terhadap `versi.json` terbaru agar tidak terjebak cache lama.
  * Di GitHub Actions dipakai id commit, supaya bangun ulang harian (untuk api/pekan-ini.json) tidak memaksa halaman memuat ulang.
@@ -24,7 +24,7 @@ function terbit(): Plugin {
       server.middlewares.use('/berkas', (q, r, lanjut) => {
         const nama = (q.url ?? '').split('?')[0]!.replace(/^\//, '');
         if (!NAMA_BERKAS.test(nama) || !existsSync(`${FOLDER_BERKAS}/${nama}`)) return lanjut();
-        r.setHeader('content-type', nama.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+        r.setHeader('content-type', nama.endsWith('.pdf') ? 'application/pdf' : nama.endsWith('.png') ? 'image/png' : 'image/jpeg');
         r.end(readFileSync(`${FOLDER_BERKAS}/${nama}`));
       });
       server.middlewares.use('/terbit/jadwal.json', (_q, r) => {

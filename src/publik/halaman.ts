@@ -27,6 +27,9 @@ import { infoLiburTingkat, kartuLiburKelas, kartuLiburSemua } from './libur';
 import { CONTOH_TANYA, kiniJakarta, tanya, type HasilTanya, type Jawaban } from './tanya';
 import { caraPasang, jalankanPasang, saatPasangBerubah } from './pasang';
 import { logoUntukPdf } from './logoPdf';
+import { kartuKaldikPublik } from './kaldikKartu';
+import { buatPdfKaldik } from './pdf/kaldik';
+import { ambilKaldik, kaldikTahun, tahunAjaranProyek } from '../model/kaldik';
 import { daftarGuruPemilih, guruTerpakai, htmlPemilih, htmlPemilihKelasCetak, ubahKelompokKelas, type KeadaanPemilih } from './pemilih';
 import { denganIkon } from '../ui/ikon';
 import { pasangRiwayatLapis } from './riwayatLapis';
@@ -124,6 +127,8 @@ export interface Keadaan {
   kalTgl?: string;
   /** tab Kalender: tampilan setahun */
   kalTahun?: boolean;
+  /** tab Kalender: ukuran kertas unduhan kaldik versi aplikasi */
+  kalKertas?: UkuranKertas;
   /** denah sekolah terbuka di tab Ruang */
   denah?: boolean;
   /** daftar Mapel / Guru di keterangan terbuka (bawaan tersembunyi) */
@@ -852,7 +857,7 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
   // pekan tanpa jadwal: kartu ringkas menggantikan tabel kosong (berlaku juga untuk tabel semua)
   const sasaranPekan = { mode: semua ? (kEf.baris as ModeP) : mode, id: semua ? '*' : k.id };
   const kosong = !kalender && pekanKosong(p, k.tanggal, sasaranPekan);
-  const isi = kosong ? kartuPekanKosong(p, k.tanggal, sasaranPekan) : kalender ? gambarKalender(p, k.bulan ?? (k.kalTgl ?? k.tanggal).slice(0, 7), k.kalTgl ?? k.tanggal, hariIni, !!k.kalTahun) : semua ? tabelSemua(p, kEf, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? tabelHariBaris(p, k, hariIni) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
+  const isi = kosong ? kartuPekanKosong(p, k.tanggal, sasaranPekan) : kalender ? gambarKalender(p, k.bulan ?? (k.kalTgl ?? k.tanggal).slice(0, 7), k.kalTgl ?? k.tanggal, hariIni, !!k.kalTahun) + kartuKaldikPublik(p, hariIni, k.kalKertas ?? 'A4') : semua ? tabelSemua(p, kEf, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? tabelHariBaris(p, k, hariIni) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
   const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
   // denah: selalu terlipat di bawah pada tab satu kelas/guru/ruang; tabel semua menempelkannya sendiri, kecuali saat pekan kosong
   const lipatDenah = `<section class="mt-5"><div class="${k.denah ? 'sticky top-0 z-30 bg-kertas py-1' : ''}"><button data-aksi="denahTukar" class="pk-btn !h-11 w-full !justify-between" aria-expanded="${!!k.denah}">Denah sekolah dan ruang per gedung${panahBuka(!!k.denah)}</button></div>${k.denah ? `<div class="mt-1">${denahHtml(p.master.ruang, kodeRuangDipilih, true, true, 'sticky top-[3.25rem] z-20 bg-kertas pb-2', denahEfektif(p))}</div>` : ''}</section>`;
@@ -1000,6 +1005,51 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   };
   const langkah = (arah: 1 | -1) => {
     k.tanggal = k.tab !== 'semua' && k.tab !== 'kalender' && k.tata === 'hari' && !k.semuaHari ? langkahHari(k.tanggal, arah, n) : tambahHari(k.tanggal, 7 * arah);
+  };
+
+  // unduhan kaldik di tab Kalender: PDF dibuka di pratinjau dalam aplikasi (bisa dibagikan dan diunduh)
+  let urlKaldik = '';
+  let kaldikSibuk = false;
+  const bukaKaldik = async (asli: boolean): Promise<void> => {
+    if (kaldikSibuk) return;
+    kaldikSibuk = true;
+    const tahun = tahunAjaranProyek(p, hariIni);
+    const pesan = (s: string) => {
+      const el = document.getElementById('kaldikPesan');
+      if (el) el.textContent = s;
+    };
+    pesan('');
+    try {
+      const nama = `kaldik-${tahun.replace('/', '-')}`;
+      let blob: Blob;
+      let berkas: string;
+      if (asli) {
+        const rujukan = kaldikTahun(p, tahun)?.asli;
+        const isi = rujukan ? await ambilKaldik(rujukan.berkas, ambil) : null;
+        if (!rujukan || !isi) throw new Error('Kaldik asli tidak bisa diambil. Periksa koneksi internet.');
+        blob = isi;
+        berkas = `${nama}-asli.${rujukan.berkas.split('.').pop()}`;
+      } else {
+        const logo = await logoUntukPdf(identitasEfektif(p).logo);
+        const diperbarui = t.diterapkan ? new Date(t.diterapkan).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }) : '';
+        const kertas = k.kalKertas ?? 'A4';
+        blob = new Blob([buatPdfKaldik(p, { tahun, kertas, diperbarui, ...(logo ? { logo } : {}) })], { type: 'application/pdf' });
+        berkas = `${nama}-${kertas}.pdf`;
+      }
+      if (urlKaldik) URL.revokeObjectURL(urlKaldik);
+      urlKaldik = URL.createObjectURL(blob);
+      if (berkas.endsWith('.pdf')) bukaPratinjauPdf({ blob, url: urlKaldik, berkas });
+      else {
+        const a = document.createElement('a');
+        a.href = urlKaldik;
+        a.download = berkas;
+        a.click();
+      }
+    } catch (e) {
+      pesan(e instanceof Error ? e.message : String(e));
+    } finally {
+      kaldikSibuk = false;
+    }
   };
 
   let cetak: KeadaanCetak | null = null;
@@ -1296,6 +1346,11 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       }
       case 'kalPilih': k.kalTgl = d.tgl as string; break;
       case 'kalMode': k.kalTahun = d.mode === 'tahun'; break;
+      case 'kaldikKertas': k.kalKertas = d.nilai as UkuranKertas; break;
+      case 'kaldikVersi':
+      case 'kaldikAsli':
+        void bukaKaldik(d.aksi === 'kaldikAsli');
+        return;
       case 'kalBulan':
         k.bulan = d.bulan as string;
         k.kalTgl = d.tgl ?? `${d.bulan}-01`;
