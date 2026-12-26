@@ -6,6 +6,9 @@ import { hariPekan } from '../model/kalender';
 import type { Kegiatan, Proyek } from '../model/tipe';
 import { NAMA_HARI } from '../model/tipe';
 import { tambahHari } from '../ui/util';
+import { peranWali, guruWaliRombel, waliKelasRombel } from '../model/wali';
+import { hariBerjadwalTerdekat } from './kosong';
+import { liburTingkat } from './libur';
 import { daftarEntitasP, jadwalHariP, type ElemenHari, type HariP, type ModeP } from './tampil';
 
 export interface Kini {
@@ -50,7 +53,7 @@ const GELAR = new Set(['spd', 'skom', 'sag', 'mpd', 'st', 'se', 'sh', 'ssi', 'sp
 const KATA_UMUM = new Set([
   'kelas', 'guru', 'jadwal', 'hari', 'ini', 'sekarang', 'apakah', 'apa', 'siapa', 'kapan', 'dimana', 'di', 'ke', 'ada', 'kosong', 'mengajar', 'ngajar', 'pak', 'bu', 'ibu', 'bapak', 'dan', 'yang', 'untuk', 'pada', 'jam', 'ruang',
   'lab', 'besok', 'lusa', 'kemarin', 'bulan', 'event', 'kegiatan', 'agenda', 'libur', 'tanggal', 'pelajaran', 'mapel', 'sedang', 'lagi', 'saat', 'pukul', 'ke', 'dari', 'itu', 'saya', 'mau', 'cari', 'lihat', 'tampilkan', 'minggu', 'pekan', 'depan', 'ini',
-  'dipakai', 'dipake', 'terpakai', 'digunakan', 'masuk', 'pelajaran', 'tidak', 'nggak', 'gak', 'kah', 'sih', 'dong', 'aja', 'saja', 'semua', 'semuanya', 'ujian', 'tes', 'sekolah', 'bagaimana', 'gimana', 'berapa', 'jadwalnya', 'mana',
+  'dipakai', 'dipake', 'terpakai', 'digunakan', 'masuk', 'pelajaran', 'tidak', 'nggak', 'gak', 'kah', 'sih', 'dong', 'aja', 'saja', 'semua', 'semuanya', 'ujian', 'tes', 'sekolah', 'bagaimana', 'gimana', 'berapa', 'jadwalnya', 'mana', 'wali', 'walikelas', 'perwalian',
 ]);
 
 export const norm = (t: string): string => t.toLowerCase().replace(/[^a-z0-9:'\-\s.]/g, ' ').replace(/[-.]/g, (c, i, s: string) => (c === '.' && /\d/.test(s[i - 1] ?? '') && /\d/.test(s[i + 1] ?? '') ? ':' : ' ')).replace(/\s+/g, ' ').trim();
@@ -277,12 +280,20 @@ function blokPada(h: HariP, w: Waktu): { blok?: Extract<ElemenHari, { jenis: 'bl
   return {};
 }
 
+/** Keterangan hari tanpa jadwal: libur tingkat itu menurut Kalender (mis. libur semester) lebih jelas daripada "di luar semester". */
+function ketHari(p: Proyek, h: HariP, e: Ditemukan): string {
+  if (h.status === 'tidakAktif') return `tidak belajar di sekolah (${h.keterangan})`;
+  const tingkat = e.mode === 'rombel' ? p.master.rombel.find((r) => r.id === e.id)?.tingkat : undefined;
+  const libur = h.status === 'diluarSemester' && tingkat ? liburTingkat(p, h.tanggal, h.tanggal, tingkat)[0] : undefined;
+  return libur?.nama ?? (h.keterangan || 'tidak ada KBM');
+}
+
 function jawabanEntitas(p: Proyek, e: Ditemukan, w: Waktu, kini: Kini): Jawaban {
   const h = jadwalHariP(p, w.tanggal, e.mode, e.id);
   const tautan: Tautan = { label: `Buka jadwal ${e.mode === 'guru' ? e.nama : e.label}`, tab: e.mode, id: e.id, tanggal: w.tanggal };
   const judulDasar = e.mode === 'guru' ? e.nama : e.mode === 'ruang' ? `Ruang ${e.label}` : `Kelas ${e.label}`;
   if (h.status !== 'normal') {
-    const kata = h.status === 'tidakAktif' ? `tidak belajar di sekolah (${h.keterangan})` : h.keterangan || 'tidak ada KBM';
+    const kata = ketHari(p, h, e);
     return { judul: `${judulDasar} · ${tglPanjang(w.tanggal)}`, status: 'kosong', baris: [`Tidak ada jadwal: ${kata}.`], tautan };
   }
   const at = blokPada(h, w);
@@ -320,7 +331,7 @@ function jawabanPekan(p: Proyek, e: Ditemukan, senin: string): Jawaban {
     const t = tambahHari(senin, i);
     const h = jadwalHariP(p, t, e.mode, e.id);
     if (h.status !== 'normal') {
-      baris.push(`${SUB}${hariSingkat(t)} · ${h.status === 'tidakAktif' ? `tidak belajar di sekolah (${h.keterangan})` : h.keterangan || 'tidak ada KBM'}`);
+      baris.push(`${SUB}${hariSingkat(t)} · ${ketHari(p, h, e)}`);
       continue;
     }
     const daftar = blokDi(h);
@@ -348,7 +359,7 @@ function jawabanBebas(p: Proyek, e: Ditemukan, tanggal: string, pekan: boolean):
   for (const t of tgls) {
     const h = jadwalHariP(p, t, e.mode, e.id);
     if (h.status !== 'normal') {
-      baris.push(`${SUB}${hariSingkat(t)} · ${h.keterangan || 'tidak ada KBM'}`);
+      baris.push(`${SUB}${hariSingkat(t)} · ${ketHari(p, h, e)}`);
       continue;
     }
     const daftar = blokDi(h);
@@ -401,6 +412,30 @@ function daftarKosong(p: Proyek, mode: 'guru' | 'ruang', w: Waktu): Jawaban {
   };
 }
 
+// ------------------------------------------------------------------ wali kelas
+
+/** "Siapa wali kelas XI TE 2?", "Pak Benny wali kelas apa?", atau daftar semua wali kelas. Sumber: Master Data yang terbit. */
+function jawabanWali(p: Proyek, kelas: Ditemukan[], guru: Ditemukan[], kini: Kini): Jawaban[] {
+  const nama = (xs: { nama: string }[]): string => xs.map((g) => g.nama).join(', ') || 'belum diisi';
+  if (kelas.length) {
+    return kelas.slice(0, 3).map((e) => {
+      const r = p.master.rombel.find((x) => x.id === e.id)!;
+      const wk = waliKelasRombel(p, r);
+      const gw = guruWaliRombel(p, r);
+      return { judul: `Wali kelas ${e.label}`, status: wk || gw.length ? 'ada' : 'kosong', baris: [`Wali kelas: ${wk?.nama ?? 'belum diisi'}`, `Guru wali: ${nama(gw)}`], tautan: { label: `Buka jadwal ${e.label}`, tab: 'rombel', id: e.id, tanggal: kini.tanggal } };
+    });
+  }
+  if (guru.length) {
+    return guru.slice(0, 3).map((e) => {
+      const peran = peranWali(p, e.id);
+      const daftar = (xs: { kode: string }[]): string => xs.map((r) => r.kode).join(', ') || '-';
+      return { judul: e.nama, status: peran.waliDi.length || peran.guruWaliDi.length ? 'ada' : 'kosong', baris: [`Wali kelas di: ${daftar(peran.waliDi)}`, `Guru wali di: ${daftar(peran.guruWaliDi)}`], tautan: { label: `Buka jadwal ${e.nama}`, tab: 'guru', id: e.id, tanggal: kini.tanggal } };
+    });
+  }
+  const baris = daftarEntitasP(p, 'rombel').map((e) => `${e.label}: ${waliKelasRombel(p, p.master.rombel.find((r) => r.id === e.id)!)?.nama ?? 'belum diisi'}`);
+  return [{ judul: 'Wali kelas', status: 'ada', baris }];
+}
+
 // ------------------------------------------------------------------ kegiatan
 
 const rentangKeg = (g: Kegiatan): string => (g.mulai === g.selesai ? tglPanjang(g.mulai) : `${tglPanjang(g.mulai)} s.d. ${tglPanjang(g.selesai)}`);
@@ -412,7 +447,7 @@ function jawabanKegiatan(p: Proyek, n: string, w: Waktu, kini: Kini): Jawaban[] 
   const tautKal = (tgl: string): Tautan => ({ label: 'Buka kalender', tab: 'kalender', tanggal: tgl });
   // libur
   if (punya(n, 'libur') && !kunci.length) {
-    const depan = semua.filter((g) => g.jenis === 'libur' && g.selesai >= kini.tanggal && (!w.bulan || (g.mulai <= `${w.bulan}-31` && g.selesai >= `${w.bulan}-01`)));
+    const depan = semua.filter((g) => g.jenis === 'libur' && (w.bulan ? g.mulai <= `${w.bulan}-31` && g.selesai >= `${w.bulan}-01` : g.selesai >= kini.tanggal));
     return [{ judul: w.bulan ? `Libur bulan ${NAMA_BULAN[Number(w.bulan.slice(5)) - 1]}` : 'Libur yang akan datang', status: depan.length ? 'ada' : 'kosong', baris: depan.length ? depan.slice(0, 12).map(baris) : ['Tidak ada libur tercatat.'], tautan: tautKal(depan[0]?.mulai ?? kini.tanggal) }];
   }
   // menurut nama (kapan UKK, jadwal ASAS, ...)
@@ -458,6 +493,11 @@ export function tanya(p: Proyek, teks: string, kini: Kini = kiniJakarta()): Hasi
 
   const dipahami = [entitas.length ? entitas.map((e) => (e.mode === 'guru' ? e.nama : e.label)).join(' + ') : '', w.bulan && !entitas.length ? `${NAMA_BULAN[Number(w.bulan.slice(5)) - 1]} ${w.bulan.slice(0, 4)}` : w.eksplisit || waktuTegas || !entitas.length ? tglPanjang(w.tanggal) : '', w.ket].filter(Boolean).join(' · ');
 
+  if (punya(n, 'wali', 'walikelas', 'perwalian') && !ruang.length) {
+    const sasaran = kelas.length ? kelas.map((e) => e.label) : guru.map((e) => e.nama);
+    if (!sasaran.length && ambigu.length) return { dipahami: 'Nama guru kurang jelas', jawaban: [{ judul: 'Maksud Anda guru yang mana?', status: 'info', baris: ambigu.map((a) => a.label) }] };
+    return { dipahami: ['Wali kelas', sasaran.join(' + ')].filter(Boolean).join(' · '), jawaban: jawabanWali(p, kelas, guru, kini) };
+  }
   // guru + kelas: kapan guru itu mengajar di kelas itu (sepekan)
   if (guru.length && kelas.length && !waktuTegas) {
     const senin = tambahHari(w.tanggal, -hariPekan(w.tanggal));
@@ -478,7 +518,20 @@ export function tanya(p: Proyek, teks: string, kini: Kini = kiniJakarta()): Hasi
     const bagianWaktu = waktuTegas ? w.ket : pekan ? `pekan ${tglSingkat(seninUntuk(w.tanggal, n7))}` : tglPanjang(w.tanggal);
     const paham = `${entitas.map((e) => (e.mode === 'guru' ? e.nama : e.label)).join(' + ')} · ${bagianWaktu}${waktuTegas && w.eksplisit ? ` · ${tglPanjang(w.tanggal)}` : ''}${minatKosong && !waktuTegas ? ' · jam kosong' : ''}`;
     if (minatKosong && !waktuTegas) return { dipahami: paham, jawaban: aktif.map((e) => jawabanBebas(p, e, w.tanggal, pekan)) };
-    if (pekan) return { dipahami: paham, jawaban: aktif.map((e) => jawabanPekan(p, e, seninUntuk(w.tanggal, n7))) };
+    if (pekan) {
+      let dipakai = paham;
+      const jawaban = aktif.map((e) => {
+        const senin = seninUntuk(w.tanggal, n7);
+        const kini7 = jawabanPekan(p, e, senin);
+        if (w.pekan || kini7.status !== 'kosong') return kini7;
+        const depan = hariBerjadwalTerdekat(p, senin, { mode: e.mode, id: e.id }, 1);
+        if (!depan) return kini7;
+        const lanjut = jawabanPekan(p, e, seninUntuk(depan, n7));
+        dipakai = paham.replace(`pekan ${tglSingkat(senin)}`, `pekan ${tglSingkat(seninUntuk(depan, n7))}`);
+        return { ...lanjut, baris: [`Pekan ${tglSingkat(senin)} tidak ada jadwal; ini pekan berjadwal berikutnya.`, ...lanjut.baris] };
+      });
+      return { dipahami: dipakai, jawaban };
+    }
     return { dipahami, jawaban: aktif.map((e) => jawabanEntitas(p, e, w, kini)) };
   }
   if (ambigu.length) {

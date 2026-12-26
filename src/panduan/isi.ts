@@ -124,7 +124,9 @@ export const BAB: BabPanduan[] = [
 
 - Contoh: **Jadwal XI TE 2 besok**.
 - Contoh: **Guru yang kosong jam ke-3**.
-- Contoh: **Kapan UKK?**`,
+- Contoh: **Kapan UKK?**
+- Contoh: **Siapa wali kelas XI TE 2?**
+- Bila pekan ini tidak ada jadwal, jawaban menampilkan pekan berjadwal berikutnya.`,
   },
   {
     id: 'denah',

@@ -81,3 +81,25 @@ describe('tanya jadwal', () => {
     expect(tanya(p, '   ', kini).jawaban).toEqual([]);
   });
 });
+
+describe('tanya wali kelas dan pekan kosong', () => {
+  const q = structuredClone(p);
+  const r = q.master.rombel.find((x) => x.kode === 'XI TE 2')!;
+  const g = q.master.guru[0]!;
+  r.waliKelasId = g.id;
+  q.master.guru.push({ id: 'g-wls', kode: 'WLS', nama: 'Wali kelas' });
+  it('menjawab wali kelas, bukan jadwal pekan', () => {
+    for (const t of ['Siapa walikelas kelas xi TE 2', 'wali kelas XI TE 2?']) {
+      const h = tanya(q, t, kini);
+      expect(h.jawaban[0]!.judul).toBe('Wali kelas XI TE 2');
+      expect(h.jawaban[0]!.baris[0]).toBe(`Wali kelas: ${g.nama}`);
+    }
+    expect(tanya(q, 'siapa saja wali kelas', kini).jawaban[0]!.baris).toHaveLength(q.master.rombel.length);
+  });
+  it('pekan tanpa jadwal: pertanyaan tanpa waktu menampilkan pekan berjadwal berikutnya', () => {
+    const sebelum = { tanggal: '2026-07-04', menit: 600 };
+    const h = tanya(q, 'jadwal X TE 1', sebelum);
+    expect(h.jawaban[0]!.status).toBe('ada');
+    expect(h.jawaban[0]!.baris[0]).toContain('pekan berjadwal berikutnya');
+  });
+});
