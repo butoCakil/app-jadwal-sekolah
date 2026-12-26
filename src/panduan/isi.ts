@@ -40,7 +40,7 @@ export const BAB: BabPanduan[] = [
 
 1. **Siswa**: jurusan, tingkat, lalu kelas.
 2. **Guru**: ketik nama atau kode Anda.
-3. **Lainnya**: semua kelas, semua guru, semua ruang, atau satu ruang.`,
+3. **Lainnya**: semua kelas, semua guru, semua ruang, satu ruang, atau kalender.`,
   },
   {
     id: 'tombol',
@@ -53,7 +53,7 @@ export const BAB: BabPanduan[] = [
 2. **Kaca pembesar**: tanya jadwal.
 3. **Tanda tanya**: panduan ini.
 4. **Printer**: cetak atau simpan PDF.
-5. **Kalender kecil**: lihat pekan lain.
+5. **Kalender kecil**: lihat pekan lain. Tombol kuning **Kembali ke pekan ini** muncul selama Anda di pekan lain.
 6. **Bintang**: ganti tampilan awal.`,
   },
   {
@@ -66,7 +66,19 @@ export const BAB: BabPanduan[] = [
 
 1. Sentuh **nama kelas** untuk ganti; panah ‹ › ke kelas sebelah.
 2. **Per hari** atau **Per pekan**.
-3. Pilih hari, atau **Semua hari**.`,
+3. Pilih hari, atau **Semua hari**.
+- Di bawah tabel: tombol **Bagikan jadwal** untuk mengirim tautan kelas itu, lalu wali kelas dan guru wali.`,
+  },
+  {
+    id: 'bintang',
+    judul: 'Jadwal Anda di depan',
+    ringkas: 'Bintangi satu halaman.',
+    pembaca: 'umum',
+    isi: `![Halaman kelas yang dibintangi](pg-bintang.jpg)
+
+1. Tekan **bintang**, lalu **Pilih halaman ini**. Halaman itu langsung terbuka setiap kali aplikasi dibuka.
+2. Di halaman satu kelas atau satu guru yang dibintangi muncul **Sekarang** dan **Berikutnya** menurut jam HP Anda.
+- Tekan bintang yang menyala untuk menghapusnya; aplikasi meminta konfirmasi dulu.`,
   },
   {
     id: 'rincian',
@@ -112,7 +124,7 @@ export const BAB: BabPanduan[] = [
 
 - **Titik warna** = ada kegiatan; merah = libur.
 - **Sentuh tanggal** untuk rinciannya.
-- Di bawah kalender: **Versi aplikasi** (PDF satu lembar, pilih A4 atau F4) dan **Versi asli** bila sekolah mengunggahnya.
+- Unduh kalender pendidikan: tombol **bagikan** di samping bintang, pilih **Aplikasi** (PDF satu lembar, A4 atau F4) atau **Asli** bila sekolah mengunggahnya, lalu **Lihat pratinjau**.
 - Untuk jadwal pekan lain, pakai **kalender kecil** di samping bintang.`,
   },
   {
@@ -126,6 +138,7 @@ export const BAB: BabPanduan[] = [
 - Contoh: **Guru yang kosong jam ke-3**.
 - Contoh: **Kapan UKK?**
 - Contoh: **Siapa wali kelas XI TE 2?**
+- Jawaban jadwal tampil sebagai kartu per hari. Tanggal tanpa tahun dibaca sebagai yang terdekat.
 - Bila pekan ini tidak ada jadwal, jawaban menampilkan pekan berjadwal berikutnya.`,
   },
   {
@@ -157,7 +170,7 @@ export const BAB: BabPanduan[] = [
 
 1. Pilih **Semua, Kelas, Guru,** atau **Ruang**.
 2. Pilih tampilan dan kertas.
-3. Tekan **Buat pratinjau PDF**. Pratinjau terbuka; dari sana pilih **Bagikan** (mis. ke WhatsApp) atau **Unduh**.
+3. Tekan **Buat pratinjau PDF**.
 4. Di pratinjau, sentuh halaman untuk memperbesar, **Bagikan** untuk mengirim (mis. ke WhatsApp), atau **Unduh**.
 
 PDF tidak memuat tanggal pekan. Pilihan **Skema**: **Reguler** (bawaan) = jadwal semester dengan skema mingguan reguler, tanpa libur dan kegiatan (bila semester yang dilihat sudah lewat, dipakai yang berjalan atau berikutnya); **Ikut pekan** = mengikuti pengaturan pekan yang sedang dilihat (kegiatan dan skema khusus).
@@ -262,8 +275,6 @@ Cara cepat: [[Master Data › Data]] › **Buat semester baru dari draf ini** me
     isi: `![Daftar kegiatan di bawah semester induk](admin-periode.jpg)
 ![Skema & Kalender: kalender akademik](admin-kalender.jpg)
 
-**Warna kolom kelas**: di [[Master Data › Rombel]] pilih warna menurut tingkat atau jurusan, gaya Penuh, Gradasi, atau Palet (garis warna). Sentuh kelompok untuk membuka pemilih warna (pilihan cepat serta penggeser Rona, Saturasi, Terang yang mulai dari warna tersimpan). Memilih Tanpa warna hanya mematikan; warnanya tetap diingat. Warna ikut di mana pun nama kelas tampil di layar (tabel jadwal, pemilih, wali kelas, pengampu, penugasan, beban, grid admin) dan pada PDF rekap; publik berubah setelah Terapkan. Bisa juga lewat Asisten.
-
 **Kalender pendidikan (kaldik)**: di [[Skema & Kalender › Kalender akademik & periode]] ada kartu untuk mengunggah kaldik asli (PDF, JPG, PNG; maksimal 8 MB; perlu token GitHub) dan mengisi hari/minggu efektif (HEB/MEB) per bulan per tingkat. Sensor NIP dan tanda tangan sebelum mengunggah karena repo publik. **Versi aplikasi** dibuat otomatis dari daftar kegiatan; hari efektif hanya tampil bila diisi. Publik berubah setelah Terapkan. Lewat Asisten: lampirkan berkas lalu minta memasangnya sebagai kaldik asli, atau minta mengisi hari efektif.
 
 Membuat kegiatan:
@@ -279,7 +290,7 @@ Lalu atur di [[Periode & Jadwal]] dengan kegiatan itu dipilih di pohon:
 - **Kelas**: tiap kelas punya satu dari empat status: **Jadwal reguler** (ikut induk), **Jadwal sendiri** (jadwal khusus kegiatan), **Kegiatan** (di sekolah mengikuti kegiatan tanpa pelajaran, mis. classmeet atau penerimaan rapor), atau **Tidak di sekolah** (PKL, PJJ, ujian di tempat lain). Satu kegiatan boleh mencampur keempatnya, mis. kelas XI yang PKL = Tidak di sekolah alasan PKL, kelas XI lain = Tidak di sekolah alasan PJJ, kelas X = Jadwal reguler.
 - **Alasan per kelas**: kelas Tidak di sekolah memakai pilihan **Bawaan tingkat** (isian "Alasan bawaan kelas X/XI/XII" di bawah tabel) atau alasan sendiri dari daftar, atau **+ Alasan lain…** untuk kode dan nama baru. Alasan tampil di halaman publik dan API.
 - **Status Kegiatan**: kelas tampil satu bar "Nama kegiatan · ruang" dengan ruang = **Ruang utama** kelas itu selama kegiatan (bisa dipilih langsung di baris kelas; "tanpa ruang" = hanya nama kegiatan). Di halaman publik tab **Ruang** menunjukkan kelas yang menempati tiap ruang, tab **Guru** menulis "tanpa jam pelajaran" bila guru tidak punya pelajaran hari itu. Statusnya berbeda dari Tidak di sekolah (warna hijau toska, tidak masuk keterangan alasan, dan di API berstatus diSekolah).
-- **Ruang**: peta kelas × ruang khusus kegiatan, mapel terikat ruang, ruang yang tidak dipakai pelajaran (mis. ruang ujian), dan panel "Aturan ruang yang berlaku" di Pemeriksaan. Untuk kegiatan yang berulang (ujian, PKL), pasang profil ruang tersimpan lewat **Pakai profil…** atau **Salin dari…** kegiatan sebelumnya.
+- **Ruang**: peta kelas × ruang khusus kegiatan, mapel × ruang, ruang yang tidak dipakai pelajaran (mis. ruang ujian), dan panel "Aturan ruang yang berlaku" di Pemeriksaan. Untuk kegiatan yang berulang (ujian, PKL), pasang profil ruang tersimpan lewat **Pakai profil…** atau **Salin dari…** kegiatan sebelumnya.
 - **Beban**: JP khusus kegiatan (mis. pemadatan TKA). Beban yang diubah di sini hanya berlaku untuk kegiatan ini.
 - **Grid**: jadwal kegiatan. Bila kegiatan hanya berlaku pada sebagian hari (mis. hanya Kamis), hari lain dalam pekan itu tetap menampilkan jadwal yang benar-benar berlaku (reguler atau kegiatan lain), redup dan bertanda 🔒. Hari itu tidak bisa diubah dari sini; klik label 🔒 untuk membuka kegiatan/semester yang mengaturnya.
 
@@ -551,7 +562,9 @@ Sub-tab di [[Master Data]] (di HP tampil sebagai tombol berpetak, semuanya terli
 - **Penugasan guru**: matriks guru × kelas × mapel × JP per semester. Mengganti guru di sini ikut merambat ke kegiatan.
 - **Aturan & kondisi**: guru tidak tersedia (hari/jam). Aturan ruang dibuat di Akses ruang.
 - **Identitas**: nama sekolah, nama aplikasi, logo, favicon, dan denah sekolah. Ikut terbit setelah Terapkan.
-- **Data**: dataset tersimpan, semester baru, kembali ke bawaan, data contoh fiktif, isi ruang dari site plan.`,
+- **Data**: dataset tersimpan, semester baru, kembali ke bawaan, data contoh fiktif, isi ruang dari site plan.
+
+**Warna kolom kelas**: di [[Master Data › Rombel]] pilih warna menurut tingkat atau jurusan, gaya Penuh, Gradasi, atau Palet (garis warna). Sentuh kelompok untuk membuka pemilih warna (pilihan cepat serta penggeser Rona, Saturasi, Terang yang mulai dari warna tersimpan). Memilih Tanpa warna hanya mematikan; warnanya tetap diingat. Warna ikut di mana pun nama kelas tampil di layar (tabel jadwal, pemilih, wali kelas, pengampu, penugasan, beban, grid admin) dan pada PDF rekap; publik berubah setelah Terapkan. Bisa juga lewat Asisten.`,
   },
   {
     id: 'impor-ekspor',
@@ -604,6 +617,8 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Bagaimana membaca isi kotak?', j: 'Di kelas: mapel, guru, ruang. Di guru: kelas, mapel, ruang. Di ruang: kelas, mapel, guru. Sentuh kotak untuk rincian.' },
       { t: 'Di mana arti kode guru, mapel, dan ruang?', j: 'Di bawah tabel. Tekan judul **Mapel** atau **Guru** untuk membukanya.' },
       { t: 'Siapa wali kelas atau guru wali?', j: 'Gulir ke bawah jadwal. Di tab **Semua** serta pilihan Semua kelas dan Semua guru, buka bagian **Wali kelas & guru wali**. Di halaman satu kelas atau satu guru, wali yang bersangkutan langsung tampil. Tab **Ruang** dan **Kalender** tidak menampilkannya.' },
+      { t: 'Kenapa nama kelas diberi warna?', j: 'Warna membedakan tingkat atau jurusan agar kelas cepat ditemukan. Warnanya ditentukan sekolah.' },
+      { t: 'Bagaimana mapel dan guru dikelompokkan?', j: 'Menurut kategori mapel: Normatif, Adaptif, Produktif, dan seterusnya. Kelompok guru mengikuti mapel yang diampu.' },
       { t: 'Apa arti huruf K, P, L, Lp, U di samping ruang?', j: 'K = ruang kelas, P = ruang praktik, L = laboratorium, Lp = lapangan, U = ruang lain.' },
       { t: 'Di mana letak ruangan?', j: 'Lihat **denah sekolah** di bawah jadwal, lalu sentuh untuk memperbesar.' },
       { t: 'Bagaimana melihat jam masuk dan istirahat?', j: 'Sentuh poster skema jam di atas tabel, atau tombol **Perbesar**.' },
@@ -721,6 +736,9 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Bagaimana menambah atau mengganti guru?', j: '[[Master Data › Guru]]. Kode guru tampil di jadwal, jadi buat unik dan singkat.' },
       { t: 'Bagaimana mengganti guru pengampu sebuah mapel di satu kelas?', j: '[[Master Data › Penugasan guru]] atau [[Periode & Jadwal › Beban]]. Perubahan di induk merambat ke salinan beban di kegiatan yang belum diubah khusus.' },
       { t: 'Apa itu elemen mapel?', j: 'Sub-mapel di bawah mapel induk (mis. DLE, DRE, TKB di bawah DTE). Isi kolom Induk di [[Master Data › Mapel & elemen]]. Beban boleh dipasang pada induk atau elemennya.' },
+      { t: 'Bagaimana kategori guru ditentukan?', j: 'Hanya dari **Mapel yang diampu** di [[Master Data › Guru]]. Tanpa isian masuk Belum dikategorikan. Guru dengan lebih dari satu kategori ditaruh di kategori pertama pada daftar Master Data, Penugasan guru, Beban, dan Pengampu.' },
+      { t: 'Kenapa elemen mapel bertanda ↳?', j: 'Tanda itu berarti mapel tersebut elemen dari mapel di atasnya. Elemen selalu tampil tepat di bawah induknya, di Mapel & elemen dan di pilihan mapel pada Beban. Induknya diubah lewat kolom Induk.' },
+      { t: 'Bagaimana memberi warna pada nama kelas?', j: '[[Master Data › Rombel]]: pilih menurut tingkat atau jurusan, gaya Penuh, Gradasi, atau Palet, lalu sentuh kelompok untuk memilih warna. Tekan Terapkan agar halaman publik ikut berubah.' },
       { t: 'Apa itu kelompok paralel?', j: 'Beberapa beban di satu kelas yang boleh berjalan bersamaan dengan guru dan ruang berbeda, mis. PA Islam/Kristen/Katolik. Bentrok kelas tidak dihitung, bentrok guru dan ruang tetap dihitung. Isi nama kelompok yang sama di detail beban.' },
       { t: 'Apa itu team teaching?', j: 'Guru tambahan pada satu beban. Isi "Guru tim teaching" di detail beban; jadwal guru-guru itu ikut diperiksa bentroknya.' },
       { t: 'Apa itu pola pertemuan?', j: 'Cara JP dipecah per pertemuan, mis. "5+5+7" untuk 17 JP dalam tiga pertemuan (boleh juga ditulis 5,5,7). Kosong = penyusun memecah sendiri (4 = 2+2, 5 = 3+2, 6 = 3+3, 10 = 4+3+3, dst.). Di bawah isian tampil pemeriksaannya: hijau bila jumlahnya sama dengan JP beban, kuning bila tidak (pola diabaikan) atau bila beban kelompok paralel.' },
