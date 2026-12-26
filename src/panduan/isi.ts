@@ -99,7 +99,7 @@ export const BAB: BabPanduan[] = [
 - Isi kotak dari atas: **mapel, guru, ruang**.
 - **Geser** ke samping untuk hari lain.
 - Hari libur tetap menampilkan jadwal dengan tanda kecil **libur**. PDF cetak atau bagikan memuat jadwal utuh tanpa tanggal.
-- Kolom nama kelas bisa diberi warna per tingkat atau per jurusan (diatur admin di [[Master Data › Rombel]], gaya Penuh, Gradasi, atau Palet; atau lewat Asisten).
+- Kolom nama kelas bisa berwarna menurut tingkat atau jurusan.
 - Bila sepekan penuh libur, kartunya menampilkan rentang libur menurut Kalender beserta peristiwa di dalamnya.
 - Di bawah tabel berurutan: arti kode (mis. PKL, P1), tombol **Mapel**, **Guru**, dan wali kelas, lalu denah dan daftar **Ruang**.`,
   },
@@ -259,6 +259,8 @@ Cara cepat: [[Master Data › Data]] › **Buat semester baru dari draf ini** me
     pembaca: 'admin',
     isi: `![Daftar kegiatan di bawah semester induk](admin-periode.jpg)
 ![Skema & Kalender: kalender akademik](admin-kalender.jpg)
+
+**Warna kolom kelas**: di [[Master Data › Rombel]] pilih warna menurut tingkat atau jurusan, gaya Penuh, Gradasi, atau Palet (garis warna), dan warnanya. Dipakai pada tabel semua kelas di halaman publik dan PDF rekap; publik berubah setelah Terapkan. Bisa juga lewat Asisten.
 
 **Kalender pendidikan (kaldik)**: di [[Skema & Kalender › Kalender akademik & periode]] ada kartu untuk mengunggah kaldik asli (PDF, JPG, PNG; maksimal 8 MB; perlu token GitHub) dan mengisi hari/minggu efektif (HEB/MEB) per bulan per tingkat. Sensor NIP dan tanda tangan sebelum mengunggah karena repo publik. **Versi aplikasi** dibuat otomatis dari daftar kegiatan; hari efektif hanya tampil bila diisi. Publik berubah setelah Terapkan. Lewat Asisten: lampirkan berkas lalu minta memasangnya sebagai kaldik asli, atau minta mengisi hari efektif.
 
