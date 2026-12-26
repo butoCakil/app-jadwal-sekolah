@@ -66,6 +66,7 @@ export function namaOp(ins: Instruksi): string {
     case 'hapusKegiatan': return 'Hapus kegiatan';
     case 'salinKegiatan': return 'Salin kegiatan ke tanggal lain';
     case 'waliKelas': return 'Atur wali kelas';
+    case 'warnaKelas': return 'Atur warna kolom kelas';
     case 'guruWali': return 'Atur guru wali';
     case 'mapelDiampu': return 'Atur mapel yang diampu guru';
     case 'ubahMapel': return 'Ubah data mapel';

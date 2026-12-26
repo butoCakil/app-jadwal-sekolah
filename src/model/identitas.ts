@@ -2,6 +2,7 @@
 // yang kosong memakai bawaan. Modul ini tanpa DOM sehingga bisa diuji; pengubahan ukuran gambar ada di `ui/unggahGambar.ts`.
 
 import { bersihkanKaldik, type KaldikTahun } from './kaldik';
+import { bersihkanWarnaKelas, type WarnaKelas } from './warnaKelas';
 
 export interface Identitas {
   sekolah?: string;
@@ -13,6 +14,8 @@ export interface Identitas {
   denah?: DenahUnggahan;
   /** Kalender pendidikan per tahun ajaran (berkas asli dan hari efektif). */
   kaldik?: KaldikTahun[];
+  /** Warna kolom nama kelas pada tabel semua kelas dan PDF rekap. */
+  warnaKelas?: WarnaKelas;
 }
 
 export interface DenahUnggahan {
@@ -122,6 +125,8 @@ export function bersihkanIdentitas(x: unknown): Identitas | undefined {
   if (denahSah(o.denah)) h.denah = { berkas: o.denah.berkas, lebar: o.denah.lebar, tinggi: o.denah.tinggi };
   const kaldik = bersihkanKaldik(o.kaldik);
   if (kaldik) h.kaldik = kaldik;
+  const warnaKelas = bersihkanWarnaKelas(o.warnaKelas);
+  if (warnaKelas) h.warnaKelas = warnaKelas;
   return Object.keys(h).length ? h : undefined;
 }
 

@@ -20,6 +20,7 @@ import { posterSkemaUrl, skemaBarHtml } from './skemaJam';
 import { panahBuka, tombolLipat } from './panah';
 import { blokWaliGuru, blokWaliKelas, blokWaliSemua } from './wali';
 import { kartuPekanKosong, pekanKosong } from './kosong';
+import { cssWarnaKelas, warnaUntukKelas } from '../model/warnaKelas';
 import { bagikanTautan, htmlSekarang, peringatanCetak, tautanKelas, tombolBagikanKelas } from './lanjutan';
 import { bisaBagikanBerkas, bukaPratinjauPdf, pratinjauPdfTerbuka, tutupPratinjauPdf } from './pratinjauPdf';
 import { daftarLencana, lencana } from './lencana';
@@ -717,7 +718,8 @@ export function tabelSemua(p: Proyek, k: Keadaan, hariIni: string, lebar: number
         return `<td colspan="${e.jp}" class="cursor-pointer overflow-hidden whitespace-nowrap border-b border-r border-white text-center" style="height:${tinggi}px;background:${c.bg};border-left:2px solid ${c.garis};font-size:${huruf}px;line-height:1.05" title="${esc(tip)}" data-aksi="det" data-id="${esc(b.id)}" data-tgl="${g.h.tanggal}" data-a="${e.a}">${bacaTeks ? teks : ''}</td>`;
       }).join('');
     }).join('');
-    return `<tr><th class="sticky left-0 z-10 overflow-hidden whitespace-nowrap border-b border-r border-slate-200 bg-slate-50 px-1 text-left text-[9px] font-bold text-slate-700 ${pisah}" style="height:${tinggi}px" title="${esc(b.label)}">${esc(b.label)}</th>${sel}</tr>`;
+    const wk = mode === 'rombel' ? warnaUntukKelas(p, b.id) : undefined;
+    return `<tr><th class="sticky left-0 z-10 overflow-hidden whitespace-nowrap border-b border-r border-slate-200 bg-slate-50 px-1 text-left text-[9px] font-bold text-slate-700 ${pisah}" style="height:${tinggi}px${wk ? `;${cssWarnaKelas(wk)}` : ''}" title="${esc(b.label)}">${esc(b.label)}</th>${sel}</tr>`;
   }).join('');
 
   // tanpa paragraf petunjuk di bawah tabel (permintaan Benny): keterangan kode dan daftar Mapel/Guru langsung di bawah tabel, baru denah
@@ -1437,7 +1439,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
             if ('galat' in rencana) throw new Error(rencana.galat);
             const mode = rencana.mode;
             const diperbarui = t.diterapkan ? new Date(t.diterapkan).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }) : '';
-            const byte = buatPdf(p, { mode, lingkup: rencana.lingkup, id: rencana.id, ...(rencana.ids ? { ids: rencana.ids } : {}), tanggal: k.tanggal, skema: pilihan.skema ?? 'reguler', gaya: pilihan.gaya, kertas: pilihan.kertas, sertakanTidakAktif: !!pilihan.tidakAktif, lampiranRekap: rencana.lingkup !== 'rekap' && pilihan.lampiranRekap !== false, lampiranKode: pilihan.lampiranKode !== false, diperbarui, ...(denah ? { denah } : {}), ...(logo ? { logo } : {}) });
+            const byte = buatPdf(p, { mode, lingkup: rencana.lingkup, id: rencana.id, ...(rencana.ids ? { ids: rencana.ids } : {}), tanggal: k.tanggal, hariIni, skema: pilihan.skema ?? 'reguler', gaya: pilihan.gaya, kertas: pilihan.kertas, sertakanTidakAktif: !!pilihan.tidakAktif, lampiranRekap: rencana.lingkup !== 'rekap' && pilihan.lampiranRekap !== false, lampiranKode: pilihan.lampiranKode !== false, diperbarui, ...(denah ? { denah } : {}), ...(logo ? { logo } : {}) });
             if (cetak.url) URL.revokeObjectURL(cetak.url);
             const blob = new Blob([byte], { type: 'application/pdf' });
             cetak = { ...cetak, status: 'selesai', blob, url: URL.createObjectURL(blob), berkas: namaBerkas(rencana.lingkup, mode, !!rencana.ids), halaman: (new TextDecoder('latin1').decode(byte).match(/\/Type \/Page /g) ?? []).length };

@@ -12,6 +12,7 @@ import { teksAlasan } from './alasanAi';
 import { daftarPola, kapasitasPola } from '../model/kalender';
 import { kapasitasKbm } from '../model/skema';
 import { identitasEfektif } from '../model/identitas';
+import { kelompokWarna } from '../model/warnaKelas';
 import { TINGKAT_KALDIK } from '../model/kaldik';
 import { daftarSemester, tanpaPelajaranPada } from '../model/simpul';
 import { aturanMapel, denganPrioritas, konflikAkses, prioritasMapel, ringkasSubjek } from '../model/akses';
@@ -91,6 +92,7 @@ SEMESTER, SKEMA JAM, DAN SKEMA MINGGUAN (berlaku di konteks mana pun, tanpa "per
 - {"op":"hapusSkemaMingguan","skemaMingguan":"pola_6"}: ditolak untuk skema mingguan default atau yang masih dipakai kegiatan.
 - {"op":"hariKerja","jumlah":6}: jumlah hari kerja (5 atau 6) untuk semua skema mingguan. Mengurangi hari memindahkan pertemuan di hari yang hilang ke Tampungan; sebut itu di "jawaban".
 - {"op":"identitas","sekolah":"SMK Negeri Bansari","aplikasi":"Jadwal Pelajaran"}: nama sekolah dan nama aplikasi yang tampil di aplikasi dan halaman publik ("" atau null = kembali ke bawaan). Logo dan favicon hanya bisa diunggah di Master Data › Identitas; bila admin memintanya lewat chat, katakan itu di "jawaban".
+- {"op":"warnaKelas","menurut":"jurusan","gaya":"gradasi","warna":{"AT":"#15803d"}}: warna kolom nama kelas pada tabel semua kelas (halaman publik) dan PDF rekap. menurut = "tingkat" atau "jurusan" ("tanpa" = matikan); gaya = "penuh", "gradasi", atau "palet" (garis warna di tepi); warna per kelompok berupa #rrggbb, yang tidak disebut tetap. Setelan ini juga ada di Master Data › Rombel.
 - {"op":"denah","dari":"lampiran"}: memakai gambar atau PDF yang dilampirkan admin sebagai denah sekolah (hanya bila admin memintanya dan melampirkan berkas); {"op":"denah","dari":"bawaan"} = kembali ke denah bawaan. Mengunduh denah dilakukan di Master Data › Identitas.
 - {"op":"kaldik","tahun":"2026/2027","dari":"lampiran"}: memasang PDF/JPG/PNG lampiran sebagai kalender pendidikan ASLI yang bisa diunduh publik (hanya bila admin memintanya dan melampirkan berkas; ingatkan bahwa repo publik, jadi NIP/tanda tangan harus sudah disensor); "dari":"hapus" = melepasnya. Kaldik versi aplikasi dibuat otomatis dari daftar kegiatan, tidak perlu instruksi.
 - {"op":"hariEfektif","tahun":"2026/2027","bulan":[{"bulan":"2026-07","X":{"heb":9,"meb":2},"XI":{"heb":14,"meb":3},"XII":{"heb":14,"meb":3}}]}: hari efektif (heb) dan minggu efektif (meb) per bulan per tingkat. Angka HANYA disalin dari kaldik lampiran atau dari ucapan admin; jangan menghitung atau mengira-ngira. Bila kaldik tidak mencantumkannya, jangan isi.
@@ -379,6 +381,8 @@ export function barisKalender(p: Proyek): string[] {
   hasil.push(`SKEMA MINGGUAN (id | nama | skema jam per hari | kapasitas JP/pekan): ${daftarPola(p).map((x) => `${x.id} | ${x.nama}${x.default ? ' (default)' : ''} | ${x.pola.map((id, i) => `${NAMA_HARI[i]} ${id}`).join(', ')} | ${kapasitasPola(x.pola, p.skema).total}`).join(' ;; ')}`);
   const idt = identitasEfektif(p);
   hasil.push(`IDENTITAS: sekolah "${idt.sekolah}"${p.identitas?.sekolah ? '' : ' (bawaan)'}, aplikasi "${idt.aplikasi}"${p.identitas?.aplikasi ? '' : ' (bawaan)'}, logo ${idt.logoKhusus ? 'unggahan' : 'bawaan'}, denah ${p.identitas?.denah ? 'unggahan' : 'bawaan'}.`);
+  const wk = p.identitas?.warnaKelas;
+  if (wk) hasil.push(`WARNA KOLOM KELAS: menurut ${wk.menurut}, gaya ${wk.gaya}: ${kelompokWarna(p, wk).map(([k, v]) => `${k} ${v}`).join(', ')}.`);
   for (const kd of p.identitas?.kaldik ?? []) {
     const bulan = (kd.hari ?? []).map((b) => `${b.bulan} ${TINGKAT_KALDIK.flatMap((tk) => (b[tk] ? [`${tk}=${b[tk]!.heb}/${b[tk]!.meb}`] : [])).join(' ')}`).join('; ');
     hasil.push(`KALDIK ${kd.tahun}: kaldik asli ${kd.asli ? 'sudah' : 'belum'} dipasang; hari/minggu efektif ${bulan || 'belum diisi'}.`);

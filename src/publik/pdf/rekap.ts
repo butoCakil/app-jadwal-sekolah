@@ -1,5 +1,6 @@
 // Rekap satu pekan semua kelas (atau guru/ruang) dalam satu halaman landscape, ditambah halaman penjelasan kode.
 
+import { campurPutih, warnaTeks, warnaUntukKelas } from '../../model/warnaKelas';
 import type { Proyek, Ruang } from '../../model/tipe';
 import { warnaMapel } from '../../ui/util';
 import { barHari, barisKotak } from '../kotak';
@@ -81,7 +82,16 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
       if (b.grup && grupLalu && b.grup !== grupLalu) pen.garis(m, y, xAkhir, y, { warna: '#94a3b8', tebal: 1 });
       grupLalu = b.grup || grupLalu;
       pen.persegi(m, y, wLabel, tBaris, { isi: '#f8fafc', garis: '#e2e8f0', tebal: 0.4 });
-      tulisDi(pen, b.label, { x: m, y, w: wLabel, h: tBaris }, 'kiriAtas', 6.5, { tebal: true, warna: '#334155', pad: 2, min: 4 });
+      const wk = mode === 'rombel' ? warnaUntukKelas(p, b.id) : undefined;
+      let warnaLabel = '#334155';
+      if (wk?.gaya === 'penuh') {
+        pen.persegi(m, y, wLabel, tBaris, { isi: wk.warna, garis: '#ffffff', tebal: 0.4 });
+        warnaLabel = warnaTeks(wk.warna);
+      } else if (wk?.gaya === 'gradasi') {
+        const n = 16;
+        for (let i = 0; i < n; i++) pen.persegi(m + (i * wLabel) / n, y, wLabel / n + 0.3, tBaris, { isi: campurPutih(wk.warna, 0.12 + (0.43 * i) / (n - 1)) });
+      } else if (wk) pen.persegi(m, y, 3, tBaris, { isi: wk.warna });
+      tulisDi(pen, b.label, { x: m + (wk?.gaya === 'palet' ? 3 : 0), y, w: wLabel, h: tBaris }, 'kiriAtas', 6.5, { tebal: true, warna: warnaLabel, pad: 2, min: 4 });
       b.hari.forEach((h, hi) => {
         const xx = hx[hi] as number;
         const w = bobot(mt.hari[hi] as HariP) * unit;

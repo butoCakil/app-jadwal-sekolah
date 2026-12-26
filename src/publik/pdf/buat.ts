@@ -23,6 +23,8 @@ export interface OpsiPdf {
   ids?: string[];
   /** tanggal mana pun dalam pekan yang sedang dilihat */
   tanggal: string;
+  /** hari ini: jadwal reguler tidak memakai pekan yang sudah lewat */
+  hariIni?: string;
   /** 'reguler' (bawaan) = jadwal semester dengan skema mingguan default; 'pekan' = mengikuti pengaturan pekan `tanggal` (kegiatan, skema khusus) */
   skema?: 'reguler' | 'pekan';
   gaya: Gaya;
@@ -43,7 +45,7 @@ export interface OpsiPdf {
 
 export function buatPdf(asli: Proyek, o: OpsiPdf): Uint8Array<ArrayBuffer> {
   // cetak dan bagikan = jadwal utuh tanpa tanggal; hari libur tidak mengosongkan kolom (permintaan Benny)
-  const { p, tanggal } = o.skema === 'pekan' ? { p: tanpaLibur(asli), tanggal: o.tanggal } : jadwalReguler(asli, o.tanggal);
+  const { p, tanggal } = o.skema === 'pekan' ? { p: tanpaLibur(asli), tanggal: o.tanggal } : jadwalReguler(asli, o.hariIni && o.hariIni > o.tanggal ? o.hariIni : o.tanggal);
   const k = KERTAS[o.kertas];
   const ident = identitasEfektif(p);
   const pen = new PenulisPdf(k.lebar, k.tinggi, `Jadwal ${JUDUL_MODE[o.mode]} ${ident.sekolah}`);

@@ -1,6 +1,7 @@
 import type { Proyek, Ruang } from '../model/tipe';
 import { APLIKASI_BAWAAN, SEKOLAH_BAWAAN, identitasEfektif, periksaNama, simpanIdentitas, type DenahUnggahan } from '../model/identitas';
 import { TINGKAT_KALDIK, bulanDariTahun, efektifSah, kaldikTahun, tahunSah, totalEfektif, ubahKaldik, type BerkasKaldik, type HariBulan } from '../model/kaldik';
+import { DASAR_WARNA, GAYA_WARNA, kelompokWarna, type DasarWarnaKelas, type GayaWarnaKelas } from '../model/warnaKelas';
 import { KUNCI_BOBOT, NAMA_TINGKAT, PREFERENSI_BAWAAN, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot, type PreferensiSusun } from '../mesin/preferensi';
 
 /**
@@ -12,6 +13,8 @@ export type OpPengaturan =
   | { op: 'jenisRuangMapel'; mapel: string[]; jenis: Ruang['jenis'][] }
   /** Nama sekolah dan nama aplikasi (judul halaman publik dan aplikasi); "" atau null = kembali ke bawaan. Logo dan favicon diunggah di layar. */
   | { op: 'identitas'; sekolah?: string | null; aplikasi?: string | null }
+  /** Warna kolom nama kelas; menurut "tanpa" = dimatikan. Isian yang tidak disebut dipertahankan. */
+  | { op: 'warnaKelas'; menurut?: DasarWarnaKelas | 'tanpa'; gaya?: GayaWarnaKelas; warna?: Record<string, string> }
   /** `lampiran` = pakai berkas yang dilampirkan di chat; `unggahan` diisi aplikasi (bukan AI) setelah berkas itu diunggah. */
   | { op: 'denah'; dari: 'lampiran' | 'bawaan'; unggahan?: DenahUnggahan }
   /** Kaldik asli satu tahun ajaran; `unggahan` diisi aplikasi setelah berkas lampiran diunggah. */
@@ -22,7 +25,7 @@ export type OpPengaturan =
 /** Tingkat: nama (abaikan, rendah, sedang, tinggi) atau nomor 0..3. */
 export type Tingkat = string | number;
 
-export const DAFTAR_OP_PENGATURAN = ['aturPreferensi', 'jenisRuangMapel', 'identitas', 'denah', 'kaldik', 'hariEfektif'] as const;
+export const DAFTAR_OP_PENGATURAN = ['aturPreferensi', 'jenisRuangMapel', 'identitas', 'denah', 'kaldik', 'hariEfektif', 'warnaKelas'] as const;
 const JENIS_RUANG: Ruang['jenis'][] = ['teori', 'praktik', 'lab', 'lapangan'];
 const KUNCI: KunciBobot[] = KUNCI_BOBOT;
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -109,6 +112,25 @@ export function uraiPengaturan(x: Record<string, unknown>, t: string, galat: str
     }
     return galat.length > n ? null : { op: 'hariEfektif', tahun: x.tahun, bulan };
   }
+  if (x.op === 'warnaKelas') {
+    tolak(['menurut', 'gaya', 'warna']);
+    const hasil: Extract<OpPengaturan, { op: 'warnaKelas' }> = { op: 'warnaKelas' };
+    if (x.menurut !== undefined) {
+      if (x.menurut === 'tanpa' || DASAR_WARNA.includes(x.menurut as DasarWarnaKelas)) hasil.menurut = x.menurut as DasarWarnaKelas | 'tanpa';
+      else galat.push(`${t} (warnaKelas): menurut harus "tingkat", "jurusan", atau "tanpa".`);
+    }
+    if (x.gaya !== undefined) {
+      if (GAYA_WARNA.includes(x.gaya as GayaWarnaKelas)) hasil.gaya = x.gaya as GayaWarnaKelas;
+      else galat.push(`${t} (warnaKelas): gaya harus "penuh", "gradasi", atau "palet".`);
+    }
+    if (x.warna !== undefined) {
+      const w = x.warna && typeof x.warna === 'object' ? Object.entries(x.warna) : [];
+      if (w.length && w.every(([, v]) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v))) hasil.warna = Object.fromEntries(w) as Record<string, string>;
+      else galat.push(`${t} (warnaKelas): warna harus {"kelompok":"#rrggbb"}.`);
+    }
+    if (hasil.menurut === undefined && hasil.gaya === undefined && hasil.warna === undefined && galat.length === n) galat.push(`${t} (warnaKelas): isi menurut, gaya, dan/atau warna.`);
+    return galat.length > n ? null : hasil;
+  }
   if (x.op === 'identitas') {
     tolak(['sekolah', 'aplikasi']);
     const hasil: Extract<OpPengaturan, { op: 'identitas' }> = { op: 'identitas' };
@@ -168,6 +190,25 @@ export function terapkanPengaturan(p: Proyek, ins: OpPengaturan, t: string, gala
     const baris = ins.bulan.map((b) => ({ teks: `${b.bulan}: ${TINGKAT_KALDIK.flatMap((tk) => (b[tk] ? [`${tk} ${b[tk]!.heb} hari/${b[tk]!.meb} minggu`] : [])).join(', ')}`, jenis: 'ubah' as const }));
     const total = totalEfektif(kaldikTahun(p, ins.tahun)).map(([tk, e]) => `${tk} ${e.heb} hari/${e.meb} minggu`).join(', ');
     return [...baris, { teks: `Jumlah setahun ${ins.tahun} sesudahnya (cocokkan dengan kaldik asli): ${total}`, jenis: 'ubah' }];
+  }
+  if (ins.op === 'warnaKelas') {
+    const lama = p.identitas?.warnaKelas;
+    if (ins.menurut === 'tanpa') {
+      if (!lama) return [];
+      simpanIdentitas(p, (i) => delete i.warnaKelas);
+      return [{ teks: 'Warna kolom kelas dimatikan', jenis: 'ubah' }];
+    }
+    const menurut = ins.menurut ?? lama?.menurut ?? 'tingkat';
+    const gaya = ins.gaya ?? lama?.gaya ?? 'palet';
+    const warna = { ...(lama?.menurut === menurut ? lama.warna : {}), ...ins.warna };
+    const kelompok = kelompokWarna(p, { menurut, warna }).map(([k]) => k);
+    const asing = Object.keys(ins.warna ?? {}).filter((k) => !kelompok.includes(k));
+    if (asing.length) {
+      galat.push(`${t} (warnaKelas): ${menurut} tidak dikenal: ${asing.join(', ')}. Yang ada: ${kelompok.join(', ')}.`);
+      return [];
+    }
+    simpanIdentitas(p, (i) => (i.warnaKelas = { menurut, gaya, ...(Object.keys(warna).length ? { warna } : {}) }));
+    return [{ teks: `Warna kolom kelas menurut ${menurut}, gaya ${gaya}: ${kelompokWarna(p, { menurut, warna }).map(([k, v]) => `${k} ${v}`).join(', ')}`, jenis: 'ubah' }];
   }
   if (ins.op === 'identitas') {
     const sebelum = identitasEfektif(p);

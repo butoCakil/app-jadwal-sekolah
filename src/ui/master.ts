@@ -15,6 +15,8 @@ import { ringkasKode, tombolPemilih } from './pemilih';
 import { esc, idBaru, opsi, simpanCek } from './util';
 import { klikPenugasan, renderPenugasan, ubahPenugasan } from './penugasan';
 import { klikWali, renderWali, ubahWali } from './wali';
+import { simpanIdentitas } from '../model/identitas';
+import { GAYA_WARNA, NAMA_GAYA, cssWarnaKelas, kelompokWarna, type DasarWarnaKelas, type GayaWarnaKelas } from '../model/warnaKelas';
 import { barisAturan, klikAturan, tombolTambahAturan, ubahAturan } from './aturanEditor';
 
 type Tabel = 'guru' | 'mapel' | 'rombel' | 'ruang';
@@ -152,6 +154,37 @@ function kartuTabel(k: Konteks, t: Tabel): string {
     <button class="tombol mt-3" data-aksi="mtambah" data-t="${t}">+ Tambah</button></div>`;
 }
 
+/** Warna kolom nama kelas (tabel semua kelas di halaman publik dan PDF rekap). */
+function kartuWarnaKelas(p: Proyek): string {
+  const w = p.identitas?.warnaKelas;
+  const opsi = (daftarOpsi: [string, string][], aktif: string) => daftarOpsi.map(([v, l]) => `<option value="${v}" ${v === aktif ? 'selected' : ''}>${l}</option>`).join('');
+  const contoh = w ? kelompokWarna(p, w).map(([n, warna]) => `<label class="flex items-center gap-1.5 text-xs text-slate-600"><input type="color" class="h-8 w-10 cursor-pointer rounded border border-slate-300 p-0" value="${warna}" data-aksi="wkWarna" data-kel="${esc(n)}"><span class="inline-block min-w-16 rounded border border-slate-200 px-2 py-1 text-[11px] font-bold text-slate-700" style="${cssWarnaKelas({ gaya: w.gaya, warna })}">${esc(n)}</span></label>`).join('') : '';
+  return `<div class="kartu mb-3 p-3"><h3 class="text-base font-semibold">Warna kolom kelas</h3>
+    <div class="mb-2 text-xs text-slate-500">Untuk kolom nama kelas pada tabel semua kelas di halaman publik dan PDF rekap. Publik berubah setelah Terapkan.</div>
+    <div class="flex flex-wrap items-end gap-3">
+      <label class="text-xs text-slate-600">Warna menurut<select class="isian mt-0.5 block" data-aksi="wkMenurut">${opsi([['tanpa', 'Tanpa warna'], ['tingkat', 'Tingkat'], ['jurusan', 'Jurusan']], w?.menurut ?? 'tanpa')}</select></label>
+      ${w ? `<label class="text-xs text-slate-600">Gaya<select class="isian mt-0.5 block" data-aksi="wkGaya">${opsi(GAYA_WARNA.map((g) => [g, NAMA_GAYA[g]]), w.gaya)}</select></label>` : ''}
+    </div>
+    ${contoh ? `<div class="mt-2 flex flex-wrap gap-3">${contoh}</div>` : ''}</div>`;
+}
+
+function ubahWarnaKelas(k: Konteks, el: HTMLInputElement & HTMLSelectElement): boolean {
+  const aksi = el.dataset.aksi;
+  if (aksi !== 'wkMenurut' && aksi !== 'wkGaya' && aksi !== 'wkWarna') return false;
+  k.ubah((p) =>
+    simpanIdentitas(p, (i) => {
+      const w = i.warnaKelas;
+      if (aksi === 'wkMenurut') {
+        if (el.value === 'tanpa') delete i.warnaKelas;
+        // warna pilihan hanya berlaku untuk dasar yang sama
+        else i.warnaKelas = { menurut: el.value as DasarWarnaKelas, gaya: w?.gaya ?? 'palet' };
+      } else if (w && aksi === 'wkGaya') i.warnaKelas = { ...w, gaya: el.value as GayaWarnaKelas };
+      else if (w) i.warnaKelas = { ...w, warna: { ...w.warna, [el.dataset.kel as string]: el.value } };
+    }),
+  );
+  return true;
+}
+
 function kartuAturan(k: Konteks): string {
   return `<div class="kartu p-3"><h3 class="text-base font-semibold">Aturan & kondisi</h3>
     <div class="mb-2 text-xs text-slate-500">Dibaca oleh pemeriksa bentrok, penempatan ruang, solver, dan AI. Berlaku untuk SEMUA periode; aturan yang hanya untuk satu kegiatan dibuat di Periode &amp; Jadwal &gt; kegiatan &gt; Info (bagian Aturan guru &amp; ruang). Semua isian memilih dari data master (tidak diketik), jadi tidak ada kode yang salah. Ruang prioritas per beban diatur di tab Beban & JP.</div>
@@ -161,7 +194,7 @@ function kartuAturan(k: Konteks): string {
 
 export function renderMaster(k: Konteks): string {
   const t = k.ui.masterTab;
-  const isi = t === 'penugasan' ? renderPenugasan(k) : t === 'akses' ? renderPetaRuang(k, true, { lanjutan: kartuInventaris(k.p, undefined, undefined) }) : t === 'aturan' ? kartuAturan(k) : t === 'data' ? renderDataTab(k) : t === 'identitas' ? renderIdentitas(k) : t === 'wali' ? renderWali(k) : kartuTabel(k, t);
+  const isi = t === 'penugasan' ? renderPenugasan(k) : t === 'akses' ? renderPetaRuang(k, true, { lanjutan: kartuInventaris(k.p, undefined, undefined) }) : t === 'aturan' ? kartuAturan(k) : t === 'data' ? renderDataTab(k) : t === 'identitas' ? renderIdentitas(k) : t === 'wali' ? renderWali(k) : t === 'rombel' ? kartuWarnaKelas(k.p) + kartuTabel(k, t) : kartuTabel(k, t);
   return `<div class="mb-3 text-lg font-semibold">Master Data</div>
     <div class="mb-3 flex gap-1 overflow-x-auto border-b border-slate-200 sm:flex-wrap [&>*]:shrink-0 [&>*]:whitespace-nowrap">${SUB.map((s) => {
       const n = s.id === 'aturan' ? k.p.aturan.length : s.id === 'penugasan' ? '' : s.id === 'akses' ? (k.p.akses?.length ?? 0) : s.id === 'data' || s.id === 'identitas' ? '' : s.id === 'wali' ? k.p.master.rombel.filter((r) => r.waliKelasId).length : daftar(k.p, s.id).length;
@@ -218,7 +251,7 @@ export function klikMaster(k: Konteks, el: HTMLElement): boolean {
 
 export function ubahMaster(k: Konteks, el: HTMLInputElement & HTMLSelectElement): boolean {
   const d = el.dataset;
-  if (ubahWali(k, el)) return true;
+  if (ubahWali(k, el) || ubahWarnaKelas(k, el)) return true;
   const tolak = (pesan: string) => {
     k.lapor(pesan);
     k.gambar();

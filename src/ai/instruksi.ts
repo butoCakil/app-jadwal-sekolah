@@ -388,7 +388,8 @@ export function uraiInstruksi(mentah: unknown): { instruksi: Instruksi[]; galat:
       case 'identitas':
       case 'denah':
       case 'kaldik':
-      case 'hariEfektif': {
+      case 'hariEfektif':
+      case 'warnaKelas': {
         const pg = uraiPengaturan(x, t, galat);
         if (pg) hasil.push(pg);
         break;
