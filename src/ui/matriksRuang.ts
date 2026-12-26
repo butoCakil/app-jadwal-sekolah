@@ -1,4 +1,4 @@
-// Matriks Guru × Ruang dan Mapel × Ruang (sub-tab Guru dan Mapel terikat ruang di pengaturan ruang). Pola sama dengan peta kelas × ruang:
+// Matriks Guru × Ruang dan Mapel × Ruang (sub-tab Guru dan Mapel × ruang di pengaturan ruang). Pola sama dengan peta kelas × ruang:
 // sel = hasil akhir, disunting dengan kuas atau jendela detail. Aturan yang lebih rumit tetap di Lanjutan.
 
 import type { AturanAkses, Proyek, Ruang } from '../model/tipe';
@@ -493,7 +493,7 @@ export function renderMapelMatriks(k: Konteks, l: Lapisan): string {
     const lencana = [ef.hanya && ef.prio.length ? '<span class="rounded bg-emerald-100 px-1 text-[10px] font-semibold text-emerald-800" title="Hanya di ruang prioritas">hanya</span>' : '', ef.lepas ? '<span class="rounded bg-slate-200 px-1 text-[10px] font-semibold text-slate-700" title="Prioritas dari induk dilepas">lepas</span>' : ''].filter(Boolean).join(' ');
     return `<tr><th class="sticky left-0 z-10 w-[3.4rem] min-w-[3.4rem] sm:w-[10.5rem] sm:min-w-[10.5rem] bg-white pr-1 text-left"><div class="flex items-center gap-1"><button data-aksi="mxBarisM" data-m="${esc(m.id)}" class="min-w-0 flex-1 truncate text-left text-xs font-bold hover:text-navy-700" title="${esc(m.nama)}: klik untuk membuka pengaturan baris ini">${esc(m.kode)} <span class="hidden font-normal text-slate-500 sm:inline">${esc(m.nama)}</span></button>${lencana}</div></th>${sel}</tr>`;
   }).join('');
-  return `<div class="kartu min-w-0 p-4"><div class="text-base font-bold">Mapel terikat ruang</div>
+  return `<div class="kartu min-w-0 p-4"><div class="text-base font-bold">Mapel × ruang</div>
     <div class="mt-0.5 text-xs text-slate-500">Satu baris per mapel: angka = ruang prioritas (dicoba berurutan), C = cadangan (dipakai hanya bila ruang pilihan utama penuh), × = tidak boleh. Berlaku untuk ${esc(namaLingkup(p))}.</div>
     ${l.master ? '' : `<label class="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" data-aksi="ruangAbaikanPrio" ${(l.g ?? l.sem)?.abaikanPrioritas ? 'checked' : ''}><span><b>Abaikan semua ruang prioritas mapel selama ${l.g ? 'kegiatan' : 'semester'} ini</b><br><span class="text-xs text-slate-500">Ruang lalu ditentukan peta kelas × ruang dan jenis ruang mapel. Larangan tetap berlaku.</span></span></label>`}
     <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">${pilihLingkup(p, k, true)}<span class="text-slate-500">${mx.rombel ? 'Sel = hasil akhir untuk kelas itu (semua aturan yang mengenainya); mengecat menulis aturan khusus kelas itu.' : 'Aturan lingkup lain (kelas tertentu, guru, kelompok) tampil sebagai sel berbingkai kuning putus-putus; klik untuk melihat dan membukanya.'}</span></div>

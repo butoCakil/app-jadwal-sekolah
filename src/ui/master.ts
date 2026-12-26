@@ -22,6 +22,8 @@ import { barisAturan, klikAturan, tombolTambahAturan, ubahAturan } from './atura
 type Tabel = 'guru' | 'mapel' | 'rombel' | 'ruang';
 type Baris = Record<string, unknown> & { id: string };
 interface Kolom {
+  /** lebar di ponsel: rentang dari 6 lajur */
+  hp: string;
   f: string;
   judul: string;
   tipe: 'teks' | 'angka' | 'pilih' | 'cek' | 'banyak' | 'kategori';
@@ -38,36 +40,36 @@ const kodeRuang = (p: Proyek, ids: unknown): string[] => (Array.isArray(ids) ? i
 
 const KOLOM: Record<Tabel, Kolom[]> = {
   guru: [
-    { f: 'kode', judul: 'Kode', tipe: 'teks', lebar: 'sm:w-16' },
-    { f: 'nama', judul: 'Nama', tipe: 'teks', lebar: 'sm:min-w-64 sm:flex-1' },
+    { f: 'kode', hp: 'col-span-2', judul: 'Kode', tipe: 'teks', lebar: 'sm:w-16' },
+    { f: 'nama', hp: 'col-span-4', judul: 'Nama', tipe: 'teks', lebar: 'sm:min-w-64 sm:flex-1' },
     {
-      f: 'mapelIds', judul: 'Mapel yang diampu', tipe: 'banyak', lebar: 'sm:w-56', sasaran: 'guruMapel',
+      f: 'mapelIds', hp: 'col-span-6', judul: 'Mapel yang diampu', tipe: 'banyak', lebar: 'sm:w-56', sasaran: 'guruMapel',
       ringkas: (p, b) => ringkasKode((Array.isArray(b.mapelIds) ? b.mapelIds : []).map((i) => p.master.mapel.find((m) => m.id === i)?.kode ?? '?'), 'mapel', 5),
     },
   ],
   mapel: [
-    { f: 'kode', judul: 'Kode', tipe: 'teks', lebar: 'sm:w-20' },
-    { f: 'nama', judul: 'Nama mapel / elemen', tipe: 'teks', lebar: 'sm:min-w-64 sm:flex-1' },
-    { f: 'induk', judul: 'Induk (untuk elemen)', tipe: 'pilih', lebar: 'sm:w-52', pilihan: (p, b) => p.master.mapel.filter((m) => !m.induk && m.id !== b.id).map((m) => [m.id, `${m.kode} · ${m.nama}`]) },
-    { f: 'kategori', judul: 'Kategori', tipe: 'kategori', lebar: 'sm:w-36' },
-    { f: 'jenisRuang', judul: 'Jenis ruang (berurutan)', tipe: 'teks', lebar: 'sm:w-44' },
-    { f: 'ruangIds', judul: 'Hanya ruang… (cara lama)', tipe: 'banyak', lebar: 'sm:w-44', sasaran: 'mapelRuang', ringkas: (p, b) => ringkasKode(kodeRuang(p, b.ruangIds), 'ruang') },
+    { f: 'kode', hp: 'col-span-2', judul: 'Kode', tipe: 'teks', lebar: 'sm:w-20' },
+    { f: 'nama', hp: 'col-span-4', judul: 'Nama mapel / elemen', tipe: 'teks', lebar: 'sm:min-w-64 sm:flex-1' },
+    { f: 'induk', hp: 'col-span-6', judul: 'Induk (untuk elemen)', tipe: 'pilih', lebar: 'sm:w-52', pilihan: (p, b) => p.master.mapel.filter((m) => !m.induk && m.id !== b.id).map((m) => [m.id, `${m.kode} · ${m.nama}`]) },
+    { f: 'kategori', hp: 'col-span-3', judul: 'Kategori', tipe: 'kategori', lebar: 'sm:w-36' },
+    { f: 'jenisRuang', hp: 'col-span-3', judul: 'Jenis ruang (berurutan)', tipe: 'teks', lebar: 'sm:w-44' },
+    { f: 'ruangIds', hp: 'col-span-6', judul: 'Hanya ruang… (cara lama)', tipe: 'banyak', lebar: 'sm:w-44', sasaran: 'mapelRuang', ringkas: (p, b) => ringkasKode(kodeRuang(p, b.ruangIds), 'ruang') },
   ],
   rombel: [
-    { f: 'kode', judul: 'Kode', tipe: 'teks', lebar: 'sm:w-28' },
-    { f: 'tingkat', judul: 'Tingkat', tipe: 'pilih', lebar: 'sm:w-20', pilihan: () => [['X', 'X'], ['XI', 'XI'], ['XII', 'XII']] },
-    { f: 'jurusan', judul: 'Jurusan', tipe: 'teks', lebar: 'sm:w-24' },
-    { f: 'nomor', judul: 'No.', tipe: 'angka', lebar: 'sm:w-16' },
-    { f: 'jpButuh', judul: 'JP data sumber', tipe: 'angka', lebar: 'sm:w-28' },
-    { f: 'ruangIds', judul: 'Hanya ruang… (cara lama)', tipe: 'banyak', lebar: 'sm:w-48', sasaran: 'rombelRuang', ringkas: (p, b) => ringkasKode(kodeRuang(p, b.ruangIds), 'ruang') },
+    { f: 'kode', hp: 'col-span-2', judul: 'Kode', tipe: 'teks', lebar: 'sm:w-28' },
+    { f: 'tingkat', hp: 'col-span-2', judul: 'Tingkat', tipe: 'pilih', lebar: 'sm:w-20', pilihan: () => [['X', 'X'], ['XI', 'XI'], ['XII', 'XII']] },
+    { f: 'jurusan', hp: 'col-span-2', judul: 'Jurusan', tipe: 'teks', lebar: 'sm:w-24' },
+    { f: 'nomor', hp: 'col-span-2', judul: 'No.', tipe: 'angka', lebar: 'sm:w-16' },
+    { f: 'jpButuh', hp: 'col-span-4', judul: 'JP data sumber', tipe: 'angka', lebar: 'sm:w-28' },
+    { f: 'ruangIds', hp: 'col-span-6', judul: 'Hanya ruang… (cara lama)', tipe: 'banyak', lebar: 'sm:w-48', sasaran: 'rombelRuang', ringkas: (p, b) => ringkasKode(kodeRuang(p, b.ruangIds), 'ruang') },
   ],
   ruang: [
-    { f: 'kode', judul: 'Kode', tipe: 'teks', lebar: 'sm:w-20' },
-    { f: 'nama', judul: 'Nama ruang', tipe: 'teks', lebar: 'sm:min-w-56 sm:flex-1' },
-    { f: 'jenis', judul: 'Jenis', tipe: 'pilih', lebar: 'sm:w-28', pilihan: () => [['teori', 'teori'], ['praktik', 'praktik'], ['lab', 'lab'], ['lapangan', 'lapangan'], ['nonbelajar', 'bukan ruang belajar']] },
-    { f: 'kategori', judul: 'Kategori', tipe: 'kategori', lebar: 'sm:w-36' },
-    { f: 'dijadwalkan', judul: 'Ikut dijadwalkan', tipe: 'cek', lebar: 'sm:w-28', bawaan: true },
-    { f: 'bersama', judul: 'Boleh dipakai bersama', tipe: 'cek', lebar: 'sm:w-32' },
+    { f: 'kode', hp: 'col-span-2', judul: 'Kode', tipe: 'teks', lebar: 'sm:w-20' },
+    { f: 'nama', hp: 'col-span-4', judul: 'Nama ruang', tipe: 'teks', lebar: 'sm:min-w-56 sm:flex-1' },
+    { f: 'jenis', hp: 'col-span-6', judul: 'Jenis', tipe: 'pilih', lebar: 'sm:w-44', pilihan: () => [['teori', 'teori'], ['praktik', 'praktik'], ['lab', 'lab'], ['lapangan', 'lapangan'], ['nonbelajar', 'bukan ruang belajar']] },
+    { f: 'kategori', hp: 'col-span-6', judul: 'Kategori', tipe: 'kategori', lebar: 'sm:w-48' },
+    { f: 'dijadwalkan', hp: 'col-span-3', judul: 'Ikut dijadwalkan', tipe: 'cek', lebar: 'sm:w-28', bawaan: true },
+    { f: 'bersama', hp: 'col-span-3', judul: 'Boleh dipakai bersama', tipe: 'cek', lebar: 'sm:w-32' },
   ],
 };
 
@@ -124,18 +126,6 @@ function sel(p: Proyek, t: Tabel, baris: Baris, c: Kolom): string {
   return `<input class="isian ${indukTebal}" ${c.tipe === 'angka' ? 'type="number" min="0"' : ''} value="${esc(nilai === undefined ? '' : String(nilai))}" ${attr}>`;
 }
 
-/**
- * Di ponsel satu data = baris padat: kode/angka pendek di kiri, nama mengisi sisa baris pertama bersama tombol hapus, isian lain
- * turun ke baris berikutnya dan berbagi lebar (pemilih panjang memenuhi satu baris).
- */
-const lebarHp = (c: Kolom, i: number): string => {
-  if (i === 0) return 'w-[4.6rem] shrink-0';
-  if (c.lebar.includes('flex-1')) return 'min-w-0 flex-1 basis-0';
-  const n = Number(/w-(\d+)/.exec(c.lebar)?.[1] ?? 0);
-  if (c.tipe === 'cek') return 'basis-[44%]';
-  return n >= 44 || c.tipe === 'banyak' ? 'w-full' : n >= 28 ? 'basis-[calc(50%-0.2rem)]' : 'w-[4.6rem] shrink-0';
-};
-
 function kartuTabel(k: Konteks, t: Tabel): string {
   const p = k.p;
   // "Hanya ruang…" adalah cara lama (kini Akses ruang); kolomnya hanya tampil selama masih ada isian lama yang belum dipindah
@@ -149,7 +139,7 @@ function kartuTabel(k: Konteks, t: Tabel): string {
     ${t === 'ruang' ? `<details class="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-2"><summary class="cursor-pointer select-none text-sm font-semibold text-slate-700">Denah sekolah dan ruang per gedung</summary><div class="mt-2">${denahHtml(p.master.ruang, undefined, false, true, '', denahEfektif(p))}</div></details>` : ''}
     <div class="space-y-2 pb-1 sm:space-y-1.5 sm:overflow-x-auto">
       <div class="hidden gap-2 text-[11px] font-medium text-slate-500 sm:flex">${kol.map((c) => `<div class="${c.lebar}">${c.judul}</div>`).join('')}<div class="w-8"></div></div>
-      ${rows.map((b) => `<div class="flex flex-wrap items-end gap-x-1.5 gap-y-1 rounded-lg border border-slate-200 p-1.5 sm:flex-nowrap sm:items-center sm:gap-2 sm:rounded-none sm:border-0 sm:p-0">${kol.map((c, i) => `<div class="min-w-0 ${lebarHp(c, i)} ${i < 2 ? 'order-1' : 'order-3'} sm:order-none ${c.lebar}"><div class="mb-0.5 text-[9px] font-medium leading-none text-slate-500 sm:hidden">${c.judul}</div>${sel(p, t, b, c)}</div>`).join('')}<button class="order-2 ml-auto grid h-8 w-8 shrink-0 place-items-center rounded text-base text-red-600 hover:bg-red-50 sm:order-none sm:ml-0" data-aksi="mhapus" data-t="${t}" data-id="${esc(b.id)}" title="Hapus" aria-label="Hapus"><span>✕</span></button></div>`).join('')}
+      ${rows.map((b) => `<div class="grid grid-cols-[repeat(6,minmax(0,1fr))_2rem] items-end gap-x-1.5 gap-y-1.5 rounded-lg border border-slate-200 p-2 sm:flex sm:items-center sm:gap-2 sm:rounded-none sm:border-0 sm:p-0">${kol.map((c) => `<div class="min-w-0 ${c.hp} ${c.tipe === 'cek' ? 'flex flex-row-reverse items-center justify-end gap-2 sm:block' : ''} ${c.lebar}"><div class="${c.tipe === 'cek' ? '' : 'mb-0.5'} text-[10px] font-medium leading-tight text-slate-500 sm:hidden">${c.judul}</div>${sel(p, t, b, c)}</div>`).join('')}<button class="col-start-7 row-start-1 grid h-9 w-8 shrink-0 place-items-center self-end rounded text-base text-red-600 hover:bg-red-50 sm:h-8 sm:self-auto" data-aksi="mhapus" data-t="${t}" data-id="${esc(b.id)}" title="Hapus" aria-label="Hapus"><span>✕</span></button></div>`).join('')}
     </div>
     <button class="tombol mt-3" data-aksi="mtambah" data-t="${t}">+ Tambah</button></div>`;
 }
@@ -269,9 +259,9 @@ export function renderMaster(k: Konteks): string {
   const t = k.ui.masterTab;
   const isi = t === 'penugasan' ? renderPenugasan(k) : t === 'akses' ? renderPetaRuang(k, true, { lanjutan: kartuInventaris(k.p, undefined, undefined) }) : t === 'aturan' ? kartuAturan(k) : t === 'data' ? renderDataTab(k) : t === 'identitas' ? renderIdentitas(k) : t === 'wali' ? renderWali(k) : t === 'rombel' ? kartuWarnaKelas(k.p) + kartuTabel(k, t) : kartuTabel(k, t);
   return `<div class="mb-3 text-lg font-semibold">Master Data</div>
-    <div class="mb-3 flex gap-1 overflow-x-auto border-b border-slate-200 sm:flex-wrap [&>*]:shrink-0 [&>*]:whitespace-nowrap">${SUB.map((s) => {
+    <div class="mb-3 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-1 sm:border-b sm:border-slate-200 sm:[&>*]:whitespace-nowrap">${SUB.map((s) => {
       const n = s.id === 'aturan' ? k.p.aturan.length : s.id === 'penugasan' ? '' : s.id === 'akses' ? (k.p.akses?.length ?? 0) : s.id === 'data' || s.id === 'identitas' ? '' : s.id === 'wali' ? k.p.master.rombel.filter((r) => r.waliKelasId).length : daftar(k.p, s.id).length;
-      return `<button data-aksi="subMaster" data-sub="${s.id}" class="-mb-px border-b-2 px-3 py-1.5 text-sm font-medium ${s.id === t ? 'border-navy-600 text-navy-600' : 'border-transparent text-slate-500 hover:text-slate-800'}">${s.label}${n === '' ? '' : ` <span class="text-xs text-slate-400">${n}</span>`}</button>`;
+      return `<button data-aksi="subMaster" data-sub="${s.id}" aria-pressed="${s.id === t}" class="min-h-11 last:col-span-3 rounded-lg border px-1.5 py-1 text-xs font-semibold leading-tight sm:-mb-px sm:min-h-0 sm:rounded-none sm:border-0 sm:border-b-2 sm:bg-transparent sm:px-3 sm:py-1.5 sm:text-sm sm:font-medium ${s.id === t ? 'border-navy-800 bg-navy-800 text-white sm:border-navy-600 sm:text-navy-600' : 'border-slate-200 bg-white text-slate-600 sm:border-transparent sm:text-slate-500 sm:hover:text-slate-800'}">${s.label}${n === '' ? '' : ` <span class="text-[11px] font-normal opacity-70 sm:text-xs">${n}</span>`}</button>`;
     }).join('')}</div>${isi}`;
 }
 

@@ -85,13 +85,13 @@ function tabSub(l: Lapisan, k: Konteks): string {
   const nGuru = semua.filter(aturanGuru).length;
   const daftar: [SubPeta, string][] = [
     ['peta', 'Kelas × ruang'],
-    ['mapel', `Mapel terikat ruang <b>${nMapel}</b>`],
+    ['mapel', `Mapel × ruang <b>${nMapel}</b>`],
     ...(l.master ? [] : [['pakai', 'Ruang dipakai'] as [SubPeta, string]]),
-    ['guru', `Guru <b>${nGuru}</b>`],
+    ['guru', `Guru × ruang <b>${nGuru}</b>`],
     ['lanjutan', 'Pemeriksaan'],
   ];
   if (l.master && st.sub === 'pakai') st.sub = 'peta';
-  return `<div class="pk-seg flex-wrap">${daftar.map(([v, t]) => `<button data-aksi="petaSub" data-v="${v}" aria-pressed="${st.sub === v}">${t}</button>`).join('')}</div>`;
+  return `<div class="pk-seg pk-seg-petak flex-wrap">${daftar.map(([v, t]) => `<button data-aksi="petaSub" data-v="${v}" aria-pressed="${st.sub === v}">${t}</button>`).join('')}</div>`;
 }
 
 function penjelasan(k: Konteks, l: Lapisan, efektif: ReturnType<typeof selesaikanAkses>, kembar: Map<string, string[]>): string {
