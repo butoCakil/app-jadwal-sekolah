@@ -350,9 +350,9 @@ function kelasInduk(k: Konteks, sem: Semester | undefined): string {
     if (!sem || !rs.some((r) => tdk.has(r.id))) return '';
     const v0 = sem.keteranganTingkat?.[t as 'X' | 'XI' | 'XII'] ?? { kode: '', nama: '' };
     return `<div class="mt-1.5 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-2 py-1.5 text-xs"><span class="font-semibold text-slate-600">Alasan bawaan kelas ${esc(t)} tidak di sekolah</span>
-      <input class="isian !w-20 !py-0.5 !text-xs" maxlength="6" value="${esc(v0.kode)}" placeholder="Kode" aria-label="Kode alasan kelas ${esc(t)}" data-aksi="semKet" ${data} data-tkt="${esc(t)}" data-f="kode">
-      <input class="isian !py-0.5 !text-xs min-w-[12rem] flex-1" value="${esc(v0.nama)}" placeholder="Nama alasan" aria-label="Nama alasan kelas ${esc(t)}" data-aksi="semKet" ${data} data-tkt="${esc(t)}" data-f="nama">
-      <span class="text-slate-400">kode = tulisan di kotak jadwal (mis. PKL); dipakai kelas yang alasannya "Bawaan tingkat"</span></div>`;
+      <label class="block w-44"><span class="mb-0.5 block text-[11px] text-slate-500">Kode (tampil di kotak jadwal)</span><input class="isian !w-full !py-0.5 !text-xs" maxlength="6" value="${esc(v0.kode)}" placeholder="Kode" aria-label="Kode alasan kelas ${esc(t)}" data-aksi="semKet" ${data} data-tkt="${esc(t)}" data-f="kode"></label>
+      <label class="block min-w-[12rem] flex-1"><span class="mb-0.5 block text-[11px] text-slate-500">Nama lengkap</span><input class="isian !py-0.5 !text-xs w-full" value="${esc(v0.nama)}" placeholder="Nama alasan" aria-label="Nama alasan kelas ${esc(t)}" data-aksi="semKet" ${data} data-tkt="${esc(t)}" data-f="nama"></label>
+      <span class="text-slate-400">Contoh: kode PKL, nama Praktik Kerja Lapangan. Dipakai kelas yang pilihannya "Bawaan tingkat".</span></div>`;
   };
   return `<div class="kartu p-3"><div class="mb-2 text-sm text-slate-600">Kelas yang tidak aktif sepanjang semester di luar kegiatan (mis. PKL). Tiap kegiatan punya daftar kelasnya sendiri.</div>
     ${tabelKelas(k, baris, undefined, alasan)}</div>`;
@@ -421,7 +421,7 @@ function pilihAlasan(r: Rombel, sendiri: { kode: string; nama: string } | undefi
   const kunci = sendiri ? `${sendiri.kode}|${sendiri.nama}` : '';
   const dikenal = !sendiri || alasanOpsi.some((a) => `${a.kode}|${a.nama}` === kunci);
   const pilih = `<select class="isian !w-auto !py-0.5 !text-xs ${sendiri ? '!border-amber-400 !bg-amber-50' : ''}" data-aksi="alasanKelas" ${data} data-id="${esc(r.id)}" title="Alasan ${esc(r.kode)} tidak di sekolah (tampil di halaman publik)">
-        <option value="" ${sendiri ? '' : 'selected'}>Bawaan tingkat${bawaan ? `: ${esc(bawaan.kode)} · ${esc(bawaan.nama)}` : ' (belum diisi)'}</option>
+        <option value="" ${sendiri ? '' : 'selected'}>Bawaan tingkat${bawaan ? `: kode ${esc(bawaan.kode)} (${esc(bawaan.nama)})` : ' (belum diisi)'}</option>
         ${alasanOpsi.map((a) => `<option value="${esc(`${a.kode}|${a.nama}`)}" ${sendiri && dikenal && kunci === `${a.kode}|${a.nama}` ? 'selected' : ''}>${esc(a.kode)} · ${esc(a.nama)}</option>`).join('')}
         <option value="*" ${sendiri && !dikenal ? 'selected' : ''}>+ Alasan lain…</option></select>`;
   const isian = sendiri && !dikenal
@@ -483,8 +483,8 @@ function kelasKegiatan(k: Konteks, g: Kegiatan): string {
     const v0 = g.keteranganTingkat?.[tkt] ?? { kode: '', nama: '' };
     const saran = alasanSebelumnya(p, g, tkt) ?? { kode: g.jenis, nama: g.nama };
     return `<div class="mt-1.5 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-2 py-1.5 text-xs"><span class="font-semibold text-slate-600">Alasan bawaan kelas ${esc(t)} tidak di sekolah</span>
-      <input class="isian !w-20 !py-0.5 !text-xs" maxlength="6" value="${esc(v0.kode)}" placeholder="${esc(saran.kode)}" aria-label="Kode alasan kelas ${esc(t)}" data-aksi="kegKet" data-keg="${esc(g.id)}" data-tkt="${esc(t)}" data-f="kode">
-      <input class="isian !py-0.5 !text-xs min-w-[12rem] flex-1" value="${esc(v0.nama)}" placeholder="${esc(saran.nama)}" aria-label="Nama alasan kelas ${esc(t)}" data-aksi="kegKet" data-keg="${esc(g.id)}" data-tkt="${esc(t)}" data-f="nama">
+      <label class="block w-44"><span class="mb-0.5 block text-[11px] text-slate-500">Kode (tampil di kotak jadwal)</span><input class="isian !w-full !py-0.5 !text-xs" maxlength="6" value="${esc(v0.kode)}" placeholder="${esc(saran.kode)}" aria-label="Kode alasan kelas ${esc(t)}" data-aksi="kegKet" data-keg="${esc(g.id)}" data-tkt="${esc(t)}" data-f="kode"></label>
+      <label class="block min-w-[12rem] flex-1"><span class="mb-0.5 block text-[11px] text-slate-500">Nama lengkap</span><input class="isian !py-0.5 !text-xs w-full" value="${esc(v0.nama)}" placeholder="${esc(saran.nama)}" aria-label="Nama alasan kelas ${esc(t)}" data-aksi="kegKet" data-keg="${esc(g.id)}" data-tkt="${esc(t)}" data-f="nama"></label>
       <span class="text-slate-400">dipakai kelas yang alasannya "Bawaan tingkat"; kosong = isian di samping</span></div>`;
   };
   const ket = warisan

@@ -43,6 +43,7 @@ export function editorKeterangan(i: IsianKet, aksi: string, data: string, saran:
       <input class="isian !py-1 w-full font-normal" value="${esc(v.nama)}" placeholder="${esc(saran.nama)}" aria-label="Nama alasan kelas ${t}" data-aksi="${aksi}" data-tkt="${t}" data-f="nama" ${data}></div>`;
   }).join('');
   return `<div class="mt-3 rounded-lg bg-slate-50 p-2"><div class="text-xs font-semibold text-slate-600">${esc(judul)}</div>
-    <div class="mt-1.5 space-y-1.5">${baris}</div>
+    <div class="mt-1.5 grid grid-cols-[5rem_minmax(0,1fr)] gap-2 text-[11px] text-slate-500 sm:grid-cols-[4rem_5rem_minmax(0,1fr)]"><span class="hidden sm:block"></span><span>Kode jadwal</span><span>Nama lengkap</span></div>
+    <div class="mt-1 space-y-1.5">${baris}</div>
     <div class="mt-1 text-[11px] text-slate-500">${esc(bantuan)}</div></div>`;
 }
