@@ -81,7 +81,7 @@ export function statistikRuangHtml(r: LaporanRuang, s: StatistikRuang, namaHari:
     ${lipat('mapel', `Per mapel (${s.mapel.length})`, 'Di jenis ruang mana tiap mapel berlangsung.', sebaran(s.mapel, jenis))}
     ${lipat('jurusan', `Per jurusan (${s.jurusan.length})`, 'Di jenis ruang mana kelas tiap jurusan belajar.', sebaran(s.jurusan, jenis))}
     ${lipat('ruang', `Per ruang (${s.ruang.length})`, 'Jam terisi dari jam tersedia tiap ruang, dari yang paling sibuk.', perRuang(s, jenis))}
-    ${lipat('jam', 'Per jam (peta hari × jam)', 'Angka = jumlah ruang terpakai; merah = semua ruang jenis itu terisi. Merah bukan masalah selama semua pelajaran sudah dapat ruang.', petaJam)}</details>`;
+    ${lipat('jam', 'Per jam (peta hari × jam)', 'Angka = jumlah ruang yang terpakai pada hari dan jam itu (baris = hari, kolom = jam ke-). Warnanya menunjukkan seberapa penuh. Merah bukan masalah selama semua pelajaran sudah dapat ruang.', petaJam)}</details>`;
 }
 
 const NAMA_PANJANG: Record<Jenis, string> = { teori: 'Ruang teori', praktik: 'Lab / Bengkel', lab: 'Lab / Bengkel', lapangan: 'Lapangan', nonbelajar: 'Lain' };

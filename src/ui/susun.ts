@@ -101,8 +101,18 @@ export function laporanRuangHtml(k: Konteks): string {
   const peta = (j: LaporanJenis) => `<table class="mt-1 text-[10px]"><thead><tr><th></th>${Array.from({ length: maks }, (_, i) => `<th class="w-6 font-medium text-slate-500">${i + 1}</th>`).join('')}</tr></thead><tbody>${r.jamPerHari
     .map((jm, h) => `<tr><th class="pr-1.5 text-left font-medium text-slate-600">${esc(NAMA_HARI[h] ?? `H${h + 1}`)}</th>${Array.from({ length: maks }, (_, i) => sel((j.peta[h] as number[])[i] ?? 0, (j.tersedia[h] as number[])[i] ?? 0, i < jm)).join('')}</tr>`)
     .join('')}</tbody></table>`;
+  // legenda peta: batasnya sama dengan warna di sel() (kuning mulai 70% dari ruang yang tersedia, merah = semua)
+  const legendaPeta = (j: LaporanJenis) => {
+    const n = j.jumlahRuang - j.jumlahBersama;
+    if (!n) return '';
+    const kuning = Math.ceil(n * 0.7);
+    const rentang = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`);
+    const butir = (warna: string, isi: string) => `<span class="inline-flex items-center gap-1"><span class="inline-block h-3 w-3 shrink-0 rounded-sm ${warna}"></span>${isi}</span>`;
+    const adaKunci = j.tersedia.some((h, i) => h.some((t, jam) => jam < (r.jamPerHari[i] as number) && t < n));
+    return `<div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-600" data-legenda-peta>${kuning > 1 ? butir('bg-emerald-100', `<b>${rentang(1, kuning - 1)}</b> masih longgar`) : ''}${kuning < n ? butir('bg-amber-100', `<b>${rentang(kuning, n - 1)}</b> hampir penuh`) : ''}${butir('bg-red-200', `<b>${n}</b> penuh`)}</div>${adaKunci ? '<div class="text-xs text-slate-500">Pada jam yang ada ruang dikunci, batas warnanya mengikuti ruang yang tersisa.</div>' : ''}`;
+  };
   const rincian = dipakai
-    .map((j) => `<div class="mt-3"><div class="text-xs font-semibold">${NAMA_JENIS[j.jenis]}</div>${j.pemakai.length ? `<div class="text-xs text-slate-500">Mapel terbanyak yang mengutamakannya: ${j.pemakai.map((x) => `${esc(x.mapel)} ${x.jp} JP`).join(', ')}.</div>` : ''}<div class="overflow-x-auto">${peta(j)}</div></div>`)
+    .map((j) => `<div class="mt-3"><div class="text-xs font-semibold">${NAMA_JENIS[j.jenis]} <span class="font-normal text-slate-500">· angka dari ${j.jumlahRuang - j.jumlahBersama} ruang</span></div>${legendaPeta(j)}${j.pemakai.length ? `<div class="text-xs text-slate-500">Mapel terbanyak yang mengutamakannya: ${j.pemakai.map((x) => `${esc(x.mapel)} ${x.jp} JP`).join(', ')}.</div>` : ''}<div class="overflow-x-auto">${peta(j)}</div></div>`)
     .join('');
   const tanpa = r.tanpaJenis.length ? `<div class="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-800">Beban tanpa ruang yang cocok: ${r.tanpaJenis.map((x) => `${esc(x.mapel)} ${x.jp} JP`).join(', ')}. Periksa jenis ruang mapel atau tambahkan ruang.</div>` : '';
   if (!dipakai.length && !tanpa) return `<details class="mt-3 rounded-lg border border-slate-200 p-3 text-sm"><summary class="cursor-pointer select-none font-semibold">Laporan ruang</summary><div class="mt-2 text-slate-500">Belum ada ruang yang dijadwalkan.</div></details>`;
