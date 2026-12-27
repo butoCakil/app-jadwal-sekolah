@@ -146,17 +146,17 @@ describe('AI: brankas kunci ber-PIN', () => {
   const isi = { kunci: [{ id: '1', label: 'Akun A', nilai: 'AIzaSyEXAMPLEEXAMPLEEXAMPLE-0001', aktif: true }] };
 
   it('bolak-balik dengan PIN benar; isi tidak terbaca pada data tersimpan', async () => {
-    const b = await kunciBrankas('1234', isi, 1000);
+    const b = await kunciBrankas('123456', isi, 1000);
     expect(JSON.stringify(b)).not.toContain('AIzaSy');
-    expect(await bukaBrankas('1234', b)).toEqual(isi);
+    expect(await bukaBrankas('123456', b)).toEqual(isi);
   });
 
   it('PIN salah ditolak; data diubah ditolak; PIN terlalu pendek ditolak; garam dan IV selalu baru', async () => {
-    const b = await kunciBrankas('1234', isi, 1000);
-    await expect(bukaBrankas('4321', b)).rejects.toThrow(/PIN salah/);
-    await expect(bukaBrankas('1234', { ...b, data: b.data.slice(0, -4) + 'AAAA' })).rejects.toThrow(/PIN salah/);
-    await expect(kunciBrankas('12', isi, 1000)).rejects.toThrow(/minimal 4/);
-    const c = await kunciBrankas('1234', isi, 1000);
+    const b = await kunciBrankas('123456', isi, 1000);
+    await expect(bukaBrankas('654321', b)).rejects.toThrow(/PIN salah/);
+    await expect(bukaBrankas('123456', { ...b, data: b.data.slice(0, -4) + 'AAAA' })).rejects.toThrow(/PIN salah/);
+    await expect(kunciBrankas('12345', isi, 1000)).rejects.toThrow(/minimal 6/);
+    const c = await kunciBrankas('123456', isi, 1000);
     expect(c.garam).not.toBe(b.garam);
     expect(c.iv).not.toBe(b.iv);
   });

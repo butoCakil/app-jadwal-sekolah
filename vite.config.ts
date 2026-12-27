@@ -57,10 +57,37 @@ function terbit(): Plugin {
   };
 }
 
+/**
+ * Content-Security-Policy untuk aplikasi (hanya hasil build; mode dev Vite butuh skrip sisipan). GitHub Pages tidak bisa mengirim
+ * header, jadi dipasang sebagai meta. Layanan luar baru (fetch, gambar, skrip) harus ditambahkan di sini.
+ */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://raw.githubusercontent.com",
+  "font-src 'self' data:",
+  "connect-src 'self' data: blob: https://api.github.com https://raw.githubusercontent.com https://generativelanguage.googleapis.com",
+  "worker-src 'self' blob:",
+  "frame-src 'self' blob:",
+  "manifest-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+function csp(): Plugin {
+  return {
+    name: 'csp',
+    apply: 'build',
+    transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
+  };
+}
+
 // base './' supaya jalan di GitHub Pages (subpath /app-jadwal-sekolah/) maupun lokal
 export default defineConfig({
   base: './',
   define: { __BUILD_ID__: JSON.stringify(ID_BUILD), __VERSI__: JSON.stringify(VERSI) },
-  plugins: [tailwindcss(), terbit()],
+  plugins: [tailwindcss(), terbit(), csp()],
   test: { environment: 'node', include: ['test/**/*.test.ts'], testTimeout: 60_000 },
 });

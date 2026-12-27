@@ -8,8 +8,22 @@ const ALT = 'Denah dan blok gedung sekolah';
 /** Atribut sumber gambar denah; unggahan yang belum ikut terbangun di situs diambil langsung dari repo (sekali coba). */
 function sumberGambar(d: DenahEfektif): string {
   const c = cadanganDenah(d.berkas);
-  return `src="${d.berkas}"${c ? ` onerror="this.onerror=null;this.src='${c}'"` : ''}`;
+  return `src="${d.berkas}"${c ? ` data-cadangan="${c}"` : ''}`;
 }
+
+// Pengganti atribut onerror (diblokir CSP): galat gambar tidak menggelembung, jadi ditangkap pada fase capture.
+if (typeof document !== 'undefined')
+  document.addEventListener(
+    'error',
+    (e) => {
+      const g = e.target;
+      if (!(g instanceof HTMLImageElement) || !g.dataset.cadangan) return;
+      const c = g.dataset.cadangan;
+      delete g.dataset.cadangan;
+      g.src = c;
+    },
+    true,
+  );
 
 /**
  * Denah sekolah: gambar site plan (dibuka penuh agar bisa diperbesar) dan, bila `daftar`, tabel ruang per gedung dari Master Data.

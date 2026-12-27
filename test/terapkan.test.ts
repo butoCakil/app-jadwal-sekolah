@@ -202,12 +202,12 @@ describe('GitHub: jaringan tersendat (data seluler / WiFi lemah)', () => {
 
 describe('brankas: token ikut terenkripsi', () => {
   it('token bolak-balik, brankas lama tanpa token tetap terbuka, PIN salah ditolak', async () => {
-    const b = await kunciBrankas('2468', { kunci: [], token: 'github_pat_UJI' }, 1000);
+    const b = await kunciBrankas('246801', { kunci: [], token: 'github_pat_UJI' }, 1000);
     expect(JSON.stringify(b)).not.toContain('github_pat_UJI');
-    expect((await bukaBrankas('2468', b)).token).toBe('github_pat_UJI');
+    expect((await bukaBrankas('246801', b)).token).toBe('github_pat_UJI');
     await expect(bukaBrankas('0000', b)).rejects.toThrow(/PIN salah/);
-    const lama = await kunciBrankas('2468', { kunci: [{ id: 'k1', label: 'a', nilai: 'x'.repeat(30), aktif: true }] }, 1000);
-    const isi = await bukaBrankas('2468', lama);
+    const lama = await kunciBrankas('246801', { kunci: [{ id: 'k1', label: 'a', nilai: 'x'.repeat(30), aktif: true }] }, 1000);
+    const isi = await bukaBrankas('246801', lama);
     expect(isi.token).toBeUndefined();
     expect(isi.kunci).toHaveLength(1);
   });
@@ -273,10 +273,10 @@ describe('tab Terapkan: alur dari membuat brankas sampai tersimpan ke repo', () 
     expect(html).toMatch(/data-aksi="tpTerapkan"[^>]*disabled/); // belum ada token
 
     // PIN tidak sama / token tidak sah ditolak
-    Object.assign(nilaiForm, { tpPin: '2468', tpPin2: '1111', tpToken: TOKEN });
+    Object.assign(nilaiForm, { tpPin: '246801', tpPin2: '1111', tpToken: TOKEN });
     klikTerapkan(k, tombol('tpBuat'));
     await tunggu(() => renderTerapkan(k).includes('Kedua PIN tidak sama'));
-    Object.assign(nilaiForm, { tpPin2: '2468', tpToken: 'pendek' });
+    Object.assign(nilaiForm, { tpPin2: '246801', tpToken: 'pendek' });
     klikTerapkan(k, tombol('tpBuat'));
     await tunggu(() => renderTerapkan(k).includes('tidak sah'));
     Object.assign(nilaiForm, { tpToken: TOKEN });

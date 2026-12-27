@@ -22,7 +22,8 @@ export interface BrankasTersimpan {
 }
 
 export const ITERASI_BAWAAN = 250_000;
-export const PIN_MINIMAL = 4;
+/** Berlaku untuk PIN baru (buat brankas, ganti PIN); brankas lama ber-PIN lebih pendek tetap bisa dibuka. */
+export const PIN_MINIMAL = 6;
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();

@@ -244,7 +244,7 @@ Istilah penting:
 
 1. Buka alamat aplikasi lalu tambahkan \`#/admin\` (atau tekan tautan **Admin** di kaki halaman publik).
 2. Bila muncul spanduk **Belum ada draf**, pilih **Muat dari GitHub** agar Anda bekerja dari data admin terakhir. **Pakai data bawaan** hanya untuk mulai dari data awal aplikasi.
-3. Siapkan **brankas PIN** di [[Terapkan]] (bagian Akses ke repo): masukkan token GitHub dan buat PIN. PIN hanya untuk token. Kunci Gemini untuk Asisten AI dimasukkan terpisah di jendela Asisten dan tidak memerlukan PIN.
+3. Siapkan **brankas PIN** di [[Terapkan]] (bagian Akses ke repo): masukkan token GitHub dan buat PIN (minimal 6 karakter). PIN hanya untuk token. Kunci Gemini untuk Asisten AI dimasukkan terpisah di jendela Asisten dan tidak memerlukan PIN.
 4. Sebelum mulai bekerja di perangkat lain, tekan **⇅ Sinkron** agar draf di perangkat itu sama dengan GitHub.
 
 Draf tersimpan otomatis di peramban ini (IndexedDB) setiap kali ada perubahan. Draf **tidak** otomatis pindah ke perangkat atau peramban lain: gunakan Sinkron atau tombol Ekspor/Impor (pilih JSON).
@@ -519,7 +519,7 @@ Bila admin lain menyimpan di antaranya, GitHub menolak dan perbandingan dimuat u
 
 Cadangan:
 
-- **Ekspor › JSON** mengunduh paket lengkap: draf, semua dataset tersimpan, pengaturan dan riwayat Asisten AI. Brankas token hanya ikut bila dicentang (tetap terenkripsi PIN). Kunci API Gemini tidak ikut: masukkan lagi di perangkat baru.
+- **Ekspor › JSON** mengunduh paket lengkap: draf, semua dataset tersimpan, pengaturan dan riwayat Asisten AI. Brankas token hanya ikut bila dicentang (tetap terenkripsi PIN). Berkas yang berisi brankas jangan dibagikan, karena PIN pendek bisa ditebak dari berkasnya. Kunci API Gemini tidak ikut: masukkan lagi di perangkat baru.
 - **Impor › JSON** memulihkan paket itu (juga menerima berkas admin dari GitHub dan ekspor lama) setelah konfirmasi.
 - [[Master Data › Data]]: dataset tersimpan di peramban, buat semester baru, dan **Kembali ke bawaan** (per bagian atau semuanya).
 
@@ -700,6 +700,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Halaman admin tanpa kata sandi, apa aman?', j: 'Siapa pun bisa membuka dan mengotak-atik draf di perangkatnya sendiri, tetapi tidak bisa mengubah halaman publik atau data di GitHub tanpa token GitHub yang tersimpan di brankas berkunci PIN. Draf orang lain tidak pernah menyentuh data Anda.' },
       { t: 'Apa itu brankas?', j: 'Tempat penyimpanan terenkripsi PIN di peramban untuk token GitHub. Isinya tidak pernah dikirim ke mana pun dalam bentuk terbuka. Kunci API Gemini tidak di brankas: disimpan terpisah tanpa PIN agar Asisten bisa dipakai siapa pun dengan kunci pribadinya.' },
       { t: 'Di mana membuat brankas?', j: 'Di [[Terapkan]] (bagian Akses ke repo), atau di Pengaturan Asisten AI bagian Token GitHub (opsional). Keduanya brankas yang sama.' },
+      { t: 'Berapa panjang PIN?', j: 'PIN baru minimal 6 karakter; huruf dicampur angka jauh lebih aman daripada angka saja. PIN lama yang lebih pendek tetap berlaku sampai Anda menggantinya di Pengaturan Asisten AI.' },
       { t: 'Bagaimana agar PIN tidak diminta terus?', j: 'Pilih lama "PIN diingat perangkat ini": 0, 1, 7, atau 30 hari. Yang diingat hanya kunci turunan yang tidak bisa dibaca keluar, bukan PIN.' },
       { t: 'Saya lupa PIN.', j: 'PIN tidak bisa dipulihkan. Pakai "Lupa PIN: hapus brankas" (atau "Hapus token"), lalu masukkan lagi token GitHub dengan PIN baru. Kunci Gemini dan draf jadwal tidak ikut terhapus.' },
       { t: 'Bagaimana mengunci brankas saat meninggalkan perangkat?', j: 'Tombol "Kunci brankas" di [[Terapkan]] atau "Kunci token sekarang" di pengaturan Asisten. Ingatan perangkat ikut dihapus. Kunci API Gemini tidak ikut terkunci; di komputer bersama hapus kunci itu dengan "Hapus semua kunci dari perangkat ini".' },

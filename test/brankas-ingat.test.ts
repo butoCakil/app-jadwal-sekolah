@@ -17,7 +17,7 @@ beforeEach(async () => {
 
 describe('brankas: ingat di perangkat', () => {
   it('PIN sekali; tab baru terbuka tanpa PIN dan isinya utuh; token baru tersimpan lewat kunci yang diingat', async () => {
-    await buatBrankas('2468', { kunci: [kunciContoh], token: 'github_pat_UJI' });
+    await buatBrankas('246801', { kunci: [kunciContoh], token: 'github_pat_UJI' });
     expect(brankasSesi.ingatSampai).toBeGreaterThan(Date.now() + 6 * 86_400_000);
     tabBaru();
     await muatBrankas();
@@ -35,12 +35,12 @@ describe('brankas: ingat di perangkat', () => {
     tabBaru();
     await muatBrankas();
     kunciSesi();
-    await bukaDenganPin('2468');
+    await bukaDenganPin('246801');
     expect(brankasSesi.token).toBe('github_pat_BARU');
   });
 
   it('kunci sekarang menghapus ingatan: tab baru terkunci; PIN salah ditolak', async () => {
-    await buatBrankas('2468', { kunci: [kunciContoh] });
+    await buatBrankas('246801', { kunci: [kunciContoh] });
     kunciSesi();
     await new Promise((r) => setTimeout(r, 20));
     tabBaru();
@@ -48,12 +48,12 @@ describe('brankas: ingat di perangkat', () => {
     expect(brankasSesi.terbuka).toBe(false);
     await expect(bukaDenganPin('0000')).rejects.toThrow(/PIN salah/);
     expect(brankasSesi.terbuka).toBe(false);
-    await bukaDenganPin('2468');
+    await bukaDenganPin('246801');
     expect(brankasSesi.terbuka).toBe(true);
   });
 
   it('ingatan kedaluwarsa tidak dipakai; durasi 0 tidak menyimpan; mengubah durasi berlaku saat itu juga', async () => {
-    await buatBrankas('2468', { kunci: [kunciContoh] });
+    await buatBrankas('246801', { kunci: [kunciContoh] });
     const rekam = (await bacaAi<{ sampai: number }>('ingat')) as { sampai: number };
     const { tulisAi } = await import('../src/io/simpan');
     await tulisAi('ingat', { ...rekam, sampai: Date.now() - 1000 });
@@ -62,7 +62,7 @@ describe('brankas: ingat di perangkat', () => {
     expect(brankasSesi.terbuka).toBe(false);
     expect(await bacaAi('ingat')).toBeUndefined();
 
-    await bukaDenganPin('2468');
+    await bukaDenganPin('246801');
     await aturIngat(0);
     expect(await bacaAi('ingat')).toBeUndefined();
     tabBaru();
@@ -70,15 +70,15 @@ describe('brankas: ingat di perangkat', () => {
     expect(brankasSesi.ingatHari).toBe(0);
     expect(brankasSesi.terbuka).toBe(false);
 
-    await bukaDenganPin('2468');
+    await bukaDenganPin('246801');
     expect(await bacaAi('ingat')).toBeUndefined(); // durasi 0 tersimpan sebagai pilihan
     await aturIngat(30);
     expect(brankasSesi.ingatSampai).toBeGreaterThan(Date.now() + 29 * 86_400_000);
   });
 
   it('ganti PIN: PIN lama tidak berlaku lagi, ingatan diperbarui, isi utuh', async () => {
-    await buatBrankas('2468', { kunci: [kunciContoh], token: 'tok' });
-    await gantiPin('13579');
+    await buatBrankas('246801', { kunci: [kunciContoh], token: 'tok' });
+    await gantiPin('135791');
     tabBaru();
     await muatBrankas();
     expect(brankasSesi.terbuka).toBe(true);
@@ -87,16 +87,16 @@ describe('brankas: ingat di perangkat', () => {
     await new Promise((r) => setTimeout(r, 20));
     tabBaru();
     await muatBrankas();
-    await expect(bukaDenganPin('2468')).rejects.toThrow(/PIN salah/);
-    await bukaDenganPin('13579');
+    await expect(bukaDenganPin('246801')).rejects.toThrow(/PIN salah/);
+    await bukaDenganPin('135791');
     expect(brankasSesi.kunci[0]?.nilai).toBe(kunciContoh.nilai);
   });
 
   it('ingatan milik brankas lain (garam berbeda) tidak dipakai', async () => {
-    await buatBrankas('2468', { kunci: [kunciContoh] });
+    await buatBrankas('246801', { kunci: [kunciContoh] });
     const ingatLama = await bacaAi('ingat');
     const { tulisAi } = await import('../src/io/simpan');
-    await buatBrankas('2468', { kunci: [] }); // brankas baru, garam baru
+    await buatBrankas('246801', { kunci: [] }); // brankas baru, garam baru
     await tulisAi('ingat', ingatLama);
     tabBaru();
     await muatBrankas();
@@ -114,7 +114,7 @@ describe('kunci API tanpa PIN, token ber-PIN (keputusan 17 Des 2026)', () => {
     expect(brankasSesi.brankas).toBeNull();
     expect(brankasSesi.kunci[0]?.nilai).toBe(kunciContoh.nilai);
     expect(JSON.stringify(await bacaAi('kunciAi'))).not.toContain(kunciContoh.nilai); // tidak tersimpan mentah
-    await buatBrankas('2468', { token: 'github_pat_UJI' });
+    await buatBrankas('246801', { token: 'github_pat_UJI' });
     kunciSesi();
     expect(brankasSesi.token).toBe('');
     expect(brankasSesi.kunci).toHaveLength(1);
@@ -131,16 +131,16 @@ describe('kunci API tanpa PIN, token ber-PIN (keputusan 17 Des 2026)', () => {
   it('brankas lama (kunci + token) dipindah saat dibuka: kunci keluar tanpa PIN, token tetap ber-PIN', async () => {
     const { buatBrankasBaru, bukaBrankas } = await import('../src/ai/brankas');
     const { tulisAi } = await import('../src/io/simpan');
-    const lama = await buatBrankasBaru('2468', { kunci: [kunciContoh], token: 'github_pat_LAMA' });
+    const lama = await buatBrankasBaru('246801', { kunci: [kunciContoh], token: 'github_pat_LAMA' });
     await tulisAi('brankas', lama.brankas);
     tabBaru();
     await muatBrankas();
     expect(brankasSesi.kunciLamaMungkin).toBe(true);
     expect(brankasSesi.kunci).toHaveLength(0);
-    await bukaDenganPin('2468');
+    await bukaDenganPin('246801');
     expect(brankasSesi.kunciLamaMungkin).toBe(false);
     expect(brankasSesi.kunci[0]?.nilai).toBe(kunciContoh.nilai);
-    const isi = await bukaBrankas('2468', (await bacaAi('brankas'))!);
+    const isi = await bukaBrankas('246801', (await bacaAi('brankas'))!);
     expect(isi.kunci).toHaveLength(0);
     expect(isi.token).toBe('github_pat_LAMA');
     // tab baru tanpa ingatan PIN: kunci tetap ada, token terkunci
