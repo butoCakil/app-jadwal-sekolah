@@ -907,7 +907,8 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Kenapa hasilnya sama setiap kali?', j: 'Penyusun memakai benih acak tetap: data dan pengaturan yang sama menghasilkan jadwal yang sama. Ubah pengaturan, cara, atau waktu untuk hasil lain.' },
       { t: 'Berapa lama penyusunan?', j: 'Pilihan Otomatis berhenti bila 15 detik tidak ada perbaikan, paling lama 4 menit. Pilihan 10–120 detik adalah batas keras.' },
       { t: 'Apakah hasil langsung mengganti jadwal?', j: 'Tidak. Tekan Terapkan ke jadwal untuk memakainya; bisa diurungkan.' },
-      { t: 'Apa itu laporan ruang?', j: 'Lipatan di Susun Otomatis: kebutuhan JP per jenis ruang lawan kapasitas, pemakai terbesar, peta pemakaian hari × jam, dan titik penuh.' },
+      { t: 'Apa itu laporan ruang?', j: 'Lipatan di Susun Otomatis untuk memeriksa apakah ruang cukup. Baris teratas adalah kesimpulannya: cukup, jadwal belum lengkap, atau ada yang perlu dibetulkan. Di bawahnya satu baris per jenis ruang berisi berapa JP terisi dari yang tersedia dalam sepekan penuh. Peta per jam ada di Rincian.' },
+      { t: 'Apa arti "Dibantu ruang lain" di Laporan ruang?', j: 'Pelajaran yang mengutamakan jenis ruang itu lebih banyak daripada daya tampungnya, jadi sebagian memakai jenis ruang lain yang diizinkan (mis. praktik memakai lab). Ini bukan masalah selama kesimpulan di atasnya "Ruang cukup". Urutan jenis ruang diatur di Master Data › Mapel.' },
     ],
   },
   {

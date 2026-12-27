@@ -13,7 +13,8 @@ import type { Konteks, Turunan } from './konteks';
 import { laporanRuang, type LaporanJenis } from '../mesin/laporanRuang';
 import { NAMA_HARI } from '../model/tipe';
 import { abaikanPrioritasEfektif, ruangKelasEfektif } from '../model/ruangKelas';
-import { denganPrioritas, kompilasiAkses } from '../model/akses';
+import { adaAkses, denganPrioritas, kompilasiAkses } from '../model/akses';
+import { denganAturan } from '../model/aturanKegiatan';
 import { kategoriMapel } from '../model/kategoriMapel';
 import { NAMA_TINGKAT, kategoriKejuruan, PERILAKU_TETAP_PENYUSUN, TINGKAT_BOBOT, preferensiEfektif, ringkasPreferensi, tingkatDari, type KunciBobot } from '../mesin/preferensi';
 
@@ -49,38 +50,73 @@ const bar = (m: Kemajuan | null) => {
 
 const NAMA_JENIS: Record<LaporanJenis['jenis'], string> = { teori: 'Ruang teori', praktik: 'Ruang praktik', lab: 'Laboratorium', lapangan: 'Lapangan', nonbelajar: 'Bukan ruang belajar' };
 
-/** Laporan ruang: kebutuhan lawan ketersediaan per jenis ruang, peta pemakaian jadwal sekarang, dan titik sempit. */
+/** Laporan ruang: vonis dulu, lalu satu baris per jenis ruang; peta jam dan mapel pemakai dilipat di Rincian. */
 export function laporanRuangHtml(k: Konteks): string {
   const t = k.turunan;
-  const r = laporanRuang(k.p, t.beban.filter((b) => !t.rombelTidakAktif.has(b.rombelId)), t.slots, t.skemaPerHari, t.aturan);
+  const p = denganAturan(k.p, t.periode, t.semester);
+  const aktif = t.beban.filter((b) => !t.rombelTidakAktif.has(b.rombelId));
+  const prio = adaAkses({ akses: k.p.akses }, t.semester, t.periode) ? kompilasiAkses({ master: k.p.master, akses: k.p.akses, beban: k.p.beban }, t.semester, t.periode).prioritas : {};
+  // pekan penuh: hari libur tetap dihitung (skemaGrid), agar kebutuhan sepekan tidak dibandingkan dengan pekan terpotong
+  const r = laporanRuang(p, denganPrioritas(aktif, prio), t.slots, t.skemaGrid, t.aturan);
   const maks = Math.max(0, ...r.jamPerHari);
-  const sempitTotal = r.jenis.reduce((a, j) => a + j.sempit.length, 0);
-  const ringkas = r.jenis.filter((j) => j.kapasitasJp > 0).sort((a, b) => b.persen - a.persen)[0];
+  const jpSepekan = r.jamPerHari.reduce((a, b) => a + b, 0);
+  const adaLibur = t.skemaPerHari.some((s, i) => !s && !!t.skemaGrid[i]);
+
+  // keadaan jadwal sekarang (fakta), terpisah dari perkiraan kapasitas
+  const terisi = new Map<string, number>();
+  for (const s of t.slots) terisi.set(s.bebanId, (terisi.get(s.bebanId) ?? 0) + 1);
+  const tatapMuka = aktif.filter((b) => !b.nonTatapMuka);
+  const jpTotal = tatapMuka.reduce((a, b) => a + b.jp, 0);
+  const belumMasuk = tatapMuka.reduce((a, b) => a + Math.max(0, b.jp - (terisi.get(b.id) ?? 0)), 0);
+  const tanpaRuang = r.tanpaRuangJp;
+  const ganda = t.masalah.filter((m) => m.jenis === 'bentrok-ruang' && !m.diterima).length;
+  const takMuat = r.jenis.reduce((a, j) => a + j.takMuatJp, 0) + r.tanpaJenis.reduce((a, x) => a + x.jp, 0);
+
+  type Nada = 'aman' | 'awas' | 'gawat';
+  const kotak: Record<Nada, string> = { aman: 'border-emerald-300 bg-emerald-50 text-emerald-900', awas: 'border-amber-300 bg-amber-50 text-amber-900', gawat: 'border-red-300 bg-red-50 text-red-900' };
+  const lencana: Record<Nada, string> = { aman: 'bg-emerald-100 text-emerald-800', awas: 'bg-amber-100 text-amber-800', gawat: 'bg-red-100 text-red-800' };
+  const vonis: { nada: Nada; judul: string; ket: string; singkat: string } = takMuat > 0 && (belumMasuk > 0 || tanpaRuang > 0 || !!r.tanpaJenis.length)
+    ? { nada: 'gawat', singkat: `kurang ${takMuat} JP`, judul: `Ruang kurang: sekitar ${takMuat} JP tidak akan muat`, ket: 'Tambah ruang, izinkan jenis ruang cadangan di Master Data › Mapel, atau longgarkan aturan di Akses ruang.' }
+    : tanpaRuang > 0 || ganda > 0
+      ? { nada: 'gawat', singkat: 'ada yang perlu dibetulkan', judul: 'Ada pelajaran yang ruangnya belum beres', ket: `${[tanpaRuang ? `${tanpaRuang} JP belum punya ruang` : '', ganda ? `${ganda} kali satu ruang dipakai dua kelas sekaligus` : ''].filter(Boolean).join(' dan ')}. Lihat daftarnya di lampu bentrok, atau jalankan Susun dengan cara Pertahankan.` }
+      : belumMasuk > 0
+        ? { nada: 'awas', singkat: `${belumMasuk} JP belum dijadwalkan`, judul: 'Ruang cukup, tetapi jadwal belum lengkap', ket: `${belumMasuk} dari ${jpTotal} JP belum masuk jadwal. Jalankan Susun dengan cara Lengkapi.` }
+        : { nada: 'aman', singkat: 'cukup', judul: 'Ruang cukup, tidak ada yang perlu dikerjakan', ket: `Semua ${jpTotal} JP sepekan sudah dapat ruang dan tidak ada ruang yang dipakai dua kelas sekaligus.` };
+
+  const dipakai = r.jenis.filter((j) => j.kapasitasJp > 0 && (j.kebutuhanJp > 0 || j.terpakaiJp > 0));
+  const baris = dipakai
+    .map((j) => {
+      const isi = Math.min(100, Math.round((j.terpakaiJp / j.kapasitasJp) * 100));
+      const lebih = j.kebutuhanJp - j.kapasitasJp;
+      const [nada, label]: [Nada, string] = j.takMuatJp > 0 && vonis.nada === 'gawat' ? ['gawat', 'Kurang'] : lebih > 0 ? ['awas', 'Dibantu ruang lain'] : isi >= 85 ? ['awas', 'Padat'] : ['aman', 'Longgar'];
+      const lain = (Object.entries(j.nyata) as [LaporanJenis['jenis'], number][]).filter(([x, n]) => x !== j.jenis && n > 0);
+      const ket = lebih > 0
+        ? `Mapel yang mengutamakan ${NAMA_JENIS[j.jenis].toLowerCase()} butuh ${j.kebutuhanJp} JP, padahal hanya muat ${j.kapasitasJp} JP.${lain.length ? ` Di jadwal sekarang, ${lain.map(([x, n]) => `${n} JP memakai ${NAMA_JENIS[x].toLowerCase()}`).join(' dan ')}.` : ''}`
+        : `Masih kosong ${Math.max(0, j.kapasitasJp - j.terpakaiJp)} JP.`;
+      return `<div class="border-t border-slate-100 py-2 first:border-0"><div class="flex items-center justify-between gap-2"><span class="font-semibold">${NAMA_JENIS[j.jenis]} <span class="text-xs font-normal text-slate-500">${j.jumlahRuang} ruang</span></span><span class="lencana shrink-0 ${lencana[nada]}">${label}</span></div>
+        <div class="mt-1 flex items-center gap-2"><div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-200"><div class="h-full ${nada === 'aman' ? 'bg-emerald-500' : nada === 'awas' ? 'bg-amber-500' : 'bg-red-500'}" style="width:${isi}%"></div></div><span class="shrink-0 text-xs text-slate-600">terisi ${j.terpakaiJp} dari ${j.kapasitasJp} JP</span></div>
+        <div class="mt-0.5 text-xs text-slate-600">${ket}</div></div>`;
+    })
+    .join('');
+
   const sel = (u: number, tersedia: number, ada: boolean): string => {
     if (!ada) return '<td class="border border-white bg-slate-100"></td>';
     const warna = tersedia === 0 ? (u > 0 ? 'bg-red-300 text-red-900' : 'bg-slate-200 text-slate-500') : u >= tersedia ? 'bg-red-200 text-red-900' : u >= tersedia * 0.7 ? 'bg-amber-100 text-amber-900' : u > 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-white text-slate-300';
     return `<td class="border border-white px-0 text-center ${warna}" title="${u} dari ${tersedia} ruang terpakai">${u}</td>`;
   };
-  const peta = (j: LaporanJenis) => `<table class="mt-2 text-[10px]"><thead><tr><th></th>${Array.from({ length: maks }, (_, i) => `<th class="w-6 font-medium text-slate-500">${i + 1}</th>`).join('')}</tr></thead><tbody>${r.jamPerHari
+  const peta = (j: LaporanJenis) => `<table class="mt-1 text-[10px]"><thead><tr><th></th>${Array.from({ length: maks }, (_, i) => `<th class="w-6 font-medium text-slate-500">${i + 1}</th>`).join('')}</tr></thead><tbody>${r.jamPerHari
     .map((jm, h) => `<tr><th class="pr-1.5 text-left font-medium text-slate-600">${esc(NAMA_HARI[h] ?? `H${h + 1}`)}</th>${Array.from({ length: maks }, (_, i) => sel((j.peta[h] as number[])[i] ?? 0, (j.tersedia[h] as number[])[i] ?? 0, i < jm)).join('')}</tr>`)
     .join('')}</tbody></table>`;
-  const baris = r.jenis
-    .map((j) => {
-      const berbatas = j.kapasitasJp > 0;
-      const warna = j.persen >= 100 ? 'text-red-700' : j.persen >= 85 ? 'text-amber-700' : 'text-slate-700';
-      const lebih = j.persen > 100 ? `<div class="mt-1 text-xs text-amber-700">Kebutuhan melebihi kapasitas jenis ini: sebagian JP harus memakai jenis cadangan menurut urutan jenis ruang mapel (Master Data &gt; Mapel).</div>` : '';
-      const sempit = lebih + (j.sempit.length
-        ? `<div class="mt-1 text-xs text-red-700">${j.sempit.length} titik penuh: ${j.sempit.slice(0, 8).map((s) => `${esc((NAMA_HARI[s.hari] ?? '').slice(0, 3))} jam ${s.jam}`).join(', ')}${j.sempit.length > 8 ? ', …' : ''}</div>`
-        : berbatas ? '<div class="mt-1 text-xs text-emerald-700">Tidak ada titik penuh pada jadwal sekarang.</div>' : '');
-      return `<div class="rounded-lg border border-slate-200 p-3"><div class="flex flex-wrap items-baseline gap-x-3"><span class="font-semibold">${NAMA_JENIS[j.jenis]}</span><span class="text-xs text-slate-500">${j.jumlahRuang} ruang${j.jumlahBersama ? ` (${j.jumlahBersama} dipakai bersama, tak berbatas)` : ''}</span>
-        <span class="ml-auto text-sm ${warna}">${berbatas ? `kebutuhan ${j.kebutuhanJp} JP dari ${j.kapasitasJp} JP tersedia · <b>${j.persen}%</b>` : `kebutuhan ${j.kebutuhanJp} JP · tak berbatas`}</span></div>
-        <div class="text-xs text-slate-500">Terpakai pada jadwal sekarang: ${j.terpakaiJp} JP.${j.pemakai.length ? ` Pemakai terbesar: ${j.pemakai.map((x) => `${esc(x.mapel)} ${x.jp}`).join(', ')}.` : ''}</div>${sempit}${berbatas ? `<details class="mt-1"><summary class="cursor-pointer select-none text-xs text-slate-600">Peta pemakaian (hari x jam; angka = ruang terpakai)</summary>${peta(j)}</details>` : ''}</div>`;
-    })
+  const rincian = dipakai
+    .map((j) => `<div class="mt-3"><div class="text-xs font-semibold">${NAMA_JENIS[j.jenis]}</div>${j.pemakai.length ? `<div class="text-xs text-slate-500">Mapel terbanyak yang mengutamakannya: ${j.pemakai.map((x) => `${esc(x.mapel)} ${x.jp} JP`).join(', ')}.</div>` : ''}<div class="overflow-x-auto">${peta(j)}</div></div>`)
     .join('');
   const tanpa = r.tanpaJenis.length ? `<div class="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-800">Beban tanpa ruang yang cocok: ${r.tanpaJenis.map((x) => `${esc(x.mapel)} ${x.jp} JP`).join(', ')}. Periksa jenis ruang mapel atau tambahkan ruang.</div>` : '';
-  return `<details class="mt-3 rounded-lg border border-slate-200 p-3 text-sm"><summary class="cursor-pointer select-none font-semibold">Laporan ruang${ringkas ? ` <span class="font-normal text-slate-500">· terpadat: ${NAMA_JENIS[ringkas.jenis]} ${ringkas.persen}%${sempitTotal ? `, ${sempitTotal} titik penuh` : ''}</span>` : ''}</summary>
-    <div class="mt-1 text-xs text-slate-500">Kebutuhan adalah perkiraan: tiap beban dihitung ke jenis ruang pilihan pertamanya. Kapasitas = ruang berbatas x jam pelajaran pekan acuan, dikurangi ruang yang terkunci kegiatan. Titik penuh dihitung dari jadwal sekarang (bukan hasil penyusunan yang belum diterapkan).</div>
-    <div class="mt-2 space-y-2">${baris || '<div class="text-slate-500">Belum ada ruang yang dijadwalkan.</div>'}</div>${tanpa}</details>`;
+  if (!dipakai.length && !tanpa) return `<details class="mt-3 rounded-lg border border-slate-200 p-3 text-sm"><summary class="cursor-pointer select-none font-semibold">Laporan ruang</summary><div class="mt-2 text-slate-500">Belum ada ruang yang dijadwalkan.</div></details>`;
+  return `<details class="mt-3 rounded-lg border border-slate-200 p-3 text-sm" data-laporan-ruang><summary class="cursor-pointer select-none font-semibold">Laporan ruang <span class="font-normal ${vonis.nada === 'aman' ? 'text-emerald-700' : vonis.nada === 'awas' ? 'text-amber-700' : 'text-red-700'}">· ${vonis.singkat}</span></summary>
+    <div class="mt-2 rounded-lg border p-3 ${kotak[vonis.nada]}"><div class="font-bold">${vonis.judul}</div><div class="mt-0.5 text-xs">${vonis.ket}</div></div>
+    <div class="mt-2">${baris}</div>${tanpa}
+    <details class="mt-1"><summary class="cursor-pointer select-none text-xs font-semibold text-slate-600">Rincian per jam (untuk pemeriksaan)</summary>
+      <div class="mt-1 text-xs text-slate-500">JP = jam pelajaran per pekan; sepekan penuh ada ${jpSepekan} jam per ruang.${adaLibur ? ' Pekan yang sedang dibuka ada hari libur, tetapi hitungan tetap memakai pekan penuh.' : ''} Angka pada peta = jumlah ruang terpakai pada hari dan jam itu; merah = semua ruang jenis itu terisi. Merah bukan masalah selama semua pelajaran sudah dapat ruang.</div>${rincian}</details></details>`;
 }
 
 export function renderSusun(k: Konteks): string {

@@ -2,6 +2,7 @@ import type { AturanPekan } from '../model/aturanKegiatan';
 import { kapasitasKbm } from '../model/skema';
 import type { Beban, Proyek, Ruang, Slot } from '../model/tipe';
 import { JENIS_RUANG_BAWAAN } from './penempatan';
+import { ruangDilarang } from './validator';
 import { ruangDijadwalkan } from '../model/ruang';
 
 /**
@@ -23,6 +24,10 @@ export interface LaporanJenis {
   persen: number;
   /** JP pada jadwal sekarang yang memakai ruang jenis ini */
   terpakaiJp: number;
+  /** tempat nyata (pada jadwal sekarang) JP yang pilihan pertamanya jenis ini */
+  nyata: Partial<Record<Ruang['jenis'], number>>;
+  /** perkiraan JP pilihan pertama jenis ini yang tidak muat di ruang mana pun yang diizinkan */
+  takMuatJp: number;
   /** pemakai terbesar: kode mapel dan JP */
   pemakai: { mapel: string; jp: number }[];
   /** [hari][jam-1]: ruang terbatas terpakai pada jadwal sekarang */
@@ -40,6 +45,74 @@ export interface LaporanRuang {
   /** beban yang tidak punya ruang sama sekali untuk jenis yang dibutuhkannya */
   tanpaJenis: { mapel: string; jp: number }[];
   jamPerHari: number[];
+}
+
+interface Kelompok {
+  jenis: Ruang['jenis'];
+  boleh: string[];
+  jp: number;
+}
+
+/**
+ * Arus maksimum JP (kelompok beban) ke ruang: jenis pilihan pertama diisi dulu, lalu jalur tambahan lewat ruang lain yang
+ * diizinkan (boleh memindah yang sudah terisi). Sisa yang tidak tertampung dikembalikan per jenis pilihan pertama.
+ * Hanya menghitung jumlah jam; bentrok guru atau kelas tidak diperhitungkan.
+ */
+function tidakMuat(kelompok: Kelompok[], kap: Map<string, number>, jenisRuang: (id: string) => Ruang['jenis'] | undefined): Map<Ruang['jenis'], number> {
+  const sisaRuang = new Map(kap);
+  const isi = new Map<string, Map<number, number>>(); // ruang -> kelompok -> JP
+  const sisa = kelompok.map((g) => g.jp);
+  const tambah = (ruang: string, g: number, n: number) => {
+    const l = isi.get(ruang) ?? new Map<number, number>();
+    l.set(g, (l.get(g) ?? 0) + n);
+    isi.set(ruang, l);
+  };
+  const alirkan = (boleh: (g: Kelompok) => string[]) => {
+    for (let awal = 0; awal < kelompok.length; awal++) {
+      while ((sisa[awal] as number) > 0) {
+        // cari (BFS) ruang yang masih kosong, lewat ruang yang penghuninya bisa digeser
+        const dari = new Map<string, { g: number; lewat?: string }>();
+        const antre: { g: number; lewat?: string }[] = [{ g: awal }];
+        const dilihat = new Set([awal]);
+        let ujung = '';
+        for (let i = 0; i < antre.length && !ujung; i++) {
+          const { g, lewat } = antre[i] as { g: number; lewat?: string };
+          for (const ruang of boleh(kelompok[g] as Kelompok)) {
+            if (dari.has(ruang)) continue;
+            dari.set(ruang, { g, ...(lewat ? { lewat } : {}) });
+            if ((sisaRuang.get(ruang) ?? 0) > 0) {
+              ujung = ruang;
+              break;
+            }
+            for (const [h, n] of isi.get(ruang) ?? []) {
+              if (n > 0 && !dilihat.has(h)) {
+                dilihat.add(h);
+                antre.push({ g: h, lewat: ruang });
+              }
+            }
+          }
+        }
+        if (!ujung) break;
+        let n = Math.min(sisa[awal] as number, sisaRuang.get(ujung) as number);
+        for (let r: string | undefined = ujung; r; r = dari.get(r)?.lewat) {
+          const x = dari.get(r) as { g: number; lewat?: string };
+          if (x.lewat) n = Math.min(n, isi.get(x.lewat)?.get(x.g) ?? 0);
+        }
+        sisaRuang.set(ujung, (sisaRuang.get(ujung) as number) - n);
+        for (let r: string | undefined = ujung; r; r = dari.get(r)?.lewat) {
+          const x = dari.get(r) as { g: number; lewat?: string };
+          tambah(r, x.g, n);
+          if (x.lewat) tambah(x.lewat, x.g, -n);
+        }
+        sisa[awal] = (sisa[awal] as number) - n;
+      }
+    }
+  };
+  alirkan((g) => g.boleh.filter((id) => jenisRuang(id) === g.jenis));
+  alirkan((g) => g.boleh);
+  const hasil = new Map<Ruang['jenis'], number>();
+  kelompok.forEach((g, i) => hasil.set(g.jenis, (hasil.get(g.jenis) ?? 0) + (sisa[i] as number)));
+  return hasil;
 }
 
 export function laporanRuang(p: Proyek, beban: Beban[], slots: Slot[], skemaPerHari: (string | null)[], aturan?: AturanPekan): LaporanRuang {
@@ -67,13 +140,15 @@ export function laporanRuang(p: Proyek, beban: Beban[], slots: Slot[], skemaPerH
         }
       }
       const kapasitasJp = tersedia.reduce((a, b) => a + b.reduce((x, y) => x + y, 0), 0);
-      return [j, { jenis: j, jumlahRuang: rs.length, jumlahBersama: rs.length - terbatas.length, kebutuhanJp: 0, kapasitasJp, persen: 0, terpakaiJp: 0, pemakai: [], peta: kosongPeta(), tersedia, sempit: [] }];
+      return [j, { jenis: j, jumlahRuang: rs.length, jumlahBersama: rs.length - terbatas.length, kebutuhanJp: 0, kapasitasJp, persen: 0, terpakaiJp: 0, nyata: {}, takMuatJp: 0, pemakai: [], peta: kosongPeta(), tersedia, sempit: [] }];
     }),
   );
 
   // kebutuhan per jenis, dari beban
   const pemakai = new Map<string, Map<string, number>>();
   const tanpaJenis = new Map<string, number>();
+  const jenisBeban = new Map<string, Ruang['jenis']>();
+  const kelompok = new Map<string, Kelompok>();
   for (const b of beban) {
     if (b.nonTatapMuka) continue;
     const m = mapelById.get(b.mapelId);
@@ -87,9 +162,33 @@ export function laporanRuang(p: Proyek, beban: Beban[], slots: Slot[], skemaPerH
     }
     const j = hasil.get(jenis) as LaporanJenis;
     j.kebutuhanJp += b.jp;
+    jenisBeban.set(b.id, jenis);
+    // ruang yang diizinkan: ruang prioritas dan jenis ruang mapel, dikurangi ruang terlarang
+    const dilarang = ruangDilarang(p, b);
+    const boleh = [...new Set([...b.ruangPrioritas, ...ruangAktif.filter((r) => urut.includes(r.jenis as (typeof urut)[number])).map((r) => r.id)])]
+      .filter((id) => !dilarang.has(id) && ruangAktif.some((r) => r.id === id))
+      .sort();
+    const kunciK = `${jenis}|${boleh.join(',')}`;
+    const g = kelompok.get(kunciK) ?? { jenis, boleh, jp: 0 };
+    g.jp += b.jp;
+    kelompok.set(kunciK, g);
     const per = pemakai.get(jenis) ?? new Map<string, number>();
     per.set(kode, (per.get(kode) ?? 0) + b.jp);
     pemakai.set(jenis, per);
+  }
+  const kapRuang = new Map<string, number>();
+  for (const r of ruangAktif) {
+    let n = 0;
+    for (let h = 0; h < hari; h++) {
+      for (let jam = 1; jam <= (jamPerHari[h] as number); jam++) {
+        if (r.bersama || !aturan?.kunci.some((k) => k.hari === h && k.ruangId === r.id && (!k.jam || k.jam.length === 0 || k.jam.includes(jam)))) n += 1;
+      }
+    }
+    kapRuang.set(r.id, r.bersama ? Number.MAX_SAFE_INTEGER : n);
+  }
+  for (const [jenis, jp] of tidakMuat([...kelompok.values()], kapRuang, (id) => ruangById.get(id)?.jenis)) {
+    const j = hasil.get(jenis);
+    if (j) j.takMuatJp = jp;
   }
   const bebanById = new Map(beban.map((b) => [b.id, b]));
   let tanpaRuangJp = 0;
@@ -105,6 +204,8 @@ export function laporanRuang(p: Proyek, beban: Beban[], slots: Slot[], skemaPerH
     const j = r ? hasil.get(r.jenis) : undefined;
     if (!r || !j) continue;
     j.terpakaiJp += 1;
+    const asal = hasil.get(jenisBeban.get(b.id) as Ruang['jenis']);
+    if (asal) asal.nyata[r.jenis] = (asal.nyata[r.jenis] ?? 0) + 1;
     if (!r.bersama && s.hari < hari && s.jam >= 1 && s.jam <= maksJam) ((j.peta[s.hari] as number[])[s.jam - 1] as number) += 1;
   }
   for (const j of hasil.values()) {

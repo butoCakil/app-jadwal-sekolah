@@ -59,3 +59,28 @@ describe('laporan ruang', () => {
     }
   });
 });
+
+describe('laporan ruang: daya tampung termasuk ruang cadangan', () => {
+  const p = proyekSekolah('tahun');
+  const t = hitungTurunan(p, '2026-09-14');
+  const beban = t.beban.filter((b) => !t.rombelTidakAktif.has(b.rombelId));
+
+  it('tempat nyata per pilihan pertama berjumlah sama dengan JP berruang', () => {
+    const r = laporanRuang(p, beban, t.slots, t.skemaPerHari, t.aturan);
+    const nyata = r.jenis.reduce((a, j) => a + Object.values(j.nyata).reduce((x, y) => x + y, 0), 0);
+    expect(nyata).toBe(r.jenis.reduce((a, j) => a + j.terpakaiJp, 0));
+  });
+
+  it('sisa yang tidak muat dihitung bila semua ruang sudah penuh, nol bila ruang tak berbatas', () => {
+    const satu: Proyek = structuredClone(p);
+    const teori = satu.master.ruang.find((x) => x.jenis === 'teori' && x.dijadwalkan !== false)!;
+    satu.master.ruang = [teori];
+    const hasil = laporanRuang(satu, beban, [], t.skemaPerHari);
+    const j = hasil.jenis[0]!;
+    const takMuat = hasil.jenis.reduce((a, x) => a + x.takMuatJp, 0);
+    expect(takMuat).toBeGreaterThan(0);
+    expect(takMuat).toBeGreaterThanOrEqual(j.kebutuhanJp - j.kapasitasJp);
+    satu.master.ruang = [{ ...teori, bersama: true }];
+    expect(laporanRuang(satu, beban, [], t.skemaPerHari).jenis.reduce((a, x) => a + x.takMuatJp, 0)).toBe(0);
+  });
+});
