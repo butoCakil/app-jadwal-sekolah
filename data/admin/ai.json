@@ -1,7 +1,7 @@
 {
  "format": "jadwal-smkn-bansari-ai",
  "versi": 1,
- "disimpan": "2026-12-26T13:00:24.135Z",
+ "disimpan": "2026-12-27T02:59:20.992Z",
  "pengaturan": {
   "nilai": {
    "model": "gemini-3.5-flash-lite",
@@ -528,10 +528,71 @@
    "catatan": []
   },
   {
+   "id": "pmy4dx4jvxak",
+   "judul": "",
+   "dibuat": 1798287454795,
+   "diubah": 1798287587861,
+   "sasaran": {
+    "mode": "ikut"
+   },
+   "riwayat": [
+    {
+     "peran": "user",
+     "teks": "Apakah bisa mendukung team teaching?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Ya, aplikasi ini mendukung team teaching (pengajaran beregu). Untuk mengatur beberapa guru mengajar dalam satu beban, Anda dapat menggunakan operasi ubahBeban dengan mengisi bidang timTambah (menambah guru ke tim), timHapus (menghapus guru dari tim), atau timGanti (mengganti seluruh tim pengajar).\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    },
+    {
+     "peran": "user",
+     "teks": "Dimana pengaturan team teaching?"
+    },
+    {
+     "peran": "model",
+     "teks": "{\n  \"jawaban\": \"Pengaturan team teaching dilakukan melalui menu beban mengajar dengan menambahkan beberapa guru ke dalam satu beban menggunakan operasi ubahBeban (mengisi timTambah atau timGanti).\",\n  \"instruksi\": [],\n  \"pertanyaan\": \"\",\n  \"tidakBisa\": []\n}"
+    }
+   ],
+   "tampil": [
+    {
+     "peran": "admin",
+     "teks": "Apakah bisa mendukung team teaching?",
+     "galat": [],
+     "id": 213,
+     "waktu": 1798287556536
+    },
+    {
+     "peran": "ai",
+     "teks": "Ya, aplikasi ini mendukung team teaching (pengajaran beregu). Untuk mengatur beberapa guru mengajar dalam satu beban, Anda dapat menggunakan operasi ubahBeban dengan mengisi bidang timTambah (menambah guru ke tim), timHapus (menghapus guru dari tim), atau timGanti (mengganti seluruh tim pengajar).",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 214,
+     "waktu": 1798287558901
+    },
+    {
+     "peran": "admin",
+     "teks": "Dimana pengaturan team teaching?",
+     "galat": [],
+     "id": 215,
+     "waktu": 1798287575233
+    },
+    {
+     "peran": "ai",
+     "teks": "Pengaturan team teaching dilakukan melalui menu beban mengajar dengan menambahkan beberapa guru ke dalam satu beban menggunakan operasi ubahBeban (mengisi timTambah atau timGanti).",
+     "galat": [],
+     "sumber": "gemini-3.5-flash-lite · bennysurahman@gmail.com",
+     "id": 216,
+     "waktu": 1798287577369
+    }
+   ],
+   "urut": 216,
+   "catatan": []
+  },
+  {
    "id": "pmy4dhes2sh3",
    "judul": "",
    "dibuat": 1798286721554,
-   "diubah": 1798287363771,
+   "diubah": 1798287542546,
    "sasaran": {
     "mode": "ikut"
    },
