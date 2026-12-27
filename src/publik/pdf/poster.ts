@@ -7,7 +7,7 @@ import { NAMA_HARI } from '../../model/tipe';
 import { hitungSkema, jumlahJamTampil } from '../../model/skema';
 import { polaPekan } from '../skemaJam';
 import { PenulisPdf, lebarTeks } from './penulis';
-import { muat, tulisDi } from './umum';
+import { muat, potong, tulisDi } from './umum';
 import { kodeNonKbm } from '../tampil';
 
 const NAVY = '#0c2854';
@@ -21,7 +21,7 @@ const GOLD50 = '#fefce8';
 const AMBER9 = '#78350f';
 const waktu = (x: string): string => x.replace(':', '.');
 
-export function halamanPoster(pen: PenulisPdf, p: Proyek, tanggal: string, o: { diperbarui?: string } = {}): void {
+export function halamanPoster(pen: PenulisPdf, p: Proyek, tanggal: string, o: { diperbarui?: string; keterangan?: string } = {}): void {
   const s = pen.lebar / 842;
   const m = 22 * s;
   const lebarIsi = pen.lebar - 2 * m;
@@ -44,9 +44,11 @@ export function halamanPoster(pen: PenulisPdf, p: Proyek, tanggal: string, o: { 
   }
   pen.persegiBulat(gx, m + 17.5 * s, 14 * s, 1.8 * s, 0.9 * s, { isi: GOLD });
   pen.teks(pen.identitas.sekolah.toLocaleUpperCase('id-ID'), gx + 20 * s, m + 22 * s, { ukuran: 8.5 * s, tebal: true, warna: GOLD });
-  const nHariKet = Math.max(1, pola.length);
-  const ketPil = `${NAMA_HARI[0] ?? ''}–${NAMA_HARI[nHariKet - 1] ?? ''}`;
-  const wPilAwal = lebarTeks(ketPil, 8 * s, true) + 30 * s;
+  // pil keterangan di kanan: "Skema reguler" atau nama kegiatan pekan itu; nama panjang mengecil lalu dipotong
+  const maksKet = 230 * s;
+  const uPil = muat(o.keterangan ?? 'Skema reguler', maksKet, 8 * s, true, 6 * s);
+  const ket = potong(o.keterangan ?? 'Skema reguler', maksKet, uPil, true);
+  const wPilAwal = lebarTeks(ket, uPil, true) + 30 * s;
   // judul mengecil bila logo dan pil keterangan membuatnya menabrak pil
   const maksJudul = m + lebarIsi - wPilAwal - 18 * s - 14 * s - gx;
   const lebarJudul21 = lebarTeks('SKEMA PEMBAGIAN JAM JADWAL PELAJARAN', 21 * s, true);
@@ -54,11 +56,8 @@ export function halamanPoster(pen: PenulisPdf, p: Proyek, tanggal: string, o: { 
   const awal = 'SKEMA PEMBAGIAN JAM ';
   pen.teks(awal, gx, m + 47 * s, { ukuran: uJudul, tebal: true, warna: '#ffffff' });
   pen.teks('JADWAL PELAJARAN', gx + lebarTeks(awal, uJudul, true), m + 47 * s, { ukuran: uJudul, tebal: true, warna: GOLD });
-  // pil keterangan di kanan: rentang hari kerja (tanpa tanggal)
   const nHari = Math.max(1, pola.length);
-  const ket = `${NAMA_HARI[0] ?? ''}–${NAMA_HARI[nHari - 1] ?? ''}`;
-  const uPil = 8 * s;
-  const wPil = lebarTeks(ket, uPil, true) + 30 * s;
+  const wPil = wPilAwal;
   const xPil = m + lebarIsi - wPil - 18 * s;
   pen.persegiBulat(xPil, m + (tBanner - 22 * s) / 2, wPil, 22 * s, 7 * s, { isi: NAVY8, garis: NAVY7, tebal: 0.6 });
   pen.lingkaran(xPil + 12 * s, m + tBanner / 2, 2.4 * s, { isi: GOLD });

@@ -6,7 +6,7 @@ import { susunLembar } from '../lembar';
 import { daftarEntitasP, type ItemP, type ModeP } from '../tampil';
 import { WARNA_DI_SEKOLAH, warnaAlasan } from '../kotak';
 import { PenulisPdf, lebarTeks } from './penulis';
-import { JUDUL_MODE, bungkus, gambarLegenda, kodeHalaman, muat, tulisDi, type Kotak } from './umum';
+import { JUDUL_MODE, bungkus, gambarLegenda, kodeHalaman, muat, tulisDi, type Kotak, kananAtas } from './umum';
 
 export interface OpsiHalaman {
   diperbarui?: string;
@@ -51,6 +51,7 @@ export function halamanAsc(pen: PenulisPdf, p: Proyek, mode: ModeP, id: string, 
     pen.gambar('Logo', pen.lebar / 2 - lebarTeks(judulBesar, 24 * s, true) / 2 - sisi - 10 * s, m + 22 * s - 26 * s, sisi, sisi);
   }
   pen.teks(label, pen.lebar / 2, m + 22 * s + 26 * s, { ukuran: (mode === 'guru' ? 20 : 21) * s, tebal: mode !== 'guru', rata: 'tengah' });
+  if (pen.periode) kananAtas(pen, pen.periode, pen.lebar - m, m + 40 * s, 190 * s, s);
   pen.teks(JUDUL_MODE[mode], m, m + 12 * s, { ukuran: 8.5 * s, rata: 'kiri', warna: '#334155' });
 
   // kolom

@@ -123,6 +123,8 @@ export class PenulisPdf {
   private judul: string;
   private gambarDaftar: { nama: string; byte: Uint8Array; info: InfoJpeg }[] = [];
   /** Nama sekolah dan aplikasi untuk kop dan kaki halaman (diisi `buatPdf` dari identitas). */
+  /** judul dan masa berlaku untuk kanan atas halaman tabel */
+  periode?: { judul: string; berlaku: string };
   identitas = { sekolah: 'SMK Negeri Bansari', aplikasi: 'Jadwal Pelajaran' };
 
   constructor(lebar: number, tinggi: number, judul = 'Jadwal Pelajaran') {

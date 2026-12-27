@@ -6,6 +6,7 @@ import { identitasEfektif } from '../../model/identitas';
 import { halamanAsc } from './asc';
 import { halamanBawaan } from './bawaan';
 import { halamanPoster } from './poster';
+import { periodeCetak } from '../periodeCetak';
 import { PenulisPdf } from './penulis';
 import { halamanKodePdf, rekapPdf } from './rekap';
 import { JUDUL_MODE, KERTAS, type UkuranKertas } from './umum';
@@ -59,7 +60,9 @@ export function buatPdf(asli: Proyek, o: OpsiPdf): Uint8Array<ArrayBuffer> {
   }
   // semua cetak (satu kelas/guru/ruang, semua, rekap; gaya aSc maupun bawaan): halaman pertama selalu poster skema jam,
   // karena waktu tiap jam tidak ditulis pada kepala kolom jadwal
-  halamanPoster(pen, p, tanggal, { diperbarui: o.diperbarui });
+  const periode = periodeCetak(asli, o.tanggal, o.skema ?? 'reguler', o.hariIni);
+  pen.periode = periode;
+  halamanPoster(pen, p, tanggal, { diperbarui: o.diperbarui, keterangan: periode.skema });
   const lewati = o.mode === 'rombel' && !o.sertakanTidakAktif ? rombelTidakAktifPekan(p, tanggal) : new Set<string>();
   if (o.lingkup === 'rekap') {
     // rekap hanya bergaya bawaan (matriks padat)

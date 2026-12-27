@@ -5,7 +5,7 @@ import type { Proyek } from '../../model/tipe';
 import { warnaMapel } from '../../ui/util';
 import { WARNA_DI_SEKOLAH, barisKotak, warnaAlasan } from '../kotak';
 import { susunLembar } from '../lembar';
-import { daftarEntitasP, jadwalPekanP, type ModeP } from '../tampil';
+import { daftarEntitasP, type ModeP } from '../tampil';
 import { PenulisPdf } from './penulis';
 import { JUDUL_MODE, bungkus, gambarLegenda, kodeHalaman, kopBawaan, tulisDi } from './umum';
 
@@ -15,9 +15,8 @@ export function halamanBawaan(pen: PenulisPdf, p: Proyek, mode: ModeP, id: strin
   const lebarIsi = pen.lebar - 2 * m;
   const label = daftarEntitasP(p, mode).find((e) => e.id === id)?.label ?? '';
   const lm = susunLembar(p, tanggal, mode, id, { istirahat: 'garis', rapat: true });
-  const kegiatan = [...new Set(jadwalPekanP(p, tanggal, mode, id).hari.map((h) => h.kegiatan?.nama).filter((x): x is string => !!x))];
   const kode = kodeHalaman(p, mode, id, tanggal);
-  const kop = kopBawaan(pen, m, m, lebarIsi, `${JUDUL_MODE[mode]} ${label}`, kegiatan, s);
+  const kop = kopBawaan(pen, m, m, lebarIsi, `${JUDUL_MODE[mode]} ${label}`, pen.periode, s);
 
   const wLabel = 58 * s;
   const nHari = lm.hari.length;

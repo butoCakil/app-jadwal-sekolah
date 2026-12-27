@@ -26,7 +26,6 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
   const lebarIsi = kertas.lebar - 2 * m;
   const mt = matriksP(p, tanggal, mode);
   const ids = lewati?.size ? mt.baris.filter((b) => !lewati.has(b.id)) : mt.baris;
-  const kegiatan = [...new Set(mt.hari.map((h) => h.kegiatan?.nama).filter((x): x is string => !!x))];
   const tKop = 30;
   const tHead = 26;
   const tKaki = 12;
@@ -52,7 +51,7 @@ export function rekapPdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal: strin
   for (let hal = 0; hal < jumlah; hal++) {
     if (hal > 0) pen.halamanBaru();
     const bagian = ids.slice(hal * rata, (hal + 1) * rata);
-    kopBawaan(pen, m, m, lebarIsi, `Rekap semua ${JUDUL_MODE[mode].toLowerCase()}`, kegiatan, 0.85);
+    kopBawaan(pen, m, m, lebarIsi, `Rekap semua ${JUDUL_MODE[mode].toLowerCase()}`, pen.periode, 0.85);
     const y0 = m + tKop;
     // kepala
     pen.persegi(m, y0, wLabel, tHead, { isi: '#f1f5f9', garis: '#e2e8f0', tebal: 0.4 });
@@ -241,7 +240,7 @@ export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal:
   const lebarIsi = pen.lebar - 2 * m;
   const kode = kodeRekap(p, tanggal);
   const cara: Record<ModeP, string> = { rombel: 'kode mapel, kode guru, kode ruang', guru: 'kelas, kode mapel, kode ruang', ruang: 'kelas, kode mapel, kode guru' };
-  const kop = kopBawaan(pen, m, m, lebarIsi, 'Penjelasan kode', [], 0.85);
+  const kop = kopBawaan(pen, m, m, lebarIsi, 'Penjelasan kode', undefined, 0.85);
   const kalimat = [
     `Isi tiap kotak jadwal dari atas: ${cara[mode]}.`,
     kode.paralel ? 'Tanda + pada kode mapel = ada kelompok paralel (mis. pendidikan agama).' : '',
@@ -410,7 +409,7 @@ export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal:
         if (xl + t.w > batas()) {
           pen.halamanBaru();
           halamanKe++;
-          kopBawaan(pen, m, m, lebarIsi, 'Penjelasan kode (lanjutan)', [], 0.85);
+          kopBawaan(pen, m, m, lebarIsi, 'Penjelasan kode (lanjutan)', undefined, 0.85);
           xl = m;
         }
       }

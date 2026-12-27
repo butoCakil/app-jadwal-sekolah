@@ -161,8 +161,17 @@ export function gambarLegenda(pen: PenulisPdf, kode: { mapel: [string, string][]
   return tinggiPakai;
 }
 
-/** Kop halaman bergaya bawaan: garis tebal di bawah, judul di kiri, rentang pekan di kanan. */
-export function kopBawaan(pen: PenulisPdf, x: number, y: number, lebar: number, judul: string, kegiatan: string[], skala = 1): number {
+/** Judul jadwal dan masa berlakunya, rata kanan, huruf agak kecil. */
+export function kananAtas(pen: PenulisPdf, periode: { judul: string; berlaku: string }, xKanan: number, y: number, lebar: number, skala = 1): void {
+  if (periode.judul) {
+    const u = muat(periode.judul, lebar, 9 * skala, true, 6 * skala);
+    pen.teks(potong(periode.judul, lebar, u, true), xKanan, y, { ukuran: u, tebal: true, rata: 'kanan', warna: '#1e293b' });
+  }
+  if (periode.berlaku) pen.teks(periode.berlaku, xKanan, y + 10 * skala, { ukuran: 7.5 * skala, rata: 'kanan', warna: '#475569' });
+}
+
+/** Kop halaman bergaya bawaan: garis tebal di bawah, judul di kiri, judul jadwal dan masa berlaku di kanan. */
+export function kopBawaan(pen: PenulisPdf, x: number, y: number, lebar: number, judul: string, periode?: { judul: string; berlaku: string }, skala = 1): number {
   // logo (bila ada) di kiri; teks bergeser ke kanannya
   let geser = 0;
   if (pen.punyaGambar('Logo')) {
@@ -172,7 +181,7 @@ export function kopBawaan(pen: PenulisPdf, x: number, y: number, lebar: number, 
   }
   pen.teks(`${pen.identitas.sekolah.toLocaleUpperCase('id-ID')} · ${pen.identitas.aplikasi.toLocaleUpperCase('id-ID')}`, x + geser, y + 7 * skala, { ukuran: 7 * skala, tebal: true, warna: '#475569' });
   pen.teks(judul, x + geser, y + 7 * skala + 17 * skala, { ukuran: 16 * skala, tebal: true });
-  if (kegiatan.length) pen.teks(kegiatan.join(', '), x + lebar, y + 8 * skala + 8 * skala, { ukuran: 8 * skala, rata: 'kanan', warna: '#334155' });
+  if (periode) kananAtas(pen, periode, x + lebar, y + 9 * skala, lebar * 0.5, skala);
   const dasar = y + 7 * skala + 17 * skala + 5 * skala;
   pen.garis(x, dasar, x + lebar, dasar, { warna: '#1e293b', tebal: 1.5 });
   return dasar - y;

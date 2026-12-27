@@ -1,5 +1,7 @@
 // Halaman publik: hanya membaca data terbit (terbit/jadwal.json), tanpa login, dirancang untuk ponsel.
 
+import { tombolSibuk } from './putaran';
+import { skemaKhususPekan } from './periodeCetak';
 import { versiAplikasi } from '../versi';
 import { gayaKelas, namaKelas } from '../ui/namaKelas';
 import type { Proyek, Ruang } from '../model/tipe';
@@ -915,7 +917,7 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
     ${navTab}
     ${kontrol ? `<div class="border-b border-garis bg-white"><div class="mx-auto ${LEBAR_ISI} space-y-2 px-4 py-3 sm:px-6">${kontrol}</div></div>` : ''}
     <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${infoLibur}${stripKini}${kalender || kosong ? '' : skemaBarHtml(p, k.tanggal)}${isi}${bagikanKelas}${blokDenah}</main>
-    <footer class="mx-auto ${LEBAR_ISI} space-y-1 px-4 pb-8 max-sm:pb-28 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `<div>Jadwal diperbarui ${esc(diperbarui)} WIB</div>` : ''}<div>Versi ${esc(versiAplikasi)} · <a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a></div><div class="text-[10px]">TIM Kurikulum SMK Negeri Bansari</div></footer>
+    <footer class="mx-auto ${LEBAR_ISI} space-y-1 px-4 pb-8 max-sm:pb-28 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `<div>Jadwal diperbarui ${esc(diperbarui)} WIB</div>` : ''}<div>Versi ${esc(versiAplikasi)}<span class="max-sm:hidden"> · <a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a></span></div><div class="text-[10px]">TIM Kurikulum SMK Negeri Bansari</div></footer>
     ${bilahBawahHtml({ tab: k.tab, ...(k.menu ? { menu: k.menu } : {}), pasang: !!k.pasang, diperbarui, versi: versiAplikasi })}
     <div id="rincian"></div><div id="dialogCetak"></div>${kalender && k.kaldikBuka ? jendelaKaldik(p, hariIni, k.kalKertas ?? 'A4', k.kalVersi ?? 'app', bisaBagikanBerkas()) : ''}`;
 }
@@ -1036,7 +1038,10 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       if (el) el.textContent = s;
     };
     pesan('');
+    const pulihkan = tombolSibuk(document.querySelector<HTMLButtonElement>('[data-aksi="kaldikLihat"]'), 'Menyiapkan berkas…');
     try {
+      // beri kesempatan layar menggambar animasi sebelum perhitungan
+      await new Promise((r) => setTimeout(r, 30));
       const nama = `kaldik-${tahun.replace('/', '-')}`;
       let blob: Blob;
       let berkas: string;
@@ -1059,6 +1064,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     } catch (e) {
       pesan(e instanceof Error ? e.message : String(e));
     } finally {
+      pulihkan();
       kaldikSibuk = false;
     }
   };
@@ -1415,6 +1421,8 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
         return;
       case 'cetakBuka': {
         cetak = keadaanCetakAwal(p, k.tab, k.baris, k.id, cetak);
+        // pekan yang dibuka memakai skema khusus: pilihan skema mengikutinya, supaya tidak salah bagikan skema reguler
+        if (skemaKhususPekan(p, k.tanggal)) cetak.skema = 'pekan';
         gambarDialog();
         return;
       }

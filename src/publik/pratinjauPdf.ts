@@ -5,6 +5,7 @@
 import { esc } from '../ui/util';
 import { denganIkon } from '../ui/ikon';
 import { bukaPenampil } from './penampilGambar';
+import { putaran } from './putaran';
 
 export interface BahanPratinjau {
   blob: Blob;
@@ -32,7 +33,7 @@ export function htmlPratinjauPdf(berkas: string, bisaBagikan: boolean): string {
   return `<div class="flex items-center gap-2 bg-navy-900 px-3 py-2 text-white">
       <button type="button" data-pr="tutup" aria-label="Tutup pratinjau" class="h-10 w-10 shrink-0 rounded-lg border border-white/30 text-lg">✕</button>
       <div class="min-w-0 flex-1"><div class="text-sm font-bold">${jenisBerkas(berkas) === 'application/pdf' ? 'Pratinjau PDF' : 'Pratinjau'}</div><div class="truncate text-[11px] text-white/70">${esc(berkas)}</div></div></div>
-    <div data-pr="isi" class="flex-1 space-y-3 overflow-auto bg-slate-300 p-3"><p data-pr="muat" class="py-10 text-center text-sm text-slate-700">Memuat pratinjau…</p></div>
+    <div data-pr="isi" class="flex-1 space-y-3 overflow-auto bg-slate-300 p-3"><p data-pr="muat" class="flex items-center justify-center gap-2 py-10 text-sm text-slate-700">${putaran('h-5 w-5')}Memuat pratinjau…</p></div>
     <div class="border-t border-slate-200 bg-white px-3 pt-2" style="padding-bottom:calc(.5rem + env(safe-area-inset-bottom))">
       <p class="mb-2 text-center text-[11px] text-slate-500">Sentuh halaman untuk memperbesar.${bisaBagikan ? '' : ' Peramban ini tidak bisa membagikan berkas: unduh, lalu kirim dari folder Unduhan.'}</p>
       <div class="flex gap-2">
@@ -110,7 +111,7 @@ export function bukaPratinjauPdf(b: BahanPratinjau): void {
         return kanvas;
       };
       const pertama = (await pdf.getPage(1)).getViewport({ scale: 1 });
-      isi.innerHTML = Array.from({ length: pdf.numPages }, (_, i) => `<button type="button" data-hal="${i + 1}" aria-label="Perbesar halaman ${i + 1}" class="mx-auto block w-full max-w-4xl overflow-hidden rounded bg-white shadow" style="aspect-ratio:${pertama.width}/${pertama.height}"></button>`).join('');
+      isi.innerHTML = Array.from({ length: pdf.numPages }, (_, i) => `<button type="button" data-hal="${i + 1}" aria-label="Perbesar halaman ${i + 1}" class="mx-auto flex w-full max-w-4xl items-center justify-center overflow-hidden rounded bg-white text-slate-400 shadow" style="aspect-ratio:${pertama.width}/${pertama.height}">${putaran('h-6 w-6')}</button>`).join('');
       // hanya halaman yang dekat layar yang digambar; yang jauh dilepas agar puluhan halaman tidak memenuhi memori HP
       const tampak = new Set<Element>();
       pengamat = new IntersectionObserver((daftar) => {

@@ -5,6 +5,7 @@ import { denganIkon } from '../ui/ikon';
 import type { Proyek } from '../model/tipe';
 import type { Gaya, Lingkup } from './pdf/buat';
 import { daftarEntitasP, type ModeP } from './tampil';
+import { putaran } from './putaran';
 import { kelompokKelas } from './pemilih';
 import type { UkuranKertas } from './pdf/umum';
 
@@ -113,7 +114,7 @@ export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek; pekan?: string;
   }
   const hasil =
     c.status === 'membuat'
-      ? '<div class="rounded-xl bg-slate-100 px-3 py-3 text-center text-sm text-slate-600">Membuat PDF…</div>'
+      ? ''
       : c.status === 'galat'
         ? `<div class="rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800">PDF gagal dibuat: ${esc(c.galat ?? 'kesalahan tidak dikenal')}</div>`
         : c.status === 'selesai' && c.url
@@ -131,7 +132,7 @@ export function htmlDialogCetak(c: KeadaanCetak, o: { p: Proyek; pekan?: string;
       ${judul('Skema')}${seg('skema', [['reguler', 'Reguler'], ['pekan', o.pekan ? `Ikut pekan ${esc(o.pekan)}` : 'Ikut pekan dipilih']], c.skema ?? 'reguler')}
       <div class="mt-2 space-y-0.5 border-t border-slate-100 pt-1.5">${kelasTerlibat ? cek('tidakAktif', !!c.tidakAktif, 'Sertakan kelas yang tidak belajar (PKL, PJJ, dll.)') : ''}${rekap ? '' : cek('lampiranRekap', c.lampiranRekap !== false, 'Lampiran: rekap semua kelas (1 lembar)')}${cek('lampiranKode', c.lampiranKode !== false, 'Lampiran: denah dan keterangan kode')}</div>
       ${o.peringatan ?? ''}
-      <button data-aksi="cetakBuat" ${c.status === 'membuat' ? 'disabled' : ''} class="mt-3 w-full rounded-xl bg-amber-500 px-4 py-3 text-base font-bold text-white disabled:opacity-50">${denganIkon('cetak', 'Buat pratinjau PDF', 18)}</button>
+      <button data-aksi="cetakBuat" ${c.status === 'membuat' ? 'disabled' : ''} class="mt-3 w-full rounded-xl bg-amber-500 px-4 py-3 text-base font-bold text-white disabled:opacity-80">${c.status === 'membuat' ? `<span class="inline-flex items-center justify-center gap-2">${putaran('h-5 w-5')}<span>Membuat PDF…</span></span>` : denganIkon('cetak', 'Buat pratinjau PDF', 18)}</button>
       <div class="mt-2">${hasil}</div>
     </div>`;
 }

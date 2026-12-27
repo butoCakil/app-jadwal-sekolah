@@ -197,7 +197,7 @@ export const BAB: BabPanduan[] = [
 3. **Unduh**: simpan PDF di perangkat, lalu cetak dari sana.
 - Bila perangkat tidak bisa membagikan berkas, hanya **Unduh** yang tampil.
 
-PDF tidak memuat tanggal pekan. Pilihan **Skema**: **Reguler** (bawaan) = jadwal semester dengan skema mingguan reguler, tanpa libur dan kegiatan (bila semester yang dilihat sudah lewat, dipakai yang berjalan atau berikutnya); **Ikut pekan** = mengikuti pengaturan pekan yang sedang dilihat (kegiatan dan skema khusus).
+PDF tidak memuat tanggal pekan. Pilihan **Skema**: **Reguler** = jadwal semester dengan skema mingguan reguler, tanpa libur dan kegiatan (bila semester yang dilihat sudah lewat, dipakai yang berjalan atau berikutnya); **Ikut pekan** = mengikuti pengaturan pekan yang sedang dilihat (kegiatan dan skema khusus). Bila pekan yang dibuka memakai skema khusus, **Ikut pekan** otomatis terpilih; selain itu **Reguler**. Halaman skema jam di PDF menyebut **Skema reguler** atau nama kegiatannya, dan halaman tabel memuat nama periode serta masa berlakunya di kanan atas.
 
 Bila memilih Ikut pekan dan pekan itu tidak punya jadwal, jendela Cetak memberi tahu dan menawarkan ganti ke pekan berjadwal terdekat.`,
   },
@@ -250,7 +250,7 @@ Istilah penting:
     pembaca: 'admin',
     isi: `![Kepala halaman admin dan bilah tab](admin-kepala.jpg)
 
-1. Buka alamat aplikasi lalu tambahkan \`#/admin\` (atau tekan tautan **Admin** di kaki halaman publik).
+1. Buka alamat aplikasi lalu tambahkan \`#/admin\` (atau tekan **Admin** di kaki halaman publik; di HP ada di menu tombol tengah bilah bawah).
 2. Bila muncul spanduk **Belum ada draf**, pilih **Muat dari GitHub** agar Anda bekerja dari data admin terakhir. **Pakai data bawaan** hanya untuk mulai dari data awal aplikasi.
 3. Siapkan **brankas PIN** di [[Terapkan]] (bagian Akses ke repo): masukkan token GitHub dan buat PIN (minimal 6 karakter). PIN hanya untuk token. Kunci Gemini untuk Asisten AI dimasukkan terpisah di jendela Asisten dan tidak memerlukan PIN.
 4. Sebelum mulai bekerja di perangkat lain, tekan **⇅ Sinkron** agar draf di perangkat itu sama dengan GitHub.
@@ -704,7 +704,7 @@ export const KATEGORI: KategoriTanya[] = [
     judul: 'Masuk admin, brankas, dan PIN',
     pembaca: 'admin',
     butir: [
-      { t: 'Bagaimana masuk ke halaman admin?', j: 'Tambahkan `#/admin` di akhir alamat, atau tekan tautan Admin di kaki halaman publik.' },
+      { t: 'Bagaimana masuk ke halaman admin?', j: 'Tambahkan `#/admin` di akhir alamat, atau tekan Admin di kaki halaman publik (di HP lewat menu tombol tengah).' },
       { t: 'Halaman admin tanpa kata sandi, apa aman?', j: 'Siapa pun bisa membuka dan mengotak-atik draf di perangkatnya sendiri, tetapi tidak bisa mengubah halaman publik atau data di GitHub tanpa token GitHub yang tersimpan di brankas berkunci PIN. Draf orang lain tidak pernah menyentuh data Anda.' },
       { t: 'Apa itu brankas?', j: 'Tempat penyimpanan terenkripsi PIN di peramban untuk token GitHub. Isinya tidak pernah dikirim ke mana pun dalam bentuk terbuka. Kunci API Gemini tidak di brankas: disimpan terpisah tanpa PIN agar Asisten bisa dipakai siapa pun dengan kunci pribadinya.' },
       { t: 'Di mana membuat brankas?', j: 'Di [[Terapkan]] (bagian Akses ke repo), atau di Pengaturan Asisten AI bagian Token GitHub (opsional). Keduanya brankas yang sama.' },
