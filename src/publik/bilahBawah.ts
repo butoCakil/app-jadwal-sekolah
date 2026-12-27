@@ -1,5 +1,5 @@
 // Navigasi bawah untuk HP (lebar < 640px): Semua, Jadwal (pilih Kelas/Guru/Ruang), tombol tengah (cari + menu lain),
-// Kalender, dan Bagikan. Di layar lebar bilah tab dan tombol di kepala halaman tetap dipakai. Tanpa DOM sehingga bisa diuji.
+// Kalender, dan Bagikan (selalu jadwal; kalender dibagikan dari halaman Kalender). Di layar lebar bilah tab dan tombol di kepala halaman tetap dipakai. Tanpa DOM sehingga bisa diuji.
 
 import { esc } from '../ui/util';
 import { CONTOH_TANYA } from './tanya';
@@ -29,8 +29,6 @@ const IKON = {
   guru: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>',
   ruang: '<path d="M5 21V4h11v17M3 21h18M12.5 12.5h.01"/>',
   cari: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-  denah: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',
-  jam: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   panduan: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/>',
   pasang: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/>',
   api: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
@@ -51,7 +49,7 @@ function bilah(k: KeadaanBilah): string {
     ${tombolBilah(`data-aksi="menuJadwal" aria-haspopup="true" aria-expanded="${k.menu === 'jadwal'}"`, IKON.jadwal, 'Jadwal', jadwal || k.menu === 'jadwal')}
     ${tengah}
     ${tombolBilah(`data-aksi="tab" data-tab="kalender" aria-current="${k.tab === 'kalender'}"`, IKON.kalender, 'Kalender', k.tab === 'kalender')}
-    ${tombolBilah(`data-aksi="${k.tab === 'kalender' ? 'kaldikBuka' : 'cetakBuka'}" aria-haspopup="dialog" aria-label="${k.tab === 'kalender' ? 'Bagikan atau unduh kalender' : 'Cetak atau bagikan jadwal'}"`, IKON.bagikan, 'Bagikan', false)}
+    ${tombolBilah(`data-aksi="cetakBuka" aria-haspopup="dialog" aria-label="Cetak atau bagikan jadwal"`, IKON.bagikan, 'Bagikan', false)}
   </nav>`;
 }
 
@@ -63,17 +61,18 @@ function menuJadwal(k: KeadaanBilah): string {
 }
 
 function menuLain(k: KeadaanBilah): string {
-  const KOTAK = 'flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-xl border border-garis bg-white px-1 py-3 text-xs font-semibold text-tinta';
-  const kotak = (atribut: string, gambar: string, label: string) => `<button type="button" ${atribut} class="${KOTAK}"><span class="text-navy-600">${ikon(gambar)}</span>${label}</button>`;
+  const KOTAK = 'flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg border border-garis bg-white px-1 py-2 text-[11px] font-semibold text-tinta';
+  const kotak = (atribut: string, gambar: string, label: string) => `<button type="button" ${atribut} class="${KOTAK}"><span class="text-navy-600">${ikon(gambar, 18)}</span>${label}</button>`;
   const pergi = (ke: string, gambar: string, label: string) => kotak(`data-aksi="pergi" data-ke="${ke}"`, gambar, label);
-  const kategori = (judul: string, isi: string) => `<div class="min-w-0"><div class="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-abu">${judul}</div><div class="flex gap-2">${isi}</div></div>`;
+  const kategori = (judul: string, isi: string, lebar: number) => `<div class="min-w-0" style="flex:${lebar}"><div class="mb-1 text-[10px] font-bold uppercase tracking-wide text-abu">${judul}</div><div class="flex gap-1.5">${isi}</div></div>`;
   return `<div id="menuBawah" class="sm:hidden"><button type="button" data-aksi="menuTutup" class="fixed inset-0 z-40 cursor-default bg-black/40" aria-label="Tutup"></button>
     <div class="pk-lembar fixed inset-x-0 bottom-0 z-[45] max-h-[88vh] space-y-3 overflow-y-auto rounded-t-2xl bg-white px-3.5 pt-3 shadow-2xl" role="dialog" aria-modal="true" aria-label="Cari dan menu lainnya">
-      <div class="flex items-center gap-2"><form data-cari-bawah class="flex min-w-0 flex-1 gap-2"><input id="cariBawah" type="search" autocomplete="off" enterkeyhint="search" placeholder="Cari kelas, guru, ruang, atau tanya…" class="pk-isian min-w-0 flex-1 py-2.5" aria-label="Cari atau tanya jadwal"><button type="submit" class="pk-nav" aria-label="Cari">${ikon(IKON.cari, 18)}</button></form><button type="button" data-aksi="menuTutup" class="h-8 w-8 shrink-0 rounded-full bg-slate-100 text-slate-600" aria-label="Tutup">✕</button></div>
+      <div class="flex items-center gap-2"><button type="button" data-aksi="tanyaBuka" class="pk-isian flex min-w-0 flex-1 items-center gap-2 py-2.5 text-left !font-medium !text-abu">${ikon(IKON.cari, 16)}<span class="truncate">Cari kelas, guru, ruang, atau tanya…</span></button><button type="button" data-aksi="menuTutup" class="h-8 w-8 shrink-0 rounded-full bg-slate-100 text-slate-600" aria-label="Tutup">✕</button></div>
       <div class="flex flex-wrap gap-1.5">${CONTOH_TANYA.slice(0, 4).map((c) => `<button type="button" data-aksi="tanyaContoh" data-teks="${esc(c)}" class="rounded-full border border-garis bg-white px-2.5 py-1 text-[11px] font-medium text-tinta">${esc(c)}</button>`).join('')}</div>
-      ${kategori('Sekolah', kotak('data-aksi="denahBuka"', IKON.denah, 'Denah') + kotak('data-aksi="skemaBuka"', IKON.jam, 'Skema jam'))}
-      ${kategori('Bantuan', pergi('#/panduan', IKON.panduan, 'Panduan') + (k.pasang ? kotak('data-aksi="pasang"', IKON.pasang, 'Pasang aplikasi') : ''))}
-      ${kategori('Lanjutan', pergi('./api/', IKON.api, 'API') + pergi('#/admin', IKON.admin, 'Admin'))}
+      <div class="flex gap-3">
+        ${kategori('Bantuan', pergi('#/panduan', IKON.panduan, 'Panduan') + (k.pasang ? kotak('data-aksi="pasang"', IKON.pasang, 'Pasang') : ''), k.pasang ? 2 : 1)}
+        ${kategori('Lanjutan', pergi('./api/', IKON.api, 'API') + pergi('#/admin', IKON.admin, 'Admin'), 2)}
+      </div>
       <div class="text-center text-[11px] leading-relaxed text-abu">${k.diperbarui ? `Jadwal diperbarui ${esc(k.diperbarui)} WIB · ` : ''}Versi ${esc(k.versi)}<br>TIM Kurikulum SMK Negeri Bansari</div>
     </div></div>`;
 }

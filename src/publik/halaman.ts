@@ -36,6 +36,7 @@ import { ambilKaldik, kaldikTahun, tahunAjaranProyek } from '../model/kaldik';
 import { daftarGuruPemilih, guruTerpakai, htmlPemilih, htmlPemilihKelasCetak, ubahKelompokKelas, type KeadaanPemilih } from './pemilih';
 import { denganIkon } from '../ui/ikon';
 import { pasangRiwayatLapis } from './riwayatLapis';
+import { pasangPapanKetik } from './papanKetik';
 import { IKON_BAGIKAN_BILAH, bilahBawahHtml, type MenuBawah } from './bilahBawah';
 import { JEDA_HARI_SAMBUTAN, bacaSambutan, daftarGuru, htmlSambutan, perluSambutan, simpanSambutan, type KeadaanSambutan, type Peran } from './sambutan';
 import { cadanganDenah, denahEfektif } from '../model/denah';
@@ -803,11 +804,11 @@ export function htmlIsiTanya(hasil: HasilTanya | null, p?: Proyek): string {
 }
 
 export function htmlTanya(teks: string, hasil: HasilTanya | null): string {
-  return `<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" data-tanya-latar>
+  return `<div class="pk-jendela pk-tanya fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" data-tanya-latar>
     <div class="flex max-h-[88vh] w-full max-w-xl flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" role="dialog" aria-label="Tanya jadwal">
       <div class="flex items-center gap-2 border-b border-garis px-4 py-3"><h2 class="flex-1 text-base font-bold text-tinta">Tanya jadwal</h2><button type="button" data-tanya-tutup class="pk-btn !h-8 !px-3 text-xs">${denganIkon('tutup', 'Tutup', 13)}</button></div>
       <form data-tanya-form class="flex gap-2 px-4 pt-3"><input id="tanyaIsi" type="search" autocomplete="off" value="${esc(teks)}" placeholder="mis. jadwal XI TE 2 besok" class="pk-isian min-w-0 flex-1 py-2.5" aria-label="Pertanyaan"><button type="submit" class="pk-btn !bg-navy-700 !text-white">Cari</button></form>
-      <div class="overflow-y-auto px-4 py-3" id="tanyaHasil">${htmlIsiTanya(hasil)}</div></div></div>`;
+      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3" id="tanyaHasil">${htmlIsiTanya(hasil)}</div></div></div>`;
 }
 
 // ------------------------------------------------------------------ halaman
@@ -850,10 +851,8 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
   const kembaliPekan = pekanLain ? `<button data-aksi="hariIni" class="inline-flex min-h-10 max-w-full items-stretch overflow-hidden rounded-full border border-garis bg-white text-xs font-semibold text-navy-700 shadow-sm"><span class="flex min-w-0 items-center py-1 pl-3 pr-2.5">${esc(rentangPekan)}</span><span class="flex shrink-0 items-center rounded-full bg-kuning px-3 font-bold text-navy-900">${denganIkon('pekanIni', 'Kembali ke pekan ini', 14)}</span></button>` : '';
   // tab Kalender: tombol bagikan menempati tempat ikon tanggal (kalender punya pemilih bulan sendiri)
   const tombolBagi = `<button data-aksi="kaldikBuka" class="${IKON_NAV} text-white/75" aria-haspopup="dialog" aria-label="Unduh atau bagikan kalender pendidikan" title="Unduh atau bagikan kalender pendidikan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.7l7.2-4.4M8.4 13.3l7.2 4.4"/></svg></button>`;
-  // HP: tab dipindah ke bilah bawah; di kepala halaman tinggal pilih pekan dan bintang
-  // ringkas agar muat di HP kecil: bulan cukup sekali (bulan hari terakhir), mis. "28–1 Jan"
-  const labelPekan = `${Number(senin.slice(8))}–${tglPendek(tambahHari(senin, n - 1))}`;
-  const pekanHp = `<label class="relative inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-white/30 bg-white/5 px-2.5 text-[13px] font-semibold tabular-nums max-[379px]:px-2 max-[379px]:text-xs ${pekanLain ? 'text-kuning' : 'text-white'}" title="Pilih pekan atau tanggal lain"><span class="inline-flex max-[379px]:hidden">${IKON_TGL}</span><span>${esc(labelPekan)}</span><span aria-hidden="true" class="max-[339px]:hidden">▾</span><input id="tglHp" type="date" value="${k.tanggal}" class="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Pilih pekan"></label>`;
+  // HP: tab dipindah ke bilah bawah; di kepala halaman tinggal ikon pilih pekan dan bintang
+  const pekanHp = `<label class="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-white/30 ${pekanLain ? 'bg-white/15 text-kuning' : 'bg-white/5 text-white'}" title="Lihat pekan atau tanggal lain">${IKON_TGL}<input id="tglHp" type="date" value="${k.tanggal}" class="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Pilih tanggal"></label>`;
   const bintangHp = tombolBintang.replace(IKON_NAV, `${IKON_NAV} !h-10 !w-10 border border-white/30 bg-white/5`);
   const kepalaHp = `<div class="flex shrink-0 items-center gap-1.5 sm:hidden">${kalender ? '' : pekanHp}${bintangHp}</div>`;
   const navTab = `<nav class="hidden bg-navy-800 sm:block"><div class="mx-auto flex ${LEBAR_ISI} items-center px-2 sm:px-6"><div class="flex min-w-0 flex-1 overflow-x-auto" role="tablist" aria-label="Tampilan jadwal">${segTab('semua', 'Semua')}${segTab('rombel', 'Kelas')}${segTab('guru', 'Guru')}${segTab('ruang', 'Ruang')}${segTab('kalender', 'Kalender')}</div><div class="flex shrink-0 items-center gap-0.5 pl-1">${kalender ? tombolBagi : tombolKal}${tombolBintang}</div></div></nav>`;
@@ -873,7 +872,7 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
   // pekan tanpa jadwal: kartu ringkas menggantikan tabel kosong (berlaku juga untuk tabel semua)
   const sasaranPekan = { mode: semua ? (kEf.baris as ModeP) : mode, id: semua ? '*' : k.id };
   const kosong = !kalender && pekanKosong(p, k.tanggal, sasaranPekan);
-  const bagiKaldikHp = `<button type="button" data-aksi="kaldikBuka" class="pk-btn !border-navy-700 !text-navy-700 sm:hidden" aria-haspopup="dialog" aria-label="Unduh atau bagikan kalender pendidikan">${IKON_BAGIKAN_BILAH}Bagikan</button>`;
+  const bagiKaldikHp = `<button type="button" data-aksi="kaldikBuka" class="pk-btn !border-navy-700 !text-navy-700 sm:hidden" aria-haspopup="dialog" aria-label="Unduh atau bagikan kalender pendidikan">${IKON_BAGIKAN_BILAH}Bagikan kalender</button>`;
   const isi = kosong ? kartuPekanKosong(p, k.tanggal, sasaranPekan) : kalender ? gambarKalender(p, k.bulan ?? (k.kalTgl ?? k.tanggal).slice(0, 7), k.kalTgl ?? k.tanggal, hariIni, !!k.kalTahun, bagiKaldikHp) : semua ? tabelSemua(p, kEf, hariIni, lebar) : k.tata === 'hari' ? (k.semuaHari ? tabelHariBaris(p, k, hariIni) : tampilanHari(p, k, hariIni)) : tabelPekan(p, k, hariIni);
   const kodeRuangDipilih = p.master.ruang.find((r) => r.id === k.id)?.kode;
   // denah: selalu terlipat di bawah pada tab satu kelas/guru/ruang; tabel semua menempelkannya sendiri, kecuali saat pekan kosong
@@ -906,7 +905,7 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
   const petunjukIos = `<div class="mb-3 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm text-blue-900" role="note"><div class="flex-1"><b>Pasang di iPhone/iPad:</b> buka halaman ini di Safari, ketuk ikon <b>Bagikan</b> (kotak dengan panah ke atas), lalu pilih <b>Tambahkan ke Layar Utama</b>.</div><button data-aksi="pasangTutup" class="pk-btn !h-8 !px-2.5 text-xs">Tutup</button></div>`;
   const tombolKepala = 'inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/30 bg-white/5 px-3 text-[13px] font-semibold text-white hover:bg-white/15';
   return `<header class="border-b-[3px] border-navy-600 bg-navy-900 text-white">
-      <div class="mx-auto flex ${LEBAR_ISI} items-center gap-3 px-4 py-3 max-[379px]:gap-2 max-[379px]:px-3 sm:px-6">
+      <div class="mx-auto flex ${LEBAR_ISI} items-center gap-3 px-4 py-3 sm:px-6">
         ${logoHtml(ident, 'publik')}
         <div class="min-w-0 flex-1"><div class="truncate text-[10px] font-bold tracking-[0.14em] text-kuning">${namaSekolahKapital(ident)}</div><div class="truncate text-base font-bold leading-tight tracking-tight sm:text-lg">${esc(ident.aplikasi)}</div></div>
         ${k.pasang ? `<button data-aksi="pasang" class="${tombolKepala} max-sm:!hidden" aria-label="Pasang aplikasi" title="Pasang aplikasi di perangkat ini">${IKON_PASANG}<span class="hidden sm:inline">Pasang</span></button>` : ''}
@@ -1101,7 +1100,8 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
   const jalankanTanya = (teks: string) => {
     tanyaTeks = teks;
     tanyaHasil = teks.trim() ? tanya(p, teks, kiniJakarta()) : null;
-    gambarTanya(true);
+    // di HP papan ketik ditutup setelah mencari, agar hasilnya langsung terlihat penuh
+    gambarTanya(!window.matchMedia('(max-width: 639px)').matches);
   };
   lapisTanya.addEventListener('click', (e) => {
     const el = e.target as HTMLElement;
@@ -1337,15 +1337,6 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
       history.back();
     } else location.assign(ke);
   };
-  // isian cari di menu tengah diteruskan ke Tanya jadwal
-  akar.addEventListener('submit', (e) => {
-    if (!(e.target as HTMLElement).hasAttribute('data-cari-bawah')) return;
-    e.preventDefault();
-    const teks = (document.getElementById('cariBawah') as HTMLInputElement | null)?.value ?? '';
-    if (!teks.trim()) return;
-    tutupMenu();
-    jalankanTanya(teks);
-  });
   akar.addEventListener('click', (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-aksi]');
     if (!el) return;
@@ -1671,6 +1662,7 @@ export async function mulaiPublik(akar: HTMLElement, ambil: typeof fetch = fetch
     const kini = new Date();
     el.innerHTML = htmlSekarang(p, k.tab, k.id, isoLokal(kini), kini.getHours() * 60 + kini.getMinutes());
   }, 30_000);
+  pasangPapanKetik();
   saatPasangBerubah(gambar);
   gambar();
   if (!pratinjau && perluSambutan(bacaSambutan(), !!bacaAwal(), hariIni)) bukaSambutan(true);

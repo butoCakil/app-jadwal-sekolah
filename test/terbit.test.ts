@@ -336,7 +336,7 @@ describe('halaman publik', () => {
     }
   });
 
-  it('cetak: satu tombol ikon membuka dialog; tab Kalender tidak punya tombol; tombol cetak lama sudah tiada', async () => {
+  it('cetak: satu tombol ikon membuka dialog; di tab Kalender hanya bilah bawah HP; tombol cetak lama sudah tiada', async () => {
     const { gambarHalaman } = await import('../src/publik/halaman');
     for (const tab of ['semua', 'rombel', 'guru', 'ruang'] as const) {
       const html = gambarHalaman(t, { ...K, tab, id: daftarEntitasP(p, tab === 'semua' ? 'rombel' : tab)[0]!.id }, '2026-11-10');
@@ -347,7 +347,8 @@ describe('halaman publik', () => {
       expect(html).not.toContain('data-aksi="cetakRekap"');
       expect(html).not.toContain('Cetak A4');
     }
-    expect(gambarHalaman(t, { ...K, tab: 'kalender' }, '2026-11-10')).not.toContain('cetakBuka');
+    // di Kalender kepala halaman (layar lebar) tidak punya tombol cetak; bilah bawah HP tetap membagikan jadwal
+    expect((gambarHalaman(t, { ...K, tab: 'kalender' }, '2026-11-10').match(/data-aksi="cetakBuka"/g) ?? []).length).toBe(1);
   });
 
   it('dialog cetak: Semua/Kelas/Guru/Ruang di dalam dialog; kelas semua, per tingkat/jurusan, satu per satu; tampilan, kertas, lampiran', async () => {

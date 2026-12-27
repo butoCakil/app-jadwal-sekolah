@@ -47,6 +47,12 @@ body {
 }
 
 /* Komponen halaman publik */
+/* jendela berisi isian: naik ke atas papan ketik HP (variabel dari papanKetik.ts) */
+.pk-jendela { top: var(--geser, 0px); bottom: var(--papan, 0px); }
+.pk-jendela > [role='dialog'] { max-height: min(88vh, var(--tampak, 88vh)); }
+@media (max-width: 639px) {
+  .pk-tanya > [role='dialog'] { height: 100%; max-height: none; border-radius: 0; }
+}
 /* bilah bawah HP: menyisakan ruang untuk garis beranda iPhone */
 .pk-bawah { padding-bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px)); }
 .pk-atas-bilah { bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px)); }

@@ -79,7 +79,7 @@ export function htmlPemilih(p: Proyek, s: KeadaanPemilih, idAktif: string): stri
   if (s.mode !== 'guru' && !s.untuk) {
     isi = `<button type="button" data-pemilih-id="*" aria-pressed="${idAktif === '*'}" class="mb-3 flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${idAktif === '*' ? 'border-navy-700 bg-navy-700 text-white shadow' : 'border-slate-200 bg-white text-tinta hover:border-navy-600 hover:bg-blue-50'}"><span class="flex-1"><span class="block text-sm font-bold">Semua ${NAMA[s.mode]}</span><span class="block text-[11px] font-normal ${idAktif === '*' ? 'text-white/85' : 'text-abu'}">Tabel semua ${NAMA[s.mode]} dan semua hari pekan ini</span></span><span aria-hidden="true" class="text-lg">›</span></button>${isi}`;
   }
-  return `<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" data-pemilih-latar>
+  return `<div class="pk-jendela fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" data-pemilih-latar>
     <div class="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" role="dialog" aria-modal="true" aria-label="Pilih ${NAMA[s.mode]}">
       <div class="flex items-center gap-2 border-b border-garis px-4 py-3"><h2 class="flex-1 text-base font-bold text-tinta">Pilih ${NAMA[s.mode]}</h2><button type="button" data-pemilih-tutup class="h-8 w-8 rounded-full bg-slate-100 text-slate-600" aria-label="Tutup">✕</button></div>
       <div class="overflow-y-auto px-4 py-3">${isi}</div></div></div>`;

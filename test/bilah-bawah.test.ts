@@ -11,11 +11,12 @@ describe('bilah bawah HP', () => {
     for (const teks of ['>Semua<', '>Jadwal<', '>Kalender<', '>Bagikan<', 'data-aksi="menuLain"']) expect(h.replace(/<\/span>(\w+)<\/button>/g, '>$1<')).toContain(teks);
   });
 
-  it('Bagikan membuka Cetak; di Kalender membuka unduh kalender', () => {
-    expect(bilahBawahHtml(K)).toContain('data-aksi="cetakBuka"');
-    const kal = bilahBawahHtml({ ...K, tab: 'kalender' });
-    expect(kal).toContain('data-aksi="kaldikBuka"');
-    expect(kal).not.toContain('data-aksi="cetakBuka"');
+  it('Bagikan selalu membagikan jadwal, juga di halaman Kalender', () => {
+    for (const tab of ['semua', 'rombel', 'kalender'] as const) {
+      const h = bilahBawahHtml({ ...K, tab });
+      expect(h).toContain('data-aksi="cetakBuka"');
+      expect(h).not.toContain('kaldikBuka');
+    }
   });
 
   it('Jadwal menawarkan Kelas, Guru, Ruang', () => {
@@ -23,11 +24,12 @@ describe('bilah bawah HP', () => {
     for (const t of ['rombel', 'guru', 'ruang']) expect(h).toContain(`data-tab="${t}"`);
   });
 
-  it('menu tengah: cari di atas, lalu kotak per kategori; Pasang hanya bila tersedia', () => {
+  it('menu tengah: cari di atas, lalu Bantuan dan Lanjutan; Pasang hanya bila tersedia', () => {
     const h = bilahBawahHtml({ ...K, menu: 'lain' });
-    expect(h.indexOf('id="cariBawah"')).toBeLessThan(h.indexOf('>Sekolah<'));
-    for (const t of ['>Bantuan<', '>Lanjutan<', 'data-aksi="denahBuka"', 'data-aksi="skemaBuka"', 'data-ke="#/panduan"', 'data-ke="./api/"', 'data-ke="#/admin"']) expect(h).toContain(t);
-    expect(h).not.toContain('data-aksi="pasang"');
+    expect(h.indexOf('data-aksi="tanyaBuka"')).toBeLessThan(h.indexOf('>Bantuan<'));
+    for (const t of ['>Lanjutan<', 'data-ke="#/panduan"', 'data-ke="./api/"', 'data-ke="#/admin"']) expect(h).toContain(t);
+    // denah dan skema jam sudah ada di halaman, tidak diulang di menu
+    for (const t of ['denahBuka', 'skemaBuka', '>Sekolah<', 'data-aksi="pasang"']) expect(h).not.toContain(t);
     expect(bilahBawahHtml({ ...K, menu: 'lain', pasang: true })).toContain('data-aksi="pasang"');
   });
 });
