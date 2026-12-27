@@ -208,7 +208,7 @@ Bila memilih Ikut pekan dan pekan itu tidak punya jadwal, jendela Cetak memberi 
     pembaca: 'umum',
     isi: `![Tombol Pasang](pg-pasang.jpg)
 
-- **Android**: ketuk **tombol tengah**, lalu **Pasang aplikasi** (di komputer: tombol **Pasang** di atas).
+- **Android**: ketuk **tombol tengah**, lalu **Pasang** (di komputer: tombol **Pasang** di atas).
 - **iPhone/iPad**: buka di Safari, **Bagikan**, lalu **Tambahkan ke Layar Utama**.
 - Jadwal yang pernah dibuka tetap tampil **tanpa sinyal**.`,
   },
@@ -695,7 +695,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Apa beda tampilan Bawaan dan Timetable?', j: 'Bawaan seperti di layar (hari ke samping). Timetable: hari ke bawah, kotak bergaris hitam.' },
       { t: 'Kelas yang sedang PKL ikut tercetak?', j: 'Tidak, kecuali **Sertakan kelas yang tidak belajar** dicentang.' },
       { t: 'Ikon printer tidak muncul.', j: 'Di HP ikon printer diganti tombol **Bagikan** di bilah bawah. Di komputer ikon itu tidak ada di tab Kalender; pindah ke tab lain.' },
-      { t: 'Bagaimana memasang aplikasi di ponsel?', j: 'Android: **tombol tengah**, lalu **Pasang aplikasi** (komputer: tombol **Pasang**). iPhone/iPad: buka di Safari, **Bagikan**, lalu **Tambahkan ke Layar Utama**.' },
+      { t: 'Bagaimana memasang aplikasi di ponsel?', j: 'Android: **tombol tengah**, lalu **Pasang** (komputer: tombol **Pasang**). iPhone/iPad: buka di Safari, **Bagikan**, lalu **Tambahkan ke Layar Utama**.' },
       { t: 'Bisakah dibuka tanpa sinyal?', j: 'Bisa, untuk jadwal terakhir yang pernah dibuka di perangkat itu.' },
     ],
   },
