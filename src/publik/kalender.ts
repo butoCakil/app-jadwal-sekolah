@@ -156,10 +156,10 @@ function tahunHtml(p: Proyek, bulan: string, hariIni: string, gab: ReturnType<ty
 }
 
 /** Kalender bulan `bulan` (YYYY-MM); `tgl` = tanggal yang dipilih. */
-export function gambarKalender(p: Proyek, bulan: string, tgl: string, hariIni: string, tahun = false): string {
+export function gambarKalender(p: Proyek, bulan: string, tgl: string, hariIni: string, tahun = false, aksiKanan = ''): string {
   const n = p.polaReguler.length;
   const gab = gabungkanKalender(p.kalender);
-  const seg = `<div class="pk-seg mb-3"><button data-aksi="kalMode" data-mode="bulan" aria-pressed="${!tahun}">Per bulan</button><button data-aksi="kalMode" data-mode="tahun" aria-pressed="${tahun}">Setahun</button></div>`;
+  const seg = `<div class="mb-3 flex items-center justify-between gap-2"><div class="pk-seg"><button data-aksi="kalMode" data-mode="bulan" aria-pressed="${!tahun}">Per bulan</button><button data-aksi="kalMode" data-mode="tahun" aria-pressed="${tahun}">Setahun</button></div>${aksiKanan}</div>`;
   if (tahun) return seg + tahunHtml(p, bulan, hariIni, gab, n);
   const [y, m] = bulan.split('-').map(Number) as [number, number];
   const awal = `${bulan}-01`;

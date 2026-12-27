@@ -45,24 +45,28 @@ export const BAB: BabPanduan[] = [
   {
     id: 'tombol',
     judul: 'Kenali tombolnya',
-    ringkas: 'Semua ada di bagian atas layar.',
+    ringkas: 'Di HP ada di bawah layar; pekan dan bintang di atas.',
     pembaca: 'umum',
-    isi: `![Bagian atas halaman](pg-menu.jpg)
+    isi: `![Bagian atas dan bilah bawah di HP](pg-menu.jpg)
 
-1. **Tab**: Semua, Kelas, Guru, Ruang, Kalender.
-2. **Kaca pembesar**: tanya jadwal.
-3. **Tanda tanya**: panduan ini.
-4. **Printer**: cetak, bagikan, atau unduh jadwal (PDF).
-5. **Kalender kecil**: lihat pekan lain. Tombol kuning **Kembali ke pekan ini** muncul selama Anda di pekan lain.
-6. **Bintang**: ganti tampilan awal.`,
+1. **Pilih pekan** (tanggal di atas): lihat pekan lain. Tombol kuning **Kembali ke pekan ini** muncul selama Anda di pekan lain.
+2. **Bintang**: ganti tampilan awal.
+3. **Semua**: tabel semua kelas.
+4. **Jadwal**: pilih **Kelas**, **Guru**, atau **Ruang**.
+5. **Tombol kuning di tengah**: cari atau tanya jadwal, lalu Denah, Skema jam, Panduan, dan lainnya.
+6. **Kalender** akademik.
+7. **Bagikan**: cetak, bagikan, atau unduh jadwal (PDF).
+- Di komputer atau layar lebar, pilihan yang sama ada di bagian atas: tab Semua, Kelas, Guru, Ruang, Kalender, lalu ikon cari, panduan, dan printer.`,
   },
   {
     id: 'kelas',
     judul: 'Jadwal satu kelas',
-    ringkas: 'Tab Kelas, lalu pilih.',
+    ringkas: 'Jadwal, lalu Kelas, lalu pilih.',
     pembaca: 'umum',
     isi: `![Pilihan di tab Kelas](pg-kelas.jpg)
 ![Tabel sepekan satu kelas](pg-tabel.jpg)
+
+- Di HP: tekan **Jadwal** di bilah bawah, lalu **Kelas** (begitu juga Guru dan Ruang).
 
 1. Sentuh **nama kelas** untuk ganti; panah ‹ › ke kelas sebelah.
 2. **Per hari** atau **Per pekan**.
@@ -131,19 +135,21 @@ export const BAB: BabPanduan[] = [
 
 ![Jendela bagikan kalender](pg-kaldik.jpg)
 
-- Tombol **bagikan** di samping bintang membuka jendela ini. Pilih **Aplikasi** (PDF satu lembar, A4 atau F4) atau **Asli** bila sekolah mengunggahnya, lalu **Lihat pratinjau**. **Bagikan** dan **Unduh** ada di pratinjau.
+- Tombol **Bagikan** (di HP: di kanan Per bulan / Setahun, atau di bilah bawah; di komputer: di samping bintang) membuka jendela ini. Pilih **Aplikasi** (PDF satu lembar, A4 atau F4) atau **Asli** bila sekolah mengunggahnya, lalu **Lihat pratinjau**. **Bagikan** dan **Unduh** ada di pratinjau.
 
 ![Kartu pada pekan libur](pg-libur.jpg)
 
 - Sepekan penuh tanpa jadwal tampil sebagai **kartu**: rentang libur dan peristiwanya.
-- Untuk jadwal pekan lain, pakai **kalender kecil** di samping bintang.`,
+- Untuk jadwal pekan lain, pakai **pilih pekan** di bagian atas jadwal.`,
   },
   {
     id: 'tanya',
     judul: 'Tanya langsung',
-    ringkas: 'Ketuk kaca pembesar, tulis pertanyaan.',
+    ringkas: 'Tombol tengah, tulis pertanyaan.',
     pembaca: 'umum',
     isi: `![Tanya jadwal](pg-tanya.jpg)
+
+- Di HP: tekan **tombol kuning di tengah** bilah bawah, ketik di kotak cari, atau sentuh contoh pertanyaan. Di komputer: ikon kaca pembesar.
 
 - Contoh: **Jadwal XI TE 2 besok**.
 - Contoh: **Guru yang kosong jam ke-3**.
@@ -175,9 +181,11 @@ export const BAB: BabPanduan[] = [
   {
     id: 'cetak',
     judul: 'Cetak dan bagikan jadwal',
-    ringkas: 'Ikon printer, pratinjau, lalu Bagikan atau Unduh.',
+    ringkas: 'Tombol Bagikan, pratinjau, lalu Bagikan atau Unduh.',
     pembaca: 'umum',
     isi: `![Jendela Cetak](pg-cetak.jpg)
+
+- Buka lewat **Bagikan** di bilah bawah (HP) atau ikon printer (komputer).
 
 - Pilih **Semua, Kelas, Guru,** atau **Ruang**, lalu tampilan, kertas, dan skema.
 - Tekan **Buat pratinjau PDF**. Tidak ada yang langsung terunduh.
@@ -200,7 +208,7 @@ Bila memilih Ikut pekan dan pekan itu tidak punya jadwal, jendela Cetak memberi 
     pembaca: 'umum',
     isi: `![Tombol Pasang](pg-pasang.jpg)
 
-- **Android**: ketuk tombol **Pasang** di atas.
+- **Android**: ketuk **tombol tengah**, lalu **Pasang aplikasi** (di komputer: tombol **Pasang** di atas).
 - **iPhone/iPad**: buka di Safari, **Bagikan**, lalu **Tambahkan ke Layar Utama**.
 - Jadwal yang pernah dibuka tetap tampil **tanpa sinyal**.`,
   },
@@ -615,7 +623,7 @@ Aturan impor: PKL = beban non-tatap-muka (masuk beban guru, tidak menempati jam)
 
 **Ekspor Excel** (tombol Ekspor › Excel di kepala admin): jadwal pekan acuan dengan lembar Kelas, Guru, Ruang, Daftar, Beban guru, dan Kode.
 
-**PDF** dibuat dari halaman publik (ikon printer), sehingga yang dicetak selalu versi terbit.`,
+**PDF** dibuat dari halaman publik (tombol Bagikan di HP, ikon printer di komputer), sehingga yang dicetak selalu versi terbit.`,
   },
 ];
 
@@ -641,12 +649,12 @@ export const KATEGORI: KategoriTanya[] = [
     pembaca: 'umum',
     butir: [
       { t: 'Bagaimana melihat jadwal kelas saya?', j: 'Tab **Kelas**, lalu pilih kelas Anda.' },
-      { t: 'Bagaimana agar kelas saya langsung tampil?', j: 'Sentuh bintang **☆** di bilah tab, lalu pilih peran dan kelas. Sentuh bintang **★** untuk melepasnya (ada konfirmasi). Tab **Kalender** juga bisa dibintangi. Tersimpan di perangkat itu saja.' },
+      { t: 'Bagaimana agar kelas saya langsung tampil?', j: 'Sentuh bintang **☆** di bagian atas, lalu pilih peran dan kelas. Sentuh bintang **★** untuk melepasnya (ada konfirmasi). Tab **Kalender** juga bisa dibintangi. Tersimpan di perangkat itu saja.' },
       { t: 'Jendela "Selamat datang" muncul terus.', j: 'Pilih peran Anda. **Nanti saja** hanya menunda sampai besok.' },
       { t: 'Saya bukan siswa atau guru. Pilih apa?', j: '**Lainnya**: semua kelas, semua guru, semua ruang, atau satu ruang.' },
       { t: 'Bagaimana melihat jadwal guru tertentu?', j: 'Tab **Guru**, ketik nama atau kodenya.' },
-      { t: 'Ruang mana yang kosong?', j: 'Ketuk kaca pembesar lalu tulis "ruang yang kosong jam ke-3", atau lihat tab **Ruang**.' },
-      { t: 'Bagaimana melihat pekan atau tanggal lain?', j: 'Sentuh **kalender kecil** di bilah tab, lalu pilih tanggal. Tombol kuning **Kembali ke pekan ini** muncul selama Anda di pekan lain.' },
+      { t: 'Ruang mana yang kosong?', j: 'Buka pencarian (tombol tengah di HP, kaca pembesar di komputer) lalu tulis "ruang yang kosong jam ke-3", atau lihat **Ruang**.' },
+      { t: 'Bagaimana melihat pekan atau tanggal lain?', j: 'Sentuh **pilih pekan** (tanggal di bagian atas; di komputer ikon kalender kecil), lalu pilih tanggal. Tombol kuning **Kembali ke pekan ini** muncul selama Anda di pekan lain.' },
       { t: 'Kenapa kelas saya berlabel PKL, UKK, atau ASAS?', j: 'Pada hari itu kelas tersebut tidak belajar seperti biasa di sekolah.' },
       { t: 'Apa arti kartu libur?', j: '**Hari ini libur** = semua libur. Di halaman kelas juga tampil libur khusus tingkat, misalnya libur semester.' },
       { t: 'Kenapa suatu hari tidak ada jadwal?', j: 'Hari itu libur atau di luar semester. Keterangannya tertulis pada tabel. Bila sepekan penuh tidak ada jadwal, tabel diganti kartu keterangan dengan tombol **Lihat jadwal pekan itu** menuju pekan berjadwal terdekat.' },
@@ -659,13 +667,13 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Di mana letak ruangan?', j: 'Lihat **denah sekolah** di bawah jadwal, lalu sentuh untuk memperbesar.' },
       { t: 'Bagaimana melihat jam masuk dan istirahat?', j: 'Sentuh poster skema jam di atas tabel, atau tombol **Perbesar**.' },
       { t: 'Bagaimana melihat kalender akademik?', j: 'Tab **Kalender**, per bulan atau setahun. Sentuh tanggal untuk rincian.' },
-      { t: 'Bisakah mengunduh kalender pendidikan?', j: 'Bisa. Buka tab **Kalender**, sentuh tombol **bagikan** di samping bintang, pilih versi **Aplikasi** (kertas A4 atau F4) atau **Asli** (bila sekolah sudah mengunggahnya), lalu **Lihat pratinjau**. Dari pratinjau bisa dibagikan atau diunduh.' },
+      { t: 'Bisakah mengunduh kalender pendidikan?', j: 'Bisa. Buka tab **Kalender**, sentuh tombol **Bagikan**, pilih versi **Aplikasi** (kertas A4 atau F4) atau **Asli** (bila sekolah sudah mengunggahnya), lalu **Lihat pratinjau**. Dari pratinjau bisa dibagikan atau diunduh.' },
       { t: 'Bisakah tautan jadwal dibagikan?', j: 'Bisa. Salin alamat di peramban; alamatnya mengikuti kelas, guru, atau ruang yang dibuka.' },
     ],
   },
   {
     id: 'publik-tanya',
-    judul: 'Tanya jadwal (kaca pembesar)',
+    judul: 'Tanya jadwal (cari)',
     pembaca: 'umum',
     butir: [
       { t: 'Apa saja yang bisa ditanyakan?', j: 'Jadwal kelas, guru, atau ruang; siapa atau ruang mana yang kosong; kegiatan dan libur. Contoh: "Jadwal XI TE 2 hari ini", "Ruang G3 besok jam 08.00", "Kapan UKK?".' },
@@ -678,16 +686,16 @@ export const KATEGORI: KategoriTanya[] = [
     judul: 'Cetak dan pasang',
     pembaca: 'umum',
     butir: [
-      { t: 'Bagaimana mengirim jadwal satu kelas ke grup?', j: 'Buka tab Kelas, pilih kelasnya, lalu tekan **Bagikan jadwal** di bawah tabel. Penerima tautan langsung melihat jadwal kelas itu pada pekan berjalan.' },
+      { t: 'Bagaimana mengirim jadwal satu kelas ke grup?', j: 'Buka **Kelas** (di HP lewat tombol **Jadwal**), pilih kelasnya, lalu tekan **Bagikan jadwal** di bawah tabel. Penerima tautan langsung melihat jadwal kelas itu pada pekan berjalan.' },
       { t: 'Bagaimana mengganti atau menghapus bintang?', j: 'Tekan bintang yang kosong: ada tombol **Pilih halaman ini**, atau pilih halaman lain di bawahnya. Tekan bintang yang menyala untuk menghapusnya; aplikasi meminta konfirmasi dulu.' },
-      { t: 'Apa arti kotak Sekarang dan Berikutnya?', j: 'Kotak itu hanya muncul di halaman yang Anda **bintangi** (satu kelas atau satu guru): pelajaran yang sedang berjalan dan yang sesudahnya, menurut jam HP Anda. Tekan bintang di kanan baris tab untuk memilihnya.' },
-      { t: 'Bagaimana mengirim PDF jadwal ke WhatsApp?', j: 'Ikon printer, atur pilihan, **Buat pratinjau PDF**, lalu **Bagikan** di bawah pratinjau dan pilih WhatsApp. Tombol **Bagikan jadwal** di bawah tabel kelas mengirim tautan, bukan PDF.' },
+      { t: 'Apa arti kotak Sekarang dan Berikutnya?', j: 'Kotak itu hanya muncul di halaman yang Anda **bintangi** (satu kelas atau satu guru): pelajaran yang sedang berjalan dan yang sesudahnya, menurut jam HP Anda. Tekan bintang di bagian atas untuk memilihnya.' },
+      { t: 'Bagaimana mengirim PDF jadwal ke WhatsApp?', j: 'Tekan **Bagikan** (HP) atau ikon printer (komputer), atur pilihan, **Buat pratinjau PDF**, lalu **Bagikan** di bawah pratinjau dan pilih WhatsApp. Tombol **Bagikan jadwal** di bawah tabel kelas mengirim tautan, bukan PDF.' },
       { t: 'Kenapa tidak langsung terunduh?', j: 'Supaya bisa diperiksa dulu. Dari pratinjau tekan **Bagikan** atau **Unduh**.' },
-      { t: 'Bagaimana mencetak jadwal?', j: 'Ikon printer, pilih Semua, Kelas, Guru, atau Ruang, pilih tampilan dan kertas, lalu **Buat pratinjau PDF**. Bagikan dan Unduh ada di pratinjau.' },
+      { t: 'Bagaimana mencetak jadwal?', j: 'Tekan **Bagikan** (HP) atau ikon printer (komputer), pilih Semua, Kelas, Guru, atau Ruang, pilih tampilan dan kertas, lalu **Buat pratinjau PDF**. Bagikan dan Unduh ada di pratinjau.' },
       { t: 'Apa beda tampilan Bawaan dan Timetable?', j: 'Bawaan seperti di layar (hari ke samping). Timetable: hari ke bawah, kotak bergaris hitam.' },
       { t: 'Kelas yang sedang PKL ikut tercetak?', j: 'Tidak, kecuali **Sertakan kelas yang tidak belajar** dicentang.' },
-      { t: 'Ikon printer tidak muncul.', j: 'Ikon itu tidak ada di tab Kalender. Pindah ke tab lain.' },
-      { t: 'Bagaimana memasang aplikasi di ponsel?', j: 'Android: tombol **Pasang**. iPhone/iPad: buka di Safari, **Bagikan**, lalu **Tambahkan ke Layar Utama**.' },
+      { t: 'Ikon printer tidak muncul.', j: 'Di HP ikon printer diganti tombol **Bagikan** di bilah bawah. Di komputer ikon itu tidak ada di tab Kalender; pindah ke tab lain.' },
+      { t: 'Bagaimana memasang aplikasi di ponsel?', j: 'Android: **tombol tengah**, lalu **Pasang aplikasi** (komputer: tombol **Pasang**). iPhone/iPad: buka di Safari, **Bagikan**, lalu **Tambahkan ke Layar Utama**.' },
       { t: 'Bisakah dibuka tanpa sinyal?', j: 'Bisa, untuk jadwal terakhir yang pernah dibuka di perangkat itu.' },
     ],
   },

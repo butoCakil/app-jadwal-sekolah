@@ -130,7 +130,7 @@ export function htmlSambutan(p: Proyek, s: KeadaanSambutan, otomatis: boolean): 
   const tunda = JEDA_HARI_SAMBUTAN === 1 ? 'besok' : `${JEDA_HARI_SAMBUTAN} hari lagi`;
   const kaki = `<div class="border-t border-garis px-4 py-3">
       <div class="flex items-center gap-3"><button type="button" data-sambut="${s.ini ? 'batal' : 'nanti'}" class="pk-btn !h-9 !px-4 text-sm">${s.ini ? 'Batal' : 'Nanti saja'}</button></div>
-      <p class="mt-2 text-[11px] leading-snug text-abu">${otomatis ? `Bila dilewati, pengingat ini muncul lagi ${tunda}. ` : ''}Bisa diubah kapan saja lewat ikon bintang <b>☆</b> di bilah tab.</p></div>`;
+      <p class="mt-2 text-[11px] leading-snug text-abu">${otomatis ? `Bila dilewati, pengingat ini muncul lagi ${tunda}. ` : ''}Bisa diubah kapan saja lewat ikon bintang <b>☆</b> di bagian atas halaman.</p></div>`;
   return `<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" data-sambut-latar>
     <div class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" role="dialog" aria-modal="true" aria-label="Pilih peran">
       <div class="flex items-center gap-2 border-b border-garis px-4 py-3">${kembali}<h2 class="flex-1 text-base font-bold text-tinta">${judul}</h2></div>

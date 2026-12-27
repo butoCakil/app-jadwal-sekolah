@@ -340,7 +340,8 @@ describe('halaman publik', () => {
     const { gambarHalaman } = await import('../src/publik/halaman');
     for (const tab of ['semua', 'rombel', 'guru', 'ruang'] as const) {
       const html = gambarHalaman(t, { ...K, tab, id: daftarEntitasP(p, tab === 'semua' ? 'rombel' : tab)[0]!.id }, '2026-11-10');
-      expect((html.match(/data-aksi="cetakBuka"/g) ?? []).length).toBe(1);
+      // satu di kepala halaman (layar lebar) dan satu di bilah bawah (HP)
+      expect((html.match(/data-aksi="cetakBuka"/g) ?? []).length).toBe(2);
       expect(html).toContain('id="dialogCetak"');
       expect(html).not.toContain('data-aksi="cetak"');
       expect(html).not.toContain('data-aksi="cetakRekap"');

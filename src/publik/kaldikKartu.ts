@@ -1,4 +1,4 @@
-// Tab Kalender publik: jendela unduh/bagikan kalender pendidikan (versi aplikasi dan asli), dibuka dari tombol Bagikan di bilah tab.
+// Tab Kalender publik: jendela unduh/bagikan kalender pendidikan (versi aplikasi dan asli), dibuka dari tombol Bagikan (bilah tab; di HP di halaman Kalender dan bilah bawah).
 
 import { kaldikTahun, tahunAjaranProyek } from '../model/kaldik';
 import type { Proyek } from '../model/tipe';
