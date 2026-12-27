@@ -13,6 +13,8 @@ import type { Konteks, Turunan } from './konteks';
 import { laporanRuang, type LaporanJenis } from '../mesin/laporanRuang';
 import { NAMA_HARI } from '../model/tipe';
 import { abaikanPrioritasEfektif, ruangKelasEfektif } from '../model/ruangKelas';
+import { statistikRuang } from '../mesin/statistikRuang';
+import { statistikRuangHtml } from './statistikRuang';
 import { adaAkses, denganPrioritas, kompilasiAkses } from '../model/akses';
 import { denganAturan } from '../model/aturanKegiatan';
 import { kategoriMapel } from '../model/kategoriMapel';
@@ -57,7 +59,8 @@ export function laporanRuangHtml(k: Konteks): string {
   const aktif = t.beban.filter((b) => !t.rombelTidakAktif.has(b.rombelId));
   const prio = adaAkses({ akses: k.p.akses }, t.semester, t.periode) ? kompilasiAkses({ master: k.p.master, akses: k.p.akses, beban: k.p.beban }, t.semester, t.periode).prioritas : {};
   // pekan penuh: hari libur tetap dihitung (skemaGrid), agar kebutuhan sepekan tidak dibandingkan dengan pekan terpotong
-  const r = laporanRuang(p, denganPrioritas(aktif, prio), t.slots, t.skemaGrid, t.aturan);
+  const bebanRuang = denganPrioritas(aktif, prio);
+  const r = laporanRuang(p, bebanRuang, t.slots, t.skemaGrid, t.aturan);
   const maks = Math.max(0, ...r.jamPerHari);
   const jpSepekan = r.jamPerHari.reduce((a, b) => a + b, 0);
   const adaLibur = t.skemaPerHari.some((s, i) => !s && !!t.skemaGrid[i]);
@@ -115,8 +118,8 @@ export function laporanRuangHtml(k: Konteks): string {
   return `<details class="mt-3 rounded-lg border border-slate-200 p-3 text-sm" data-laporan-ruang><summary class="cursor-pointer select-none font-semibold">Laporan ruang <span class="font-normal ${vonis.nada === 'aman' ? 'text-emerald-700' : vonis.nada === 'awas' ? 'text-amber-700' : 'text-red-700'}">· ${vonis.singkat}</span></summary>
     <div class="mt-2 rounded-lg border p-3 ${kotak[vonis.nada]}"><div class="font-bold">${vonis.judul}</div><div class="mt-0.5 text-xs">${vonis.ket}</div></div>
     <div class="mt-2">${baris}</div>${tanpa}
-    <details class="mt-1"><summary class="cursor-pointer select-none text-xs font-semibold text-slate-600">Rincian per jam (untuk pemeriksaan)</summary>
-      <div class="mt-1 text-xs text-slate-500">JP = jam pelajaran per pekan; sepekan penuh ada ${jpSepekan} jam per ruang.${adaLibur ? ' Pekan yang sedang dibuka ada hari libur, tetapi hitungan tetap memakai pekan penuh.' : ''} Angka pada peta = jumlah ruang terpakai pada hari dan jam itu; merah = semua ruang jenis itu terisi. Merah bukan masalah selama semua pelajaran sudah dapat ruang.</div>${rincian}</details></details>`;
+    <div class="mt-1 text-xs text-slate-500">JP = jam pelajaran per pekan; sepekan penuh ada ${jpSepekan} jam per ruang.${adaLibur ? ' Pekan yang sedang dibuka ada hari libur, tetapi hitungan tetap memakai pekan penuh.' : ''}</div>
+    ${statistikRuangHtml(r, statistikRuang(p, r, bebanRuang, t.slots, r.muatRuang), NAMA_HARI, rincian)}</details>`;
 }
 
 export function renderSusun(k: Konteks): string {

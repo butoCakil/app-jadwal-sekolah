@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { laporanRuang } from '../src/mesin/laporanRuang';
+import { statistikRuang } from '../src/mesin/statistikRuang';
 import { proyekSekolah } from '../src/model/sekolahData';
 import { proyekContoh } from '../src/model/contoh';
 import { hitungTurunan } from '../src/ui/turunan';
@@ -82,5 +83,29 @@ describe('laporan ruang: daya tampung termasuk ruang cadangan', () => {
     expect(takMuat).toBeGreaterThanOrEqual(j.kebutuhanJp - j.kapasitasJp);
     satu.master.ruang = [{ ...teori, bersama: true }];
     expect(laporanRuang(satu, beban, [], t.skemaPerHari).jenis.reduce((a, x) => a + x.takMuatJp, 0)).toBe(0);
+  });
+});
+
+describe('statistik ruang: angka saling cocok', () => {
+  const p = proyekSekolah('tahun');
+  const t = hitungTurunan(p, '2026-09-14');
+  const beban = t.beban.filter((b) => !t.rombelTidakAktif.has(b.rombelId));
+  const r = laporanRuang(p, beban, t.slots, t.skemaPerHari, t.aturan);
+  const s = statistikRuang(p, r, beban, t.slots, r.muatRuang);
+  const jumlah = (x: Record<string, number>) => Object.values(x).reduce((a, n) => a + n, 0);
+
+  it('baris arus, mapel, jurusan, ruang, dan hari menjumlah ke JP terisi', () => {
+    const terisi = r.jenis.reduce((a, j) => a + j.terpakaiJp, 0);
+    for (const a of s.arus) expect(jumlah(a.tempat) + a.belum).toBeGreaterThanOrEqual(a.butuh);
+    for (const daftar of [s.mapel, s.jurusan]) {
+      expect(daftar.reduce((a, x) => a + x.jp, 0)).toBe(terisi);
+      for (const x of daftar) expect(jumlah(x.tempat)).toBe(x.jp);
+    }
+    for (const j of r.jenis) {
+      const ruang = s.ruang.filter((x) => x.jenis === j.jenis);
+      expect(ruang.reduce((a, x) => a + x.muat, 0)).toBe(j.kapasitasJp);
+      expect(s.hari.reduce((a, h) => a + (h[j.jenis]?.muat ?? 0), 0)).toBe(j.kapasitasJp);
+      if (!j.jumlahBersama) expect(ruang.reduce((a, x) => a + x.terisi, 0)).toBe(j.terpakaiJp);
+    }
   });
 });

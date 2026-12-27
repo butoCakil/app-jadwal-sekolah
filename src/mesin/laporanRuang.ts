@@ -45,6 +45,8 @@ export interface LaporanRuang {
   /** beban yang tidak punya ruang sama sekali untuk jenis yang dibutuhkannya */
   tanpaJenis: { mapel: string; jp: number }[];
   jamPerHari: number[];
+  /** jam yang tersedia per pekan untuk tiap ruang berbatas yang dijadwalkan */
+  muatRuang: Map<string, number>;
 }
 
 interface Kelompok {
@@ -219,5 +221,5 @@ export function laporanRuang(p: Proyek, beban: Beban[], slots: Slot[], skemaPerH
       }
     }
   }
-  return { jenis: [...hasil.values()], tanpaRuangJp, tanpaJenis: [...tanpaJenis].map(([mapel, jp]) => ({ mapel, jp })).sort((a, b) => b.jp - a.jp), jamPerHari };
+  return { jenis: [...hasil.values()], tanpaRuangJp, tanpaJenis: [...tanpaJenis].map(([mapel, jp]) => ({ mapel, jp })).sort((a, b) => b.jp - a.jp), jamPerHari, muatRuang: new Map([...kapRuang].filter(([id]) => !ruangById.get(id)?.bersama)) };
 }
