@@ -5,9 +5,9 @@ import { esc } from './util';
 
 type Jenis = Ruang['jenis'];
 
-const PENDEK: Record<Jenis, string> = { teori: 'Teori', praktik: 'Praktik', lab: 'Lab', lapangan: 'Lapangan', nonbelajar: 'Lain' };
+const PENDEK: Record<Jenis, string> = { teori: 'Teori', praktik: 'Lab/Bengkel', lab: 'Lab/Bengkel', lapangan: 'Lapangan', nonbelajar: 'Lain' };
 /** warna tetap per jenis ruang (palet kategorikal tervalidasi) */
-const WARNA: Record<Jenis, string> = { teori: '#257de0', praktik: '#f47230', lab: '#00b894', lapangan: '#f2a600', nonbelajar: '#94a3b8' };
+const WARNA: Record<Jenis, string> = { teori: '#257de0', praktik: '#f47230', lab: '#f47230', lapangan: '#f2a600', nonbelajar: '#94a3b8' };
 
 const titik = (j: Jenis) => `<span class="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style="background:${WARNA[j]}"></span>`;
 const lipat = (id: string, judul: string, ket: string, isi: string, buka = false) =>
@@ -82,4 +82,45 @@ export function statistikRuangHtml(r: LaporanRuang, s: StatistikRuang, namaHari:
     ${lipat('jurusan', `Per jurusan (${s.jurusan.length})`, 'Di jenis ruang mana kelas tiap jurusan belajar.', sebaran(s.jurusan, jenis))}
     ${lipat('ruang', `Per ruang (${s.ruang.length})`, 'Jam terisi dari jam tersedia tiap ruang, dari yang paling sibuk.', perRuang(s, jenis))}
     ${lipat('jam', 'Per jam (peta hari × jam)', 'Angka = jumlah ruang terpakai; merah = semua ruang jenis itu terisi. Merah bukan masalah selama semua pelajaran sudah dapat ruang.', petaJam)}</details>`;
+}
+
+const NAMA_PANJANG: Record<Jenis, string> = { teori: 'Ruang teori', praktik: 'Lab / Bengkel', lab: 'Lab / Bengkel', lapangan: 'Lapangan', nonbelajar: 'Lain' };
+const PELAJARAN: Record<Jenis, string> = { teori: 'pelajaran teori', praktik: 'pelajaran lab/bengkel', lab: 'pelajaran lab/bengkel', lapangan: 'pelajaran lapangan', nonbelajar: 'pelajaran lain' };
+
+/** Kartu ringkas per jenis ruang: satu batang selebar daya tampung (pelajaran sendiri, titipan, kosong). */
+export function kartuRuang(r: LaporanRuang, s: StatistikRuang, lencana: (jenis: Jenis) => string): string {
+  return r.jenis
+    .filter((j) => j.kapasitasJp > 0 && (j.kebutuhanJp > 0 || j.terpakaiJp > 0))
+    .map((j) => {
+      const masuk = s.pinjaman.filter((x) => x.ke === j.jenis);
+      const titipan = masuk.reduce((a, x) => a + x.jp, 0);
+      const sendiri = j.terpakaiJp - titipan;
+      const kosong = Math.max(0, j.kapasitasJp - j.terpakaiJp);
+      const potongan = [
+        { jp: sendiri, warna: WARNA[j.jenis], ket: `${PELAJARAN[j.jenis]} sendiri` },
+        ...masuk.map((x) => ({ jp: x.jp, warna: WARNA[x.dari], ket: `titipan ${PELAJARAN[x.dari]}` })),
+        { jp: kosong, warna: '#e2e8f0', ket: 'kosong' },
+      ].filter((x) => x.jp > 0);
+      const batang = potongan.map((x) => `<div class="flex items-center justify-center overflow-hidden text-[11px] font-bold ${x.ket === 'kosong' ? 'text-slate-600' : 'text-white'}" style="flex:${x.jp} 1 0;background:${x.warna}" title="${x.jp} JP ${x.ket}">${x.jp / j.kapasitasJp >= 0.08 ? x.jp : ''}</div>`).join('');
+      const legenda = potongan.map((x) => `<div class="flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style="background:${x.warna}"></span><span><b class="tabular-nums">${x.jp}</b> JP ${x.ket}</span></div>`).join('');
+      const lebih = j.kebutuhanJp - j.kapasitasJp;
+      const catatan = lebih > 0 ? `<div class="mt-1 text-xs text-amber-800">${PELAJARAN[j.jenis][0]!.toUpperCase()}${PELAJARAN[j.jenis].slice(1)} butuh ${j.kebutuhanJp} JP, lebih ${lebih} JP dari daya tampungnya.</div>` : '';
+      return `<div class="border-t border-slate-100 py-2.5 first:border-0" data-kartu="${j.jenis}"><div class="flex items-center justify-between gap-2"><span class="font-semibold">${NAMA_PANJANG[j.jenis]} <span class="text-xs font-normal text-slate-500">${j.jumlahRuang} ruang</span></span>${lencana(j.jenis)}</div>
+        <div class="text-xs text-slate-600">Terisi <b>${j.terpakaiJp}</b> dari <b>${j.kapasitasJp}</b> JP sepekan</div>
+        <div class="mt-1.5 flex h-6 gap-0.5 overflow-hidden rounded-md">${batang}</div>
+        <div class="mt-1 space-y-0.5 text-xs text-slate-700">${legenda}</div>${catatan}</div>`;
+    })
+    .join('');
+}
+
+/** Siapa memakai ruang siapa: satu kotak per arah, dengan mapelnya. */
+export function tukarTempat(s: StatistikRuang): string {
+  if (!s.pinjaman.length) return '';
+  const chip = (dari: Jenis, x: { kode: string; jp: number }) => `<span class="rounded-full border bg-white px-2 py-0.5 text-xs" style="border-color:${WARNA[dari]}"><b>${esc(x.kode)}</b> ${x.jp}</span>`;
+  const kotak = s.pinjaman
+    .map((p) => `<div class="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+      <div class="flex items-center gap-2 text-xs font-semibold"><span class="rounded px-1.5 py-0.5 text-white" style="background:${WARNA[p.dari]}">${PELAJARAN[p.dari]}</span><span class="text-base leading-none">→</span><span class="rounded border-2 px-1.5 py-0.5" style="border-color:${WARNA[p.ke]}">${NAMA_PANJANG[p.ke]}</span><span class="ml-auto shrink-0 text-sm font-bold tabular-nums">${p.jp} JP</span></div>
+      <div class="mt-1.5 flex flex-wrap gap-1">${p.mapel.map((x) => chip(p.dari, x)).join('')}</div></div>`)
+    .join('');
+  return `<div class="mt-3" data-tukar><div class="font-semibold">Siapa memakai ruang siapa</div><div class="text-xs text-slate-500">Pelajaran yang berlangsung di luar jenis ruang pilihannya (angka = JP per pekan).</div>${kotak}</div>`;
 }

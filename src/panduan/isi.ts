@@ -582,7 +582,7 @@ Sub-tab di [[Master Data]] (di HP tampil sebagai tombol berpetak, semuanya terli
 - **Mapel & elemen**: kode (≤ 3 huruf disarankan), nama, induk (untuk elemen, mis. DLE di bawah DTE; elemen tampil tepat di bawah induknya dengan tanda ↳, begitu juga di pilihan mapel pada Beban), kategori, dan **jenis ruang (berurutan)**, mis. "teori, praktik". Kosong = teori, praktik, lab. Lapangan hanya dipakai bila disebut.
 - **Rombel**: kode, tingkat, jurusan, nomor, JP data sumber (pembanding dari Excel).
 - **Wali kelas**: satu baris per rombel. Wali kelas = SATU guru (pilih dari Guru); guru wali = boleh lebih dari satu (tombol + Guru wali, ✕ untuk melepas). Guru wali boleh juga menjadi wali kelas rombel lain atau rombelnya sendiri. Guru yang menjadi wali kelas lebih dari satu rombel diberi peringatan kuning (tetap boleh). Guru yang masih berperan wali tidak bisa dihapus dari Master Data Guru. Tampil di halaman publik setelah Terapkan: tab Semua, Semua kelas, dan Semua guru (bagian "Wali kelas & guru wali", sembunyikan/tampilkan, bawaan tersembunyi), tab Kelas satu kelas (di bawah tabel, beserta peran lain tiap guru), dan tab Guru satu guru (peran guru itu). Tab Ruang dan Kalender tidak menampilkannya.
-- **Ruang**: kode, nama, jenis (teori, praktik, lab, lapangan, bukan ruang belajar), kategori, **ikut dijadwalkan**, dan **boleh dipakai bersama** (mis. lapangan). Denah sekolah tampil di sini.
+- **Ruang**: kode, nama, jenis (teori, lab/bengkel, lapangan, bukan ruang belajar; lab dan bengkel dianggap sama), kategori, **ikut dijadwalkan**, dan **boleh dipakai bersama** (mis. lapangan). Denah sekolah tampil di sini.
 - **Akses ruang**: aturan ruang lapisan Master (lihat bab Akses ruang).
 - **Penugasan guru**: matriks guru × kelas × mapel × JP per semester. Mengganti guru di sini ikut merambat ke kegiatan.
 - **Aturan & kondisi**: guru tidak tersedia (hari/jam). Aturan ruang dibuat di Akses ruang.
@@ -663,7 +663,7 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Siapa wali kelas atau guru wali?', j: 'Gulir ke bawah jadwal. Di tab **Semua** serta pilihan Semua kelas dan Semua guru, buka bagian **Wali kelas & guru wali**. Di halaman satu kelas atau satu guru, wali yang bersangkutan langsung tampil. Tab **Ruang** dan **Kalender** tidak menampilkannya.' },
       { t: 'Kenapa nama kelas diberi warna?', j: 'Warna membedakan tingkat atau jurusan agar kelas cepat ditemukan. Warnanya ditentukan sekolah.' },
       { t: 'Bagaimana mapel dan guru dikelompokkan?', j: 'Menurut kategori mapel: Normatif, Adaptif, Produktif, dan seterusnya. Kelompok guru mengikuti mapel yang diampu.' },
-      { t: 'Apa arti huruf K, P, L, Lp, U di samping ruang?', j: 'K = ruang kelas, P = ruang praktik, L = laboratorium, Lp = lapangan, U = ruang lain.' },
+      { t: 'Apa arti huruf K, P, L, Lp, U di samping ruang?', j: 'K = ruang kelas, L = lab/bengkel (keduanya sama), Lp = lapangan, U = ruang lain.' },
       { t: 'Di mana letak ruangan?', j: 'Lihat **denah sekolah** di bawah jadwal, lalu sentuh untuk memperbesar.' },
       { t: 'Bagaimana melihat jam masuk dan istirahat?', j: 'Sentuh poster skema jam di atas tabel, atau tombol **Perbesar**.' },
       { t: 'Bagaimana melihat kalender akademik?', j: 'Tab **Kalender**, per bulan atau setahun. Sentuh tanggal untuk rincian.' },
@@ -909,7 +909,8 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Apakah hasil langsung mengganti jadwal?', j: 'Tidak. Tekan Terapkan ke jadwal untuk memakainya; bisa diurungkan.' },
       { t: 'Apa itu laporan ruang?', j: 'Lipatan di Susun Otomatis untuk memeriksa apakah ruang cukup. Baris teratas adalah kesimpulannya: cukup, jadwal belum lengkap, atau ada yang perlu dibetulkan. Di bawahnya satu baris per jenis ruang berisi berapa JP terisi dari yang tersedia dalam sepekan penuh. Angka selengkapnya ada di lipatan "Statistik lengkap".' },
       { t: 'Bagaimana membaca "Statistik lengkap" di Laporan ruang?', j: 'Tabel "Hubungan angka": baris = jenis ruang yang diutamakan pelajaran, kolom = jenis ruang yang ditempati di jadwal sekarang. Angka di diagonal (tebal) berarti dapat ruang sesuai pilihan; angka lain berarti pindah ke jenis lain. Untuk tiap jenis: butuh − pindah ke jenis lain + titipan dari jenis lain = terisi; daya tampung − terisi = sisa. Lipatan lain memecah angka per hari, mapel, jurusan, ruang, dan jam.' },
-      { t: 'Apa arti "Dibantu ruang lain" di Laporan ruang?', j: 'Pelajaran yang mengutamakan jenis ruang itu lebih banyak daripada daya tampungnya, jadi sebagian memakai jenis ruang lain yang diizinkan (mis. praktik memakai lab). Ini bukan masalah selama kesimpulan di atasnya "Ruang cukup". Urutan jenis ruang diatur di Master Data › Mapel.' },
+      { t: 'Apa arti "Dibantu ruang lain" di Laporan ruang?', j: 'Pelajaran yang mengutamakan jenis ruang itu lebih banyak daripada daya tampungnya, jadi sebagian memakai jenis ruang lain yang diizinkan. Ini bukan masalah selama kesimpulan di atasnya "Ruang cukup". Urutan jenis ruang diatur di Master Data › Mapel.' },
+      { t: 'Bagaimana melihat ruang teori membantu lab/bengkel (atau sebaliknya)?', j: 'Di Laporan ruang, batang tiap jenis ruang menunjukkan bagian yang dipakai pelajarannya sendiri, titipan dari jenis lain (warna pelajaran asalnya), dan yang kosong. Di bawahnya, "Siapa memakai ruang siapa" menyebut berapa JP yang menumpang dan mapel apa saja.' },
     ],
   },
   {

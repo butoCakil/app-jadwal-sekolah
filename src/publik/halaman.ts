@@ -18,7 +18,7 @@ import { daftarEntitasP, jadwalHariTampil, jadwalPekanTampil, matriksTampil, typ
 import { esc, isoLokal, seninPekan, tambahHari, warnaMapel } from '../ui/util';
 import { denahHtml, denahSemat } from '../ui/denahHtml';
 import { grupGuru, grupMapel, pengampuPekan, urutanGrup, type GrupKode, type JpKelas, type Pengampu } from './pengampu';
-import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG, petaRuangKode, type TandaRuang } from '../model/tandaRuang';
+import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG, petaRuangKode, satuJenis, type TandaRuang } from '../model/tandaRuang';
 import { bukaPenampil } from './penampilGambar';
 import { posterSkemaUrl, skemaBarHtml } from './skemaJam';
 import { panahBuka, tombolLipat } from './panah';
@@ -615,7 +615,7 @@ function bagianLegenda(p: Proyek, k: Keadaan, m: { baris: { hari: HariP[] }[] },
   const jenisAda = new Set<Ruang['jenis']>();
   for (const k of ruang.keys()) {
     const r = petaRuang.get(k.trim().toUpperCase());
-    if (r) jenisAda.add(r.jenis);
+    if (r) jenisAda.add(satuJenis(r.jenis));
   }
   const chipRuang = (k: string) => {
     const r = petaRuang.get(k.trim().toUpperCase());

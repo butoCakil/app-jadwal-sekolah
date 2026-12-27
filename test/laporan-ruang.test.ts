@@ -109,3 +109,23 @@ describe('statistik ruang: angka saling cocok', () => {
     }
   });
 });
+
+describe('lab = bengkel', () => {
+  const p = proyekSekolah('tahun');
+  const t = hitungTurunan(p, '2026-09-14');
+  const beban = t.beban.filter((b) => !t.rombelTidakAktif.has(b.rombelId));
+  const r = laporanRuang(p, beban, t.slots, t.skemaPerHari, t.aturan);
+  const s = statistikRuang(p, r, beban, t.slots, r.muatRuang);
+
+  it('ruang berjenis praktik dan lab digabung menjadi satu jenis', () => {
+    expect(r.jenis.map((j) => j.jenis)).not.toContain('praktik');
+    const lab = r.jenis.find((j) => j.jenis === 'lab')!;
+    expect(lab.jumlahRuang).toBe(p.master.ruang.filter((x) => (x.jenis === 'lab' || x.jenis === 'praktik') && x.dijadwalkan !== false).length);
+  });
+
+  it('pinjaman antar jenis sama dengan JP di luar jenis pilihan', () => {
+    for (const x of s.pinjaman) expect(x.mapel.reduce((a, m) => a + m.jp, 0)).toBe(x.jp);
+    const luar = s.arus.reduce((a, b) => a + Object.entries(b.tempat).reduce((n, [k, v]) => n + (k === b.jenis ? 0 : v), 0), 0);
+    expect(s.pinjaman.reduce((a, x) => a + x.jp, 0)).toBe(luar);
+  });
+});

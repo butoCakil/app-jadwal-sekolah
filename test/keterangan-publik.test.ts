@@ -38,7 +38,7 @@ describe('keterangan halaman publik', () => {
     r.jenis = 'lab';
     const h = tabelSemua(ubah, k, '2026-12-07', 390);
     expect(h).toContain('Ruang Uji Coba');
-    expect(h).toMatch(/J1<span[^>]*title="laboratorium"/);
+    expect(h).toMatch(/J1<span[^>]*title="lab\/bengkel"/);
   });
 });
 

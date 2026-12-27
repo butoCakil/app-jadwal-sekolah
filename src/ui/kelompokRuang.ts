@@ -2,7 +2,7 @@
 // per jenis (dengan penanda K/P/L/Lp/U), di dalamnya per kategori Master Data bila lebih dari satu, lalu satu baris satu gedung.
 
 import type { Ruang } from '../model/tipe';
-import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG } from '../model/tandaRuang';
+import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG, satuJenis } from '../model/tandaRuang';
 import { kategoriRuang } from '../model/ruang';
 import { blokRuang } from '../model/denah';
 import { esc } from './util';
@@ -20,7 +20,7 @@ export function kelompokRuangHtml(ruang: Ruang[], kartuRuang: (r: Ruang) => stri
       .join('');
   };
   return URUT_JENIS_RUANG.map((j) => {
-    const daftar = ruang.filter((r) => r.jenis === j);
+    const daftar = ruang.filter((r) => satuJenis(r.jenis) === j);
     if (!daftar.length) return '';
     const t = TANDA_JENIS_RUANG[j];
     const tanda = `<span class="rounded px-1 text-[10px] font-bold normal-case" style="background:${t.bg};color:${t.fg}">${esc(t.huruf)}</span>`;

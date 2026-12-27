@@ -7,7 +7,7 @@ import { barHari, barisKotak } from '../kotak';
 import { matriksP, type HariP, type ItemP, type ModeP } from '../tampil';
 import { denahEfektif } from '../../model/denah';
 import { PenulisPdf, lebarTeks } from './penulis';
-import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG, petaRuangKode, type TandaRuang } from '../../model/tandaRuang';
+import { TANDA_JENIS_RUANG, URUT_JENIS_RUANG, petaRuangKode, satuJenis, type TandaRuang } from '../../model/tandaRuang';
 import { JUDUL_MODE, KERTAS, bungkus, kodeRekap, kopBawaan, tulisDi, type UkuranKertas } from './umum';
 
 /** Tinggi baris dan huruf kotak (poin): tiga baris kode per kotak, jadi huruf kecil seperti rekap cetak sebelumnya. */
@@ -258,7 +258,7 @@ export function halamanKodePdf(pen: PenulisPdf, p: Proyek, mode: ModeP, tanggal:
   const jenisAda = new Set<Ruang['jenis']>();
   const entriRuang: Entri[] = kode.ruang.map(([k, n]) => {
     const r = petaRuang.get(k.trim().toUpperCase());
-    if (r) jenisAda.add(r.jenis);
+    if (r) jenisAda.add(satuJenis(r.jenis));
     return { kode: k, teks: n || k, tanda: r ? TANDA_JENIS_RUANG[r.jenis] : undefined };
   });
   const tandaAda = URUT_JENIS_RUANG.filter((j) => jenisAda.has(j)).map((j) => TANDA_JENIS_RUANG[j]);

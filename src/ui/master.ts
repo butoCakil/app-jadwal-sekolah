@@ -68,7 +68,7 @@ const KOLOM: Record<Tabel, Kolom[]> = {
   ruang: [
     { f: 'kode', hp: 'col-span-2', judul: 'Kode', tipe: 'teks', lebar: 'sm:w-20' },
     { f: 'nama', hp: 'col-span-4', judul: 'Nama ruang', tipe: 'teks', lebar: 'sm:min-w-56 sm:flex-1' },
-    { f: 'jenis', hp: 'col-span-6', judul: 'Jenis', tipe: 'pilih', lebar: 'sm:w-44', pilihan: () => [['teori', 'teori'], ['praktik', 'praktik'], ['lab', 'lab'], ['lapangan', 'lapangan'], ['nonbelajar', 'bukan ruang belajar']] },
+    { f: 'jenis', hp: 'col-span-6', judul: 'Jenis', tipe: 'pilih', lebar: 'sm:w-44', pilihan: (_p, b) => [['teori', 'teori'], [b.jenis === 'praktik' ? 'praktik' : 'lab', 'lab / bengkel'], ['lapangan', 'lapangan'], ['nonbelajar', 'bukan ruang belajar']] },
     { f: 'kategori', hp: 'col-span-6', judul: 'Kategori', tipe: 'kategori', lebar: 'sm:w-48' },
     { f: 'dijadwalkan', hp: 'col-span-3', judul: 'Ikut dijadwalkan', tipe: 'cek', lebar: 'sm:w-28', bawaan: true },
     { f: 'bersama', hp: 'col-span-3', judul: 'Boleh dipakai bersama', tipe: 'cek', lebar: 'sm:w-32' },
@@ -78,7 +78,7 @@ const KOLOM: Record<Tabel, Kolom[]> = {
 const JUDUL: Record<Tabel, string> = { guru: 'Guru', mapel: 'Mapel & elemen', rombel: 'Rombel', ruang: 'Ruang' };
 const KETERANGAN: Record<Tabel, string> = {
   guru: 'Kode otomatis A–Z, lalu AA–ZZ; bisa diubah. “Mapel yang diampu” dipakai menyaring pilihan mapel saat menambah beban.',
-  mapel: 'Kode idealnya 3 karakter (kode resmi sekolah seperti PSRT dan PISAV boleh lebih). Elemen (mis. DLE, DRE, TKB di bawah DTE) memilih mapel induknya. Kategori (Normatif, Adaptif, Jurusan TE, …) mengelompokkan mapel di pemilih “Mapel yang diampu”; kosong = ditebak dari kode, dan elemen mengikuti induknya. Jenis ruang berurutan, mis. “teori, praktik”: dicoba dari yang pertama; kosong = teori, praktik, lab. Tambahkan “lapangan” untuk PJOK. Ruang prioritas, ruang terlarang, atau “hanya ruang ini” untuk satu mapel diatur di Master Data > Akses ruang (+ Aturan untuk mapel).',
+  mapel: 'Kode idealnya 3 karakter (kode resmi sekolah seperti PSRT dan PISAV boleh lebih). Elemen (mis. DLE, DRE, TKB di bawah DTE) memilih mapel induknya. Kategori (Normatif, Adaptif, Jurusan TE, …) mengelompokkan mapel di pemilih “Mapel yang diampu”; kosong = ditebak dari kode, dan elemen mengikuti induknya. Jenis ruang berurutan, mis. “teori, lab”: dicoba dari yang pertama; kosong = teori, lab. Lab sama dengan bengkel. Tambahkan “lapangan” untuk PJOK. Ruang prioritas, ruang terlarang, atau “hanya ruang ini” untuk satu mapel diatur di Master Data > Akses ruang (+ Aturan untuk mapel).',
   rombel: 'JP data sumber hanya penanda untuk membandingkan dengan kapasitas dan beban. Ruang yang boleh atau tidak boleh dipakai kelas diatur di Master Data > Akses ruang.',
   ruang: 'Kategori mengelompokkan ruang untuk pemilihan massal (Ruang teori, Lab TE, Lab DKV, Lab AT, …). Jenis “bukan ruang belajar” untuk ruang yang tidak dipakai pembelajaran (ruang guru/instruktur, studio, gudang, server): ruang itu tidak muncul di pilihan ruang mana pun dan tidak dipakai jadwal. “Ikut dijadwalkan” hanya mengatur apakah penyusun otomatis boleh memilih ruang itu. Centang “dipakai bersama” untuk ruang yang boleh dipakai beberapa rombel sekaligus (mis. lapangan).',
 };
@@ -118,7 +118,7 @@ function sel(p: Proyek, t: Tabel, baris: Baris, c: Kolom): string {
     return `<select class="isian w-full" ${attr}>${opsi(pil, String(nilai ?? ''), (x) => x.id, (x) => x.label, c.f === 'induk' ? '— bukan elemen —' : undefined)}</select>`;
   }
   if (c.tipe === 'kategori') return `<input class="isian w-full" list="daftarKategori${t === 'mapel' ? 'Mapel' : ''}" placeholder="${esc(t === 'mapel' ? kategoriMapel(baris as never, p.master.mapel) : kategoriRuang(baris as never))}" value="${esc(nilai === undefined ? '' : String(nilai))}" ${attr}>`;
-  if (c.f === 'jenisRuang') return `<input class="isian w-full" placeholder="bawaan" value="${esc(Array.isArray(nilai) ? nilai.join(', ') : '')}" ${attr}>`;
+  if (c.f === 'jenisRuang') return `<input class="isian w-full" placeholder="bawaan" value="${esc(Array.isArray(nilai) ? [...new Set(nilai.map((x) => (x === 'praktik' ? 'lab' : x)))].join(', ') : '')}" ${attr}>`;
   const elemen = t === 'mapel' && c.f === 'nama' && !!(baris as unknown as Mapel).induk;
   const isian = `<input class="isian ${elemen ? 'min-w-0 flex-1' : 'w-full'}" ${warna ? `style="${warna}"` : ''} ${c.tipe === 'angka' ? 'type="number" min="0"' : ''} value="${esc(nilai === undefined ? '' : String(nilai))}" ${attr}>`;
   // elemen diberi panah agar terlihat mengikuti mapel induk di atasnya
@@ -359,8 +359,8 @@ export function ubahMaster(k: Konteks, el: HTMLInputElement & HTMLSelectElement)
     if (d.f === 'jurusan') nilai = el.value.trim().toUpperCase();
     if (d.f === 'kategori') nilai = el.value.trim();
     if (d.f === 'jenisRuang') {
-      const kata = el.value.toLowerCase().split(/[\s,;]+/).filter(Boolean);
-      const sah = ['teori', 'praktik', 'lab', 'lapangan'];
+      const kata = el.value.toLowerCase().split(/[\s,;/]+/).filter(Boolean).map((x) => (x === 'bengkel' || x === 'praktik' ? 'lab' : x));
+      const sah = ['teori', 'lab', 'lapangan'];
       const salah = kata.filter((x) => !sah.includes(x));
       if (salah.length) return tolak(`Jenis ruang tidak dikenal: ${salah.join(', ')}. Pilihan: ${sah.join(', ')}.`);
       nilai = kata.length ? [...new Set(kata)] : undefined;

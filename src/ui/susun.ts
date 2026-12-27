@@ -14,7 +14,7 @@ import { laporanRuang, type LaporanJenis } from '../mesin/laporanRuang';
 import { NAMA_HARI } from '../model/tipe';
 import { abaikanPrioritasEfektif, ruangKelasEfektif } from '../model/ruangKelas';
 import { statistikRuang } from '../mesin/statistikRuang';
-import { statistikRuangHtml } from './statistikRuang';
+import { kartuRuang, statistikRuangHtml, tukarTempat } from './statistikRuang';
 import { adaAkses, denganPrioritas, kompilasiAkses } from '../model/akses';
 import { denganAturan } from '../model/aturanKegiatan';
 import { kategoriMapel } from '../model/kategoriMapel';
@@ -50,7 +50,7 @@ const bar = (m: Kemajuan | null) => {
     <div class="mt-1 text-xs text-slate-600">${m ? `${m.terjadwal} dari ${m.total} JP tertempatkan · biaya ${m.biaya} · ${(m.ms / 1000).toFixed(1)} dtk` : 'Memulai…'}</div>`;
 };
 
-const NAMA_JENIS: Record<LaporanJenis['jenis'], string> = { teori: 'Ruang teori', praktik: 'Ruang praktik', lab: 'Laboratorium', lapangan: 'Lapangan', nonbelajar: 'Bukan ruang belajar' };
+const NAMA_JENIS: Record<LaporanJenis['jenis'], string> = { teori: 'Ruang teori', praktik: 'Lab / Bengkel', lab: 'Lab / Bengkel', lapangan: 'Lapangan', nonbelajar: 'Bukan ruang belajar' };
 
 /** Laporan ruang: vonis dulu, lalu satu baris per jenis ruang; peta jam dan mapel pemakai dilipat di Rincian. */
 export function laporanRuangHtml(k: Konteks): string {
@@ -87,21 +87,12 @@ export function laporanRuangHtml(k: Konteks): string {
         : { nada: 'aman', singkat: 'cukup', judul: 'Ruang cukup, tidak ada yang perlu dikerjakan', ket: `Semua ${jpTotal} JP sepekan sudah dapat ruang dan tidak ada ruang yang dipakai dua kelas sekaligus.` };
 
   const dipakai = r.jenis.filter((j) => j.kapasitasJp > 0 && (j.kebutuhanJp > 0 || j.terpakaiJp > 0));
-  const baris = dipakai
-    .map((j) => {
-      const isi = Math.min(100, Math.round((j.terpakaiJp / j.kapasitasJp) * 100));
-      const lebih = j.kebutuhanJp - j.kapasitasJp;
-      const [nada, label]: [Nada, string] = j.takMuatJp > 0 && vonis.nada === 'gawat' ? ['gawat', 'Kurang'] : lebih > 0 ? ['awas', 'Dibantu ruang lain'] : isi >= 85 ? ['awas', 'Padat'] : ['aman', 'Longgar'];
-      const lain = (Object.entries(j.nyata) as [LaporanJenis['jenis'], number][]).filter(([x, n]) => x !== j.jenis && n > 0);
-      const ket = lebih > 0
-        ? `Mapel yang mengutamakan ${NAMA_JENIS[j.jenis].toLowerCase()} butuh ${j.kebutuhanJp} JP, padahal hanya muat ${j.kapasitasJp} JP.${lain.length ? ` Di jadwal sekarang, ${lain.map(([x, n]) => `${n} JP memakai ${NAMA_JENIS[x].toLowerCase()}`).join(' dan ')}.` : ''}`
-        : `Masih kosong ${Math.max(0, j.kapasitasJp - j.terpakaiJp)} JP.`;
-      return `<div class="border-t border-slate-100 py-2 first:border-0"><div class="flex items-center justify-between gap-2"><span class="font-semibold">${NAMA_JENIS[j.jenis]} <span class="text-xs font-normal text-slate-500">${j.jumlahRuang} ruang</span></span><span class="lencana shrink-0 ${lencana[nada]}">${label}</span></div>
-        <div class="mt-1 flex items-center gap-2"><div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-200"><div class="h-full ${nada === 'aman' ? 'bg-emerald-500' : nada === 'awas' ? 'bg-amber-500' : 'bg-red-500'}" style="width:${isi}%"></div></div><span class="shrink-0 text-xs text-slate-600">terisi ${j.terpakaiJp} dari ${j.kapasitasJp} JP</span></div>
-        <div class="mt-0.5 text-xs text-slate-600">${ket}</div></div>`;
-    })
-    .join('');
-
+  const stat = statistikRuang(p, r, bebanRuang, t.slots, r.muatRuang);
+  const lencanaJenis = (jenis: LaporanJenis['jenis']) => {
+    const j = dipakai.find((y) => y.jenis === jenis) as LaporanJenis;
+    const [nada, label]: [Nada, string] = j.takMuatJp > 0 && vonis.nada === 'gawat' ? ['gawat', 'Kurang'] : j.kebutuhanJp > j.kapasitasJp ? ['awas', 'Dibantu ruang lain'] : j.terpakaiJp / j.kapasitasJp >= 0.85 ? ['awas', 'Padat'] : ['aman', 'Longgar'];
+    return `<span class="lencana shrink-0 ${lencana[nada]}">${label}</span>`;
+  };
   const sel = (u: number, tersedia: number, ada: boolean): string => {
     if (!ada) return '<td class="border border-white bg-slate-100"></td>';
     const warna = tersedia === 0 ? (u > 0 ? 'bg-red-300 text-red-900' : 'bg-slate-200 text-slate-500') : u >= tersedia ? 'bg-red-200 text-red-900' : u >= tersedia * 0.7 ? 'bg-amber-100 text-amber-900' : u > 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-white text-slate-300';
@@ -117,9 +108,9 @@ export function laporanRuangHtml(k: Konteks): string {
   if (!dipakai.length && !tanpa) return `<details class="mt-3 rounded-lg border border-slate-200 p-3 text-sm"><summary class="cursor-pointer select-none font-semibold">Laporan ruang</summary><div class="mt-2 text-slate-500">Belum ada ruang yang dijadwalkan.</div></details>`;
   return `<details class="mt-3 rounded-lg border border-slate-200 p-3 text-sm" data-laporan-ruang><summary class="cursor-pointer select-none font-semibold">Laporan ruang <span class="font-normal ${vonis.nada === 'aman' ? 'text-emerald-700' : vonis.nada === 'awas' ? 'text-amber-700' : 'text-red-700'}">· ${vonis.singkat}</span></summary>
     <div class="mt-2 rounded-lg border p-3 ${kotak[vonis.nada]}"><div class="font-bold">${vonis.judul}</div><div class="mt-0.5 text-xs">${vonis.ket}</div></div>
-    <div class="mt-2">${baris}</div>${tanpa}
+    <div class="mt-2">${kartuRuang(r, stat, lencanaJenis)}</div>${tukarTempat(stat)}${tanpa}
     <div class="mt-1 text-xs text-slate-500">JP = jam pelajaran per pekan; sepekan penuh ada ${jpSepekan} jam per ruang.${adaLibur ? ' Pekan yang sedang dibuka ada hari libur, tetapi hitungan tetap memakai pekan penuh.' : ''}</div>
-    ${statistikRuangHtml(r, statistikRuang(p, r, bebanRuang, t.slots, r.muatRuang), NAMA_HARI, rincian)}</details>`;
+    ${statistikRuangHtml(r, stat, NAMA_HARI, rincian)}</details>`;
 }
 
 export function renderSusun(k: Konteks): string {

@@ -3,6 +3,7 @@ import { kapasitasKbm } from '../model/skema';
 import type { Beban, Proyek, Ruang, Slot } from '../model/tipe';
 import { JENIS_RUANG_BAWAAN } from './penempatan';
 import { ruangDilarang } from './validator';
+import { satuJenis } from '../model/tandaRuang';
 import { ruangDijadwalkan } from '../model/ruang';
 
 /**
@@ -47,6 +48,8 @@ export interface LaporanRuang {
   jamPerHari: number[];
   /** jam yang tersedia per pekan untuk tiap ruang berbatas yang dijadwalkan */
   muatRuang: Map<string, number>;
+  /** jenis ruang yang diutamakan tiap beban */
+  jenisBeban: Map<string, Ruang['jenis']>;
 }
 
 interface Kelompok {
@@ -127,12 +130,12 @@ export function laporanRuang(p: Proyek, beban: Beban[], slots: Slot[], skemaPerH
   const ruangAktif = p.master.ruang.filter(ruangDijadwalkan);
   const ruangById = new Map(p.master.ruang.map((r) => [r.id, r]));
   const mapelById = new Map(p.master.mapel.map((m) => [m.id, m]));
-  const jenisAda = (['teori', 'praktik', 'lab', 'lapangan'] as const).filter((j) => ruangAktif.some((r) => r.jenis === j));
+  const jenisAda = (['teori', 'lab', 'lapangan'] as const).filter((j) => ruangAktif.some((r) => satuJenis(r.jenis) === j));
 
   const kosongPeta = () => Array.from({ length: hari }, () => Array<number>(maksJam).fill(0));
   const hasil = new Map<Ruang['jenis'], LaporanJenis>(
     jenisAda.map((j) => {
-      const rs = ruangAktif.filter((r) => r.jenis === j);
+      const rs = ruangAktif.filter((r) => satuJenis(r.jenis) === j);
       const terbatas = rs.filter((r) => !r.bersama);
       const tersedia = kosongPeta();
       for (let h = 0; h < hari; h++) {
@@ -156,7 +159,7 @@ export function laporanRuang(p: Proyek, beban: Beban[], slots: Slot[], skemaPerH
     const m = mapelById.get(b.mapelId);
     const urut = m?.jenisRuang?.length ? m.jenisRuang : JENIS_RUANG_BAWAAN;
     const pilihan = b.ruangPrioritas.map((id) => ruangById.get(id)).find((r): r is Ruang => !!r && ruangDijadwalkan(r));
-    const jenis = pilihan?.jenis ?? urut.find((j) => hasil.has(j));
+    const jenis = pilihan ? satuJenis(pilihan.jenis) : urut.map(satuJenis).find((j) => hasil.has(j));
     const kode = m?.kode ?? '?';
     if (!jenis) {
       tanpaJenis.set(kode, (tanpaJenis.get(kode) ?? 0) + b.jp);
@@ -167,7 +170,7 @@ export function laporanRuang(p: Proyek, beban: Beban[], slots: Slot[], skemaPerH
     jenisBeban.set(b.id, jenis);
     // ruang yang diizinkan: ruang prioritas dan jenis ruang mapel, dikurangi ruang terlarang
     const dilarang = ruangDilarang(p, b);
-    const boleh = [...new Set([...b.ruangPrioritas, ...ruangAktif.filter((r) => urut.includes(r.jenis as (typeof urut)[number])).map((r) => r.id)])]
+    const boleh = [...new Set([...b.ruangPrioritas, ...ruangAktif.filter((r) => urut.map(satuJenis).includes(satuJenis(r.jenis) as 'teori' | 'lab' | 'lapangan')).map((r) => r.id)])]
       .filter((id) => !dilarang.has(id) && ruangAktif.some((r) => r.id === id))
       .sort();
     const kunciK = `${jenis}|${boleh.join(',')}`;
@@ -188,7 +191,7 @@ export function laporanRuang(p: Proyek, beban: Beban[], slots: Slot[], skemaPerH
     }
     kapRuang.set(r.id, r.bersama ? Number.MAX_SAFE_INTEGER : n);
   }
-  for (const [jenis, jp] of tidakMuat([...kelompok.values()], kapRuang, (id) => ruangById.get(id)?.jenis)) {
+  for (const [jenis, jp] of tidakMuat([...kelompok.values()], kapRuang, (id) => { const x = ruangById.get(id); return x && satuJenis(x.jenis); })) {
     const j = hasil.get(jenis);
     if (j) j.takMuatJp = jp;
   }
@@ -203,11 +206,11 @@ export function laporanRuang(p: Proyek, beban: Beban[], slots: Slot[], skemaPerH
       continue;
     }
     const r = ruangById.get(s.ruangId);
-    const j = r ? hasil.get(r.jenis) : undefined;
+    const j = r ? hasil.get(satuJenis(r.jenis)) : undefined;
     if (!r || !j) continue;
     j.terpakaiJp += 1;
     const asal = hasil.get(jenisBeban.get(b.id) as Ruang['jenis']);
-    if (asal) asal.nyata[r.jenis] = (asal.nyata[r.jenis] ?? 0) + 1;
+    if (asal) asal.nyata[j.jenis] = (asal.nyata[j.jenis] ?? 0) + 1;
     if (!r.bersama && s.hari < hari && s.jam >= 1 && s.jam <= maksJam) ((j.peta[s.hari] as number[])[s.jam - 1] as number) += 1;
   }
   for (const j of hasil.values()) {
@@ -221,5 +224,5 @@ export function laporanRuang(p: Proyek, beban: Beban[], slots: Slot[], skemaPerH
       }
     }
   }
-  return { jenis: [...hasil.values()], tanpaRuangJp, tanpaJenis: [...tanpaJenis].map(([mapel, jp]) => ({ mapel, jp })).sort((a, b) => b.jp - a.jp), jamPerHari, muatRuang: new Map([...kapRuang].filter(([id]) => !ruangById.get(id)?.bersama)) };
+  return { jenis: [...hasil.values()], tanpaRuangJp, tanpaJenis: [...tanpaJenis].map(([mapel, jp]) => ({ mapel, jp })).sort((a, b) => b.jp - a.jp), jamPerHari, muatRuang: new Map([...kapRuang].filter(([id]) => !ruangById.get(id)?.bersama)), jenisBeban };
 }
