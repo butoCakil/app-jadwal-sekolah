@@ -214,13 +214,14 @@ Bila memilih Ikut pekan dan pekan itu tidak punya jadwal, jendela Cetak memberi 
   },
   {
     id: 'feedback',
-    judul: 'Kirim kritik dan saran',
+    judul: 'Kirim Feedback (Umpan Balik)',
     ringkas: 'Form singkat, boleh dengan screenshot.',
     pembaca: 'umum',
     isi: `![Form Feedback](pg-feedback.jpg)
 
-- **HP**: ketuk **tombol tengah**, lalu **Feedback**. **Komputer**: tautan **Feedback** di bagian bawah halaman.
-- Pilih **Kritik, Saran,** atau **Masalah tampilan**, tulis pesan, lalu **Kirim**.
+- Tombol **Feedback** ada di bagian atas halaman Panduan ini.
+- Dari jadwal: di **HP** ketuk **tombol tengah**, lalu **Feedback**; di **komputer** tautan **Feedback** di bagian bawah halaman.
+- Pilih **Kritik & Saran**, **Komentar**, atau **Laporkan Masalah**, tulis pesan, lalu **Kirim**.
 - Screenshot (paling banyak 2) dan nama boleh dikosongkan.
 - Paling banyak 5 kiriman sehari dari satu perangkat.
 - Bila tombolnya tidak ada, fitur ini belum diaktifkan sekolah.`,
@@ -582,7 +583,7 @@ Asisten tidak pernah menulis jadwal langsung: usulannya diperiksa kode dulu, lal
   },
   {
     id: 'feedback-masuk',
-    judul: 'Membaca kritik dan saran (Feedback)',
+    judul: 'Membaca Feedback (Umpan Balik)',
     ringkas: 'Pasang penerima sekali, lalu baca kiriman di satu halaman.',
     pembaca: 'admin',
     isi: `![Halaman Feedback di admin](admin-feedback.jpg)
@@ -597,6 +598,8 @@ Kiriman dari halaman publik disimpan di Google Sheet dan folder Drive milik akun
 4. Isi alamat dan kunci di halaman Feedback, **Simpan setelan**, lalu [[Terapkan]] agar tombolnya muncul di halaman publik.
 
 **Membaca**: kiriman baru bergaris biru dan jumlahnya tampil di tab. Saring menurut jenis, sentuh screenshot untuk memperbesar, tandai **dibaca** atau **Selesai**, atau **Hapus** (screenshot masuk tempat sampah Drive).
+
+Kiriman sebelum versi 1.3.2 berkategori Kritik atau Saran tampil sebagai **Kritik & Saran**, dan Masalah tampilan sebagai **Laporkan Masalah**. Isi Sheet tidak diubah.
 
 Kunci admin hanya tersimpan di peramban itu. Di perangkat lain, isi lagi. Bila kunci bocor, jalankan fungsi **gantiKunci** di skrip.`,
   },

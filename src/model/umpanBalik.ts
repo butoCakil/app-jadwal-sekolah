@@ -1,7 +1,7 @@
 // Feedback (kritik, saran, masalah tampilan): aturan isian dan komunikasi dengan penerima Google Apps Script
 // (`tools/feedback/Kode.gs`). Tanpa DOM sehingga bisa diuji.
 
-export const JENIS_FEEDBACK = ['Kritik', 'Saran', 'Masalah tampilan'] as const;
+export const JENIS_FEEDBACK = ['Kritik & Saran', 'Komentar', 'Laporkan Masalah'] as const;
 export type JenisFeedback = (typeof JENIS_FEEDBACK)[number];
 export type StatusFeedback = 'baru' | 'dibaca' | 'selesai';
 
@@ -83,6 +83,10 @@ export function rapikanVersi(x: string): string {
   return Number.isNaN(t.getTime()) ? '' : `${t.getUTCDate()}.${t.getUTCMonth() + 1}.${t.getUTCFullYear() % 100}`;
 }
 
+/** Kategori sebelum 1.3.2 ditampilkan sebagai kategori sekarang; isi Sheet tidak diubah. */
+const JENIS_LAMA: Record<string, JenisFeedback> = { Kritik: 'Kritik & Saran', Saran: 'Kritik & Saran', 'Masalah tampilan': 'Laporkan Masalah' };
+export const rapikanJenis = (x: string): string => JENIS_LAMA[x] ?? x;
+
 /** Menyaring daftar dari penerima: hanya bentuk yang dikenal. */
 export function bersihkanDaftar(x: unknown): ButirFeedback[] {
   if (!Array.isArray(x)) return [];
@@ -92,7 +96,7 @@ export function bersihkanDaftar(x: unknown): ButirFeedback[] {
     if (!o || typeof o.id !== 'string') return [];
     const status: StatusFeedback = o.status === 'dibaca' || o.status === 'selesai' ? o.status : 'baru';
     const n = Number(o.gambar);
-    return [{ id: t(o.id, 40), waktu: t(o.waktu, 40), jenis: t(o.jenis, 30), pesan: t(o.pesan, BATAS_PESAN), nama: t(o.nama, BATAS_NAMA), halaman: t(o.halaman, 60), versi: rapikanVersi(t(o.versi, 40)), perangkat: t(o.perangkat, 120), gambar: Number.isInteger(n) ? Math.min(Math.max(n, 0), BATAS_GAMBAR) : 0, status }];
+    return [{ id: t(o.id, 40), waktu: t(o.waktu, 40), jenis: rapikanJenis(t(o.jenis, 30)), pesan: t(o.pesan, BATAS_PESAN), nama: t(o.nama, BATAS_NAMA), halaman: t(o.halaman, 60), versi: rapikanVersi(t(o.versi, 40)), perangkat: t(o.perangkat, 120), gambar: Number.isInteger(n) ? Math.min(Math.max(n, 0), BATAS_GAMBAR) : 0, status }];
   });
 }
 

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { bersihkanIdentitas } from '../src/model/identitas';
-import { alamatFeedbackSah, bersihkanDaftar, rapikanVersi, versiKirim, catatKirim, panggilFeedback, periksaFeedback, ringkasPerangkat, sisaKirim, type IsianFeedback } from '../src/model/umpanBalik';
+import { alamatFeedbackSah, bersihkanDaftar, rapikanJenis, rapikanVersi, versiKirim, catatKirim, panggilFeedback, periksaFeedback, ringkasPerangkat, sisaKirim, type IsianFeedback } from '../src/model/umpanBalik';
 import { bilahBawahHtml } from '../src/publik/bilahBawah';
 import { formAwal, formHtml } from '../src/umpan/halaman';
 
 const ALAMAT = `https://script.google.com/macros/s/${'A'.repeat(40)}/exec`;
-const ISIAN: IsianFeedback = { jenis: 'Saran', pesan: 'Tambahkan warna', nama: '', gambar: [], halaman: '', versi: '1.3.0', perangkat: '', situs: '' };
+const ISIAN: IsianFeedback = { jenis: 'Kritik & Saran', pesan: 'Tambahkan warna', nama: '', gambar: [], halaman: '', versi: '1.3.0', perangkat: '', situs: '' };
 
 /** Menjalankan Kode.gs dengan layanan Google tiruan. */
 function penerima() {
@@ -74,6 +74,12 @@ describe('Feedback: aturan isian', () => {
     expect(rapikanVersi('1.3.0')).toBe('1.3.0');
   });
 
+  it('kategori lama ditampilkan sebagai kategori baru; penerima tetap menerima keduanya', () => {
+    expect(['Kritik', 'Saran', 'Masalah tampilan', 'Komentar'].map(rapikanJenis)).toEqual(['Kritik & Saran', 'Kritik & Saran', 'Laporkan Masalah', 'Komentar']);
+    const p = penerima();
+    for (const jenis of ['Saran', 'Komentar', 'Laporkan Masalah']) expect(p.panggil({ aksi: 'kirim', ...ISIAN, jenis }).ok).toBe(true);
+  });
+
   it('galat jaringan menjadi pesan, bukan lemparan', async () => {
     const h = await panggilFeedback(ALAMAT, {}, (async () => { throw new Error('x'); }) as unknown as typeof fetch);
     expect(h.ok).toBe(false);
@@ -93,7 +99,8 @@ describe('Feedback: tampilan', () => {
     expect(formHtml({ ...formAwal(), alamat: '' })).toContain('belum diaktifkan');
     const h = formHtml({ ...formAwal(), alamat: ALAMAT, pesan: '<script>' });
     expect(h).toContain('&lt;script&gt;');
-    expect(h).toContain('Masalah tampilan');
+    expect(h).toContain('Laporkan Masalah');
+    expect(h).toContain('Feedback (Umpan Balik)');
   });
 });
 
@@ -105,7 +112,7 @@ describe('Feedback: penerima Apps Script (tiruan layanan Google)', () => {
     expect(p.panggil({ aksi: 'daftar', kunci: 'salah' }).ok).toBe(false);
     const d = p.panggil({ aksi: 'daftar', kunci: p.kunci }).daftar;
     expect(d).toHaveLength(1);
-    expect(d[0]).toMatchObject({ jenis: 'Saran', gambar: 1, status: 'baru' });
+    expect(d[0]).toMatchObject({ jenis: 'Kritik & Saran', gambar: 1, status: 'baru' });
     // setiap sel berawalan petik, sehingga Sheets menyimpannya sebagai teks (tiruan ini tidak membuang petiknya)
     expect(p.tabel[1]![3]).toBe('\'=HYPERLINK("x")');
     expect((p.tabel[1] as string[]).every((s) => s === '' || s.startsWith("'"))).toBe(true);

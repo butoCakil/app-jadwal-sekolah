@@ -8,6 +8,7 @@ import {
   BATAS_BASE64, BATAS_GAMBAR, BATAS_NAMA, BATAS_PESAN, HALAMAN_ASAL, JENIS_FEEDBACK,
   alamatFeedbackSah, versiKirim, catatKirim, panggilFeedback, periksaFeedback, ringkasPerangkat, sisaKirim, type JenisFeedback,
 } from '../model/umpanBalik';
+import { ikonJenis } from './ikon';
 
 const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 const CATATAN = 'app-jadwal-feedback-kirim';
@@ -25,7 +26,7 @@ export interface KeadaanForm {
   terkirim: boolean;
 }
 
-export const formAwal = (): KeadaanForm => ({ jenis: 'Saran', pesan: '', nama: '', situs: '', gambar: [], galat: '', sibuk: false, terkirim: false });
+export const formAwal = (): KeadaanForm => ({ jenis: 'Kritik & Saran', pesan: '', nama: '', situs: '', gambar: [], galat: '', sibuk: false, terkirim: false });
 
 export function formHtml(k: KeadaanForm): string {
   const kartu = 'rounded-xl border border-garis bg-white p-4 sm:p-5';
@@ -34,10 +35,10 @@ export function formHtml(k: KeadaanForm): string {
   if (k.terkirim)
     return `<div class="${kartu} space-y-3 text-center" role="status"><div class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-100 text-2xl text-emerald-700">✓</div><h2 class="text-lg font-bold">Terima kasih</h2><p class="text-sm text-abu">Feedback Anda sudah diterima.</p>
       <div class="flex justify-center gap-2"><button type="button" class="tombol" data-fb="lagi">Kirim lagi</button><a class="tombol-utama" href="#/">Kembali ke jadwal</a></div></div>`;
-  const jenis = JENIS_FEEDBACK.map((j) => `<button type="button" class="pk-chip !py-2 text-xs font-semibold" data-fb="jenis" data-jenis="${j}" aria-pressed="${k.jenis === j}">${j}</button>`).join('');
+  const jenis = JENIS_FEEDBACK.map((j) => `<button type="button" class="pk-chip flex flex-col items-center justify-start gap-1 !py-2.5 text-xs font-semibold leading-tight" data-fb="jenis" data-jenis="${esc(j)}" aria-pressed="${k.jenis === j}">${ikonJenis(j)}<span>${esc(j)}</span></button>`).join('');
   const lampiran = k.gambar.map((g, i) => `<div class="relative"><img src="data:image/jpeg;base64,${g}" alt="Lampiran ${i + 1}" class="h-24 w-24 rounded-lg border border-garis object-cover"><button type="button" data-fb="buang" data-ke="${i}" class="absolute -right-2 -top-2 h-7 w-7 rounded-full bg-navy-800 text-xs text-white shadow" aria-label="Hapus lampiran ${i + 1}">✕</button></div>`).join('');
   return `<form id="formFeedback" class="${kartu} space-y-4" novalidate>
-    <div><h1 class="text-lg font-bold leading-tight">Kritik dan saran</h1><p class="text-xs text-abu">Bantu kami memperbaiki aplikasi jadwal.</p></div>
+    <div><h1 class="text-lg font-bold leading-tight">Feedback (Umpan Balik)</h1><p class="text-xs text-abu">Bantu kami memperbaiki aplikasi jadwal.</p></div>
     <div class="flex gap-1.5" role="group" aria-label="Jenis">${jenis}</div>
     <label class="block text-sm font-semibold">Pesan
       <textarea data-fb="pesan" rows="5" maxlength="${BATAS_PESAN}" class="pk-isian mt-1 block w-full !font-normal" placeholder="Tulis di sini…">${esc(k.pesan)}</textarea></label>

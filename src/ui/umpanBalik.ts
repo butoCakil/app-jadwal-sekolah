@@ -32,7 +32,7 @@ const st: Keadaan = { daftar: null, saring: 'semua', sibuk: false, galat: '', se
 const alamatDari = (ctx: Konteks): string => ctx.p.identitas?.umpanBalik ?? '';
 export const jumlahBaru = (): number => st.daftar?.filter((b) => b.status === 'baru').length ?? 0;
 
-const WARNA_JENIS: Record<string, string> = { Kritik: 'bg-rose-100 text-rose-800', Saran: 'bg-emerald-100 text-emerald-800', 'Masalah tampilan': 'bg-amber-100 text-amber-900' };
+const WARNA_JENIS: Record<string, string> = { 'Kritik & Saran': 'bg-emerald-100 text-emerald-800', Komentar: 'bg-indigo-100 text-indigo-800', 'Laporkan Masalah': 'bg-amber-100 text-amber-900' };
 const waktuWib = (iso: string): string => {
   const t = new Date(iso);
   return Number.isNaN(t.getTime()) ? iso : `${t.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} WIB`;
@@ -117,10 +117,10 @@ export function renderUmpanBalik(ctx: Konteks): string {
   const siap = !!alamat && !!st.kunci;
   const d = st.daftar ?? [];
   const cocok = (s: Saring, b: ButirFeedback) => s === 'semua' || (s === 'baru' || s === 'selesai' ? b.status === s : b.jenis === s);
-  const saring = (['semua', 'baru', ...JENIS_FEEDBACK, 'selesai'] as Saring[]).map((s) => `<button class="rounded-full border px-3 py-1 text-sm font-semibold ${st.saring === s ? 'border-navy-800 bg-navy-800 text-white' : 'border-slate-300 bg-white text-slate-700'}" data-aksi="ubSaring" data-saring="${s}" aria-pressed="${st.saring === s}">${s === 'semua' ? 'Semua' : s === 'baru' ? 'Belum dibaca' : s === 'selesai' ? 'Selesai' : s} <span class="opacity-70">${d.filter((b) => cocok(s, b)).length}</span></button>`).join('');
+  const saring = (['semua', 'baru', ...JENIS_FEEDBACK, 'selesai'] as Saring[]).map((s) => `<button class="rounded-full border px-3 py-1 text-sm font-semibold ${st.saring === s ? 'border-navy-800 bg-navy-800 text-white' : 'border-slate-300 bg-white text-slate-700'}" data-aksi="ubSaring" data-saring="${esc(s)}" aria-pressed="${st.saring === s}">${s === 'semua' ? 'Semua' : s === 'baru' ? 'Belum dibaca' : s === 'selesai' ? 'Selesai' : esc(s)} <span class="opacity-70">${d.filter((b) => cocok(s, b)).length}</span></button>`).join('');
   const tampil = d.filter((b) => cocok(st.saring, b));
   return `<div class="mx-auto max-w-3xl space-y-3">
-    <div class="flex flex-wrap items-center gap-2"><h2 class="text-xl font-bold">Feedback</h2>${jumlahBaru() ? `<span class="rounded-full bg-sky-600 px-2 py-0.5 text-xs font-bold text-white">${jumlahBaru()} baru</span>` : ''}
+    <div class="flex flex-wrap items-center gap-2"><h2 class="text-xl font-bold">Feedback (Umpan Balik)</h2>${jumlahBaru() ? `<span class="rounded-full bg-sky-600 px-2 py-0.5 text-xs font-bold text-white">${jumlahBaru()} baru</span>` : ''}
       <span class="ml-auto"></span>${siap ? `<button class="tombol" data-aksi="ubMuat" ${st.sibuk ? 'disabled' : ''}>${st.sibuk ? 'Memuat…' : 'Muat ulang'}</button><button class="tombol" data-aksi="ubSetelan" aria-expanded="${st.setelan}">Setelan</button>` : ''}</div>
     ${st.galat ? `<div class="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">${esc(st.galat)}</div>` : ''}
     ${!siap || st.setelan ? setelanHtml(ctx) : ''}

@@ -7,7 +7,8 @@
  */
 var NAMA = 'Feedback Jadwal';
 var KOLOM = ['id', 'waktu', 'jenis', 'pesan', 'nama', 'halaman', 'versi', 'perangkat', 'gambar', 'status'];
-var JENIS = ['Kritik', 'Saran', 'Masalah tampilan'];
+// tiga nama terakhir = kategori lama, tetap diterima dari halaman yang belum dimuat ulang
+var JENIS = ['Kritik & Saran', 'Komentar', 'Laporkan Masalah', 'Kritik', 'Saran', 'Masalah tampilan'];
 var STATUS = ['baru', 'dibaca', 'selesai'];
 var BATAS_PESAN = 2000;
 var BATAS_NAMA = 80;
