@@ -6,7 +6,7 @@ import { logoHtml, namaSekolahKapital, terapkanKeDokumen } from '../ui/identitas
 import { versiAplikasi } from '../versi';
 import {
   BATAS_BASE64, BATAS_GAMBAR, BATAS_NAMA, BATAS_PESAN, HALAMAN_ASAL, JENIS_FEEDBACK,
-  alamatFeedbackSah, catatKirim, panggilFeedback, periksaFeedback, ringkasPerangkat, sisaKirim, type JenisFeedback,
+  alamatFeedbackSah, versiKirim, catatKirim, panggilFeedback, periksaFeedback, ringkasPerangkat, sisaKirim, type JenisFeedback,
 } from '../model/umpanBalik';
 
 const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -116,7 +116,7 @@ export async function mulaiFeedback(akar: HTMLElement): Promise<void> {
   akar.addEventListener('submit', (e) => {
     e.preventDefault();
     if (st.sibuk || !st.alamat) return;
-    const isian = { jenis: st.jenis, pesan: st.pesan.trim(), nama: st.nama.trim(), gambar: st.gambar, halaman: dari, versi: versiAplikasi, perangkat: ringkasPerangkat(navigator.userAgent, window.innerWidth, window.innerHeight), situs: st.situs };
+    const isian = { jenis: st.jenis, pesan: st.pesan.trim(), nama: st.nama.trim(), gambar: st.gambar, halaman: dari, versi: versiKirim(versiAplikasi), perangkat: ringkasPerangkat(navigator.userAgent, window.innerWidth, window.innerHeight), situs: st.situs };
     const hari = new Date().toDateString();
     let catatan: string | null = null;
     try { catatan = localStorage.getItem(CATATAN); } catch { /* penyimpanan diblokir */ }

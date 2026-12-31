@@ -274,9 +274,9 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
             ${tombolSinkron()}
             ${tombolMenu('impor', menuKepala === 'impor')}
             ${tombolMenu('ekspor', menuKepala === 'ekspor')}</div></div>
-        <nav class="hidden bg-navy-800 sm:block"><div class="mx-auto flex max-w-[1600px] overflow-x-auto px-3 xl:gap-1">${TAB_KEPALA.map((t) => {
+        <nav class="hidden bg-navy-800 sm:block"><div class="mx-auto flex max-w-[1600px] overflow-x-auto px-1 xl:gap-1 xl:px-3">${TAB_KEPALA.map((t) => {
           const aktif = t.id === ui.tab || (t.id === 'grid' && diHub);
-          const kelas = `inline-flex items-center gap-1.5 whitespace-nowrap border-b-[3px] px-2 py-2.5 text-sm font-semibold xl:px-3 ${aktif ? 'border-kuning text-white' : 'border-transparent text-[#c8d6ea] hover:text-white'}`;
+          const kelas = `inline-flex items-center gap-1.5 whitespace-nowrap border-b-[3px] px-1.5 py-2.5 text-sm font-semibold xl:px-3 ${aktif ? 'border-kuning text-white' : 'border-transparent text-[#c8d6ea] hover:text-white'}`;
           return `<button data-tab="${t.id === 'grid' ? tabHub : t.id}" class="${kelas}${t.ikonSaja ? ' ml-auto' : ''}" ${t.ikonSaja ? `title="${t.label}" aria-label="${t.label}"` : ''}><span class="opacity-80">${t.ikon}</span>${t.ikonSaja ? '' : `<span>${t.label}</span>`}${t.id === 'inspektur' ? badge : t.id === 'feedback' && jumlahBaru() ? `<span class="ml-1 rounded-full bg-sky-500 px-1.5 text-[11px] font-bold text-white">${jumlahBaru()}</span>` : ''}</button>`;
         }).join('')}</div></nav></header>
       <main class="mx-auto max-w-[1600px] px-4 pt-4 ${ui.tab === 'langsung' ? 'pb-1' : 'pb-24 sm:pb-4'}">${spandukSinkron()}${galat ? `<div class="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(galat)}</div>` : ''}${isi}</main>${bilahBawahHp(ui.tab, diHub, tabHub, lainnyaBuka)}${renderPemilih(ctx)}${renderDlgKegiatan(ctx)}${renderDlgSkema(ctx)}${renderSinkron(ctx)}${renderCadangan()}${renderBawaan()}${renderTerapkanCepat(ctx)}${renderMenuKepala(menuKepala)}`;
