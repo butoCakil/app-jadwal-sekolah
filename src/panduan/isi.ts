@@ -213,6 +213,19 @@ Bila memilih Ikut pekan dan pekan itu tidak punya jadwal, jendela Cetak memberi 
 - Jadwal yang pernah dibuka tetap tampil **tanpa sinyal**.`,
   },
   {
+    id: 'feedback',
+    judul: 'Kirim kritik dan saran',
+    ringkas: 'Form singkat, boleh dengan screenshot.',
+    pembaca: 'umum',
+    isi: `![Form Feedback](pg-feedback.jpg)
+
+- **HP**: ketuk **tombol tengah**, lalu **Feedback**. **Komputer**: tautan **Feedback** di bagian bawah halaman.
+- Pilih **Kritik, Saran,** atau **Masalah tampilan**, tulis pesan, lalu **Kirim**.
+- Screenshot (paling banyak 2) dan nama boleh dikosongkan.
+- Paling banyak 5 kiriman sehari dari satu perangkat.
+- Bila tombolnya tidak ada, fitur ini belum diaktifkan sekolah.`,
+  },
+  {
     id: 'mengenal',
     judul: 'Mengenal aplikasi',
     ringkas: 'Dua halaman (publik dan admin), alur data, dan istilah yang dipakai di mana-mana.',
@@ -263,8 +276,8 @@ Kepala halaman admin berisi:
 - Tombol ikon: **mata** = Halaman publik, **panah melengkung kiri** = Urungkan (Ctrl+Z), **panah melengkung kanan** = Ulangi (Ctrl+Y). Arahkan tetikus ke tombol untuk melihat namanya.
 - **Sinkron** dengan penanda keadaan: **LOKAL** (titik abu-abu, tanpa token GitHub: draf hanya di peramban ini), **TERKUNCI** (titik kuning, token tersimpan tetapi PIN belum dimasukkan), **TERSAMBUNG** (titik hijau, token terbuka, bisa mengirim ke GitHub). Klik tetap membuka jendela Sinkron seperti biasa dalam ketiga keadaan; mengambil data dari GitHub tidak memerlukan token.
 - **Impor** (ikon berkas dengan panah masuk; pilih **JSON** untuk cadangan/berkas admin, atau **Excel** untuk Pembagian Tugas) dan **Ekspor** (ikon bagikan; pilih **Excel** untuk jadwal pekan acuan, atau **JSON** untuk cadangan lengkap).
-- **Di HP** bilah tab pindah ke bawah layar (pola aplikasi HP): Berlangsung, Periode, Susun, Terapkan, dan **Lainnya** yang membuka lembar berisi Conflict Inspector, Skema & Kalender, Master Data, dan Panduan (Help). Di PC bilah tab tetap di atas.
-- Bilah tab memakai ikon, urutannya mengikuti alur kerja: Jadwal Berlangsung, Periode & Jadwal, Susun Otomatis, Conflict Inspector, Terapkan, Skema & Kalender, Master Data, lalu Panduan; **Panduan** cukup ikon tanda tanya di ujung kanan. Halaman Impor Excel dibuka dari tombol Impor › Excel.
+- **Di HP** bilah tab pindah ke bawah layar (pola aplikasi HP): Berlangsung, Periode, Susun, Terapkan, dan **Lainnya** yang membuka lembar berisi Conflict Inspector, Skema & Kalender, Master Data, Feedback, dan Panduan (Help). Di PC bilah tab tetap di atas.
+- Bilah tab memakai ikon, urutannya mengikuti alur kerja: Jadwal Berlangsung, Periode & Jadwal, Susun Otomatis, Conflict Inspector, Terapkan, Skema & Kalender, Master Data, Feedback, lalu Panduan; **Panduan** cukup ikon tanda tanya di ujung kanan. Halaman Impor Excel dibuka dari tombol Impor › Excel.
 
 Di HP, label tombol disembunyikan dan hanya ikon yang tampil. Urungkan menyimpan sampai 100 langkah terakhir pada sesi ini.`,
   },
@@ -566,6 +579,26 @@ Pertanyaan tentang jadwal dijawab dari ringkasan yang dihitung kode, bukan tebak
 Kata sehari-hari yang dipahami asisten untuk ruang: "khusus/dikhususkan untuk TE" = boleh untuk TE dan tidak boleh untuk jurusan lain; "boleh untuk TE" saja = hanya membuka ruang; "kalau terpaksa" atau "seminimal mungkin" = Cadangan; "hanya di ruang A, B" = ruang lain tertutup. "Hapus semua aturan ruang guru X" tidak perlu menyebut ruangnya.
 
 Asisten tidak pernah menulis jadwal langsung: usulannya diperiksa kode dulu, lalu Anda yang memutuskan. Yang dikirim ke Google adalah ringkasan data jadwal (kode guru, kelas, mapel, ruang, aturan), tanpa daftar nama guru, NIP, atau tanggal lahir. Nama guru di jawaban (misalnya daftar guru atau wali kelas) diisi aplikasi di perangkat Anda langsung dari Master Data, dan nama yang Anda ketik diberi kode oleh aplikasi sebelum dikirim. Di kartu usulan wali kelas dan guru wali, nama tampil di samping kode: periksa sebelum menekan **Terapkan**.`,
+  },
+  {
+    id: 'feedback-masuk',
+    judul: 'Membaca kritik dan saran (Feedback)',
+    ringkas: 'Pasang penerima sekali, lalu baca kiriman di satu halaman.',
+    pembaca: 'admin',
+    isi: `![Halaman Feedback di admin](admin-feedback.jpg)
+
+Kiriman dari halaman publik disimpan di Google Sheet dan folder Drive milik akun Google yang memasang penerimanya. Berkasnya tidak dibagikan ke publik.
+
+**Pasang sekali** (langkahnya juga tertulis di halaman [[Feedback]]):
+
+1. Di akun Google penerima, buka script.google.com, buat proyek baru, tempel skrip dari tombol **Salin skrip**.
+2. Jalankan fungsi **siapkan**, beri izin, salin **kunci admin** dari log.
+3. Terapkan sebagai **Aplikasi web** (jalankan sebagai Saya, akses Siapa saja), salin alamat /exec.
+4. Isi alamat dan kunci di halaman Feedback, **Simpan setelan**, lalu [[Terapkan]] agar tombolnya muncul di halaman publik.
+
+**Membaca**: kiriman baru bergaris biru dan jumlahnya tampil di tab. Saring menurut jenis, sentuh screenshot untuk memperbesar, tandai **dibaca** atau **Selesai**, atau **Hapus** (screenshot masuk tempat sampah Drive).
+
+Kunci admin hanya tersimpan di peramban itu. Di perangkat lain, isi lagi. Bila kunci bocor, jalankan fungsi **gantiKunci** di skrip.`,
   },
   {
     id: 'master',
@@ -993,6 +1026,18 @@ export const KATEGORI: KategoriTanya[] = [
       { t: 'Di mana Impor Excel?', j: 'Lewat tombol [[Impor › Excel]] di kepala admin. Tombol Impor › JSON untuk memulihkan cadangan atau berkas admin dari GitHub.' },
       { t: 'Apa isi Ekspor JSON?', j: 'Paket cadangan lengkap: draf, dataset tersimpan, pengaturan dan riwayat Asisten, penanda sinkron, dan (bila dicentang) brankas terenkripsi.' },
       { t: 'Bagaimana memindah semua data ke perangkat baru?', j: 'Ekspor JSON di perangkat lama (centang brankas bila ingin membawa token GitHub), lalu Impor JSON di perangkat baru. Kunci API Gemini dimasukkan lagi di perangkat baru. Atau cukup Sinkron bila hanya draf.' },
+    ],
+  },
+  {
+    id: 'admin-feedback',
+    judul: 'Feedback',
+    pembaca: 'admin',
+    butir: [
+      { t: 'Kenapa tombol Feedback tidak muncul di halaman publik?', j: 'Alamat penerima belum disimpan, atau belum di-[[Terapkan]] sesudah disimpan. Cek halaman [[Feedback]].' },
+      { t: 'Di mana kiriman Feedback disimpan?', j: 'Di Google Sheet "Feedback Jadwal" dan folder screenshot di Drive akun yang memasang skrip, bukan di repo GitHub.' },
+      { t: 'Halaman Feedback bilang "Kunci admin salah".', j: 'Buka **Setelan** di halaman Feedback, isi kunci dari log fungsi **siapkan**. Lupa kuncinya: jalankan **siapkan** lagi, kunci yang sama ditampilkan.' },
+      { t: 'Penerima tidak bisa dihubungi.', j: 'Pastikan deployment aksesnya **Siapa saja** dan alamatnya berakhiran /exec. Sesudah mengubah skrip, buat versi baru lewat Kelola deployment agar alamatnya tetap.' },
+      { t: 'Apa batas kiriman Feedback?', j: 'Pesan 2000 huruf, 2 gambar (dikecilkan otomatis), 5 kiriman per perangkat per hari. Penerima menolak lebih dari 8 kiriman per menit atau 150 per hari dari semua orang. Halaman admin menampilkan 300 kiriman terbaru.' },
     ],
   },
   {

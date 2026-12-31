@@ -13,6 +13,8 @@ export interface KeadaanBilah {
   menu?: MenuBawah;
   /** tombol Pasang hanya tampil bila pemasangan tersedia */
   pasang: boolean;
+  /** tombol Feedback hanya tampil bila penerimanya sudah diatur admin */
+  feedback?: boolean;
   diperbarui: string;
   versi: string;
 }
@@ -30,6 +32,7 @@ const IKON = {
   ruang: '<path d="M5 21V4h11v17M3 21h18M12.5 12.5h.01"/>',
   cari: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   panduan: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/>',
+  feedback: '<path d="M4 5.5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
   pasang: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/>',
   api: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
   admin: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
@@ -70,7 +73,7 @@ function menuLain(k: KeadaanBilah): string {
       <div class="flex items-center gap-2"><button type="button" data-aksi="tanyaBuka" class="pk-isian flex min-w-0 flex-1 items-center gap-2 py-2.5 text-left !font-medium !text-abu">${ikon(IKON.cari, 16)}<span class="truncate">Cari kelas, guru, ruang, atau tanya…</span></button><button type="button" data-aksi="menuTutup" class="h-8 w-8 shrink-0 rounded-full bg-slate-100 text-slate-600" aria-label="Tutup">✕</button></div>
       <div class="flex flex-wrap gap-1.5">${CONTOH_TANYA.slice(0, 4).map((c) => `<button type="button" data-aksi="tanyaContoh" data-teks="${esc(c)}" class="rounded-full border border-garis bg-white px-2.5 py-1 text-[11px] font-medium text-tinta">${esc(c)}</button>`).join('')}</div>
       <div class="flex gap-3">
-        ${kategori('Bantuan', pergi('#/panduan', IKON.panduan, 'Panduan') + (k.pasang ? kotak('data-aksi="pasang"', IKON.pasang, 'Pasang') : ''), k.pasang ? 2 : 1)}
+        ${kategori('Bantuan', pergi('#/panduan', IKON.panduan, 'Panduan') + (k.feedback ? pergi(`#/feedback?dari=${k.tab}`, IKON.feedback, 'Feedback') : '') + (k.pasang ? kotak('data-aksi="pasang"', IKON.pasang, 'Pasang') : ''), 1 + (k.feedback ? 1 : 0) + (k.pasang ? 1 : 0))}
         ${kategori('Lanjutan', pergi('./api/', IKON.api, 'API') + pergi('#/admin', IKON.admin, 'Admin'), 2)}
       </div>
       <div class="text-center text-[11px] leading-relaxed text-abu">${k.diperbarui ? `Jadwal diperbarui ${esc(k.diperbarui)} WIB · ` : ''}Versi ${esc(k.versi)}<br>TIM Kurikulum SMK Negeri Bansari</div>

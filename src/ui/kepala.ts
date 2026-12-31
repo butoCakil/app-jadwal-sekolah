@@ -23,6 +23,7 @@ export const IKON_KEPALA = {
   susun: svg('<path d="m4 20 10-10M14 4v2M14 12v2M10 8h2M16 8h2"/><path d="M19 3l.7 1.6L21 5.3l-1.3.7L19 7.6l-.7-1.6L17 5.3l1.3-.7z"/>'),
   terapkan: svg('<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>'),
   panduan: svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/>', 18),
+  feedback: svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'),
   publik: svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   urungkan: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
   ulangi: svg('<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
@@ -41,6 +42,7 @@ export const TAB_KEPALA: { id: Tab; label: string; ikon: string; ikonSaja?: bool
   { id: 'terapkan', label: 'Terapkan', ikon: IKON_KEPALA.terapkan },
   { id: 'skema', label: 'Skema & Kalender', ikon: IKON_KEPALA.skema },
   { id: 'master', label: 'Master Data', ikon: IKON_KEPALA.master },
+  { id: 'feedback', label: 'Feedback', ikon: IKON_KEPALA.feedback },
   { id: 'panduan', label: 'Panduan', ikon: IKON_KEPALA.panduan, ikonSaja: true },
 ];
 

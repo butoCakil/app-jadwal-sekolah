@@ -43,6 +43,7 @@ import { IKON_BAGIKAN_BILAH, bilahBawahHtml, type MenuBawah } from './bilahBawah
 import { JEDA_HARI_SAMBUTAN, bacaSambutan, daftarGuru, htmlSambutan, perluSambutan, simpanSambutan, type KeadaanSambutan, type Peran } from './sambutan';
 import { cadanganDenah, denahEfektif } from '../model/denah';
 import { identitasEfektif } from '../model/identitas';
+import { alamatFeedbackSah } from '../model/umpanBalik';
 import { logoHtml, namaSekolahKapital, terapkanKeDokumen } from '../ui/identitasHtml';
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -904,6 +905,7 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
       ? (mode === 'rombel' ? infoLiburTingkat(p, senin, akhirPekanTampil, hariIni) : '')
       : mode === 'rombel' ? kartuLiburKelas(p, k.id, senin, akhirPekanTampil, hariIni) : '');
   const ident = identitasEfektif(p);
+  const adaFeedback = alamatFeedbackSah(p.identitas?.umpanBalik);
   const petunjukIos = `<div class="mb-3 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm text-blue-900" role="note"><div class="flex-1"><b>Pasang di iPhone/iPad:</b> buka halaman ini di Safari, ketuk ikon <b>Bagikan</b> (kotak dengan panah ke atas), lalu pilih <b>Tambahkan ke Layar Utama</b>.</div><button data-aksi="pasangTutup" class="pk-btn !h-8 !px-2.5 text-xs">Tutup</button></div>`;
   const tombolKepala = 'inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/30 bg-white/5 px-3 text-[13px] font-semibold text-white hover:bg-white/15';
   return `<header class="border-b-[3px] border-navy-600 bg-navy-900 text-white">
@@ -917,8 +919,8 @@ export function gambarHalaman(t: Terbit, keadaan: Keadaan, hariIni: string, leba
     ${navTab}
     ${kontrol ? `<div class="border-b border-garis bg-white"><div class="mx-auto ${LEBAR_ISI} space-y-2 px-4 py-3 sm:px-6">${kontrol}</div></div>` : ''}
     <main class="mx-auto ${LEBAR_ISI} px-4 py-4 sm:px-6">${k.pasang === 'ios' && k.petunjukPasang ? petunjukIos : ''}${kembaliPekan && !kalender ? `<div class="mb-2 flex justify-end">${kembaliPekan}</div>` : ''}${infoLibur}${stripKini}${kalender || kosong ? '' : skemaBarHtml(p, k.tanggal)}${isi}${bagikanKelas}${blokDenah}</main>
-    <footer class="mx-auto ${LEBAR_ISI} space-y-1 px-4 pb-8 max-sm:pb-28 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `<div>Jadwal diperbarui ${esc(diperbarui)} WIB</div>` : ''}<div>Versi ${esc(versiAplikasi)}<span class="max-sm:hidden"> · <a class="underline" href="#/panduan">Panduan</a> · <a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a></span></div><div class="text-[10px]">TIM Kurikulum SMK Negeri Bansari</div></footer>
-    ${bilahBawahHtml({ tab: k.tab, ...(k.menu ? { menu: k.menu } : {}), pasang: !!k.pasang, diperbarui, versi: versiAplikasi })}
+    <footer class="mx-auto ${LEBAR_ISI} space-y-1 px-4 pb-8 max-sm:pb-28 pt-2 text-center text-[11px] text-abu sm:px-6">${diperbarui ? `<div>Jadwal diperbarui ${esc(diperbarui)} WIB</div>` : ''}<div>Versi ${esc(versiAplikasi)}<span class="max-sm:hidden"> · <a class="underline" href="#/panduan">Panduan</a> · ${adaFeedback ? `<a class="underline" href="#/feedback?dari=${k.tab}">Feedback</a> · ` : ''}<a class="underline" href="./api/">API</a> · <a class="underline" href="#/admin">Admin</a></span></div><div class="text-[10px]">TIM Kurikulum SMK Negeri Bansari</div></footer>
+    ${bilahBawahHtml({ tab: k.tab, ...(k.menu ? { menu: k.menu } : {}), pasang: !!k.pasang, feedback: adaFeedback, diperbarui, versi: versiAplikasi })}
     <div id="rincian"></div><div id="dialogCetak"></div>${kalender && k.kaldikBuka ? jendelaKaldik(p, hariIni, k.kalKertas ?? 'A4', k.kalVersi ?? 'app', bisaBagikanBerkas()) : ''}`;
 }
 

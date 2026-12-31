@@ -67,7 +67,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://raw.githubusercontent.com",
   "font-src 'self' data:",
-  "connect-src 'self' data: blob: https://api.github.com https://raw.githubusercontent.com https://generativelanguage.googleapis.com",
+  "connect-src 'self' data: blob: https://api.github.com https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://script.google.com https://script.googleusercontent.com",
   "worker-src 'self' blob:",
   "frame-src 'self' blob:",
   "manifest-src 'self' blob:",

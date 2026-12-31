@@ -28,6 +28,7 @@ import { klikBawaan, renderBawaan, tutupBawaan } from './bawaan';
 import { klikCadangan, imporBerkas, renderCadangan, tutupCadangan } from './cadangan';
 import { aturKeadaanDraf, klikSinkron, renderSinkron, spandukSinkron, tutupSinkron, ubahSinkron } from './sinkron';
 import { klikIdentitas, ubahIdentitas } from './identitas';
+import { klikUmpanBalik, renderUmpanBalik, tutupGambarFeedback, ubahUmpanBalik, muatFeedbackAwal, jumlahBaru } from './umpanBalik';
 import { klikKaldik, ubahKaldikAdmin } from './kaldikAdmin';
 import { klikDataset, muatDaftarDataset, ubahDataset } from './dataset';
 import { bulanDari, renderDlgKegiatan, tanggalUntukPeriode } from './kalenderTab';
@@ -250,6 +251,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       : ui.tab === 'impor' ? renderImpor(ctx)
       : ui.tab === 'susun' ? bilahSasaran(ctx) + renderSusun(ctx)
       : ui.tab === 'terapkan' ? renderTerapkan(ctx)
+      : ui.tab === 'feedback' ? renderUmpanBalik(ctx)
       : ui.tab === 'panduan' ? `<div class="mx-auto max-w-4xl">${panduanHtml(keadaanPanduanAdmin)}</div>`
       : renderSkemaTab(ctx);
     // posisi gulir matriks/tabel hari dipertahankan (mengubah sel di Jumat tidak boleh melempar tampilan kembali ke Senin)
@@ -272,10 +274,10 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
             ${tombolSinkron()}
             ${tombolMenu('impor', menuKepala === 'impor')}
             ${tombolMenu('ekspor', menuKepala === 'ekspor')}</div></div>
-        <nav class="hidden bg-navy-800 sm:block"><div class="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-3">${TAB_KEPALA.map((t) => {
+        <nav class="hidden bg-navy-800 sm:block"><div class="mx-auto flex max-w-[1600px] overflow-x-auto px-3 xl:gap-1">${TAB_KEPALA.map((t) => {
           const aktif = t.id === ui.tab || (t.id === 'grid' && diHub);
-          const kelas = `inline-flex items-center gap-1.5 whitespace-nowrap border-b-[3px] px-3 py-2.5 text-sm font-semibold ${aktif ? 'border-kuning text-white' : 'border-transparent text-[#c8d6ea] hover:text-white'}`;
-          return `<button data-tab="${t.id === 'grid' ? tabHub : t.id}" class="${kelas}${t.ikonSaja ? ' ml-auto' : ''}" ${t.ikonSaja ? `title="${t.label}" aria-label="${t.label}"` : ''}><span class="opacity-80">${t.ikon}</span>${t.ikonSaja ? '' : `<span>${t.label}</span>`}${t.id === 'inspektur' ? badge : ''}</button>`;
+          const kelas = `inline-flex items-center gap-1.5 whitespace-nowrap border-b-[3px] px-2 py-2.5 text-sm font-semibold xl:px-3 ${aktif ? 'border-kuning text-white' : 'border-transparent text-[#c8d6ea] hover:text-white'}`;
+          return `<button data-tab="${t.id === 'grid' ? tabHub : t.id}" class="${kelas}${t.ikonSaja ? ' ml-auto' : ''}" ${t.ikonSaja ? `title="${t.label}" aria-label="${t.label}"` : ''}><span class="opacity-80">${t.ikon}</span>${t.ikonSaja ? '' : `<span>${t.label}</span>`}${t.id === 'inspektur' ? badge : t.id === 'feedback' && jumlahBaru() ? `<span class="ml-1 rounded-full bg-sky-500 px-1.5 text-[11px] font-bold text-white">${jumlahBaru()}</span>` : ''}</button>`;
         }).join('')}</div></nav></header>
       <main class="mx-auto max-w-[1600px] px-4 pt-4 ${ui.tab === 'langsung' ? 'pb-1' : 'pb-24 sm:pb-4'}">${spandukSinkron()}${galat ? `<div class="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">${esc(galat)}</div>` : ''}${isi}</main>${bilahBawahHp(ui.tab, diHub, tabHub, lainnyaBuka)}${renderPemilih(ctx)}${renderDlgKegiatan(ctx)}${renderDlgSkema(ctx)}${renderSinkron(ctx)}${renderCadangan()}${renderBawaan()}${renderTerapkanCepat(ctx)}${renderMenuKepala(menuKepala)}`;
     letakkanMenu();
@@ -387,18 +389,19 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
         return ctx.ganti(pertahankanIdentitas(set === 'contoh' ? migrasiPola(proyekContoh()) : proyekSekolah(set), p));
       }
     }
-    void (klikBawaan(ctx, el) || klikIdentitas(ctx, el) || klikKaldik(ctx, el) || klikCadangan(ctx, el) || klikSinkron(ctx, el) || klikPemilih(ctx, el) || klikHub(ctx, el) || klikDataset(ctx, el) || klikGrid(ctx, el) || klikInspektur(ctx, el) || klikBeban(ctx, el) || klikMaster(ctx, el) || klikImpor(ctx, el) || klikSusun(ctx, el) || klikTerapkan(ctx, el) || klikSkema(ctx, el));
+    void (klikBawaan(ctx, el) || klikIdentitas(ctx, el) || klikUmpanBalik(ctx, el) || klikKaldik(ctx, el) || klikCadangan(ctx, el) || klikSinkron(ctx, el) || klikPemilih(ctx, el) || klikHub(ctx, el) || klikDataset(ctx, el) || klikGrid(ctx, el) || klikInspektur(ctx, el) || klikBeban(ctx, el) || klikMaster(ctx, el) || klikImpor(ctx, el) || klikSusun(ctx, el) || klikTerapkan(ctx, el) || klikSkema(ctx, el));
   });
 
   akar.addEventListener('change', (e) => {
     const el = e.target as HTMLInputElement & HTMLSelectElement;
-    void (ubahSinkron(ctx, el) || ubahPemilih(ctx, el) || ubahHub(ctx, el) || ubahDataset(ctx, el) || ubahGrid(ctx, el) || ubahBeban(ctx, el) || ubahIdentitas(ctx, el) || ubahKaldikAdmin(ctx, el) || ubahMaster(ctx, el) || ubahImpor(ctx, el) || ubahSusun(ctx, el) || ubahTerapkan(ctx, el) || ubahSkema(ctx, el));
+    void (ubahSinkron(ctx, el) || ubahPemilih(ctx, el) || ubahHub(ctx, el) || ubahDataset(ctx, el) || ubahGrid(ctx, el) || ubahBeban(ctx, el) || ubahIdentitas(ctx, el) || ubahUmpanBalik(ctx, el) || ubahKaldikAdmin(ctx, el) || ubahMaster(ctx, el) || ubahImpor(ctx, el) || ubahSusun(ctx, el) || ubahTerapkan(ctx, el) || ubahSkema(ctx, el));
   });
 
   akar.addEventListener('input', (e) => {
     const el = e.target as HTMLInputElement;
     if (el.dataset.aksi === 'pmCari') ubahPemilih(ctx, el);
     else if (el.dataset.aksi === 'wkGeser') pratinjauWarna(el);
+    else if (ubahUmpanBalik(ctx, el)) return;
     else void masukanTerapkan(el);
   });
 
@@ -408,7 +411,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
       menuKepala = '';
       return gambar();
     }
-    if (e.key === 'Escape' && (tutupTerapkanCepat() || tutupSinkron() || tutupBawaan() || tutupCadangan() || tutupPeta())) return gambar();
+    if (e.key === 'Escape' && (tutupTerapkanCepat() || tutupSinkron() || tutupBawaan() || tutupCadangan() || tutupPeta() || tutupGambarFeedback())) return gambar();
     if (e.key === 'Escape' && (ui.bebanPop || ui.bebanHapus || ui.bebanSalin) && !ui.pemilih) {
       ui.bebanPop = undefined;
       ui.bebanHapus = undefined;
@@ -546,6 +549,7 @@ export async function mulaiApp(akar: HTMLElement): Promise<void> {
   pasangPetaRuang(akar, ctx);
   pasangAi(ctx);
   void muatDaftarDataset(ctx);
+  muatFeedbackAwal(ctx);
   // status Lokal/Repo di tombol Sinkron
   dengarBrankas(() => {
     if (document.querySelector('[data-sambung]')?.getAttribute('data-sambung') !== keadaanSambung()) gambar();

@@ -2,6 +2,7 @@
 // yang kosong memakai bawaan. Modul ini tanpa DOM sehingga bisa diuji; pengubahan ukuran gambar ada di `ui/unggahGambar.ts`.
 
 import { bersihkanKaldik, type KaldikTahun } from './kaldik';
+import { alamatFeedbackSah } from './umpanBalik';
 import { bersihkanWarnaKelas, type WarnaKelas } from './warnaKelas';
 
 export interface Identitas {
@@ -16,6 +17,8 @@ export interface Identitas {
   kaldik?: KaldikTahun[];
   /** Warna kolom nama kelas pada tabel semua kelas dan PDF rekap. */
   warnaKelas?: WarnaKelas;
+  /** Alamat penerima Feedback (Aplikasi web Apps Script); kosong = tombol Feedback tidak tampil. */
+  umpanBalik?: string;
 }
 
 export interface DenahUnggahan {
@@ -127,6 +130,7 @@ export function bersihkanIdentitas(x: unknown): Identitas | undefined {
   if (kaldik) h.kaldik = kaldik;
   const warnaKelas = bersihkanWarnaKelas(o.warnaKelas);
   if (warnaKelas) h.warnaKelas = warnaKelas;
+  if (alamatFeedbackSah(o.umpanBalik)) h.umpanBalik = o.umpanBalik;
   return Object.keys(h).length ? h : undefined;
 }
 

@@ -10,7 +10,7 @@ const IKON_LAINNYA =
 
 /**
  * Pola standar HP: bilah tab di bawah layar (hanya < sm). Empat tab utama + "Lainnya" yang membuka lembar berisi tab sisanya
- * (Conflict Inspector, Skema & Kalender, Master Data, Panduan). Di PC bilah tab atas yang tampil seperti biasa.
+ * (Conflict Inspector, Skema & Kalender, Master Data, Feedback, Panduan). Di PC bilah tab atas yang tampil seperti biasa.
  */
 export function bilahBawahHp(tabAktif: Tab, diHub: boolean, tabHub: string, lainnyaBuka: boolean): string {
   const aktifDi = (id: Tab) => id === tabAktif || (id === 'grid' && diHub);
