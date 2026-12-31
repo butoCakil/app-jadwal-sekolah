@@ -74,10 +74,17 @@ function lembarData() {
   return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET')).getSheets()[0];
 }
 
-/** Teks dari luar: dipotong, dan yang diawali = + - @ diberi tanda petik agar tidak dibaca sebagai rumus. */
+/** Teks dari luar: dirapikan dan dipotong. */
 function teks(x, batas) {
-  var t = String(x == null ? '' : x).replace(/\r/g, '').trim().slice(0, batas);
-  return /^[=+\-@]/.test(t) ? "'" + t : t;
+  return String(x == null ? '' : x).replace(/\r/g, '').trim().slice(0, batas);
+}
+
+/**
+ * Tanda petik di depan membuat Sheets menyimpan isi sebagai teks apa adanya. Tanpa itu "1.3.0" menjadi tanggal,
+ * nomor HP kehilangan angka 0, dan isian berawalan = dijalankan sebagai rumus.
+ */
+function sebagaiTeks(x) {
+  return x === '' ? '' : "'" + x;
 }
 
 function lewatBatas() {
@@ -115,7 +122,7 @@ function kirim(d) {
     var berkas = isi.map(function (byte, n) {
       return folder.createFile(Utilities.newBlob(byte, 'image/jpeg', id + '-' + (n + 1) + '.jpg')).getId();
     });
-    lembarData().appendRow([id, new Date().toISOString(), jenis, pesan, teks(d.nama, BATAS_NAMA), teks(d.halaman, 60), teks(d.versi, 20), teks(d.perangkat, 120), berkas.join(' '), 'baru']);
+    lembarData().appendRow([id, new Date().toISOString(), jenis, pesan, teks(d.nama, BATAS_NAMA), teks(d.halaman, 60), teks(d.versi, 20), teks(d.perangkat, 120), berkas.join(' '), 'baru'].map(sebagaiTeks));
     return { ok: true };
   });
 }

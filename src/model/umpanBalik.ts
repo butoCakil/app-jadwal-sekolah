@@ -68,6 +68,21 @@ export async function panggilFeedback<T = object>(alamat: string, isi: object, a
   }
 }
 
+/** Versi dikirim berawalan "v" agar Google Sheets tidak membacanya sebagai tanggal (juga oleh skrip penerima lama). */
+export const versiKirim = (versi: string): string => `v${versi}`;
+
+/**
+ * Versi dari penerima kembali ke bentuk angka. Kiriman lama tanpa "v" sempat dibaca Sheets sebagai tanggal
+ * ("1.3.0" = 1 Maret 2000) dan tiba sebagai waktu UTC; tanggal setempatnya disusun ulang menjadi hari.bulan.tahun.
+ */
+export function rapikanVersi(x: string): string {
+  const m = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})/.exec(x);
+  if (!m) return x.replace(/^v(?=\d)/, '');
+  // tambah 12 jam: tengah malam zona mana pun (±12 jam dari UTC) jatuh pada tanggal yang benar
+  const t = new Date(Date.parse(`${m[1]}Z`) + 12 * 3600_000);
+  return Number.isNaN(t.getTime()) ? '' : `${t.getUTCDate()}.${t.getUTCMonth() + 1}.${t.getUTCFullYear() % 100}`;
+}
+
 /** Menyaring daftar dari penerima: hanya bentuk yang dikenal. */
 export function bersihkanDaftar(x: unknown): ButirFeedback[] {
   if (!Array.isArray(x)) return [];
@@ -77,7 +92,7 @@ export function bersihkanDaftar(x: unknown): ButirFeedback[] {
     if (!o || typeof o.id !== 'string') return [];
     const status: StatusFeedback = o.status === 'dibaca' || o.status === 'selesai' ? o.status : 'baru';
     const n = Number(o.gambar);
-    return [{ id: t(o.id, 40), waktu: t(o.waktu, 40), jenis: t(o.jenis, 30), pesan: t(o.pesan, BATAS_PESAN), nama: t(o.nama, BATAS_NAMA), halaman: t(o.halaman, 60), versi: t(o.versi, 20), perangkat: t(o.perangkat, 120), gambar: Number.isInteger(n) ? Math.min(Math.max(n, 0), BATAS_GAMBAR) : 0, status }];
+    return [{ id: t(o.id, 40), waktu: t(o.waktu, 40), jenis: t(o.jenis, 30), pesan: t(o.pesan, BATAS_PESAN), nama: t(o.nama, BATAS_NAMA), halaman: t(o.halaman, 60), versi: rapikanVersi(t(o.versi, 40)), perangkat: t(o.perangkat, 120), gambar: Number.isInteger(n) ? Math.min(Math.max(n, 0), BATAS_GAMBAR) : 0, status }];
   });
 }
 

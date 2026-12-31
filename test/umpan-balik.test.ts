@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { bersihkanIdentitas } from '../src/model/identitas';
-import { alamatFeedbackSah, bersihkanDaftar, catatKirim, panggilFeedback, periksaFeedback, ringkasPerangkat, sisaKirim, type IsianFeedback } from '../src/model/umpanBalik';
+import { alamatFeedbackSah, bersihkanDaftar, rapikanVersi, versiKirim, catatKirim, panggilFeedback, periksaFeedback, ringkasPerangkat, sisaKirim, type IsianFeedback } from '../src/model/umpanBalik';
 import { bilahBawahHtml } from '../src/publik/bilahBawah';
 import { formAwal, formHtml } from '../src/umpan/halaman';
 
@@ -16,7 +16,7 @@ function penerima() {
   const lembar = {
     appendRow: (r: unknown[]) => void tabel.push([...r]),
     setFrozenRows: () => {},
-    getDataRange: () => ({ getValues: () => tabel.map((r) => [...r]) }),
+    getDataRange: () => ({ getValues: () => tabel.map((r) => r.map((v) => (typeof v === 'string' ? v.replace(/^'/, '') : v))) }),
     getRange: (baris: number, kolom: number) => ({ setValue: (v: unknown) => void (tabel[baris - 1]![kolom - 1] = v) }),
     deleteRow: (n: number) => void tabel.splice(n - 1, 1),
   };
@@ -67,6 +67,13 @@ describe('Feedback: aturan isian', () => {
     expect(ringkasPerangkat('Mozilla/5.0 (Linux; Android 14) Chrome/130', 390, 844)).toBe('Android · Chrome · 390×844');
   });
 
+  it('versi tetap angka versi, juga kiriman lama yang sudah dibaca Sheets sebagai tanggal', () => {
+    expect(rapikanVersi(versiKirim('1.3.1'))).toBe('1.3.1');
+    expect(rapikanVersi('2000-02-29T17:00:00.')).toBe('1.3.0');
+    expect(rapikanVersi('2000-02-29T17:00:00.000Z')).toBe('1.3.0');
+    expect(rapikanVersi('1.3.0')).toBe('1.3.0');
+  });
+
   it('galat jaringan menjadi pesan, bukan lemparan', async () => {
     const h = await panggilFeedback(ALAMAT, {}, (async () => { throw new Error('x'); }) as unknown as typeof fetch);
     expect(h.ok).toBe(false);
@@ -99,7 +106,9 @@ describe('Feedback: penerima Apps Script (tiruan layanan Google)', () => {
     const d = p.panggil({ aksi: 'daftar', kunci: p.kunci }).daftar;
     expect(d).toHaveLength(1);
     expect(d[0]).toMatchObject({ jenis: 'Saran', gambar: 1, status: 'baru' });
+    // setiap sel berawalan petik, sehingga Sheets menyimpannya sebagai teks (tiruan ini tidak membuang petiknya)
     expect(p.tabel[1]![3]).toBe('\'=HYPERLINK("x")');
+    expect((p.tabel[1] as string[]).every((s) => s === '' || s.startsWith("'"))).toBe(true);
     expect(p.panggil({ aksi: 'gambar', kunci: p.kunci, id: d[0].id, ke: 0 }).data).toBe(JPEG);
     expect(p.panggil({ aksi: 'status', kunci: p.kunci, id: d[0].id, status: 'selesai' }).ok).toBe(true);
     expect(p.panggil({ aksi: 'daftar', kunci: p.kunci }).daftar[0].status).toBe('selesai');
